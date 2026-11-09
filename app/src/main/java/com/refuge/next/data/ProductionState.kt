@@ -30,6 +30,7 @@ data class AppSettings(
     val darkTheme: Boolean = true,
     val translationEnabled: Boolean = true,
     val doubleLayerGlass: Boolean = false,
+    val motionEnabled: Boolean = true,
 )
 
 internal data class AppSettingsMigration(
@@ -42,6 +43,7 @@ internal fun migrateAppSettings(values: Map<String, *>): AppSettingsMigration = 
         darkTheme = values[KEY_DARK_THEME] as? Boolean ?: true,
         translationEnabled = values[KEY_TRANSLATION_ENABLED] as? Boolean ?: true,
         doubleLayerGlass = values[KEY_DOUBLE_LAYER_GLASS] as? Boolean ?: false,
+        motionEnabled = values[KEY_MOTION_ENABLED] as? Boolean ?: true,
     ),
     obsoleteKeys = LEGACY_SETTINGS_KEYS.filterTo(linkedSetOf()) { it in values },
 )
@@ -72,6 +74,7 @@ class PreferencesSettingsRepository(context: Context) : SettingsRepository {
             .putBoolean(KEY_DARK_THEME, settings.darkTheme)
             .putBoolean(KEY_TRANSLATION_ENABLED, settings.translationEnabled)
             .putBoolean(KEY_DOUBLE_LAYER_GLASS, settings.doubleLayerGlass)
+            .putBoolean(KEY_MOTION_ENABLED, settings.motionEnabled)
             .remove(KEY_SYNC_LOGS)
             .remove(KEY_LOCAL_ONLY)
             .apply()
@@ -92,6 +95,7 @@ class PreferencesSettingsRepository(context: Context) : SettingsRepository {
 private const val KEY_DARK_THEME = "dark_theme"
 private const val KEY_TRANSLATION_ENABLED = "translation_enabled"
 private const val KEY_DOUBLE_LAYER_GLASS = "double_layer_glass"
+private const val KEY_MOTION_ENABLED = "motion_enabled"
 private const val KEY_SYNC_LOGS = "sync_logs"
 private const val KEY_LOCAL_ONLY = "local_only"
 private val LEGACY_SETTINGS_KEYS = setOf(KEY_SYNC_LOGS, KEY_LOCAL_ONLY)

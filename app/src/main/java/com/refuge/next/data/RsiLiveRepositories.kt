@@ -716,7 +716,8 @@ class RsiLiveHangarRepository(
             // Avoid matching the similarly named js-pledge-nameable-ships
             // script that appears before the date inside the same row.
             val nextName = namePattern.find(html, match.range.last + 1)?.range?.first ?: -1
-            val rowEnd = if (nextName >= 0) nextName else html.length
+            val liEnd = html.indexOf("</li", match.range.last + 1).takeIf { it >= 0 }
+            val rowEnd = listOfNotNull(nextName.takeIf { it >= 0 }, liEnd).minOrNull() ?: html.length
             val start = rowStart
             val end = rowEnd
             val window = html.substring(start, end)

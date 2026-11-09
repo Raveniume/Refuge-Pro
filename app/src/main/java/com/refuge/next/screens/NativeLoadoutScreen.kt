@@ -15,7 +15,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -69,7 +71,7 @@ internal fun NativeLoadoutScreen(
     var componentInfo by remember { mutableStateOf<JSONObject?>(null) }
     var blueprintQuery by rememberSaveable { mutableStateOf<String?>(null) }
     var section by rememberSaveable { mutableIntStateOf(0) }
-    var collapsedGroups by remember { mutableStateOf(setOf("其他设备 · Equipment")) }
+    var collapsedGroups by remember { mutableStateOf(setOf("other")) }
     var loadedShipId by remember { mutableStateOf(shipId) }
 
     fun normalizeShipIdentity(value: String?): String = value.orEmpty()
@@ -241,16 +243,21 @@ internal fun NativeLoadoutScreen(
                             }
                         }
                     }
+                    // Keep the mode control in the first viewport even while
+                    // the live ship payload is being refreshed. This makes
+                    // the page immediately interactive against the cached
+                    // snapshot instead of hiding the switch behind a loading
+                    // row.
+                    item {
+                        RefugeLiquidModeSelector(backdrop, palette, listOf("配装定制", "性能数据"), section,
+                            { section = it }, modifier = Modifier.fillMaxWidth(), fixedWidth = true)
+                    }
                     if (busy && ship == null) item { ProductionLoadingState(backdrop, palette, "载入舰船") }
                     // Keep the last usable ship visible during a transient
                     // catalog refresh failure. An error card is useful only
                     // when there is no ship to interact with at all.
                     error?.let { message ->
                         item { ProductionErrorState(backdrop, palette, message, { attempt++ }) }
-                    }
-                    item {
-                        RefugeLiquidModeSelector(backdrop, palette, listOf("配装定制", "性能数据"), section,
-                            { section = it }, modifier = Modifier.fillMaxWidth(), fixedWidth = true)
                     }
                     if (ship != null && metrics != null && section == 1) {
                         item { ErkulDashboard(backdrop, palette, ship!!, slots, catalog!!, draft, metrics!!, ::update) }
@@ -259,16 +266,32 @@ internal fun NativeLoadoutScreen(
                     if (ship != null && section == 0) {
                         val groups = slots.filter { it.item != null || it.port.objects("accepts").isNotEmpty() }
                             .groupBy(::equipmentGroup)
-                        val order = listOf("武器", "弹药", "护盾", "发电机", "散热器", "航行", "雷达", "维生", "其他设备")
-                        groups.entries.sortedBy { order.indexOf(it.key.substringBefore(" ·")) }.forEach { (group, members) ->
-                            item(key = group) {
-                                TextButton({ collapsedGroups = if (group in collapsedGroups) collapsedGroups - group else collapsedGroups + group },
-                                    Modifier.fillMaxWidth(), contentPadding = PaddingValues(horizontal = 4.dp)) {
-                                    Text("$group · ${members.size}", style = RefugeTypography.headline(palette), modifier = Modifier.weight(1f))
-                                    Text(if (group in collapsedGroups) "展开" else "收起", color = palette.accent)
+                        val order = listOf("armament", "ordnance", "shields", "power", "coolers", "flight", "radar", "life", "other")
+                        groups.entries.sortedBy { order.indexOf(it.key.key) }.forEach { (group, members) ->
+                            item(key = group.key) {
+                                RefugeQuietControl(
+                                    backdrop = backdrop,
+                                    palette = palette,
+                                    onClick = { collapsedGroups = if (group.key in collapsedGroups) collapsedGroups - group.key else collapsedGroups + group.key },
+                                    contentDescription = if (group.key in collapsedGroups) "展开${group.chinese}" else "收起${group.chinese}",
+                                    modifier = Modifier.fillMaxWidth(),
+                                    padding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                                ) {
+                                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                        Icon(painterResource(equipmentIcon(members.first())), null, tint = palette.accent, modifier = Modifier.size(22.dp))
+                                        Spacer(Modifier.width(8.dp))
+                                        Column(Modifier.weight(1f)) {
+                                            Text(group.chinese, style = RefugeTypography.headline(palette))
+                                            Text("${group.english} / ${members.size} 个栏位", style = RefugeTypography.caption(palette))
+                                        }
+                                        Text(if (group.key in collapsedGroups) "展开" else "收起", color = palette.accent,
+                                            style = RefugeTypography.caption(palette))
+                                        Icon(RefugeIcons.chevron, null, tint = palette.textMuted,
+                                            modifier = Modifier.size(18.dp).then(if (group.key in collapsedGroups) Modifier.rotate(90f) else Modifier.rotate(-90f)))
+                                    }
                                 }
                             }
-                            if (group !in collapsedGroups) items(members, key = { "slot:${it.path}" }) { slot ->
+                            if (group.key !in collapsedGroups) items(members, key = { "slot:${it.path}" }) { slot ->
                                 fun replace(restore: Boolean) {
                                     val overrides = JSONObject(draft.obj("overrides").toString())
                                     overrides.keys().asSequence().filter { it == slot.path || it.startsWith(slot.path + "/") }
@@ -277,7 +300,7 @@ internal fun NativeLoadoutScreen(
                                     update(JSONObject(draft.toString()).put("overrides", overrides))
                                 }
                                 val enabled = draft.strings("disabled").none { slot.path == it || slot.path.startsWith("$it/") }
-                                ErkulEquipmentCard(palette, slot, enabled,
+                                ErkulEquipmentCard(backdrop, palette, slot, enabled,
                                     onChoose = { picker = slot.path }, onDetail = { componentInfo = slot.item },
                                     onToggle = { update(togglePowerSlot(draft, slot.path, enabled)) },
                                     onRemove = { replace(false) }, onRestore = { replace(true) })
@@ -557,7 +580,7 @@ private fun NativeLoadoutPicker(backdrop: com.kyant.backdrop.backdrops.LayerBack
         LazyColumn(Modifier.fillMaxWidth().weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (!ships) item { LoadoutCard(backdrop, palette, "卸下组件", "", onClick = { onPick(null); dismissSignal++ }) }
             items(visible, key = { it.getString("className") }) { item ->
-                LoadoutCard(backdrop, palette, item.itemName(), listOf(maker(item), item.number("size")?.let { "S${it.toInt()}" }.orEmpty(), item.optString("grade"), item.obj("i18n").optString("class")).filter { it.isNotBlank() }.joinToString(" · "),
+                LoadoutCard(backdrop, palette, item.itemName(), listOf(maker(item), item.number("size")?.let { "S${it.toInt()}" }.orEmpty(), item.optString("grade"), item.obj("i18n").optString("class")).filter { it.isNotBlank() }.joinToString(" / "),
                     imageUrl = if (ships) rememberShipReference(item.itemName())?.images?.firstOrNull() else null) { onPick(item); dismissSignal++ }
             }
         }

@@ -222,13 +222,23 @@ internal fun resolveErkulSlots(ship: JSONObject, catalog: ErkulCatalog, override
 internal fun erkulSlotAccepts(slot: ErkulSlot, item: JSONObject): Boolean {
     val port = slot.port
     if (!port.obj("flags").optBoolean("editable") || port.obj("flags").optBoolean("uneditable")) return false
-    if (port.obj("flags").optBoolean("classLocked") && item.optString("className") != slot.original?.optString("className")) return false
     val size = item.number("size") ?: return false
     val min = port.number("minSize") ?: return false
     val max = port.number("maxSize") ?: return false
     if (size < min || size > max) return false
-    if (port.objects("accepts").none { it.optString("type").equals(item.optString("type"), true) &&
-        (it.strings("subTypes").isEmpty() || it.strings("subTypes").any { sub -> sub.equals(item.optString("subType"), true) }) }) return false
+    val accepted = port.objects("accepts")
+    val itemType = item.optString("type")
+    val acceptedByPort = if (accepted.isEmpty()) {
+        // A few live Erkul hardpoints (including CF-337 entries) omit the
+        // expanded accepts array and only carry the original component type.
+        // Treat that metadata as a type constraint instead of making the
+        // replacement picker appear empty.
+        slot.original?.optString("type").orEmpty().equals(itemType, true)
+    } else {
+        accepted.any { it.optString("type").equals(itemType, true) &&
+            (it.strings("subTypes").isEmpty() || it.strings("subTypes").any { sub -> sub.equals(item.optString("subType"), true) }) }
+    }
+    if (!acceptedByPort) return false
     fun normalize(tags: List<String>) = tags.map { it.removePrefix("$").lowercase() }.toSet()
     val itemTags = normalize(item.strings("tags"))
     if (!itemTags.containsAll(normalize(port.strings("requiredTags")))) return false
@@ -253,5 +263,5 @@ internal fun erkulPortLabel(slot: ErkulSlot): String {
         "QuantumDrive" to "量子引擎", "FlightController" to "飞行控制器",
         "Radar" to "雷达", "WeaponGun" to "武器",
     )[rawType] ?: slot.item?.obj("i18n")?.optString("displayType").orEmpty()
-    return listOf(location, type.ifBlank { erkulSlotGroup(slot) }).filter { it.isNotBlank() }.joinToString(" · ")
+    return listOf(location, type.ifBlank { erkulSlotGroup(slot) }).filter { it.isNotBlank() }.joinToString(" / ")
 }

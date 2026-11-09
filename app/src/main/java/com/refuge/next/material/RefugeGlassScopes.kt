@@ -42,6 +42,8 @@ val LocalOpticalGlassEnabled = staticCompositionLocalOf { true }
 /** Extra shell capture is opt-in and restricted to floating chrome, never list cards. */
 val LocalDoubleLayerGlass = staticCompositionLocalOf { false }
 val LocalSetDoubleLayerGlass = staticCompositionLocalOf<(Boolean) -> Unit> { {} }
+val LocalMotionEnabled = staticCompositionLocalOf { true }
+val LocalSetMotionEnabled = staticCompositionLocalOf<(Boolean) -> Unit> { {} }
 
 internal val LocalRasterizePageBackdrop = staticCompositionLocalOf { false }
 

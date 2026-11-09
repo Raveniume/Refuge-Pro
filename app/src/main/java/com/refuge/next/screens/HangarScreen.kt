@@ -8,6 +8,8 @@ import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
@@ -822,8 +824,8 @@ private fun OwnedShipStack(
     // hero compact enough that the list remains in the first viewport.
     // Reserve two title lines plus the complete value row. The previous
     // 120dp viewport cropped prices/insurance for long real ship names.
-    val cardHeight = (144 * density.fontScale.coerceAtLeast(1f)).dp
-    val thumbnailSize = 104.dp
+    val cardHeight = (136 * density.fontScale.coerceAtLeast(1f)).dp
+    val thumbnailSize = 120.dp
     val cardInset = 8.dp
     // Keep only a compact depth cue below the active card. The rear card is
     // narrower as well, so the stack reads as one control rather than two
@@ -1397,6 +1399,7 @@ private fun HangarDetailSheet(
     initialPage: HangarDetailPage = HangarDetailPage.DETAIL,
 ) {
     var page by remember(detail) { mutableStateOf(initialPage) }
+    val motionEnabled = com.refuge.next.material.LocalMotionEnabled.current
     val included = detail.includedEntries
         .filterNot { it.isGeneratedDescription() }
         .distinctBy { Triple(it.title, it.kind, it.subtitle) }
@@ -1456,7 +1459,9 @@ private fun HangarDetailSheet(
         AnimatedContent(
             targetState = page,
             transitionSpec = {
-                if (targetState.ordinal > initialState.ordinal) {
+                if (!motionEnabled) {
+                    EnterTransition.None togetherWith ExitTransition.None
+                } else if (targetState.ordinal > initialState.ordinal) {
                     (slideInHorizontally { it } + fadeIn(tween(180))) togetherWith
                         (slideOutHorizontally { -it / 3 } + fadeOut(tween(140)))
                 } else {
@@ -1559,13 +1564,6 @@ private fun HangarDetailContent(
         }
         DetailDivider(palette)
         DetailValueSummary(palette, detail)
-        DetailDivider(palette)
-        DetailMetadataRow(palette, "入库日期", detail.date)
-        if (detail.insurance.isNotBlank() && detail.insurance != "—") {
-            DetailMetadataRow(palette, "保险", detail.insurance)
-        }
-        if (detail.sourceId > 0) DetailMetadataRow(palette, "机库编号", detail.sourceId.toString())
-        DetailDivider(palette)
         if (detail.isUpgrade) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 RefugeRemoteImage(model = detail.imageUrl, fallback = painterResource(detail.imageRes),
@@ -1591,6 +1589,16 @@ private fun HangarDetailContent(
             if (included.isNotEmpty() && plainIncluded.isNotEmpty()) DetailDivider(palette)
             plainIncluded.forEach { Text(translatedShipName(it.trim()), style = RefugeTypography.body(palette)) }
         }
+        // Keep administrative metadata at the end of the detail flow. The
+        // image and value summary stay together at the top, matching the
+        // native RSI detail hierarchy and preventing the metadata block from
+        // visually swallowing the package contents below it.
+        DetailDivider(palette)
+        DetailMetadataRow(palette, "入库日期", detail.date)
+        if (detail.insurance.isNotBlank() && detail.insurance != "—") {
+            DetailMetadataRow(palette, "保险", detail.insurance)
+        }
+        if (detail.sourceId > 0) DetailMetadataRow(palette, "机库编号", detail.sourceId.toString())
         Spacer(Modifier.height(112.dp))
     }
 }

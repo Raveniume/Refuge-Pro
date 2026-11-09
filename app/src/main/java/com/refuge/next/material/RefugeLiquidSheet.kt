@@ -143,6 +143,7 @@ fun RefugeLiquidSheet(
             val currentDismiss = rememberUpdatedState(onDismiss)
             val sheetHeightPx = with(density) { targetSheetHeight.toPx() }
             val sheetSpring = spring<Float>(dampingRatio = .88f, stiffness = 380f)
+            val motionEnabled = LocalMotionEnabled.current
             val shape = refugeContinuousShape(
                 topStart = 28.dp,
                 topEnd = 28.dp,
@@ -155,6 +156,7 @@ fun RefugeLiquidSheet(
             // exit. Keeping this in the activity window preserves the page
             // underneath while the glass surface moves over it.
             val scrimProgress = remember { androidx.compose.animation.core.Animatable(0f) }
+            val entryProgress = remember { androidx.compose.animation.core.Animatable(0f) }
             val dismissWithAnimation: () -> Unit = {
                 if (!closing) {
                     closing = true
@@ -162,8 +164,15 @@ fun RefugeLiquidSheet(
                     settleJob = scope.launch {
                         pointerOffset?.let { sheetOffset.snapTo(it); pointerOffset = null }
                         kotlinx.coroutines.coroutineScope {
-                            launch { sheetOffset.animateTo(maxHeightPx, tween(190, easing = EaseIn)) }
-                            launch { scrimProgress.animateTo(0f, tween(190, easing = EaseIn)) }
+                            if (motionEnabled) {
+                                launch { sheetOffset.animateTo(maxHeightPx, tween(230, easing = EaseIn)) }
+                                launch { scrimProgress.animateTo(0f, tween(230, easing = EaseIn)) }
+                                launch { entryProgress.animateTo(0f, tween(180, easing = EaseIn)) }
+                            } else {
+                                launch { sheetOffset.snapTo(maxHeightPx) }
+                                launch { scrimProgress.snapTo(0f) }
+                                launch { entryProgress.snapTo(0f) }
+                            }
                         }
                         currentDismiss.value()
                     }
@@ -177,13 +186,19 @@ fun RefugeLiquidSheet(
             // the exit motion instead of disappearing in one frame.
             BackHandler(onBack = dismissWithAnimation)
             LaunchedEffect(maxHeightPx) {
-                sheetOffset.snapTo(maxHeightPx)
+                sheetOffset.snapTo(0f)
                 scrimProgress.snapTo(0f)
-                kotlinx.coroutines.coroutineScope {
-                    val sheetJob = launch { sheetOffset.animateTo(0f, sheetSpring) }
-                    val scrimJob = launch { scrimProgress.animateTo(1f, zone.ien.hig.cupertinoTween()) }
-                    sheetJob.join()
-                    scrimJob.join()
+                entryProgress.snapTo(0f)
+                if (motionEnabled) {
+                    kotlinx.coroutines.coroutineScope {
+                        val scrimJob = launch { scrimProgress.animateTo(1f, sheetSpring) }
+                        val entryJob = launch { entryProgress.animateTo(1f, sheetSpring) }
+                        scrimJob.join()
+                        entryJob.join()
+                    }
+                } else {
+                    scrimProgress.snapTo(1f)
+                    entryProgress.snapTo(1f)
                 }
             }
             val dragHandle: @Composable () -> Unit = {
@@ -261,7 +276,11 @@ fun RefugeLiquidSheet(
                         val offset = pointerOffset ?: sheetOffset.value
                         translationY = offset.coerceAtLeast(0f)
                         transformOrigin = TransformOrigin(.5f, 1f)
+                        val progress = (1f - offset / maxHeightPx).coerceIn(0f, 1f)
+                        val entry = entryProgress.value
+                        scaleX = (.96f + entry * .04f) * (.985f + progress * .015f)
                         scaleY = 1f + (-offset / sheetHeightPx).coerceIn(0f, .025f)
+                        alpha = .92f + entry * .08f
                     },
                 underlay = pageBackdrop,
                 base = {

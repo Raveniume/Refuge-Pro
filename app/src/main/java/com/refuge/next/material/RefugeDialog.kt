@@ -12,6 +12,17 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.Text
 import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.EaseInOutCubic
+import androidx.compose.animation.core.tween
+import androidx.compose.ui.graphics.graphicsLayer
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -34,13 +45,37 @@ fun RefugeDialog(
     onPrimary: () -> Unit,
 ) {
     val pageBackdrop = LocalPageOverlayBackdrop.current ?: backdrop
-    BackHandler(onBack = onDismiss)
+    val motionEnabled = LocalMotionEnabled.current
+    val scope = rememberCoroutineScope()
+    val progress = remember { Animatable(0f) }
+    var closing by remember { mutableStateOf(false) }
+    fun dismissAnimated(after: () -> Unit = {}) {
+        if (!closing) {
+            closing = true
+            scope.launch {
+                if (motionEnabled) progress.animateTo(0f, tween(210, easing = EaseInOutCubic)) else progress.snapTo(0f)
+                after()
+                onDismiss()
+            }
+        }
+    }
+    LaunchedEffect(Unit) {
+        if (motionEnabled) progress.animateTo(1f, tween(330, easing = EaseInOutCubic)) else progress.snapTo(1f)
+    }
+    BackHandler(onBack = { dismissAnimated() })
     Box(
-        Modifier.fillMaxSize().background(palette.scrim).zIndex(5f),
+        Modifier.fillMaxSize().background(palette.scrim.copy(alpha = palette.scrim.alpha * progress.value)).zIndex(5f),
         contentAlignment = Alignment.Center,
     ) {
         ModalGlassScope(
             modifier = Modifier.fillMaxWidth(.88f).padding(20.dp)
+                .graphicsLayer {
+                    val eased = progress.value
+                    val scale = .94f + eased * .06f
+                    scaleX = scale
+                    scaleY = scale
+                    translationY = (1f - eased) * 12.dp.toPx()
+                }
                 .testTag("refuge-dialog").semantics { paneTitle = title },
             underlay = pageBackdrop,
             base = {
@@ -65,7 +100,9 @@ fun RefugeDialog(
                         RefugeGlassControl(
                             backdrop = modalBackdrop,
                             palette = palette,
-                            onClick = onPrimary,
+                            onClick = {
+                                dismissAnimated(onPrimary)
+                            },
                             contentDescription = primaryLabel,
                             padding = androidx.compose.foundation.layout.PaddingValues(
                                 horizontal = 18.dp,

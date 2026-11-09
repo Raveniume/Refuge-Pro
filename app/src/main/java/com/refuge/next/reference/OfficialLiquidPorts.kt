@@ -470,8 +470,8 @@ private fun OfficialLiquidTabsCore(
         ) {
         Row(
             Modifier
-                .alpha(0f)
-                .clearAndSetSemantics {}
+                .then(interactiveHighlight.gestureModifier)
+                .then(drag.modifier)
                 .layerBackdrop(tabsBackdrop)
                 .graphicsLayer { translationX = panelOffset }
                 .drawBackdrop(
@@ -547,27 +547,11 @@ private fun OfficialLiquidTabsCore(
                 .fillMaxWidth(1f / tabsCount)
                 .testTag("mode-lens"),
         )
-        // The lens is an optical surface, not a content occluder. Keep one
-        // shared foreground pass for the tab glyphs and labels so the selected
-        // item remains legible even when the material is opaque enough to hide
-        // high-contrast page text underneath it.
-        Row(
-            Modifier
-                .then(interactiveHighlight.gestureModifier)
-                .then(drag.modifier)
-                .graphicsLayer { translationX = panelOffset }
-                .height(outerHeight - 8.dp)
-                .fillMaxWidth()
-                .padding(horizontal = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            content(currentIndex) { index ->
-                val target = index.coerceIn(0, tabsCount - 1)
-                currentIndex = target
-                drag.animateToValue(target.toFloat())
-                onSelected(target)
-            }
-        }
+        // The captured row above is also the single visible foreground pass.
+        // Drawing a second row after the lens produced two copies of labels at
+        // the cell edges: one refracted by the selected lens and one flat copy
+        // painted over it. Keeping one pass lets the optical surface own the
+        // selected glyphs completely.
         }
     }
 }

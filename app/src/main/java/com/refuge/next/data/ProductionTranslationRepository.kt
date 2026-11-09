@@ -147,6 +147,15 @@ internal class LegacyNameTranslator(
     private fun translateShipName(value: String): String {
         val cleaned = value
             .replace(Regex("(?i)\\b(Banu|Drake|Crusader|Argo|Esperia|CNOU|Aegis|Anvil|RSI)\\b"), "")
+            .replace("Mercury Star Runner", "Mercury", ignoreCase = true)
+            .replace("ORIGIN 600i Exploration Module", "600i Explorer", ignoreCase = true)
+            .replace("ORIGIN 600i Touring Module", "600i Touring", ignoreCase = true)
+            .replace("Retaliator Base", "Retaliator", ignoreCase = true)
+            .replace("Mole Carbon Edition", "Mole", ignoreCase = true)
+            .replace("Genesis Starliner", "Genesis", ignoreCase = true)
+            .replace("Hercules Starship", "", ignoreCase = true)
+            .replace("Warbond Subscribers Edition", "Warbond Edition", ignoreCase = true)
+            .replace("Subscribers Edition", "Standard Edition", ignoreCase = true)
             .replace(Regex("\\s+"), " ").trim()
         return corrections[value] ?: translations[value] ?: corrections[cleaned] ?: translations[cleaned] ?: value
     }

@@ -200,7 +200,7 @@ internal fun MissionDatabaseScreen(backdrop: LayerBackdrop, palette: RefugePalet
                     val information = listOf("报酬" to selected.number("rewardUEC")?.let { "${String.format(Locale.US, "%,.0f", it)} aUEC" }.orEmpty().ifBlank { "未提供" },
                         "委托方" to current.text(selected, "contractorName", chinese),
                         "类型" to current.text(selected, "missionType", chinese),
-                        "星系" to selected.strings("availableSystems").joinToString(" · "),
+                        "星系" to selected.strings("availableSystems").joinToString(" / "),
                         "合法性" to if (selected.optBoolean("illegal")) "非法任务" else "合法任务",
                         "共享" to if (selected.optBoolean("canBeShared")) "可以共享" else "不可共享",
                         "限时" to selected.number("timeToComplete")?.let { "$it 分钟" }.orEmpty(),
@@ -243,7 +243,7 @@ internal fun MissionDatabaseScreen(backdrop: LayerBackdrop, palette: RefugePalet
                 items(visible, key = { it.optString("id") }) { row ->
                     KnowledgeCard(palette, current!!.text(row, "title", chinese),
                         listOf(current.text(row, "contractorName", chinese), row.strings("availableSystems").joinToString(" / "),
-                            row.number("rewardUEC")?.let { String.format(Locale.US, "%,.0f aUEC", it) }.orEmpty()).filter(String::isNotBlank).joinToString(" · "),
+                            row.number("rewardUEC")?.let { String.format(Locale.US, "%,.0f aUEC", it) }.orEmpty()).filter(String::isNotBlank).joinToString(" / "),
                         { selection = row.optString("id") })
                 }
             }

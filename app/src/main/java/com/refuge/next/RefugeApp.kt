@@ -357,6 +357,12 @@ private fun RefugeAppContent() {
             settings = updated
             settingsRepository.save(updated)
         },
+        com.refuge.next.material.LocalMotionEnabled provides settings.motionEnabled,
+        com.refuge.next.material.LocalSetMotionEnabled provides { enabled ->
+            val updated = settings.copy(motionEnabled = enabled)
+            settings = updated
+            settingsRepository.save(updated)
+        },
         LocalRemoteArtworkEnabled provides remoteArtworkReady,
         LocalRootScrollRegistry provides rootScrollRegistry,
         com.refuge.next.design.LocalRefugeTranslation provides translationRepository,
@@ -473,6 +479,12 @@ private fun RefugeAppContent() {
                                 translationEnabled = settings.translationEnabled,
                                 onToggleTranslation = {
                                     val updated = settings.copy(translationEnabled = !settings.translationEnabled)
+                                    settings = updated
+                                    settingsRepository.save(updated)
+                                },
+                                motionEnabled = settings.motionEnabled,
+                                onToggleMotion = {
+                                    val updated = settings.copy(motionEnabled = !settings.motionEnabled)
                                     settings = updated
                                     settingsRepository.save(updated)
                                 },
@@ -597,6 +609,8 @@ private fun RefugeContent(
     cacheManifest: com.refuge.next.data.ProductionCacheManifest,
     onTerminalOverlayVisibilityChanged: (Boolean) -> Unit,
     onOpenStoreUpgrade: () -> Unit,
+    motionEnabled: Boolean,
+    onToggleMotion: () -> Unit,
 ) {
       when (selectedTab) {
         0 -> HangarScreen(
@@ -686,6 +700,8 @@ private fun RefugeContent(
             isDark = isDark,
             translationEnabled = translationEnabled,
             onToggleTranslation = onToggleTranslation,
+            motionEnabled = motionEnabled,
+            onToggleMotion = onToggleMotion,
             selectedBottomTab = rootTab,
             onNavigate = onNavigate,
             onToggleTheme = onToggleTheme,

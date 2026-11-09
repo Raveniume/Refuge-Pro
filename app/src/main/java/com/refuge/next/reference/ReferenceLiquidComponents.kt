@@ -114,8 +114,8 @@ fun ReferenceLiquidBottomTabs(
     selectedIndex: Int,
     onSelected: (Int) -> Unit,
     modifier: Modifier = Modifier,
-    surfaceAlpha: Float = if (isDark) .42f else .70f,
-    selectedSurfaceAlpha: Float = if (isDark) .12f else .08f,
+    surfaceAlpha: Float = if (isDark) .56f else .72f,
+    selectedSurfaceAlpha: Float = if (isDark) .18f else .10f,
     content: @Composable RowScope.(selectedIndex: Int, select: (Int) -> Unit) -> Unit,
 ) {
     OfficialLiquidBottomTabsPort(

@@ -15,26 +15,43 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.foundation.layout.offset
 import androidx.compose.runtime.*
 import androidx.compose.animation.core.Animatable
-import androidx.compose.ui.unit.IntOffset
-import kotlin.math.roundToInt
+import com.refuge.next.material.LocalMotionEnabled
 
 /** Move the existing reading surface without duplicating its large data tree. */
 @Composable
 fun RefugeDetailMotion(destination: Any?, content: @Composable () -> Unit) {
     val offset = remember { Animatable(0f) }
+    val motionEnabled = LocalMotionEnabled.current
     var previous by remember { mutableStateOf(destination) }
     LaunchedEffect(destination) {
         if (destination != previous) {
+            if (!motionEnabled) {
+                offset.snapTo(0f)
+                previous = destination
+                return@LaunchedEffect
+            }
             offset.snapTo(if (destination == null) -60f else 90f)
             previous = destination
             offset.animateTo(0f, tween(240))
         }
     }
-    Box(Modifier.fillMaxSize().offset { IntOffset(offset.value.roundToInt(), 0) }) { content() }
+    Box(
+        Modifier
+            .fillMaxSize()
+            .graphicsLayer {
+                val distance = offset.value
+                translationX = distance
+                val progress = (1f - kotlin.math.abs(distance) / 90f).coerceIn(0f, 1f)
+                alpha = .88f + progress * .12f
+                val scale = .985f + progress * .015f
+                scaleX = scale
+                scaleY = scale
+            },
+    ) { content() }
 }
 
 /**
@@ -55,11 +72,12 @@ fun <T> RefugeRouteTransition(
     animate: (from: T, to: T) -> Boolean = { _, _ -> true },
     content: @Composable (T) -> Unit,
 ) {
+    val motionEnabled = LocalMotionEnabled.current
     AnimatedContent(
         targetState = targetState,
         modifier = modifier.clipToBounds(),
         transitionSpec = {
-            if (!animate(initialState, targetState)) {
+            if (!motionEnabled || !animate(initialState, targetState)) {
                 EnterTransition.None togetherWith ExitTransition.None
             } else {
                 val forward = order(targetState) >= order(initialState)

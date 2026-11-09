@@ -661,14 +661,14 @@ private fun TerminalLoadoutSheet(
                 LoadoutOption(
                     palette, equipped?.let { translatedGameItemName(it.name, it.className) } ?: if (id.isNullOrEmpty()) "空槽" else "组件资料缺失",
                     listOfNotNull(com.refuge.next.data.terminalPortCategory(port)?.label, port.minSize?.let { "S" + it },
-                        if (editable) "点击更换" else "固定组件 / 保留装配结构").joinToString(" · "),
+                        if (editable) "点击更换" else "固定组件 / 保留装配结构").joinToString(" / "),
                     overrides.containsKey(port.id),
                 ) { if (editable && !loading) { activePort = port; onOpenPicker(com.refuge.next.data.terminalPortCategory(port)!!) } }
                 equipped?.performance?.let { p ->
                     val values = listOfNotNull(p.burstDps?.let { "单件爆发 DPS " + it.cleanNumber() },
                         p.sustainedDps?.takeIf { equipped.category == TerminalCategory.SHIP_COMPONENTS }?.let { "单件持续 DPS " + it.cleanNumber() },
                         p.shieldHp?.let { "容量 " + it.cleanNumber() }, p.quantumSpeed?.let { "量子速度 " + it.cleanNumber() + " m/s" })
-                    if (values.isNotEmpty()) Text(values.joinToString(" · "), style = RefugeTypography.caption(palette))
+                        if (values.isNotEmpty()) Text(values.joinToString(" / "), style = RefugeTypography.caption(palette))
                 }
             }
             if (overrides.isNotEmpty()) LoadoutOption(palette, "恢复原厂配装", "清除本舰船的本地更改", false) { onOverridesChanged(emptyMap()) }
@@ -691,7 +691,7 @@ private fun TerminalLoadoutSheet(
                 if (pickerOptions.isEmpty()) item { Text("没有匹配组件；仅显示尺寸、类型、标签和版本可验证的选项。", style = RefugeTypography.body(palette)) }
                 items(pickerOptions, key = { it.id }) { option ->
                     LoadoutOption(palette, translatedGameItemName(option.name, option.className),
-                        listOfNotNull(translatedShipName(option.manufacturer), option.size?.let { "S" + it }).joinToString(" · "),
+                        listOfNotNull(translatedShipName(option.manufacturer), option.size?.let { "S" + it }).joinToString(" / "),
                         option.id == if (picker == TerminalCategory.VEHICLES) ship?.id else (overrides[pickerPort?.id] ?: pickerPort?.equippedItemId)) {
                         if (picker == TerminalCategory.VEHICLES) onShipSelected(option)
                         else if (pickerPort != null) onOverridesChanged(overrides + (pickerPort.id to option.id))
@@ -834,7 +834,7 @@ TerminalRemoteImage(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    val tagLine = item.tags.filter(::isTerminalValuePresent).take(2).joinToString(" · ")
+                    val tagLine = item.tags.filter(::isTerminalValuePresent).take(2).joinToString(" / ")
                     if (tagLine.isNotBlank()) {
                         Text(
                             translatedShipName(tagLine),
@@ -1459,6 +1459,8 @@ fun SettingsScreen(
     presence: UserPresence,
     avatarUrl: String?,
     onToggleOnline: () -> Unit,
+    motionEnabled: Boolean = true,
+    onToggleMotion: () -> Unit = {},
 ) {
     val context = LocalContext.current
     var showAbout by remember { mutableStateOf(false) }
@@ -1492,6 +1494,8 @@ fun SettingsScreen(
                     SettingsToggleRow(backdrop, palette, "双层液态玻璃", "导航与搜索的叠层折射", doubleLayerGlass) {
                         setDoubleLayerGlass(!doubleLayerGlass)
                     }
+                    DividerLine(palette)
+                    SettingsToggleRow(backdrop, palette, "弹性页面动画", "弹窗、详情与页面转场", motionEnabled, onToggleMotion)
                     DividerLine(palette)
                     SettingsToggleRow(
                         backdrop = backdrop,
@@ -1582,8 +1586,8 @@ fun SettingsScreen(
         },
         overlay = { _ -> },
     )
-    if (showAbout) ProductionNoticeSheet(backdrop, palette, "RefugeNext ${BuildConfig.VERSION_NAME}",
-        "机库与账户：RSI\n改船：Erkul LIVE / PTU\n制造蓝图：SCM\n任务数据库：SCMDB\n\n资料页优先显示本地缓存，并在后台检查来源版本；新版本下载成功后替换。各页面显示实际使用的数据版本。") { showAbout = false }
+    if (showAbout) ProductionNoticeSheet(backdrop, palette, "RefugeNext",
+        "版本　${BuildConfig.VERSION_NAME}\n机库与账户　RSI\n改船数据　Erkul LIVE / PTU\n蓝图数据　SCM\n任务数据　SCMDB\n\n打开页面先显示已保存的内容，后台静默检查来源版本；有新版本时自动替换。页面底部会显示当前数据来源和版本。") { showAbout = false }
     if (showLicense) ProductionNoticeSheet(backdrop, palette, "GNU AGPLv3",
         "GNU Affero General Public License, version 3\nhttps://www.gnu.org/licenses/agpl-3.0.html") { showLicense = false }
 }
@@ -2514,7 +2518,7 @@ TerminalRemoteImage(
                 )
                 val metadata = listOf(translatedShipName(item.manufacturer), item.category.label)
                     .filter(::isTerminalValuePresent)
-                    .joinToString(" · ")
+                    .joinToString(" / ")
                 if (metadata.isNotBlank()) {
                     Text(metadata, style = RefugeTypography.detailSubtitle(palette))
                 }
@@ -2767,7 +2771,8 @@ private fun ProductionNoticeBlock(palette: RefugePalette, title: String, body: S
 
 @Composable
 private fun ProductionNoticeSheet(backdrop: LayerBackdrop, palette: RefugePalette, title: String, body: String, onDismiss: () -> Unit) {
-    RefugeLiquidSheet(backdrop, palette, title, onDismiss) { modalBackdrop ->
+    RefugeLiquidSheet(backdrop, palette, "", onDismiss) { modalBackdrop ->
+        Text(title, style = RefugeTypography.title(palette))
         Text(body, style = RefugeTypography.body(palette))
         RefugeCompactUtilityPill(modalBackdrop, palette, RefugeIcons.chevron, "完成", onDismiss, Modifier.align(Alignment.End))
     }
