@@ -154,12 +154,13 @@ fun RefugeQuietControl(
     modifier: Modifier = Modifier,
     contentDescription: String? = null,
     padding: PaddingValues = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+    optical: Boolean = true,
     content: @Composable BoxScope.() -> Unit,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
     val shape = Capsule(RoundedCornerStyle.Continuous)
-    if (!LocalOpticalGlassEnabled.current) {
+    if (!LocalOpticalGlassEnabled.current || !optical) {
         Box(
             modifier
                 .clip(shape)

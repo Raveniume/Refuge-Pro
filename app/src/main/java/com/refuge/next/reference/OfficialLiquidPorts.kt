@@ -328,9 +328,9 @@ private fun OfficialLiquidTabsCore(
     val latestInteractionCallback by rememberUpdatedState(onInteractionChanged)
     val accentColor = if (isDark) OfficialDarkAccent else OfficialLightAccent
     val containerColor = if (isDark) {
-        Color(0xFF121212).copy(alpha = surfaceAlpha.coerceIn(0f, 1f))
+        Color(0xFF25282D).copy(alpha = maxOf(.76f, surfaceAlpha).coerceIn(0f, 1f))
     } else {
-        Color(0xFFFAFAFA).copy(alpha = surfaceAlpha.coerceIn(0f, 1f))
+        Color(0xFFF1F3F5).copy(alpha = maxOf(.82f, surfaceAlpha).coerceIn(0f, 1f))
     }
     val selectedSurfaceColor = if (isDark) Color.White else Color.Black
     BoxWithConstraints(
@@ -474,20 +474,6 @@ private fun OfficialLiquidTabsCore(
                 .then(drag.modifier)
                 .layerBackdrop(tabsBackdrop)
                 .graphicsLayer { translationX = panelOffset }
-                .drawBackdrop(
-                    backdrop = backdrop,
-                    shape = { Capsule(RoundedCornerStyle.Continuous) },
-                    effects = {
-                        val progress = maxOf(drag.pressProgress, interactiveHighlight.progress)
-                        vibrancy()
-                        blur(8.dp.toPx())
-                        lens(24.dp.toPx() * progress, 24.dp.toPx() * progress)
-                    },
-                    highlight = {
-                        Highlight.Default.copy(alpha = maxOf(drag.pressProgress, interactiveHighlight.progress))
-                    },
-                    onDrawSurface = { drawRect(containerColor) },
-                )
                 .then(interactiveHighlight.modifier)
                 .height(outerHeight - 8.dp)
                 .fillMaxWidth()

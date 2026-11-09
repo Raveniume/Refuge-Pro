@@ -140,9 +140,9 @@ fun RsiLoginScreen(
             RefugeLiquidGlassField(password, { password = it }, backdrop, palette,
                 "密码", Modifier.fillMaxWidth().focusRequester(passwordFocus).testTag("login-password"), "输入 RSI 密码",
                 enabled = !loading && !needCode,
-                leadingIcon = if (showPassword) RefugeIcons.visibilityOff else RefugeIcons.visibility,
-                leadingIconContentDescription = if (showPassword) "隐藏密码" else "显示密码",
-                onLeadingIconClick = { showPassword = !showPassword },
+                trailingIcon = if (showPassword) RefugeIcons.visibilityOff else RefugeIcons.visibility,
+                trailingIconContentDescription = if (showPassword) "隐藏密码" else "显示密码",
+                onTrailingIconClick = { showPassword = !showPassword },
                 visualTransformation = if (showPassword) VisualTransformation.None else PasswordVisualTransformation(),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
                 keyboardActions = KeyboardActions(onDone = { submit() }))

@@ -276,6 +276,7 @@ internal fun NativeLoadoutScreen(
                                     contentDescription = if (group.key in collapsedGroups) "展开${group.chinese}" else "收起${group.chinese}",
                                     modifier = Modifier.fillMaxWidth(),
                                     padding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                                    optical = false,
                                 ) {
                                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                                         Icon(painterResource(equipmentIcon(members.first())), null, tint = palette.accent, modifier = Modifier.size(22.dp))
@@ -291,19 +292,47 @@ internal fun NativeLoadoutScreen(
                                     }
                                 }
                             }
-                            if (group.key !in collapsedGroups) items(members, key = { "slot:${it.path}" }) { slot ->
-                                fun replace(restore: Boolean) {
+                            if (group.key !in collapsedGroups) {
+                                val clusters = members.groupBy { it.path.substringBefore('/') }
+                                    .values.toList()
+                                fun replace(slot: ErkulSlot, restore: Boolean) {
                                     val overrides = JSONObject(draft.obj("overrides").toString())
                                     overrides.keys().asSequence().filter { it == slot.path || it.startsWith(slot.path + "/") }
                                         .toList().forEach { overrides.remove(it) }
                                     if (!restore) overrides.put(slot.path, "")
                                     update(JSONObject(draft.toString()).put("overrides", overrides))
                                 }
-                                val enabled = draft.strings("disabled").none { slot.path == it || slot.path.startsWith("$it/") }
-                                ErkulEquipmentCard(backdrop, palette, slot, enabled,
-                                    onChoose = { picker = slot.path }, onDetail = { componentInfo = slot.item },
-                                    onToggle = { update(togglePowerSlot(draft, slot.path, enabled)) },
-                                    onRemove = { replace(false) }, onRestore = { replace(true) })
+                                fun isEnabled(slot: ErkulSlot) = draft.strings("disabled").none { disabled ->
+                                    slot.path == disabled || slot.path.startsWith("$disabled/")
+                                }
+                                items(clusters, key = { cluster -> "cluster:${cluster.first().path.substringBefore('/')}" }) { cluster ->
+                                    if (cluster.size > 1 && group.key == "armament") {
+                                        ErkulEquipmentCluster(
+                                            backdrop = backdrop,
+                                            palette = palette,
+                                            slots = cluster,
+                                            enabled = ::isEnabled,
+                                            onChoose = { picker = it.path },
+                                            onDetail = { componentInfo = it.item },
+                                            onToggle = { update(togglePowerSlot(draft, it.path, isEnabled(it))) },
+                                            onRemove = { replace(it, false) },
+                                            onRestore = { replace(it, true) },
+                                        )
+                                    } else {
+                                        val slot = cluster.first()
+                                        ErkulEquipmentCard(
+                                            backdrop = backdrop,
+                                            palette = palette,
+                                            slot = slot,
+                                            enabled = isEnabled(slot),
+                                            onChoose = { picker = slot.path },
+                                            onDetail = { componentInfo = slot.item },
+                                            onToggle = { update(togglePowerSlot(draft, slot.path, isEnabled(slot))) },
+                                            onRemove = { replace(slot, false) },
+                                            onRestore = { replace(slot, true) },
+                                        )
+                                    }
+                                }
                             }
                         }
                     }

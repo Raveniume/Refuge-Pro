@@ -13,4 +13,14 @@ Changes in this pass:
 - motion can be disabled from Settings while the default uses the new spring presentation;
 - the launcher foreground no longer draws the registered-mark glyph.
 
+Follow-up polish:
+
+- the RSI password visibility action is trailing and remains behind the field text;
+- loading rows now use the same full-width geometry as empty/error states;
+- hangar price summaries have an explicit divider before package contents;
+- the root page scales and lifts slightly while a tracked sheet is presented, while the sheet enters from the bottom;
+- weapon mount children can be rendered as one grouped turret cluster with ordered actions and reduced optical chrome;
+- the visible navigation foreground no longer paints a second full glass surface on press, and dark bars use a higher-contrast neutral surface;
+- the version entry opens the centered Refuge dialog instead of reusing the data-source sheet.
+
 The version line starts at `4.0.0` (`versionCode=27`) for this UI generation. No live account mutation or ship melting flow is used during verification.

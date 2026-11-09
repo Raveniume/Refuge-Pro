@@ -129,6 +129,7 @@ import com.refuge.next.material.RefugeQuietLiquidGlassSurface
 import com.refuge.next.material.RefugeGlassListRow
 import com.refuge.next.material.RefugeLiquidToggle
 import com.refuge.next.material.RefugeLiquidSheet
+import com.refuge.next.material.RefugeDialog
 import com.refuge.next.material.RefugeLiquidSegmented
 import com.refuge.next.material.RefugeLiquidModeSelector
 import com.refuge.next.material.RefugeLiquidIconButton
@@ -1464,6 +1465,7 @@ fun SettingsScreen(
 ) {
     val context = LocalContext.current
     var showAbout by remember { mutableStateOf(false) }
+    var showVersion by remember { mutableStateOf(false) }
     var cacheCleared by remember { mutableStateOf(false) }
     var clearingCache by remember { mutableStateOf(false) }
     var cacheError by remember { mutableStateOf<String?>(null) }
@@ -1530,7 +1532,7 @@ fun SettingsScreen(
             }
             item {
                 SettingsGroup(palette, "关于") {
-                    SettingsActionRow(palette, "版本", BuildConfig.VERSION_NAME) { showAbout = true }
+                    SettingsActionRow(palette, "版本", BuildConfig.VERSION_NAME) { showVersion = true }
                     DividerLine(palette)
                     SettingsActionRow(palette, "开源协议", "GNU AGPLv3") { showLicense = true }
                     DividerLine(palette)
@@ -1588,6 +1590,15 @@ fun SettingsScreen(
     )
     if (showAbout) ProductionNoticeSheet(backdrop, palette, "RefugeNext",
         "版本　${BuildConfig.VERSION_NAME}\n机库与账户　RSI\n改船数据　Erkul LIVE / PTU\n蓝图数据　SCM\n任务数据　SCMDB\n\n打开页面先显示已保存的内容，后台静默检查来源版本；有新版本时自动替换。页面底部会显示当前数据来源和版本。") { showAbout = false }
+    if (showVersion) RefugeDialog(
+        backdrop = backdrop,
+        palette = palette,
+        title = "RefugeNext",
+        body = "当前安装版本\n${BuildConfig.VERSION_NAME}\n\n数据页面会先显示本地保存内容，再在后台检查来源版本。",
+        primaryLabel = "完成",
+        onDismiss = { showVersion = false },
+        onPrimary = { showVersion = false },
+    )
     if (showLicense) ProductionNoticeSheet(backdrop, palette, "GNU AGPLv3",
         "GNU Affero General Public License, version 3\nhttps://www.gnu.org/licenses/agpl-3.0.html") { showLicense = false }
 }

@@ -7,6 +7,7 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutLinearInEasing
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -31,6 +32,7 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.zIndex
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
@@ -433,10 +435,26 @@ private fun RefugeAppContent() {
                     androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
                       val route = selectedTab
                       val pageLayerZ = if (pageOverlayActive) 2f else 1f
+                      val pageScale by animateFloatAsState(
+                          targetValue = if (pageOverlayActive) .96f else 1f,
+                          animationSpec = tween(260),
+                          label = "root-page-sheet-scale",
+                      )
+                      val pageLift by animateFloatAsState(
+                          targetValue = if (pageOverlayActive) 10f else 0f,
+                          animationSpec = tween(260),
+                          label = "root-page-sheet-lift",
+                      )
                       val rootNavigationBackdrop = rememberLayerBackdrop()
                       androidx.compose.foundation.layout.Box(
                           Modifier
                               .fillMaxSize()
+                              .graphicsLayer {
+                                  scaleX = pageScale
+                                  scaleY = pageScale
+                                  translationY = pageLift
+                                  transformOrigin = androidx.compose.ui.graphics.TransformOrigin(.5f, 1f)
+                              }
                               .zIndex(pageLayerZ)
                               .layerBackdrop(rootNavigationBackdrop)
                               // Include the opaque page canvas in this capture.

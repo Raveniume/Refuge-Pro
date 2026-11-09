@@ -57,14 +57,16 @@ internal fun ErkulEquipmentCard(
     palette: RefugePalette, slot: ErkulSlot, enabled: Boolean,
     onChoose: () -> Unit, onDetail: () -> Unit, onToggle: () -> Unit,
     onRemove: () -> Unit, onRestore: () -> Unit,
+    clustered: Boolean = false,
 ) {
     val item = slot.item
     val editable = slot.port.obj("flags").optBoolean("editable") &&
         !slot.port.obj("flags").optBoolean("uneditable")
     var expanded by remember(slot.path) { mutableStateOf(true) }
-    RefugeLightweightGlassSurface(palette,
-        Modifier.fillMaxWidth().padding(start = (slot.depth.coerceAtMost(2) * 10).dp)
-            .testTag("equipment:${slot.path}"), padding = PaddingValues(12.dp)) {
+    val cardModifier = Modifier.fillMaxWidth()
+        .padding(start = if (clustered) 0.dp else (slot.depth.coerceAtMost(2) * 10).dp)
+        .testTag("equipment:${slot.path}")
+    val content: @Composable () -> Unit = {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Icon(painterResource(equipmentIcon(slot)), null, tint = palette.accent, modifier = Modifier.size(24.dp))
@@ -87,6 +89,7 @@ internal fun ErkulEquipmentCard(
                     onClick = onChoose,
                     contentDescription = if (editable) "更换组件" else "固定组件",
                     padding = PaddingValues(horizontal = 10.dp, vertical = 7.dp),
+                    optical = false,
                 ) {
                     Text(if (editable) "更换" else "固定", color = if (editable) palette.accent else palette.textMuted,
                         style = RefugeTypography.caption(palette))
@@ -97,6 +100,7 @@ internal fun ErkulEquipmentCard(
                     onClick = { expanded = !expanded },
                     contentDescription = if (expanded) "收起组件详情" else "展开组件详情",
                     padding = PaddingValues(8.dp),
+                    optical = false,
                 ) {
                     Icon(RefugeIcons.chevron, null, tint = palette.textMuted,
                         modifier = Modifier.size(18.dp).then(if (expanded) Modifier else Modifier.rotate(180f)))
@@ -129,6 +133,7 @@ internal fun ErkulEquipmentCard(
                             contentDescription = label,
                             modifier = Modifier.weight(1f),
                             padding = PaddingValues(horizontal = 4.dp, vertical = 7.dp),
+                            optical = false,
                         ) { Text(label, color = if (active) if (label == "卸下") palette.error else palette.accent else palette.textMuted,
                             style = RefugeTypography.caption(palette), maxLines = 1) }
                     }
@@ -137,7 +142,59 @@ internal fun ErkulEquipmentCard(
                 RefugeQuietControl(
                     backdrop = backdrop, palette = palette,
                     onClick = onRestore, contentDescription = "恢复原厂组件", modifier = Modifier.fillMaxWidth(),
+                    optical = false,
                 ) { Text("恢复原厂组件", color = if (editable) palette.accent else palette.textMuted, style = RefugeTypography.caption(palette)) }
+            }
+        }
+    }
+    if (clustered) {
+        Box(cardModifier.padding(horizontal = 2.dp, vertical = 2.dp), content = { content() })
+    } else {
+        RefugeLightweightGlassSurface(palette, cardModifier, padding = PaddingValues(12.dp)) {
+            content()
+        }
+    }
+}
+
+@Composable
+internal fun ErkulEquipmentCluster(
+    backdrop: com.kyant.backdrop.backdrops.LayerBackdrop,
+    palette: RefugePalette,
+    slots: List<ErkulSlot>,
+    enabled: (ErkulSlot) -> Boolean,
+    onChoose: (ErkulSlot) -> Unit,
+    onDetail: (ErkulSlot) -> Unit,
+    onToggle: (ErkulSlot) -> Unit,
+    onRemove: (ErkulSlot) -> Unit,
+    onRestore: (ErkulSlot) -> Unit,
+) {
+    RefugeLightweightGlassSurface(
+        palette = palette,
+        modifier = Modifier.fillMaxWidth().testTag("equipment-cluster:${slots.firstOrNull()?.path?.substringBefore('/') ?: "cluster"}"),
+        padding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Icon(painterResource(equipmentIcon(slots.first())), null, tint = palette.accent, modifier = Modifier.size(20.dp))
+                Spacer(Modifier.width(8.dp))
+                Text("同一炮塔 / ${slots.size} 个组件", style = RefugeTypography.caption(palette).copy(color = palette.accent))
+            }
+            slots.forEachIndexed { index, slot ->
+                ErkulEquipmentCard(
+                    backdrop = backdrop,
+                    palette = palette,
+                    slot = slot,
+                    enabled = enabled(slot),
+                    onChoose = { onChoose(slot) },
+                    onDetail = { onDetail(slot) },
+                    onToggle = { onToggle(slot) },
+                    onRemove = { onRemove(slot) },
+                    onRestore = { onRestore(slot) },
+                    clustered = true,
+                )
+                if (index != slots.lastIndex) {
+                    Box(Modifier.fillMaxWidth().padding(horizontal = 4.dp).height(1.dp).background(palette.divider))
+                }
             }
         }
     }

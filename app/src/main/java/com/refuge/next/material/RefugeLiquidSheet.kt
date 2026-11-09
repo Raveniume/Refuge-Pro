@@ -186,17 +186,21 @@ fun RefugeLiquidSheet(
             // the exit motion instead of disappearing in one frame.
             BackHandler(onBack = dismissWithAnimation)
             LaunchedEffect(maxHeightPx) {
-                sheetOffset.snapTo(0f)
+                val initialOffset = (maxHeightPx * .08f).coerceAtMost(sheetHeightPx * .35f)
+                sheetOffset.snapTo(initialOffset)
                 scrimProgress.snapTo(0f)
                 entryProgress.snapTo(0f)
                 if (motionEnabled) {
                     kotlinx.coroutines.coroutineScope {
+                        val sheetJob = launch { sheetOffset.animateTo(0f, sheetSpring) }
                         val scrimJob = launch { scrimProgress.animateTo(1f, sheetSpring) }
                         val entryJob = launch { entryProgress.animateTo(1f, sheetSpring) }
+                        sheetJob.join()
                         scrimJob.join()
                         entryJob.join()
                     }
                 } else {
+                    sheetOffset.snapTo(0f)
                     scrimProgress.snapTo(1f)
                     entryProgress.snapTo(1f)
                 }

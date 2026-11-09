@@ -1564,6 +1564,7 @@ private fun HangarDetailContent(
         }
         DetailDivider(palette)
         DetailValueSummary(palette, detail)
+        DetailDivider(palette)
         if (detail.isUpgrade) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 RefugeRemoteImage(model = detail.imageUrl, fallback = painterResource(detail.imageRes),

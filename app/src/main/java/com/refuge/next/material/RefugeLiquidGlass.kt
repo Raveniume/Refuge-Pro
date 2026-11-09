@@ -218,6 +218,9 @@ fun RefugeLiquidGlassField(
     leadingIcon: androidx.compose.ui.graphics.vector.ImageVector? = null,
     leadingIconContentDescription: String? = null,
     onLeadingIconClick: (() -> Unit)? = null,
+    trailingIcon: androidx.compose.ui.graphics.vector.ImageVector? = null,
+    trailingIconContentDescription: String? = null,
+    onTrailingIconClick: (() -> Unit)? = null,
 ) {
     var focused by remember { mutableStateOf(false) }
     // Keep the IME selection local while the parent state catches up. A plain
@@ -306,6 +309,25 @@ fun RefugeLiquidGlassField(
                             )
                         }
                         innerTextField()
+                        }
+                        if (trailingIcon != null && onTrailingIconClick != null) {
+                            IconButton(
+                                onClick = onTrailingIconClick,
+                                modifier = Modifier
+                                    .size(48.dp)
+                                    .semantics {
+                                        role = Role.Button
+                                        if (trailingIconContentDescription != null) {
+                                            contentDescription = trailingIconContentDescription
+                                        }
+                                    },
+                            ) {
+                                Icon(
+                                    imageVector = trailingIcon,
+                                    contentDescription = trailingIconContentDescription,
+                                    tint = palette.textSecondary,
+                                )
+                            }
                         }
                     }
                 }

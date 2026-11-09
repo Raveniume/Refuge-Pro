@@ -31,10 +31,14 @@ fun ProductionLoadingState(
 ) {
     RefugeLightweightGlassSurface(
         palette = palette,
-        modifier = Modifier.padding(horizontal = 16.dp).widthIn(max = 320.dp),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
         padding = PaddingValues(16.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(RefugeSpacing.sm)) {
+        Row(
+            Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center,
+        ) {
             RefugeThreeArchedCircle(color = palette.accent, modifier = Modifier.size(22.dp))
             Text(label, style = RefugeTypography.body(palette))
         }
