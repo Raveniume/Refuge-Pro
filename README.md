@@ -73,7 +73,7 @@ Refuge Pro 是一款采用 Flutter 界面、Kotlin 账户与数据服务的《St
 
 ## 本地构建
 
-当前开发版本为 **4.1.0（28）**。正式 APK 由 GitHub Releases 提供。参与开发前请阅读 [全局规则](AGENTS.md)、[文件管理](docs/FILE_MANAGEMENT.md)、[构建与验收](docs/BUILD.md) 和 [当前审查](docs/CURRENT_AUDIT.md)。
+当前发布版本为 **4.1.0（28）**。正式 APK 由 GitHub Releases 提供。参与开发前请阅读 [全局规则](AGENTS.md)、[文件管理](docs/FILE_MANAGEMENT.md)、[构建与验收](docs/BUILD.md) 和 [当前审查](docs/CURRENT_AUDIT.md)。
 
 外观以 iOS 26 为准。「设置 → 主题色」可更改导航和控件强调色。机库详情、日志、筛选以弹层打开；蓝图的材料品质可逐项调整。
 
@@ -85,7 +85,7 @@ Refuge Pro 是一款采用 Flutter 界面、Kotlin 账户与数据服务的《St
 
 在「我的 → 快捷入口」点「Loot Verse 地图」即可在浏览器查看星系和战利品位置，也可在工具目录搜索。机库刷新遇到登录失效时，可以保留当前清单并重新验证 RSI 账户。
 
-4.1.0 候选版的机库、商店、终端、我的，以及详情、表单和导航，都在一棵全屏 Flutter 界面树中运行。四个标签沿用 4.0 的图标与页头间距，切换时横向滑动。机库筛选支持多选，起始与目标舰船可按名称搜索。详情中的包含物品配图为 120 × 80 dp。机库列表把日期、赠送和回收图标排在物品名称下方，顶部按日志、搜索排列，更多操作单列。FlClash 提供搜索展开、取消等动效参考，prism_ui 提供玻璃、菜单、导航和弹层。机库和商店的顶部搜索按钮可展开为输入框。商店列表可直接筛选和排序。机库省略号提供三种 Excel 导出清单和游戏日志；配装详情通过“更多操作 → 配装方案”保存或调用方案。RSI 邮箱、密码与验证码使用同款表单。二步验证码直接接受大小写字母、数字和粘贴，可用手机输入法提交。
+4.1.0 的机库、商店、终端、我的，以及详情、表单和导航，都在一棵全屏 Flutter 界面树中运行。四个标签沿用 4.0 的图标与页头间距，切换时横向滑动。机库筛选支持多选，起始与目标舰船可按名称搜索。详情中的包含物品配图为 120 × 80 dp。机库列表把日期、赠送和回收图标排在物品名称下方，顶部按日志、搜索排列，更多操作单列。FlClash 提供搜索展开、取消等动效参考，prism_ui 提供玻璃、菜单、导航和弹层。机库和商店的顶部搜索按钮可展开为输入框。商店列表可直接筛选和排序。机库省略号提供三种 Excel 导出清单和游戏日志；配装详情通过“更多操作 → 配装方案”保存或调用方案。RSI 邮箱、密码与验证码使用同款表单。二步验证码直接接受大小写字母、数字和粘贴，可用手机输入法提交。
 
 本机构建使用 JDK 21 运行 Gradle 和 lint，JDK 17 编译应用，并需要 Android SDK 和 Flutter SDK。先按构建说明从 `flutter_chrome/` 恢复锁定依赖，再运行 Gradle。
 
@@ -179,7 +179,7 @@ Download the latest APK from [GitHub Releases](https://github.com/Raveniume/Refu
 
 ## Build from source
 
-The development version is **4.1.0 (28)**. Published builds are available in GitHub Releases. See the [English changelog](CHANGELOG.en.md), [build instructions](docs/BUILD.md), and [current acceptance status](docs/CURRENT_AUDIT.md).
+The release version is **4.1.0 (28)**. Published builds are available in GitHub Releases. See the [English changelog](CHANGELOG.en.md), [build instructions](docs/BUILD.md), and [current acceptance status](docs/CURRENT_AUDIT.md).
 
 The hangar log groups events by day and loads older entries as you scroll. Read-only pages show saved data on entry, revalidate during use and catch up on missed clock hours when resumed.
 
@@ -191,7 +191,7 @@ The interface follows the iOS 26 reference. Choose an accent in Settings. Hangar
 
 Open Loot Verse Map under Profile → Shortcuts or search for it in the tools directory. If RSI confirms the session has expired, Hangar keeps the saved list available during sign-in and refreshes after verification.
 
-The 4.1.0 candidate runs Hangar, Store, Terminal, Profile, navigation, forms and detail pages in one full-screen Flutter tree. Root pages slide horizontally between the four tabs. Hangar filters support multiple selections and searchable CCU endpoints. Included items use 120 × 80 dp illustrations. Inventory rows place dates, gift and reclaim icons beneath the item name. The Hangar header groups Log and Search next to a separate More button. Search expansion and dismissal adapt FlClash motion. Menus, navigation, optical materials and sheets use prism_ui. In Hangar and Store, tap Search to expand the header into an editor. The hangar menu offers three Excel reports and game logs. The Store list has direct filtering and sorting. Email, password and verification use matching Cupertino form rows. The verification field accepts mixed-case codes, paste and the mobile keyboard’s Done action.
+Version 4.1.0 runs Hangar, Store, Terminal, Profile, navigation, forms and detail pages in one full-screen Flutter tree. Root pages slide horizontally between the four tabs. Hangar filters support multiple selections and searchable CCU endpoints. Included items use 120 × 80 dp illustrations. Inventory rows place dates, gift and reclaim icons beneath the item name. The Hangar header groups Log and Search next to a separate More button. Search expansion and dismissal adapt FlClash motion. Menus, navigation, optical materials and sheets use prism_ui. In Hangar and Store, tap Search to expand the header into an editor. The hangar menu offers three Excel reports and game logs. The Store list has direct filtering and sorting. Email, password and verification use matching Cupertino form rows. The verification field accepts mixed-case codes, paste and the mobile keyboard’s Done action.
 
 Builds use JDK 21 for Gradle and lint, JDK 17 for the application toolchain, and the Android and Flutter SDKs. Restore the locked Flutter dependencies as described in the build guide before invoking Gradle.
 

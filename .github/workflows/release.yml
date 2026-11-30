@@ -76,6 +76,23 @@ jobs:
           } > signing.properties
       - name: Build and test signed APK
         run: ./gradlew --no-daemon clean :app:test :app:lintDebug :app:assembleRelease
+      - name: Verify the signed upgrade before publication
+        shell: bash
+        run: |
+          set -euo pipefail
+          apk=app/build/outputs/apk/release/app-release.apk
+          build_tools=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1 | xargs dirname)
+          cert=$("$build_tools/apksigner" verify --print-certs "$apk" | awk '/^Signer #1 certificate SHA-256 digest:/ {print $NF}')
+          # Public certificate of the production v0.3.14 APK.
+          test "$cert" = '2eb09059426de0c732838eaaff06988e8cfd8f5a0dc7af5d740839c00b37d70c'
+          metadata=$("$build_tools/aapt" dump badging "$apk" | sed -n '1p')
+          code=$(sed -n 's/^versionCode=//p' version.properties | tr -d '\r')
+          grep -Fq "name='com.refuge.next.compose' versionCode='$code' versionName='${GITHUB_REF_NAME#v}'" <<< "$metadata"
+          for abi in armeabi-v7a arm64-v8a x86_64; do
+            for lib in libapp.so libflutter.so; do
+              unzip -Z1 "$apk" "lib/$abi/$lib" > /dev/null
+            done
+          done
       - name: Publish GitHub release with APK
         uses: softprops/action-gh-release@v2
         with:
