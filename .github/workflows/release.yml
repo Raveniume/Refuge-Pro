@@ -4,22 +4,33 @@ on:
   push:
     tags: ['v*']
   workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing version tag to build and publish
+        required: true
+        type: string
 
 permissions:
   contents: write
 
 jobs:
   release:
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
     runs-on: ubuntu-latest
+    env:
+      RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
     steps:
+      - name: Validate release tag
+        run: '[[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]'
       - uses: actions/checkout@v4
+        with:
+          ref: refs/tags/${{ env.RELEASE_TAG }}
       - name: Verify tag and prepare bilingual release notes
         shell: bash
         run: |
           set -eu
           version=$(sed -n 's/^versionName=//p' version.properties | tr -d '\r')
-          test "$GITHUB_REF_NAME" = "v$version"
+          test "$RELEASE_TAG" = "v$version"
           for file in CHANGELOG.md CHANGELOG.en.md; do
             section=$(awk -v version="$version" '
               /^## / { if (found) exit; found=($2 == version); next }
@@ -74,6 +85,15 @@ jobs:
             echo "keyPassword=$KEY_PASSWORD"
             echo "keyAlias=$KEY_ALIAS"
           } > signing.properties
+      - name: Check production signing identity
+        env:
+          KEY_STORE_PASSWORD: ${{ secrets.KEY_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+        run: |
+          set -euo pipefail
+          digest=$(keytool -exportcert -alias "$KEY_ALIAS" -keystore app/release.keystore -storepass:env KEY_STORE_PASSWORD | sha256sum | cut -d' ' -f1)
+          echo "Production certificate SHA-256: $digest"
+          test "$digest" = 2eb09059426de0c732838eaaff06988e8cfd8f5a0dc7af5d740839c00b37d70c
       - name: Build and test signed APK
         run: ./gradlew --no-daemon clean :app:test :app:lintDebug :app:assembleRelease
       - name: Verify the signed upgrade before publication
@@ -81,21 +101,29 @@ jobs:
         run: |
           set -euo pipefail
           apk=app/build/outputs/apk/release/app-release.apk
-          build_tools=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1 | xargs dirname)
-          cert=$("$build_tools/apksigner" verify --print-certs "$apk" | awk '/^Signer #1 certificate SHA-256 digest:/ {print $NF}')
-          # Public certificate of the production v0.3.14 APK.
-          test "$cert" = '2eb09059426de0c732838eaaff06988e8cfd8f5a0dc7af5d740839c00b37d70c'
-          metadata=$("$build_tools/aapt" dump badging "$apk" | sed -n '1p')
+          build_tools="$ANDROID_HOME/build-tools/36.0.0"
+          if [[ ! -x "$build_tools/apksigner" ]]; then
+            build_tools=$(dirname "$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -1)")
+          fi
+          "$build_tools/apksigner" verify --print-certs "$apk" > "$RUNNER_TEMP/refuge-apk-certs.txt"
+          cat "$RUNNER_TEMP/refuge-apk-certs.txt"
+          grep -Eiq 'certificate SHA-256 digest: 2eb09059426de0c732838eaaff06988e8cfd8f5a0dc7af5d740839c00b37d70c$' "$RUNNER_TEMP/refuge-apk-certs.txt" || { echo "::error::Signed APK certificate differs from v0.3.14"; exit 1; }
+          "$build_tools/aapt" dump badging "$apk" > "$RUNNER_TEMP/refuge-apk-metadata.txt"
+          metadata=$(grep -m1 '^package:' "$RUNNER_TEMP/refuge-apk-metadata.txt")
+          echo "$metadata"
           code=$(sed -n 's/^versionCode=//p' version.properties | tr -d '\r')
-          grep -Fq "name='com.refuge.next.compose' versionCode='$code' versionName='${GITHUB_REF_NAME#v}'" <<< "$metadata"
+          for field in "name='com.refuge.next.compose'" "versionCode='$code'" "versionName='${RELEASE_TAG#v}'"; do
+            grep -Fq "$field" <<< "$metadata" || { echo "::error::Missing APK manifest field $field"; exit 1; }
+          done
           for abi in armeabi-v7a arm64-v8a x86_64; do
             for lib in libapp.so libflutter.so; do
-              unzip -Z1 "$apk" "lib/$abi/$lib" > /dev/null
+              unzip -Z1 "$apk" "lib/$abi/$lib" > /dev/null || { echo "::error::Missing lib/$abi/$lib"; exit 1; }
             done
           done
       - name: Publish GitHub release with APK
         uses: softprops/action-gh-release@v2
         with:
-          name: Refuge Pro ${{ github.ref_name }}
+          tag_name: ${{ env.RELEASE_TAG }}
+          name: Refuge Pro ${{ env.RELEASE_TAG }}
           body_path: release-notes.md
           files: app/build/outputs/apk/release/app-release.apk
