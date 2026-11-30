@@ -1,5 +1,9 @@
 # Appearance review
 
+## Settings, outfitting and CCU review
+
+Compare the switch and slider at device resolution, including a held press. The 64 × 28 switch track and the 40 × 24 thumb follow the Kyant examples. The resting thumb is opaque white. Pressing fades its white surface and increases refraction. The resting thumb and track draw a one-physical-pixel coverage ramp at the device pixel ratio. Inspect their curve at native screenshot scale over both the track and the background. Check the store upgrade count inside the header capsule at rest. In the planner, read each ship, its incoming upgrade and the amount still payable in order. [Kyant toggle](https://github.com/Kyant0/AndroidLiquidGlass/blob/kmp/app/src/commonMain/kotlin/com/kyant/backdrop/catalog/components/LiquidToggle.kt) · [Kyant slider](https://github.com/Kyant0/AndroidLiquidGlass/blob/kmp/app/src/commonMain/kotlin/com/kyant/backdrop/catalog/components/LiquidSlider.kt) · [WB route planner](https://sc-wb.wanleshe.com/)
+
 ## 4.1.0 full-screen Flutter candidate
 
 Use the user's November 29 iOS 26 references for current review. At rest each bottom tab places its label below its icon. In hangar detail the outer actions are circular and the middle three share one capsule. Inspect pressed text fields, switches and sheet controls at native scale. Test a second accent in both the controls and their navigation context.

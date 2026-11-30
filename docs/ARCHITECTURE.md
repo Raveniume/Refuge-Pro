@@ -52,6 +52,9 @@ RSI 登录、图形挑战和二步验证码由 Flutter 输入表单处理，Kotl
 
 ### 商店购物车
 
+CCU 购买页先选目标舰与 SKU，再按 RSI 返回的来源集合选起点。报价同时读取本端已认证购物车，按起始舰 ID、目标舰 ID 和目标 SKU 核对已有数量。同款已经在车内时直接打开官网。新加购在确认后重新核价，以升级服务签发的 JWT 提交到官网购物车，再进入同一端的 RSI 结算页面。付款由用户在官网操作。签发 JWT 失败可以重新报价，只有提交购物车时才写入待核对状态。未知结果须查看官网后再重试。[上游升级控制器](https://github.com/summerkirakira/RefugeNext/blob/main/lib/src/widgets/shop/upgrade_shop/upgrade_controller.dart) · [升级凭据](https://github.com/summerkirakira/RefugeNext/blob/main/lib/src/network/graphql/shop/upgrade_add_to_cart.dart) · [官网购物车提交](https://github.com/summerkirakira/RefugeNext/blob/main/lib/src/network/graphql/shop/apply_upgrade_token.dart)
+
+
 本地购物清单属于当前应用会话。普通商品详情与清单的“官网加购”都按同一已登录账户在线读取准确 SKU、当前美元价格、购买上下限和官网购物车已有数量。用户确认件数后再次读取，然后向 RSI 发送一次 GraphQL 加入请求。网络中断后保留待核对记录，用户可在官网购物车查看并重新获取报价。“打开 RSI 官网购物车”单独进入官方结算，测试只通过 fixture 验证写操作。接口来源为 [RefugeNext 可购数量查询](https://github.com/summerkirakira/RefugeNext/blob/aacadfdbe42c6746366d08649a1047228dec84f5/lib/src/network/graphql/shop/catalog_purchase_availability.dart) 与 [加购接口](https://github.com/summerkirakira/RefugeNext/blob/aacadfdbe42c6746366d08649a1047228dec84f5/lib/src/network/graphql/shop/add_cart_item.dart)。
 
 ### 机库文件

@@ -128,18 +128,15 @@ class LiquidGlassStyle {
   double get edgeLight => math.min(rim, .10);
   bool get highlights => edgeLight > 0;
 
-  factory LiquidGlassStyle.controlThumb(ColorScheme colors, double press) =>
+  // AndroidLiquidGlass fades the white thumb to a clear lens as it lifts.
+  factory LiquidGlassStyle.controlThumb(ColorScheme colors, double press, {bool slider = false}) =>
       LiquidGlassStyle(
-        tint: Color.lerp(
-          const Color(0xfffafafa),
-          colors.primary,
-          .10,
-        )!.withValues(alpha: .79 - .62 * press),
-        blur: 1.4,
-        bevel: 9,
-        refraction: 14,
-        rim: .18,
-        saturation: 1.25,
+        tint: Colors.white.withValues(alpha: 1 - press),
+        blur: 8 * (1 - press),
+        bevel: (slider ? 10 : 5) * press,
+        refraction: (slider ? 14 : 10) * press,
+        rim: .10 * press,
+        saturation: 1,
       );
   factory LiquidGlassStyle.navigation(ColorScheme colors) => LiquidGlassStyle(
     tint: colors.brightness == Brightness.dark

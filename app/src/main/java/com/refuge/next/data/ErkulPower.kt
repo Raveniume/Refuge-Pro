@@ -9,6 +9,19 @@ internal data class PowerAllocation(val capacity: Int, val consumers: List<Power
     fun supplied(path: String) = segments[path] ?: 0
 }
 
+/** Legacy drafts have one allocation for the active flight mode. Save it on first switch. */
+internal fun switchErkulFlightMode(draft: JSONObject, mode: String) {
+    require(mode in setOf("SCM", "NAV"))
+    val previous = draft.optString("flightMode", "SCM")
+    if (previous == mode) return
+    val saved = draft.optJSONObject("allocationsByMode") ?: JSONObject()
+    val allocation = draft.optJSONObject("powerSegments")
+    if (allocation == null) saved.remove(previous) else saved.put(previous, allocation)
+    draft.put("allocationsByMode", saved).put("flightMode", mode)
+    val restored = saved.optJSONObject(mode)
+    if (restored == null) draft.remove("powerSegments") else draft.put("powerSegments", JSONObject(restored.toString()))
+}
+
 internal fun powerGroup(type: String): String = when (type) {
     "WeaponGun" -> "武器"
     "FlightController" -> "引擎"

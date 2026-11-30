@@ -45,7 +45,7 @@ const products = [
   },
 ];
 final calls = <MethodCall>[];
-int inLocal = 0;
+int inLocal = 0, upgradedInCart = 0;
 Future<dynamic> fixture(MethodCall m) async {
   calls.add(m);
   final a = m.arguments as Map;
@@ -125,7 +125,11 @@ Future<dynamic> fixture(MethodCall m) async {
         'ids': [1],
       };
     case 'store.upgradeQuote':
-      return {'ticket': 'ccu-q', 'price': 'USD 40（税前）'};
+      return {
+        'ticket': 'ccu-q',
+        'price': 'USD 40（税前）',
+        'inCart': upgradedInCart,
+      };
     case 'store.addUpgrade':
       return {'status': 'CONFIRMED', 'message': 'RSI 已确认'};
     default:
@@ -169,6 +173,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUp(() {
     calls.clear();
+    upgradedInCart = 0;
     inLocal = 0;
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(refugeApi, fixture);
@@ -243,6 +248,7 @@ void main() {
       await launch(t);
       await tap(t, find.byTooltip('升级'));
       await tap(t, find.text('Arrow').last);
+      await tap(t, find.text('选择升级'));
       await tap(t, find.text('标准版'));
       expect(find.text('Aurora LX'), findsOneWidget);
       expect(find.text('已拥有'), findsOneWidget);
@@ -255,16 +261,33 @@ void main() {
         calls.singleWhere((x) => x.method == 'store.upgradeQuote').arguments,
         {'source': 1, 'target': 2, 'sku': 777},
       );
-      await tap(t, find.text('确认升级与价格').last);
+      await tap(t, find.text('加入购物车并前往官网'));
       await tap(t, find.text('取消'));
       expect(calls.where((x) => x.method == 'store.addUpgrade'), isEmpty);
-      await tap(t, find.text('确认升级与价格').last);
+      await tap(t, find.text('加入购物车并前往官网'));
       await tap(t, find.text('确认加入 RSI 购物车'));
       expect(
         calls.singleWhere((x) => x.method == 'store.addUpgrade').arguments,
         {'ticket': 'ccu-q'},
       );
-      expect(find.text('升级已加入 RSI 购物车'), findsOneWidget);
+      expect(calls.where((x) => x.method == 'store.checkout'), hasLength(1));
+    },
+  );
+  testWidgets(
+    'existing CCU opens the official checkout without adding another',
+    (t) async {
+      upgradedInCart = 1;
+      await launch(t);
+      await tap(t, find.byTooltip('升级'));
+      await tap(t, find.text('Arrow').last);
+      await tap(t, find.text('选择升级'));
+      await tap(t, find.text('标准版'));
+      await tap(t, find.text('Aurora LX'));
+      expect(find.text('官网购物车中已有 1 件'), findsOneWidget);
+      expect(find.text('加入购物车并前往官网'), findsNothing);
+      await tap(t, find.text('打开 RSI 官网购物车'));
+      expect(calls.where((m) => m.method == 'store.addUpgrade'), isEmpty);
+      expect(calls.where((m) => m.method == 'store.checkout'), hasLength(1));
     },
   );
 }

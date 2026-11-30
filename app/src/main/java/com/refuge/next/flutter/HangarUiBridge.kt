@@ -153,7 +153,7 @@ internal class HangarUiBridge(private val data: RefugeData) {
 
     private fun cents(value: String) = value.replace("$", "").replace(",", "").trim().toBigDecimalOrNull()?.movePointRight(2)?.toInt()
     private fun ship(item: CcuShip, translate: (String) -> String) = mapOf("id" to item.id, "name" to translate(item.name),
-        "original" to item.name, "price" to item.purchasePrice, "paid" to item.paidPrice, "owned" to item.owned)
+        "original" to item.name, "image" to item.imageUrl, "price" to item.purchasePrice, "paid" to item.paidPrice, "owned" to item.owned)
 
     private suspend fun submit(args: Map<String, Any?>, owner: String?): Map<String, Any?> {
         require(owner != null && args["account"] == owner) { "账户已切换，请重新选择物品" }

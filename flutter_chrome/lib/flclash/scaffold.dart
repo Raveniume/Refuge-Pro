@@ -203,33 +203,40 @@ class RefugeBarState extends State<RefugeBar>
     final glyph = _glyphs[item.icon] ?? Glyphs.more;
     Widget? icon;
     if (item.badge > 0) {
-      icon = Stack(
-        clipBehavior: Clip.none,
-        children: [
-          GlyphIcon(glyph),
-          Positioned(
-            right: -12,
-            top: -12,
-            child: Container(
-              width: 18,
-              height: 18,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: const Color(0xffff8a00),
-                shape: BoxShape.circle,
-                border: Border.all(color: context.colorScheme.surface.withValues(alpha: .78)),
-              ),
-              child: Text(
-                item.badge > 99 ? '99+' : item.badge.toString(),
-                style: TextStyle(
-                  color: const Color(0xffffffff),
-                  fontSize: item.badge > 9 ? 7 : 9,
-                  height: 1,
+      icon = SizedBox(
+        width: 38,
+        height: 38,
+        child: Stack(
+          alignment: Alignment.center,
+          clipBehavior: Clip.none,
+          children: [
+            GlyphIcon(glyph),
+            Positioned(
+              right: 2.5,
+              top: 2.5,
+              child: Container(
+                width: 16,
+                height: 16,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: const Color(0xffff8a00),
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: context.colorScheme.surface.withValues(alpha: .78),
+                  ),
+                ),
+                child: Text(
+                  item.badge > 99 ? '99+' : item.badge.toString(),
+                  style: TextStyle(
+                    color: const Color(0xffffffff),
+                    fontSize: item.badge > 9 ? 7 : 9,
+                    height: 1,
+                  ),
                 ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       );
     }
     return AppBarActionButton(
@@ -278,10 +285,16 @@ class RefugeBarState extends State<RefugeBar>
             ),
           ),
     ];
-    final glass = LiquidGlassScope.of(context) && !(model.actions.length == 1 && model.actions.first.icon == 'profile' && label == null);
+    final glass =
+        LiquidGlassScope.of(context) &&
+        !(model.actions.length == 1 &&
+            model.actions.first.icon == 'profile' &&
+            label == null);
     final colors = context.colorScheme;
     // Same exterior shadow as RefugeGlassStyle.controlShadow in the four-tab build.
-    const shadows = [BoxShadow(color: Color(0x24000000), blurRadius: 10, offset: Offset(0, 2))];
+    const shadows = [
+      BoxShadow(color: Color(0x24000000), blurRadius: 10, offset: Offset(0, 2)),
+    ];
     final group = TonalButtonGroup(shadows: shadows, children: buttons);
     return TonalButtonTheme(
       glass: glass,

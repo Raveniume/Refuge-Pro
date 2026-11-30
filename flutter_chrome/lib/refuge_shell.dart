@@ -211,70 +211,70 @@ class _RefugeShellState extends State<RefugeShell> {
           ? prism.LiquidGlassQuality.ultra
           : prism.LiquidGlassQuality.standard,
       builder: (context, child) {
-        final media = MediaQuery.of(context);
+        final viewSize = MediaQuery.sizeOf(context);
         final text = CupertinoTextThemeData(primaryColor: colors.primary);
-        return MediaQuery(
-          data: media.copyWith(
-            disableAnimations: !prefs['motion']! || media.disableAnimations,
-          ),
-          child: CupertinoTheme(
-            data: CupertinoThemeData(
-              brightness: colors.brightness,
-              primaryColor: colors.primary,
-              textTheme: text.copyWith(
-                textStyle: text.textStyle.copyWith(
-                  fontFamily: refugeFontFamily,
-                  color: colors.onSurface,
-                ),
-                actionTextStyle: text.actionTextStyle.copyWith(
-                  fontFamily: refugeFontFamily,
-                ),
-                actionSmallTextStyle: text.actionSmallTextStyle.copyWith(
-                  fontFamily: refugeFontFamily,
-                ),
-                tabLabelTextStyle: text.tabLabelTextStyle.copyWith(
-                  fontFamily: refugeFontFamily,
-                ),
-                navTitleTextStyle: text.navTitleTextStyle.copyWith(
-                  fontFamily: refugeFontFamily,
-                ),
-                navLargeTitleTextStyle: text.navLargeTitleTextStyle.copyWith(
-                  fontFamily: refugeFontFamily,
-                ),
-                navActionTextStyle: text.navActionTextStyle.copyWith(
-                  fontFamily: refugeFontFamily,
-                ),
-                pickerTextStyle: text.pickerTextStyle.copyWith(
-                  fontFamily: refugeFontFamily,
-                ),
-                dateTimePickerTextStyle: text.dateTimePickerTextStyle.copyWith(
-                  fontFamily: refugeFontFamily,
-                ),
-              ),
-              scaffoldBackgroundColor:
-                  (isDark ? dark : light).scaffoldBackgroundColor,
-            ),
-            child: DefaultTextStyle(
-              style: (isDark ? dark : light).bodyTextStyle.copyWith(
+        final shell = CupertinoTheme(
+          data: CupertinoThemeData(
+            brightness: colors.brightness,
+            primaryColor: colors.primary,
+            textTheme: text.copyWith(
+              textStyle: text.textStyle.copyWith(
+                fontFamily: refugeFontFamily,
                 color: colors.onSurface,
-                fontSize: 16,
-                fontWeight: FontWeight.w500,
               ),
-              child: RefugePreferences(
-                values: prefs,
-                accent: accent,
-                setAccent: setAccent,
-                change: change,
-                logout: logout,
-                reauthenticate: reauthenticate,
-                child: prism.ViewScope(
-                  size: media.size,
-                  isMobile: true,
-                  child: child!,
-                ),
+              actionTextStyle: text.actionTextStyle.copyWith(
+                fontFamily: refugeFontFamily,
+              ),
+              actionSmallTextStyle: text.actionSmallTextStyle.copyWith(
+                fontFamily: refugeFontFamily,
+              ),
+              tabLabelTextStyle: text.tabLabelTextStyle.copyWith(
+                fontFamily: refugeFontFamily,
+              ),
+              navTitleTextStyle: text.navTitleTextStyle.copyWith(
+                fontFamily: refugeFontFamily,
+              ),
+              navLargeTitleTextStyle: text.navLargeTitleTextStyle.copyWith(
+                fontFamily: refugeFontFamily,
+              ),
+              navActionTextStyle: text.navActionTextStyle.copyWith(
+                fontFamily: refugeFontFamily,
+              ),
+              pickerTextStyle: text.pickerTextStyle.copyWith(
+                fontFamily: refugeFontFamily,
+              ),
+              dateTimePickerTextStyle: text.dateTimePickerTextStyle.copyWith(
+                fontFamily: refugeFontFamily,
+              ),
+            ),
+            scaffoldBackgroundColor:
+                (isDark ? dark : light).scaffoldBackgroundColor,
+          ),
+          child: DefaultTextStyle(
+            style: (isDark ? dark : light).bodyTextStyle.copyWith(
+              color: colors.onSurface,
+              fontSize: 16,
+              fontWeight: FontWeight.w500,
+            ),
+            child: RefugePreferences(
+              values: prefs,
+              accent: accent,
+              setAccent: setAccent,
+              change: change,
+              logout: logout,
+              reauthenticate: reauthenticate,
+              child: prism.ViewScope(
+                size: viewSize,
+                isMobile: true,
+                child: child!,
               ),
             ),
           ),
+        );
+        if (prefs['motion']!) return shell;
+        return MediaQuery(
+          data: MediaQuery.of(context).copyWith(disableAnimations: true),
+          child: shell,
         );
       },
       home: authenticated

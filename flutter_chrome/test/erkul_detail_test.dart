@@ -73,9 +73,11 @@ void main() {
       );
       await openLoadout(t);
       await t.pumpAndSettle();
-      await t.tap(find.bySemanticsLabel('散热 Bracer，3 / 3 格').last);
-      await t.pumpAndSettle();
-      await t.tap(find.text('2 格'));
+      final bars = find.byWidgetPredicate(
+        (w) => w is GestureDetector && w.onTapUp != null,
+      );
+      final chart = t.getRect(bars.last);
+      await t.tapAt(Offset(chart.center.dx, chart.center.dy));
       await t.pumpAndSettle();
       expect(changes.single.arguments, containsPair('path', 'right'));
       expect(changes.single.arguments, containsPair('value', 2));

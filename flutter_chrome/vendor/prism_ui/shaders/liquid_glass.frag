@@ -290,13 +290,18 @@ void outlineGeometry(vec2 p, out float inset, out vec2 normal) {
   float turn = atan(p.y, p.x) / kTau;
   float u = (turn - floor(turn)) * kTurns;
   vec2 sum = vec2(0.0);
+  // A group of four adjacent radii contributes only if the two-sample
+  // interpolation kernel reaches it. Keep loop indexing portable to SkSL.
   for (int i = 0; i < 16; i++) {
-    vec4 radii = uProfile[i];
-    float index = float(i) * 4.0;
-    addTurn(u, index, radii.x, sum);
-    addTurn(u, index + 1.0, radii.y, sum);
-    addTurn(u, index + 2.0, radii.z, sum);
-    addTurn(u, index + 3.0, radii.w, sum);
+    float first = float(i) * 4.0;
+    float distance = abs(u - first - 1.5);
+    if (min(distance, kTurns - distance) < 3.5) {
+      vec4 radii = uProfile[i];
+      addTurn(u, first, radii.x, sum);
+      addTurn(u, first + 1.0, radii.y, sum);
+      addTurn(u, first + 2.0, radii.z, sum);
+      addTurn(u, first + 3.0, radii.w, sum);
+    }
   }
   float reach = max(sum.x, 1e-3);
   float slope = sum.y * kTurns / kTau / reach;

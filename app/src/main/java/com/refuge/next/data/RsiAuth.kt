@@ -110,24 +110,58 @@ class RsiAuthDataSource(context: Context) : RsiAuthRepository, CatalogCartGatewa
         }
 
     /** Adds one confirmed CCU. Never clears unrelated cart items or submits payment. */
+    internal suspend fun upgradeCartQuantity(quote: UpgradePriceQuote, owner: String): Int = withContext(Dispatchers.IO) {
+        check(currentAccountSnapshotKey() == owner) { "账户已变更，请重新选择升级" }
+        val active = refreshCsrfToken()
+        val response = executeGraphql("""
+            query UpgradeCartContents {
+              account { isAnonymous ... on RsiAuthenticatedAccount { email } }
+              store(name: "pledge") { cart { lineItems { qty ... on ShipUpgradeLineItem {
+                upgrade { fromShipId toShipId toSkuId }
+              } } } }
+            }
+        """.trimIndent(), JSONObject(), active)
+        check(currentAccountSnapshotKey() == owner && authenticatedAccountRead(response, active)) { "无法核对当前账户的官网购物车" }
+        check((response.optJSONArray("errors")?.length() ?: 0) == 0) { "官网购物车暂时无法读取" }
+        val rows = response.getJSONObject("data").getJSONObject("store").getJSONObject("cart").getJSONArray("lineItems")
+        (0 until rows.length()).sumOf { index ->
+            val row = rows.getJSONObject(index)
+            val item = row.optJSONObject("upgrade")
+            if (item != null && item.optInt("fromShipId") == quote.sourceShipId &&
+                item.optInt("toShipId") == quote.targetShipId && item.optInt("toSkuId") == quote.skuId) row.getInt("qty") else 0
+        }
+    }
+
+    private fun pendingUpgradeKey(quote: UpgradePriceQuote, owner: String) =
+        "upgrade_cart_pending:$owner:${quote.sourceShipId}:${quote.skuId}"
+
+    internal fun upgradeNeedsCartReview(quote: UpgradePriceQuote, owner: String) =
+        prefs.contains(pendingUpgradeKey(quote, owner))
+
+    internal suspend fun acknowledgeUpgradeReview(quote: UpgradePriceQuote, owner: String) = upgradeMutation.withLock {
+        upgradeCartQuantity(quote, owner)
+        check(prefs.edit().remove(pendingUpgradeKey(quote, owner)).commit())
+    }
+
     suspend fun addUpgradeToCart(quote: UpgradePriceQuote, expectedAccount: String): UpgradeActionResult =
         upgradeMutation.withLock { withContext(Dispatchers.IO + kotlinx.coroutines.NonCancellable) {
             require(quote.sourceShipId > 0 && quote.skuId > 0 && quote.upgradePrice > 0)
-            val key = "upgrade_cart_pending:$expectedAccount:${quote.sourceShipId}:${quote.skuId}"
+            val key = pendingUpgradeKey(quote, expectedAccount)
+            if (upgradeCartQuantity(quote, expectedAccount) > 0) {
+                prefs.edit().remove(key).apply()
+                return@withContext UpgradeActionResult(UpgradeActionStatus.CONFIRMED, "官网购物车中已有此升级")
+            }
+            check(!prefs.contains(key)) { "上次加购结果未确认，请核对官网购物车" }
+            prepareUpgradeContext()
+            val root = mutationPost("pledge-store/api/upgrade/graphql", JSONObject()
+                .put("query", "mutation addToCart(\$from: Int!, \$to: Int!) { addToCart(from: \$from, to: \$to) { jwt } }")
+                .put("variables", JSONObject().put("from", quote.sourceShipId).put("to", quote.skuId)), expectedAccount)
+            val token = root.optJSONObject("data")?.optJSONObject("addToCart")?.optString("jwt").orEmpty()
+            check(token.isNotBlank()) { "RSI 未签发这项升级的加购凭据，请重新报价" }
             submitUpgradeOnce(
-                validate = {
-                    check(currentAccountSnapshotKey() == expectedAccount) { "账户已变更，请重新确认" }
-                    check(!prefs.contains(key)) { "上次购物车请求结果未确认，请先核对购物车" }
-                    refreshCsrfToken()
-                    prepareUpgradeContext()
-                },
+                validate = { check(currentAccountSnapshotKey() == expectedAccount) { "账户已变更" } },
                 markPending = { check(prefs.edit().putString(key, "pending").commit()) },
                 send = {
-                    val root = mutationPost("pledge-store/api/upgrade/graphql", JSONObject()
-                        .put("query", "mutation addToCart(\$from: Int!, \$to: Int!) { addToCart(from: \$from, to: \$to) { jwt } }")
-                        .put("variables", JSONObject().put("from", quote.sourceShipId).put("to", quote.skuId)), expectedAccount)
-                    val token = root.optJSONObject("data")?.optJSONObject("addToCart")?.optString("jwt").orEmpty()
-                    check(token.isNotBlank()) { "未收到升级购物车凭据" }
                     upgradeAcknowledgement(mutationPost("api/store/v2/cart/token", JSONObject().put("jwt", token), expectedAccount).optInt("success", Int.MIN_VALUE))
                 },
                 markConfirmed = { check(prefs.edit().remove(key).commit()) },
@@ -182,7 +216,9 @@ class RsiAuthDataSource(context: Context) : RsiAuthRepository, CatalogCartGatewa
         check(currentAccountSnapshotKey() == expectedAccount) { "账户已变更，请重新打开结算" }
         getPage("store/pledge/cart")
         check(currentAccountSnapshotKey() == expectedAccount) { "账户已变更，请重新打开结算" }
-        cookieJar.loadForRequest((BASE_URL + "store/pledge/cart").toHttpUrl()).map { it.toString() }
+        listOf("store/pledge/cart", "graphql", "api/store/v2/cart/token", "pledge-store/api/upgrade/graphql")
+            .flatMap { path -> cookieJar.loadForRequest((BASE_URL + path).toHttpUrl()) }
+            .distinctBy { Triple(it.name, it.path, it.domain) }.map { it.toString() }
     }
 
     private fun mutationPost(endpoint: String, body: JSONObject, expectedAccount: String,

@@ -324,6 +324,7 @@ data class CcuShip(
     val owned: Boolean = false,
     val paidPrice: Int? = null,
     val originalPrice: Int = purchasePrice,
+    val imageUrl: String? = null,
 )
 
 data class OwnedCcu(

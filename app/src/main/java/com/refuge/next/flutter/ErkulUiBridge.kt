@@ -71,10 +71,7 @@ internal class ErkulUiBridge(data: RefugeData) {
                     "flightMode" -> {
                         val mode = a.string("value")
                         require(mode in setOf("SCM", "NAV"))
-                        if (mode != draft.optString("flightMode", "SCM")) {
-                            draft.put("flightMode", mode)
-                            draft.remove("powerSegments")
-                        }
+                        switchErkulFlightMode(draft, mode)
                     }
                     "gimbalMode" -> {
                         val mode = a.string("value")

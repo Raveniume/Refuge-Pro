@@ -2,6 +2,8 @@
 
 ## 4.1.0 · Release candidate
 
+- Select CCU ships by price, change sorting in More, and continue on the official RSI site after adding an upgrade. Existing matching cart lines open directly. Fixed badge clipping. The hangar planner shows ship images and individual route legs. Simplified outfitting, added direct power-segment taps and retained per-mode allocations. Added accent swatches and revised switch and slider thumbs at rest and under pressure.
+
 - Kept the square hero beside the bilingual title and ID. Included items use 120 × 80 images. Upgrade contents open with an illustrated route and its prices, followed by the extras for that particular pledge. Increased spacing between log events. Kept titles and close controls on detail and log sheets and repaired the pinned ship detail action. Status is followed by entry date and hangar ID. Hangar events form a continuous, expandable timeline. Vertical lists fade along the top edge during scroll and overscroll. Visible pages revalidate saved data on entry and at local clock hours, including catch-up on resume. Device-local fonts now install in private app storage.
 
 - Grouped hangar filters and added ship search. Root pages slide in the selected direction and retain their state. Increased device-local font weights and rebalanced profile labels and values. The loadout planner exposes individual power consumers, ship specifications and indented hardpoints.

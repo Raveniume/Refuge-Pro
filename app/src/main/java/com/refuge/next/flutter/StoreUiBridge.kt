@@ -107,6 +107,7 @@ internal class StoreUiBridge(private val data: RefugeData) {
                 }.map { sku -> mapOf("id" to sku.getInt("id"), "price" to sku.getInt("price"),
                     "title" to data.translation.translate(sku.optString("title")), "body" to storefrontText(sku.optString("body"))) }
                 mapOf("id" to id, "name" to original, "title" to title, "owned" to owned.any { it.matchesCatalogShip(id, original, title) },
+                    "image" to usableHangarImage(ship.optJSONObject("medias")?.optString("productThumbMediumAndSmall")),
                     "msrp" to ship.optInt("msrp"), "focus" to data.translation.translate(ship.optString("focus")),
                     "manufacturer" to ship.optJSONObject("manufacturer")?.optString("name"), "skus" to variants)
             }
@@ -119,7 +120,14 @@ internal class StoreUiBridge(private val data: RefugeData) {
             val quote = data.purchases.quote((args["source"] as Number).toInt(), (args["target"] as Number).toInt(),
                 (args["sku"] as Number).toInt())
             check(owner == account()) { "账户已变更，请重新获取报价" }
-            mapOf("ticket" to rememberOffer(upgrades, owner to quote), "price" to quote.display())
+            mapOf("ticket" to rememberOffer(upgrades, owner to quote), "price" to quote.display(),
+                "inCart" to data.auth.upgradeCartQuantity(quote, owner), "pending" to data.auth.upgradeNeedsCartReview(quote, owner))
+        }
+        "store.reviewUpgrade" -> {
+            val (owner, confirmed) = synchronized(upgrades) { upgrades.remove(args["ticket"]) } ?: error("请重新读取报价")
+            check(owner == account()) { "账户已变更" }
+            data.auth.acknowledgeUpgradeReview(confirmed, owner)
+            true
         }
         "store.addUpgrade" -> {
             val (owner, confirmed) = synchronized(upgrades) { upgrades.remove(args["ticket"]) } ?: error("请重新确认报价")

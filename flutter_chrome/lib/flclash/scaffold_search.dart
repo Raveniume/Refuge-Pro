@@ -45,11 +45,11 @@ Rect _lifted(Rect rect, double lift) {
 }
 
 Widget _blurredIn(double opacity, Widget? child) {
-  final sigma = _searchBlur * (1 - opacity);
+  final sigma = (_searchBlur * (1 - opacity) * 2).roundToDouble() / 2;
   return Opacity(
     opacity: opacity,
     child: ImageFiltered(
-      enabled: sigma > 0,
+      enabled: opacity > 0 && sigma > 0,
       imageFilter: ImageFilter.blur(sigmaX: sigma, sigmaY: sigma),
       child: child,
     ),

@@ -678,12 +678,12 @@ void main() {
           .evaluate()
           .where((e) => (e.widget as Semantics).properties.selected == true);
       expect(selected, isNotEmpty);
-      await t.tap(find.text('Aurora'));
+      await t.tap(find.text('Aurora').hitTestable());
       await t.pumpAndSettle();
       await t.tap(find.text('目标舰船'));
       await t.pumpAndSettle();
-      expect(find.text('Aurora'), findsNothing);
-      await t.tap(find.text('Arrow'));
+      expect(find.text('Aurora').hitTestable(), findsNothing);
+      await t.tap(find.text('Arrow').hitTestable());
       await t.pumpAndSettle();
       await t.tap(find.text('最少追加支出'));
       await t.pumpAndSettle();
@@ -697,7 +697,7 @@ void main() {
       expect(find.text('升级后总成本'), findsOneWidget);
       await t.tap(find.text('起始舰船'));
       await t.pumpAndSettle();
-      await t.tap(find.text('Mustang Alpha'));
+      await t.tap(find.text('Mustang Alpha').hitTestable());
       await t.pumpAndSettle();
       await t.tap(find.text('计算升级路线'));
       await t.pumpAndSettle();

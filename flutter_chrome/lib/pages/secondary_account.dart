@@ -711,12 +711,46 @@ class _SettingsPageState extends State<SettingsPage> {
                 '主题色',
                 value: p.accent.label,
                 onTap: () => run('accent', () async {
-                  final id = await chooseItem(context, '主题色', [
-                    for (final a in RefugeAccent.values)
-                      {'id': a.name, 'name': a.label},
-                  ], p.accent.name);
-                  if (id != null)
-                    await p.setAccent?.call(RefugeAccent.values.byName(id));
+                  final dark =
+                      prism.Theme.of(context).brightness == Brightness.dark;
+                  final accent = await showCupertinoModalPopup<RefugeAccent>(
+                    context: context,
+                    builder: (ctx) => CupertinoActionSheet(
+                      title: const Text('主题色'),
+                      actions: [
+                        for (final a in RefugeAccent.values)
+                          CupertinoActionSheetAction(
+                            onPressed: () => Navigator.pop(ctx, a),
+                            child: Row(
+                              children: [
+                                Icon(
+                                  CupertinoIcons.circle_fill,
+                                  color: Color(dark ? a.dark : a.light),
+                                  size: 20,
+                                ),
+                                const SizedBox(width: 14),
+                                Expanded(
+                                  child: Text(
+                                    a.label,
+                                    textAlign: TextAlign.start,
+                                  ),
+                                ),
+                                if (p.accent == a)
+                                  const Icon(
+                                    CupertinoIcons.check_mark,
+                                    size: 20,
+                                  ),
+                              ],
+                            ),
+                          ),
+                      ],
+                      cancelButton: CupertinoActionSheetAction(
+                        onPressed: () => Navigator.pop(ctx),
+                        child: const Text('取消'),
+                      ),
+                    ),
+                  );
+                  if (accent != null) await p.setAccent?.call(accent);
                 }),
               ),
               for (final (key, label) in const [

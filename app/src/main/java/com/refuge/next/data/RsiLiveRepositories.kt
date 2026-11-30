@@ -75,7 +75,7 @@ class RsiLiveCcuRepository(
                             val name = ship.optString("name").trim()
                             val msrp = ship.optInt("msrp", 0)
                             if (id > 0 && name.isNotBlank() && msrp > 0) {
-                                add(CcuShip(id.toString(), name, msrp, fallbackImage))
+                                add(CcuShip(id.toString(), name, msrp, fallbackImage, imageUrl = usableHangarImage(ship.optJSONObject("medias")?.optString("productThumbMediumAndSmall"))))
                             }
                         }
                     }.also {
@@ -141,7 +141,7 @@ class RsiLiveCcuRepository(
                 val id = row.optString("id")
                 val name = row.optString("name")
                 val price = row.optInt("purchasePrice")
-                if (id.isNotBlank() && name.isNotBlank() && price > 0) add(CcuShip(id, name, price, fallbackImage))
+                if (id.isNotBlank() && name.isNotBlank() && price > 0) add(CcuShip(id, name, price, fallbackImage, imageUrl = usableHangarImage(row.optString("imageUrl"))))
             }
         }
     }.onFailure { Log.w("RefugeCcuAudit", "catalog snapshot read failed", it) }.getOrDefault(emptyList())
@@ -150,7 +150,7 @@ class RsiLiveCcuRepository(
         runCatching {
             val rows = JSONArray()
             ships.forEach { ship ->
-                rows.put(JSONObject().put("id", ship.id).put("name", ship.name).put("purchasePrice", ship.purchasePrice))
+                rows.put(JSONObject().put("id", ship.id).put("name", ship.name).put("purchasePrice", ship.purchasePrice).put("imageUrl", ship.imageUrl))
             }
             shipSnapshotFile.writeText(rows.toString())
         }.onFailure { Log.w("RefugeCcuAudit", "catalog snapshot write failed", it) }

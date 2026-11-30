@@ -1,3 +1,4 @@
+import 'control_capsule.dart';
 import 'dart:async';
 import 'dart:math' as math;
 
@@ -201,43 +202,16 @@ class _SwitchState extends State<Switch> with TickerProviderStateMixin {
             colorScheme.onSurface.withValues(alpha: 0.12),
             on,
           );
-    final thumbColor = enabled
-        ? Color.lerp(colorScheme.outline, colorScheme.onPrimary, on)!
-        : Color.lerp(
-            colorScheme.onSurface.withValues(alpha: 0.38),
-            colorScheme.surface,
-            on,
-          )!;
-    final shadows = [
-      if (lift > 0)
-        BoxShadow(
-          color: colorScheme.shadow.withValues(alpha: 0.2 * lift),
-          offset: const Offset(0, 2),
-          blurRadius: 6,
-        ),
-    ];
-    final lens = LiquidGlassScope.of(context);
-    final thumbFill = lens
-        ? thumbColor.withValues(alpha: thumbColor.a * (1 - lift))
-        : Color.lerp(thumbColor, Colors.white, lift)!;
-    final thumb = DecoratedBox(
-      decoration: ShapeDecoration(
-        color: thumbFill,
-        shape: AppShape.full,
-        shadows: lens ? null : shadows,
-      ),
-    );
+    final shadows = [BoxShadow(color: Colors.black.withValues(alpha: .08), offset: const Offset(0,1), blurRadius: 4)];
+    final lens = LiquidGlassScope.of(context) && lift > 0;
+    final thumbFill = Colors.white.withValues(alpha: enabled ? 1 : .65);
+    final thumb = ControlCapsule(thumbFill, shadow: shadows.first);
     return Stack(
       clipBehavior: Clip.none,
       children: [
         Positioned.fromRect(
           rect: track,
-          child: DecoratedBox(
-            decoration: ShapeDecoration(
-              color: trackColor,
-              shape: AppShape.full,
-            ),
-          ),
+          child: ControlCapsule(trackColor!),
         ),
         Positioned.fromRect(
           rect: _thumbIn(track, rtl),

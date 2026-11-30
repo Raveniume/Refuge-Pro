@@ -91,7 +91,8 @@ class _PlannerState extends State<_Planner> {
               : start == null || s['price'] > start!['price'],
         )
         .toList();
-    final selected = await _push<_Row>(
+    choices.sort((a, b) => (a['price'] as int).compareTo(b['price'] as int));
+    final selected = await _showHangarSheet<_Row>(
       context,
       _ShipPicker(
         title: from ? '选择起始舰船' : '选择目标舰船',
@@ -209,6 +210,70 @@ class _PlannerState extends State<_Planner> {
           child: Text(calculating ? '正在计算…' : '计算升级路线'),
         ),
         if (route != null) ...[
+          _title('升级路线'),
+          _group(c, [
+            for (final (i, step) in _rows(route['steps']).indexed)
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 10,
+                ),
+                child: Row(
+                  children: [
+                    Column(
+                      children: [
+                        Icon(
+                          i == 0
+                              ? CupertinoIcons.circle_fill
+                              : CupertinoIcons.circle,
+                          size: 12,
+                          color: _accent(c),
+                        ),
+                        Container(
+                          height: 20,
+                          width: 2,
+                          color: _accent(c).withValues(alpha: .55),
+                        ),
+                        Icon(
+                          CupertinoIcons.arrow_down,
+                          size: 14,
+                          color: _accent(c),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            _s(step['from']),
+                            style: TextStyle(fontSize: 14, color: _sub(c)),
+                          ),
+                          Text(
+                            _s(step['to']),
+                            style: const TextStyle(
+                              fontSize: 17,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Text(
+                          _usd(step['price']),
+                          style: const TextStyle(fontWeight: FontWeight.w700),
+                        ),
+                        _muted(c, step['owned'] == true ? '机库已有' : '待购买'),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+          ]),
           _title('成本明细'),
           _group(c, [
             _value(
@@ -220,16 +285,6 @@ class _PlannerState extends State<_Planner> {
             _value(c, '还需支付', _usd(route['remaining'])),
             _value(c, '标准差价', _usd(route['standard'])),
             _value(c, '节省现金', _usd(route['savings'])),
-          ]),
-          _title('升级路线'),
-          _group(c, [
-            for (final (i, s) in _rows(route['steps']).indexed)
-              _tile(
-                c,
-                '${i + 1}. ${s['from']} → ${s['to']}',
-                subtitle: s['owned'] == true ? '使用机库 CCU' : '待购买',
-                trailing: Text(_usd(s['price'])),
-              ),
           ]),
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 8),
@@ -289,7 +344,7 @@ class _ShipPickerState extends State<_ShipPicker>
       final part = matching.where((s) => s['owned'] == owned);
       if (part.isNotEmpty) rows.addAll([owned ? '机库已有' : '舰船目录', ...part]);
     }
-    return _screen(
+    return _panel(
       c,
       widget.title,
       Column(
@@ -318,6 +373,7 @@ class _ShipPickerState extends State<_ShipPicker>
                           _tile(
                             c,
                             _s(r['name']),
+                            leading: _image(c, r['image'], side: 52),
                             subtitle: r['owned'] == true
                                 ? (r['paid'] is num
                                       ? '回收 ${_usd(r['paid'])}'

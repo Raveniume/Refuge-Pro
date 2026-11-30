@@ -239,10 +239,17 @@ class _RenderGooSurface extends RenderProxyBox {
       _pane.paint(
         context,
         bounds.shift(offset),
-        shape: LiquidGlassGoo(path.shift(-bounds.topLeft), [
+        // An isolated pill has no neighbour to blend with. Use the same
+        // continuous corners without drawing the multi-pill distance field.
+        shape: pills.length == 1
+            ? LiquidGlassCorners.circular(bounds.shortestSide / 2)
+            : LiquidGlassGoo(path.shift(-bounds.topLeft), [
           for (final pill in pills) pill.shift(-bounds.topLeft),
         ], blends),
         style: glass,
+        // The search capsule samples the same toolbar as it grows. A stable
+        // capture rectangle allows the backdrop atlas to survive the morph.
+        hold: offset & size,
         glow: LiquidGlassGlow(
           center:
               (touch != null && pressed.rect.contains(touch)

@@ -1,3 +1,4 @@
+import 'control_capsule.dart';
 import 'package:flutter/gestures.dart';
 import 'liquid_glass.dart';
 import 'package:flutter/services.dart';
@@ -219,25 +220,13 @@ class _SliderState extends State<Slider> with SingleTickerProviderStateMixin {
                                   start: inset,
                                   end: inset,
                                   height: 6,
-                                  child: DecoratedBox(
-                                    decoration: BoxDecoration(
-                                      color: colors.onSurface.withValues(
-                                        alpha: .16,
-                                      ),
-                                      borderRadius: BorderRadius.circular(4),
-                                    ),
-                                  ),
+                                  child: ControlCapsule(colors.onSurface.withValues(alpha:.16)),
                                 ),
                                 PositionedDirectional(
                                   start: inset,
                                   width: x - inset,
                                   height: 6,
-                                  child: DecoratedBox(
-                                    decoration: BoxDecoration(
-                                      color: colors.primary,
-                                      borderRadius: BorderRadius.circular(4),
-                                    ),
-                                  ),
+                                  child: ControlCapsule(colors.primary),
                                 ),
                                 PositionedDirectional(
                                   start: x - 20,
@@ -245,21 +234,15 @@ class _SliderState extends State<Slider> with SingleTickerProviderStateMixin {
                                   height: 24,
                                   child: Transform.scale(
                                     scale: 1 + .22 * lift,
-                                    child: glass
+                                    child: glass && lift > 0
                                         ? LiquidGlass(
                                             style:
                                                 LiquidGlassStyle.controlThumb(
                                                   colors,
-                                                  lift,
+                                                  lift, slider: true,
                                                 ),
                                           )
-                                        : DecoratedBox(
-                                            decoration: BoxDecoration(
-                                              color: colors.primary,
-                                              borderRadius:
-                                                  BorderRadius.circular(16),
-                                            ),
-                                          ),
+                                        : ControlCapsule(Colors.white, shadow: BoxShadow(color: Colors.black.withValues(alpha:.08), blurRadius:4,offset:const Offset(0,1))),
                                   ),
                                 ),
                               ],

@@ -12,6 +12,9 @@ class _UpgradeStoreState extends State<_UpgradeStorePage> {
   StoreRow? target, edition, source, quote;
   bool loading = true, submitting = false;
   String? error, outcome;
+  int sort = 0;
+  StoreRow? selected;
+  static const sorts = ['价格从低到高', '价格从高到低', '折扣优先', '按名称'];
   String query = '', currency = '';
   int generation = 0;
   int get step => target == null
@@ -86,7 +89,16 @@ class _UpgradeStoreState extends State<_UpgradeStorePage> {
         'target': target!['id'],
         'sku': edition!['id'],
       });
-      if (current(version)) setState(() => quote = d);
+      if (current(version))
+        setState(() {
+          quote = d;
+          if ((d['inCart'] as int? ?? 0) > 0) {
+            outcome = 'IN_CART';
+          } else if (d['pending'] == true) {
+            outcome = 'UNCERTAIN';
+            error = '上次加购结果未确认，请核对官网购物车';
+          }
+        });
     } catch (e) {
       if (current(version)) setState(() => error = storeError(e));
     } finally {
@@ -98,6 +110,7 @@ class _UpgradeStoreState extends State<_UpgradeStorePage> {
     generation++;
     setState(() {
       query = '';
+      selected = null;
       error = null;
       quote = null;
       outcome = null;
@@ -136,6 +149,7 @@ class _UpgradeStoreState extends State<_UpgradeStorePage> {
           outcome = res['status'];
           error = outcome == 'CONFIRMED' ? null : res['message'];
         });
+      if (mounted && outcome == 'CONFIRMED') await _checkout(context);
     } catch (e) {
       if (mounted)
         setState(() {
@@ -175,6 +189,10 @@ class _UpgradeStoreState extends State<_UpgradeStorePage> {
           count: count,
           child: Row(
             children: [
+              if (row.containsKey('msrp')) ...[
+                _photo(context, row['image'] as String?, 52, 52),
+                const SizedBox(width: 12),
+              ],
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -215,7 +233,9 @@ class _UpgradeStoreState extends State<_UpgradeStorePage> {
               ),
               const SizedBox(width: 5),
               Icon(
-                CupertinoIcons.chevron_forward,
+                selected?['id'] == row['id']
+                    ? CupertinoIcons.checkmark_circle_fill
+                    : CupertinoIcons.chevron_forward,
                 size: 14,
                 color: CupertinoColors.tertiaryLabel.resolveFrom(context),
               ),
@@ -241,8 +261,22 @@ class _UpgradeStoreState extends State<_UpgradeStorePage> {
         (v) => v.toString().toLowerCase().contains(query.trim().toLowerCase()),
       );
     }).toList();
-    if (stage == 2)
-      matches.sort((a, b) => (a['msrp'] as int).compareTo(b['msrp']));
+    int amount(StoreRow s) => stage == 0
+        ? lowest(s)
+        : stage == 1
+        ? s['price']
+        : s['msrp'];
+    int saving(StoreRow s) => stage == 0 ? (s['msrp'] as int) - lowest(s) : 0;
+    matches.sort((a, b) {
+      final names = a['title'].toString().compareTo(b['title'].toString());
+      final cmp = switch (sort) {
+        1 => amount(b).compareTo(amount(a)),
+        2 => saving(b).compareTo(saving(a)),
+        3 => names,
+        _ => amount(a).compareTo(amount(b)),
+      };
+      return cmp == 0 ? names : cmp;
+    });
     final stageTitle = ['选择目标舰船', '选择升级版本', '选择起始舰船', '确认升级与价格'][stage];
     final retry = stage == 0
         ? loadShips
@@ -251,7 +285,7 @@ class _UpgradeStoreState extends State<_UpgradeStorePage> {
         : loadQuote;
     return VisiblePageRefresh(
       onRefresh: () async {
-        if (submitting || loading) return;
+        if (submitting || loading || outcome != null) return;
         if (step == 3) {
           await loadQuote();
         } else if (step == 2) {
@@ -281,6 +315,21 @@ class _UpgradeStoreState extends State<_UpgradeStorePage> {
                   onQuery: (q) => setState(() => query = q),
                   moreLabel: '升级更多操作',
                   menu: [
+                    if (stage == 0 || stage == 2)
+                      PageMenuItem(
+                        label: '排序',
+                        icon: 'sort',
+                        children: [
+                          for (final (i, title) in sorts.indexed)
+                            if (stage == 0 || i != 2)
+                              PageMenuItem(
+                                label: title,
+                                checked: sort == i,
+                                onPressed: () => setState(() => sort = i),
+                              ),
+                        ],
+                      ),
+
                     if (source != null)
                       PageMenuItem(
                         label: '清除起始舰船',
@@ -355,8 +404,7 @@ class _UpgradeStoreState extends State<_UpgradeStorePage> {
                           () {
                             if (stage == 0)
                               setState(() {
-                                target = s;
-                                query = '';
+                                selected = s;
                               });
                             else {
                               setState(() {
@@ -387,25 +435,42 @@ class _UpgradeStoreState extends State<_UpgradeStorePage> {
                           Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              _tag('起始舰船', c),
-                              Text(
-                                source!['title'],
-                                style: const TextStyle(
-                                  fontSize: 20,
-                                  fontWeight: FontWeight.w600,
+                              for (final (label, ship) in [
+                                ('起始舰船', source!),
+                                ('目标舰船', target!),
+                              ])
+                                Padding(
+                                  padding: const EdgeInsets.only(bottom: 12),
+                                  child: Row(
+                                    children: [
+                                      _photo(
+                                        c,
+                                        ship['image'] as String?,
+                                        52,
+                                        52,
+                                      ),
+                                      const SizedBox(width: 12),
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            _tag(label, c),
+                                            Text(
+                                              ship['title'],
+                                              style: const TextStyle(
+                                                fontSize: 17,
+                                                fontWeight: FontWeight.w600,
+                                              ),
+                                            ),
+                                            if (ship == target)
+                                              _tag(edition!['title'], c),
+                                          ],
+                                        ),
+                                      ),
+                                    ],
+                                  ),
                                 ),
-                              ),
-                              const SizedBox(height: 12),
-                              _tag('目标舰船', c),
-                              Text(
-                                target!['title'],
-                                style: const TextStyle(
-                                  fontSize: 20,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                              _tag(edition!['title'], c),
-                              const SizedBox(height: 16),
                               _tag('RSI 在线差价', c),
                               Text(
                                 quote?['price'] ?? '等待报价',
@@ -422,12 +487,45 @@ class _UpgradeStoreState extends State<_UpgradeStorePage> {
                         const SizedBox(height: 16),
                         if (outcome == null)
                           _action(
-                            '确认升级与价格',
+                            '加入购物车并前往官网',
                             quote == null || submitting ? null : submit,
                             primary: true,
                           ),
                         if (outcome == 'CONFIRMED') _info('升级已加入 RSI 购物车', c),
-                        if (outcome == 'CONFIRMED' || outcome == 'UNCERTAIN')
+                        if (outcome == 'IN_CART')
+                          _info("官网购物车中已有 ${quote?['inCart']} 件", c),
+                        if (outcome == 'UNCERTAIN')
+                          _action(
+                            '已核对购物车，重新报价',
+                            submitting
+                                ? null
+                                : () async {
+                                    setState(() => submitting = true);
+                                    try {
+                                      // Obtain a fresh ticket if the previous submit already consumed it.
+                                      await loadQuote();
+                                      if (!mounted ||
+                                          outcome != 'UNCERTAIN' ||
+                                          quote == null)
+                                        return;
+                                      await appCall<bool>(
+                                        'store.reviewUpgrade',
+                                        {'ticket': quote!['ticket']},
+                                      );
+                                      if (mounted) await loadQuote();
+                                    } catch (e) {
+                                      if (mounted)
+                                        setState(() => error = storeError(e));
+                                    } finally {
+                                      if (mounted)
+                                        setState(() => submitting = false);
+                                    }
+                                  },
+                          ),
+                        if (outcome == 'CONFIRMED' ||
+                            outcome == 'IN_CART' ||
+                            outcome == 'UNCERTAIN' ||
+                            error != null)
                           _action(
                             '打开 RSI 官网购物车',
                             submitting
@@ -442,6 +540,34 @@ class _UpgradeStoreState extends State<_UpgradeStorePage> {
                             primary: true,
                           ),
                       ],
+                    ),
+                  ),
+                if (stage == 0)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(24, 8, 24, 10),
+                    child: SizedBox(
+                      width: double.infinity,
+                      child: _action(
+                        '选择升级',
+                        selected == null
+                            ? null
+                            : () {
+                                final current = ships
+                                    .where(
+                                      (s) =>
+                                          s['id'] == selected!['id'] &&
+                                          storeRows(s['skus']).isNotEmpty,
+                                    )
+                                    .firstOrNull;
+                                if (current != null)
+                                  setState(() {
+                                    target = current;
+                                    selected = null;
+                                    query = '';
+                                  });
+                              },
+                        primary: true,
+                      ),
                     ),
                   ),
                 if (!loading && error == null && stage < 3 && matches.isEmpty)

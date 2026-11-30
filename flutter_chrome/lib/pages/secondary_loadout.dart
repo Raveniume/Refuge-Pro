@@ -306,14 +306,26 @@ class _LoadoutPageState extends State<LoadoutPage> {
                         ),
                       ),
 
-                subtitle: [
-                  field(data, 'manufacturer'),
-                  ...List<String>.from(data['specs'] ?? []),
-                  [
+                subtitle: field(data, 'manufacturer'),
+                trailing: Container(
+                  decoration: BoxDecoration(
+                    color: prism.Theme.of(
+                      context,
+                    ).colorScheme.surfaceContainerHigh,
+                    borderRadius: BorderRadius.circular(7),
+                  ),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 4,
+                  ),
+                  child: Text(
                     branch,
-                    field(data, 'version'),
-                  ].where((s) => s.isNotEmpty).join(' · '),
-                ].where((s) => s.isNotEmpty).join('\n'),
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
                 onTap: enabled && ships.isNotEmpty ? pickShip : null,
               ),
             ],
@@ -328,13 +340,12 @@ class _LoadoutPageState extends State<LoadoutPage> {
         ),
         if (data.isNotEmpty) ...[
           inset(
-            CupertinoSlidingSegmentedControl<int>(
-              groupValue: slot,
-              children: {for (var i = 0; i < 3; i++) i: Text('方案 ${i + 1}')},
-              onValueChanged: (v) {
-                if (enabled && v != null && v != slot) {
-                  load(nextSlot: v);
-                }
+            CupertinoSlidingSegmentedControl<String>(
+              groupValue: field(data, 'flightMode', 'SCM'),
+              children: const {'SCM': Text('SCM'), 'NAV': Text('NAV')},
+              onValueChanged: (value) {
+                if (enabled && value != null && value != data['flightMode'])
+                  change('flightMode', {'value': value});
               },
             ),
           ),
@@ -343,11 +354,13 @@ class _LoadoutPageState extends State<LoadoutPage> {
               children: [
                 DataRowItem(
                   '性能数据',
-                  value: records(data['sections'])
-                      .expand((s) => records(s['rows']))
-                      .where((r) => r['label'] == '爆发 DPS')
-                      .map((r) => '${r['value']} DPS')
-                      .firstOrNull,
+                  value: data['flightMode'] == 'NAV'
+                      ? 'NAV · 武器待机'
+                      : records(data['sections'])
+                            .expand((s) => records(s['rows']))
+                            .where((r) => r['label'] == '爆发 DPS')
+                            .map((r) => '${r['value']} DPS')
+                            .firstOrNull,
                   onTap: () =>
                       openPage(context, ErkulPerformancePage(data: data)),
                 ),
@@ -506,17 +519,6 @@ class _LoadoutPageState extends State<LoadoutPage> {
                 ),
               ),
           ],
-          inset(const SectionLabel('飞行模式')),
-          inset(
-            CupertinoSlidingSegmentedControl<String>(
-              groupValue: field(data, 'flightMode', 'SCM'),
-              children: const {'SCM': Text('SCM'), 'NAV': Text('NAV')},
-              onValueChanged: (value) {
-                if (enabled && value != null && value != data['flightMode'])
-                  change('flightMode', {'value': value});
-              },
-            ),
-          ),
           if (records(data['flightOptions']).length > 1)
             inset(
               DataGroup(
@@ -579,25 +581,31 @@ class _PowerBank extends StatelessWidget {
   final bool enabled;
   final Future<void> Function(String, int) adjust;
 
-  Future<void> edit(BuildContext c, RecordMap row) async {
+  void allocate(RecordMap row, int requested) {
     final current = row['value'] as int;
     final limit = ((data['capacity'] as int) - (data['used'] as int) + current)
         .clamp(0, row['max'] as int);
-    final minimum = row['threshold'] as int;
-    final value = await chooseItem(c, field(row, 'name', field(row, 'label')), [
-      for (var i = 0; i <= limit; i++)
-        if (i == 0 || i >= minimum)
-          {'id': '$i', 'name': i == 0 ? '断电' : '$i 格'},
-    ], '$current');
-    if (value != null && value != '$current' && c.mounted)
-      await adjust(field(row, 'id'), int.parse(value));
+    final next = requested.clamp(0, limit);
+    final value = next < (row['threshold'] as int) ? 0 : next;
+    if (enabled && current != value) adjust(field(row, 'id'), value);
   }
 
   @override
   Widget build(BuildContext c) {
     final colors = prism.Theme.of(c).colorScheme;
-    final rows = records(data['consumers']);
-    final highest = rows.fold<int>(
+    final rows = records(data['consumers']).indexed.toList();
+    int rank(RecordMap r) {
+      final i = _powerIcons.keys.toList().indexOf(field(r, 'label'));
+      return i < 0 ? _powerIcons.length : i;
+    }
+
+    rows.sort((a, b) {
+      final cmp = rank(a.$2).compareTo(rank(b.$2));
+      return cmp == 0 ? a.$1.compareTo(b.$1) : cmp;
+    });
+    final consumers = rows.map((r) => r.$2);
+
+    final highest = consumers.fold<int>(
       1,
       (n, r) => (r['max'] as int) > n ? r['max'] as int : n,
     );
@@ -610,14 +618,24 @@ class _PowerBank extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              for (final row in rows)
+              for (final row in consumers)
                 Semantics(
-                  button: true,
+                  slider: true,
+                  onIncrease: enabled
+                      ? () => allocate(
+                          row,
+                          (row['value'] as int) == 0
+                              ? row['threshold'] as int
+                              : (row['value'] as int) + 1,
+                        )
+                      : null,
+                  onDecrease: enabled
+                      ? () => allocate(row, (row['value'] as int) - 1)
+                      : null,
                   label:
                       "${field(row, 'label')} ${field(row, 'name')}，${row['value']} / ${row['max']} 格",
-                  child: CupertinoButton(
+                  child: Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 3),
-                    onPressed: enabled ? () => edit(c, row) : null,
                     child: SizedBox(
                       width: 43,
                       child: Column(
@@ -633,27 +651,48 @@ class _PowerBank extends StatelessWidget {
                           ),
                           const SizedBox(height: 4),
                           SizedBox(
-                            height: 68 * (row['max'] as int) / highest,
-                            child: Column(
-                              children: [
-                                for (var i = row['max'] as int; i > 0; i--)
-                                  Expanded(
-                                    child: Padding(
-                                      padding: const EdgeInsets.only(bottom: 1),
-                                      child: DecoratedBox(
-                                        decoration: BoxDecoration(
-                                          color: i <= (row['value'] as int)
-                                              ? colors.primary
-                                              : colors.outlineVariant,
-                                          borderRadius: BorderRadius.circular(
-                                            3,
-                                          ),
+                            height: 88 * (row['max'] as int) / highest,
+                            child: GestureDetector(
+                              behavior: HitTestBehavior.opaque,
+                              onTapUp: enabled
+                                  ? (details) {
+                                      final max = row['max'] as int;
+                                      final hit =
+                                          (max -
+                                                  details.localPosition.dy *
+                                                      highest /
+                                                      88)
+                                              .ceil()
+                                              .clamp(1, max);
+                                      allocate(
+                                        row,
+                                        hit == row['value'] ? hit - 1 : hit,
+                                      );
+                                    }
+                                  : null,
+                              child: Column(
+                                children: [
+                                  for (var i = row['max'] as int; i > 0; i--)
+                                    Expanded(
+                                      child: Padding(
+                                        padding: const EdgeInsets.only(
+                                          bottom: 1,
                                         ),
-                                        child: const SizedBox.expand(),
+                                        child: DecoratedBox(
+                                          decoration: BoxDecoration(
+                                            color: i <= (row['value'] as int)
+                                                ? colors.primary
+                                                : colors.outlineVariant,
+                                            borderRadius: BorderRadius.circular(
+                                              3,
+                                            ),
+                                          ),
+                                          child: const SizedBox.expand(),
+                                        ),
                                       ),
                                     ),
-                                  ),
-                              ],
+                                ],
+                              ),
                             ),
                           ),
                           const SizedBox(height: 6),

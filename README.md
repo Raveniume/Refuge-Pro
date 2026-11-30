@@ -31,7 +31,7 @@ Refuge Pro 是一款采用 Flutter 界面、Kotlin 账户与数据服务的《St
 - 优先显示本地可用目录，并在后台更新 RSI 数据；网络不可用时保留最近一次有效内容。
 - 普通商品可以保存到当前会话的本地清单，或先核对官网 SKU、美元价格和可购数量再确认加购。付款在独立的 RSI 官方结算页完成。
 - 升级角标统计当前有折扣的目标舰。
-- 升级目录支持从舰船到舰船的 CCU 路径选择。
+- 商店 CCU 默认按价格排列。选择目标、版本和起点后核对实时报价，确认加购后进入 RSI 官网完成购买。本端购物车已有同款时可直接前往官网。机库规划显示逐段升级路线及待购金额。
 
 ### 终端与 Wiki
 
@@ -41,7 +41,7 @@ Refuge Pro 是一款采用 Flutter 界面、Kotlin 账户与数据服务的《St
 
 ### 舰船改装
 
-- 查看舰船资料，展开炮塔和子挂点，更换各级组件。能源分配图按设备显示已用格数，点按一列可调整该设备。
+- 在改船页切换 SCM 和 NAV，点按能源格直接分配电力。两个模式分别保留分配值，炮塔与子挂点可展开更换组件。
 - 切换 LIVE / PTU 数据，调整电力分配和组件启用状态。
 - 查看武器 DPS、护盾、电力、散热与性能汇总。
 - 保存和调用配置方案。
@@ -137,7 +137,7 @@ Refuge Pro brings RSI account hangar data, store and upgrade listings, ship refe
 - Show the local catalog first and refresh RSI data in the background, retaining the last usable copy when offline.
 - Save an ordinary product to the session-local list, or confirm its exact SKU, live USD price and permitted quantity before adding it to the official RSI cart. Checkout opens separately in an RSI WebView.
 - The upgrade badge counts discounted target ships.
-- Build CCU paths from a starting ship to a target ship.
+- Browse CCUs by price and choose a destination, edition and source. Confirm the live quote to add the upgrade and continue on the official RSI checkout. Open an existing matching cart item directly. The hangar planner displays each leg and its additional cost.
 
 ### Terminal and Wiki
 
@@ -147,7 +147,7 @@ Refuge Pro brings RSI account hangar data, store and upgrade listings, ship refe
 
 ### Ship Loadout Planner
 
-- Review ship specifications, expand turret and mount hierarchies, and replace a component at its hardpoint. Tap a column in the power chart to allocate segments to that device.
+- Switch between SCM and NAV, tap individual power segments and expand turret mounts to replace components. Each flight mode retains its own allocation.
 - Switch between LIVE and PTU data, adjust power distribution, and toggle component operation.
 - Review weapon DPS, shields, power, cooling, and performance summaries.
 - Save and restore loadout plans.
