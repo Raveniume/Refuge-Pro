@@ -36,23 +36,19 @@ Thumbs.db
 /evidence-*.png
 /vm-*.png
 /captcha-*.png
-/artifacts/*
-!/artifacts/reference-lab-v4/
-!/artifacts/reference-lab-v4/**
-!/artifacts/glass-correction-reference/
-!/artifacts/glass-correction-reference/**
-# Keep only the numbered final comparison and interaction evidence in the
-# correction set; local runtime dumps and duplicate captures stay untracked.
-/artifacts/glass-correction-reference/*
-!/artifacts/glass-correction-reference/0[1-9]-*
-!/artifacts/glass-correction-reference/1[0-9]-*
-!/artifacts/glass-correction-reference/2[0-3]-*
+/artifacts/
+/待删除/
 
 # Read-only upstream checkout; never import its nested Git history.
 /third_party/AndroidLiquidGlass/
 
 # Local visual-QA dumps and generated helper artifacts are not release source.
 /qa/
+/flutter_chrome/.android/
+/flutter_chrome/.ios/
+/flutter_chrome/.dart_tool/
+/flutter_chrome/.flutter-plugins*
+/flutter_chrome/.packages
 /classes.jar
 
 # Root-level local visual QA, emulator snapshots, and runtime diagnostics.
@@ -69,3 +65,4 @@ Thumbs.db
 /*.log
 /*.idsig
 /*.apk
+__pycache__/

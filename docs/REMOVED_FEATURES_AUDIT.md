@@ -1,6 +1,6 @@
 # Removed Features Audit
 
-This separates RefugeNext-owned paid/member gates from normal Star Citizen/RSI commerce. The legacy Flutter checkout is reference-only; the Compose migration does not copy its paid service gates.
+The table records which upstream RefugeNext subscription features were excluded during the earlier Compose migration. The current Flutter app retains RSI commerce, including official SKU lookup and checkout. See [the architecture](ARCHITECTURE.md) for the active implementation.
 
 | Feature or signal | Legacy evidence | Compose decision | Removal boundary |
 |---|---|---|---|

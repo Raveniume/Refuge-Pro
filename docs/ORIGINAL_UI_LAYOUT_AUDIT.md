@@ -1,6 +1,8 @@
 # Original RefugeNext UI Layout Audit
 
-This audit preserves the legacy information architecture while replacing Flutter/Material presentation with Compose and the verified AndroidLiquidGlass pipeline.
+The current visual baseline is the four-tab session-opening version in [Appearance review](APPEARANCE_REVIEW.md).
+
+This table records the original RefugeNext page layout and its mapping to the retired Compose implementation. Use the original page and function columns when checking current Flutter feature coverage. Current rendering and verification are documented in [the architecture](ARCHITECTURE.md) and [the candidate audit](CURRENT_AUDIT.md).
 
 | Original page | Useful layout | Useful information hierarchy | Functions | Remove | Keep | Compose target |
 |---|---|---|---|---|---|---|

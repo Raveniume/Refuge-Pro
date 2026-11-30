@@ -1,0 +1,59 @@
+# 应用架构
+
+## 从启动到数据
+
+已登录时，Activity 在后台启动账户快照及翻译表的预读，与 Dart 引擎启动重叠。机库和回购清单通过 prism_ui 的 `LiquidGlassSource` 标记每个列表项的绘制边界。导航栏采样背景时可跳过不与玻璃相交的列表项。
+
+Android 的 `MainActivity` 继承 `FlutterFragmentActivity`，托管一个完整的 Flutter 界面。`flutter_chrome/lib/main.dart` 进入 `refuge_shell.dart`。壳层创建 prism_ui 的主题、光学材质和导航，包含机库、商店、终端、我的四个标签。搜索、详情、登录、菜单、弹层和导航栏在同一 Flutter 树中完成布局、命中测试和无障碍语义。Android 的安装包名沿用 `com.refuge.next.compose` 以支持覆盖升级。
+
+机库直接使用启动参数中的账户及外观设置读取库存。账号重新验证成功会重建该账号的标签页。普通切页保留滚动位置，暂停隐藏页面的动画。公开商品图与船图按显示宽度解码。`network_photo.dart` 将原图和缩略图存入专用磁盘缓存，上限为 160 个文件、96 MiB，过期周期为 21 天。头像缓存键同时包含账户及图片地址。在设置中清理图片缓存时，正在读取的图片先完成，机库快照和登录会话各自保留。
+
+| 边界 | 职责 |
+|---|---|
+| `flutter_chrome/lib/pages/` | 页面、列表和筛选状态、排序、局部进度、错误、确认和返回 |
+| `flutter_chrome/lib/page_header.dart`、`flclash/`、`vendor/prism_ui/` | 搜索与标题切换、菜单、多级选项、共享导航和弹窗手势 |
+| `app_api.dart` → `refuge/app` → `com.refuge.next.flutter.RefugeData` | 将操作路由给对应的数据仓库；Android 工作线程完成数据准备和结果编码，主线程处理触摸、系统界面与页面事件 |
+| `app/src/main/java/com/refuge/next/data/` | RSI、Erkul、SCM/SCMDB 等数据源，账号隔离、刷新合并、校验和本地草稿 |
+| Android 平台服务 | 用户选择文档、设备凭据确认、官方结算 WebView 和外部链接 |
+
+商品列表通过 `StoreUiBridge` 先查询当前快照，再查询在线目录。商品详情用同一条 SKU 加载规格。用户确认普通商品或升级报价时，页面提交内存报价引用，Kotlin 重新检查账户及报价并单次发送加购请求。结算页把 WebView 嵌入 Flutter 页面，RSI Cookie 留在 Android 层。退出或切换登录账户后重新建立隔离的购物清单。
+
+RSI 登录、图形挑战和二步验证码由 Flutter 输入表单处理，Kotlin 保持挑战 Cookie 与已登录会话隔离。返回或取消新挑战保留既有账户。通过认证的机库及账户响应可以更新该账户的合法凭据，每次登录代次及每项 Cookie 的修订号阻止迟到响应覆盖新值。站点 Cookie 以官方来源和实际 Path 单独保存。更具体的路径优先，明确过期仅撤销该路径。旧空 Path 按签发端点的目录还原。密码与验证码只用于当前请求。
+
+## 数据契约
+
+1. 缓存读取只负责快速首屏，不能代表在线成功。
+2. 用户刷新使用显式 refresh API，绕过缓存时间限制。仓库仅在完整解析/校验成功后提交快照。
+3. UI 保留最近有效内容，独立展示刷新错误；不把错误吞成空列表或旧数据成功。
+4. 请求合并、取消、账户隔离在仓库处理；页面不直接操作网络客户端。
+5. Erkul 配装草稿与远端目录分开存储；刷新目录不重置草稿。网站版本、缺失数据及近似计算须区分。
+
+## UI 契约
+
+### 机库叠放与单件操作
+
+机库仓库保存逐件原始记录，页面按原始名称、状态、实付金额、赠送与回收资格、按顺序排列的包含项和子物品标题分组。Android 还区分保险、是否为升级、可升级资格、CCU 起止舰船和最终舰船，避免将同名变体混在一起。组内记录保留各自的 pledge ID、入库日期和网页页码。旧缓存只含一组编号时仍可选具体 ID，缺失的日期或页码显示为未知。没有编号的额外数量无法用于批量回收。[上游分组函数](https://github.com/summerkirakira/RefugeNext/blob/aacadfdbe42c6746366d08649a1047228dec84f5/lib/src/funcs/hangar_utils.dart#L39-L62) · [上游解析](https://github.com/summerkirakira/RefugeNext/blob/aacadfdbe42c6746366d08649a1047228dec84f5/lib/src/network/parsers/hangar_parser.dart#L100-L202)
+
+清单中的数量表示份数，用户展开重复项目后选择编号进入该件详情。日志、赠送、召回与已拥有升级入口均使用所选编号。多件回收先列出具体编号供核对，并将当前选中的那件排在首位。详情保留左右各一项、中间三项的工具栏。[上游数量标记](https://github.com/summerkirakira/RefugeNext/blob/aacadfdbe42c6746366d08649a1047228dec84f5/lib/src/widgets/hangar/hangar_item_widget.dart#L195-L211) · [上游回收逻辑](https://github.com/summerkirakira/RefugeNext/blob/aacadfdbe42c6746366d08649a1047228dec84f5/lib/src/widgets/hangar/ship_reclaim_modal.dart#L72-L103)
+
+赠送与召回每次操作一个选定的 ID。用户核对物品、收件信息或待召回的礼物，确认后通过 Android 系统凭据验证。仓库从当前账户重新读取该件状态，再执行一次请求。账户与物品编号共同限定本地提交记录，记录只含动作与确认状态。服务器明确拒绝时显示返回原因，响应不明确时仅用读取机库的方式核对。请求体中的密码和收件资料不写入提交记录。[上游 API](https://github.com/summerkirakira/RefugeNext/blob/aacadfdbe42c6746366d08649a1047228dec84f5/lib/src/network/api_service.dart#L254-L269) · [设备验证](https://github.com/summerkirakira/RefugeNext/blob/aacadfdbe42c6746366d08649a1047228dec84f5/lib/src/funcs/validation.dart)
+
+主题、普通材质、光学玻璃和减少动态由 Flutter 根统一配置。列表与模态路由共用 prism_ui 的导航和手势。详情工具栏 1+3+1 是产品约束。
+
+机库和回购使用 `SliverList.builder` 按需构建行。排序和筛选通过 `findChildIndexCallback` 找回相同的 pledge 或回购行。叠放组的键使用完整组内最小的有效 pledge ID，因此按价格或日期排序后，展开项仍属于原组。头像变化、展开子项或切换分区时复用上一次筛选结果。回购首次打开读取清单，再次进入保留当前数据，手动刷新才强制重新拉取。升级分区在返回机库时保留已选舰船和规划结果。这些做法参考了 FlClash 的列表订阅和组件键管理。[代理分组列表](https://github.com/chen08209/FlClash/blob/afe7136002271fd64f098b154e7fff40be721eb8/lib/views/proxies/list.dart#L146-L209) · [RecordFeedList](https://github.com/chen08209/FlClash/blob/afe7136002271fd64f098b154e7fff40be721eb8/lib/widgets/record_feed_list.dart#L95-L119)
+
+## 来源
+
+- https://github.com/summerkirakira/RefugeNext
+- https://github.com/Kyant0/AndroidLiquidGlass
+- [FlClash 搜索控件](https://github.com/chen08209/FlClash/blob/afe7136002271fd64f098b154e7fff40be721eb8/lib/ui/scaffold/scaffold_search.dart) 及 [prism_ui](https://github.com/chen08209/prism_ui/tree/6c47901cc80b5325bdb9650579ca2e000a60b39e)
+- `LIQUID_GLASS_SOURCES.md`、`ASSET_SOURCES.md` 记录现有来源与许可边界。
+
+
+### 商店购物车
+
+本地购物清单属于当前应用会话。普通商品详情与清单的“官网加购”都按同一已登录账户在线读取准确 SKU、当前美元价格、购买上下限和官网购物车已有数量。用户确认件数后再次读取，然后向 RSI 发送一次 GraphQL 加入请求。网络中断后保留待核对记录，用户可在官网购物车查看并重新获取报价。“打开 RSI 官网购物车”单独进入官方结算，测试只通过 fixture 验证写操作。接口来源为 [RefugeNext 可购数量查询](https://github.com/summerkirakira/RefugeNext/blob/aacadfdbe42c6746366d08649a1047228dec84f5/lib/src/network/graphql/shop/catalog_purchase_availability.dart) 与 [加购接口](https://github.com/summerkirakira/RefugeNext/blob/aacadfdbe42c6746366d08649a1047228dec84f5/lib/src/network/graphql/shop/add_cart_item.dart)。
+
+### 机库文件
+
+机库菜单的“导出机库”使用 Android 系统文档选择器，按当前账户库存生成完整机库、CCU 或舰船清单 XLSX。金额是数值单元格，舰船清单按包内单舰参考价和整包折扣分摊；缺少单舰价格时留空。Android 上从“游戏日志”选择 `LIVE/Game.log` 或备份日志。应用在后台流式读取文件，在当前窗口的临时 SQLite 索引上检索、筛选和分页，关闭窗口后删除索引。RSI 机库交易日志保留独立入口。

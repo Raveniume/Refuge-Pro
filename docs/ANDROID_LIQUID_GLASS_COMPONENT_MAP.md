@@ -1,6 +1,6 @@
 # AndroidLiquidGlass Component Map
 
-The Compose lab follows the official catalog's layering model. It does not use a static translucent fill as a substitute for the lens.
+This historical map compares the Kyant catalog with the retired Compose lab. Use the catalog references to check interaction and optics. The current Flutter components and device checks are in [the navigation comparison](BOTTOM_TABS_REFERENCE_DIFF.md) and [the candidate audit](CURRENT_AUDIT.md).
 
 | Official reference | Local implementation | Shared behavior | Evidence |
 |---|---|---|---|

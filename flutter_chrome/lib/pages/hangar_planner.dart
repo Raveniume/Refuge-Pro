@@ -1,0 +1,456 @@
+part of 'hangar_page.dart';
+
+class _Planner extends StatefulWidget {
+  const _Planner({
+    super.key,
+    required this.groups,
+    required this.account,
+    required this.translate,
+    required this.after,
+  });
+  final List<_Row> groups;
+  final String? account;
+  final bool translate;
+  final Future<void> Function() after;
+  @override
+  State<_Planner> createState() => _PlannerState();
+}
+
+class _PlannerState extends State<_Planner> {
+  List<_Row> starts = [], targets = [];
+  _Row? start, target, plan;
+  int objective = 0, epoch = 0;
+  bool loading = true, calculating = false;
+  String error = '';
+  @override
+  void initState() {
+    super.initState();
+    _catalog();
+  }
+
+  @override
+  void didUpdateWidget(_Planner old) {
+    super.didUpdateWidget(old);
+    if (old.translate != widget.translate) _catalog();
+  }
+
+  Future<void> _catalog() async {
+    final stamp = ++epoch;
+    setState(() {
+      loading = starts.isEmpty;
+      error = '';
+      calculating = false;
+    });
+    void accept(_Row data) {
+      setState(() {
+        starts = _rows(data['starts']);
+        targets = _rows(data['targets']);
+        start = starts.where((s) => s['id'] == start?['id']).firstOrNull;
+        target = targets
+            .where(
+              (s) =>
+                  s['id'] == target?['id'] &&
+                  (start == null || s['price'] > start!['price']),
+            )
+            .firstOrNull;
+        loading = starts.isEmpty;
+      });
+    }
+
+    try {
+      if (starts.isEmpty) {
+        try {
+          final saved = await appMap('hangar.catalog', {
+            'translate': widget.translate,
+            'cacheOnly': true,
+          });
+          if (!mounted || stamp != epoch) return;
+          if (_rows(saved['starts']).isNotEmpty) accept(saved);
+        } on PlatformException {
+          // The live catalogue may still be available on a first installation.
+        }
+      }
+      final data = await appMap('hangar.catalog', {
+        'translate': widget.translate,
+      });
+      if (!mounted || stamp != epoch) return;
+      accept(data);
+      if (plan != null && start != null && target != null) await _calculate();
+    } catch (e) {
+      if (mounted && stamp == epoch) setState(() => error = _error(e));
+    } finally {
+      if (mounted && stamp == epoch) setState(() => loading = false);
+    }
+  }
+
+  Future<void> _pick(bool from) async {
+    final choices = (from ? starts : targets)
+        .where(
+          (s) => from
+              ? target == null || s['price'] < target!['price']
+              : start == null || s['price'] > start!['price'],
+        )
+        .toList();
+    final selected = await _push<_Row>(
+      context,
+      _ShipPicker(
+        title: from ? '选择起始舰船' : '选择目标舰船',
+        ships: choices,
+        current: from ? start : target,
+      ),
+    );
+    if (mounted && selected != null)
+      setState(() {
+        if (from) {
+          start = selected;
+        } else {
+          target = selected;
+        }
+        plan = null;
+        error = '';
+      });
+  }
+
+  Future<void> _calculate() async {
+    if (calculating || start == null || target == null) return;
+    final stamp = epoch;
+    setState(() {
+      calculating = true;
+      error = '';
+    });
+    try {
+      final data = await appMap('hangar.plan', {
+        'start': start!['id'],
+        'target': target!['id'],
+        'objective': objective,
+        'translate': widget.translate,
+      });
+      if (mounted && stamp == epoch) setState(() => plan = data);
+    } catch (e) {
+      if (mounted && stamp == epoch) setState(() => error = _error(e));
+    } finally {
+      if (mounted && stamp == epoch) setState(() => calculating = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext c) {
+    final upgrades = widget.groups
+        .where((g) => _rows(g['members']).firstOrNull?['upgrade'] == true)
+        .toList();
+    final count = upgrades.fold<int>(0, (n, g) => n + (g['quantity'] as int));
+    final route = plan;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Expanded(child: _title('升级规划')),
+            refugeCatalogTool(
+              c,
+              '机库 CCU $count',
+              RefugeGlyphs.save,
+              () => _push(
+                c,
+                _OwnedUpgrades(upgrades, widget.account, widget.after),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        _group(c, [
+          _tile(
+            c,
+            '起始舰船',
+            leading: Icon(CupertinoIcons.circle, size: 16, color: _sub(c)),
+            trailing: _selection(c, start),
+            tap: calculating || starts.isEmpty ? null : () => _pick(true),
+          ),
+          _tile(
+            c,
+            '目标舰船',
+            leading: Icon(
+              CupertinoIcons.location_fill,
+              size: 16,
+              color: _accent(c),
+            ),
+            trailing: _selection(c, target),
+            tap: calculating || targets.isEmpty ? null : () => _pick(false),
+          ),
+        ]),
+        _title('路线偏好'),
+        _group(c, [
+          for (final (i, name) in ['最低总成本', '最少追加支出'].indexed)
+            _tile(
+              c,
+              name,
+              subtitle: i == 0 ? null : '仅计算还需购买的 CCU',
+              selected: objective == i,
+              tap: calculating
+                  ? null
+                  : () => setState(() {
+                      objective = i;
+                      plan = null;
+                    }),
+            ),
+        ]),
+        if (loading)
+          const Padding(
+            padding: EdgeInsets.all(8),
+            child: CupertinoActivityIndicator(),
+          ),
+        if (error.isNotEmpty)
+          _tile(c, error, trailing: _pill(c, '重试', _catalog)),
+        const SizedBox(height: 12),
+        CupertinoButton.filled(
+          onPressed: loading || calculating || start == null || target == null
+              ? null
+              : _calculate,
+          child: Text(calculating ? '正在计算…' : '计算升级路线'),
+        ),
+        if (route != null) ...[
+          _title('成本明细'),
+          _group(c, [
+            _value(
+              c,
+              route['estimatedTotal'] == true ? '按标价估算的总成本' : '升级后总成本',
+              _usd(route['total']),
+            ),
+            _value(c, '机库 CCU 成本', _usd(route['owned'])),
+            _value(c, '还需支付', _usd(route['remaining'])),
+            _value(c, '标准差价', _usd(route['standard'])),
+            _value(c, '节省现金', _usd(route['savings'])),
+          ]),
+          _title('升级路线'),
+          _group(c, [
+            for (final (i, s) in _rows(route['steps']).indexed)
+              _tile(
+                c,
+                '${i + 1}. ${s['from']} → ${s['to']}',
+                subtitle: s['owned'] == true ? '使用机库 CCU' : '待购买',
+                trailing: Text(_usd(s['price'])),
+              ),
+          ]),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: _muted(c, '待购差价为估算，价格和库存以 RSI 报价为准。'),
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _selection(BuildContext c, _Row? ship) => ConstrainedBox(
+    constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(c).width * .47),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Flexible(
+          child: Text(
+            _s(ship?['name'], '选择'),
+            textAlign: TextAlign.right,
+            style: TextStyle(fontSize: 15, color: _sub(c)),
+          ),
+        ),
+        const SizedBox(width: 6),
+        Icon(CupertinoIcons.chevron_right, color: _sub(c), size: 14),
+      ],
+    ),
+  );
+}
+
+class _ShipPicker extends StatefulWidget {
+  const _ShipPicker({
+    required this.title,
+    required this.ships,
+    required this.current,
+  });
+  final String title;
+  final List<_Row> ships;
+  final _Row? current;
+  @override
+  State<_ShipPicker> createState() => _ShipPickerState();
+}
+
+class _ShipPickerState extends State<_ShipPicker>
+    with prism.ArrivalCacheExtentMixin<_ShipPicker> {
+  String query = '';
+  @override
+  Widget build(BuildContext c) {
+    final q = query.trim().toLowerCase();
+    final matching = widget.ships.where(
+      (s) => [
+        s['name'],
+        s['original'],
+      ].any((v) => _s(v, '').toLowerCase().contains(q)),
+    );
+    final rows = <dynamic>[];
+    for (final owned in [true, false]) {
+      final part = matching.where((s) => s['owned'] == owned);
+      if (part.isNotEmpty) rows.addAll([owned ? '机库已有' : '舰船目录', ...part]);
+    }
+    return _screen(
+      c,
+      widget.title,
+      Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
+            child: CupertinoSearchTextField(
+              placeholder: '搜索舰船',
+              onChanged: (v) => setState(() => query = v),
+            ),
+          ),
+          Expanded(
+            child: rows.isEmpty
+                ? const Center(child: Text('没有符合条件的舰船'))
+                : ListView.builder(
+                    scrollCacheExtent: arrivalCacheExtent,
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    itemCount: rows.length,
+                    itemBuilder: (c, i) {
+                      final value = rows[i];
+                      if (value is String) return _title(value);
+                      final r = value as _Row;
+                      final chosen = r['id'] == widget.current?['id'];
+                      return Column(
+                        children: [
+                          _tile(
+                            c,
+                            _s(r['name']),
+                            subtitle: r['owned'] == true
+                                ? (r['paid'] is num
+                                      ? '回收 ${_usd(r['paid'])}'
+                                      : '参考标价')
+                                : null,
+                            selected: chosen,
+                            trailing: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                _muted(c, _usd(r['price'])),
+                                SizedBox(
+                                  width: 26,
+                                  child: chosen
+                                      ? Icon(
+                                          CupertinoIcons.check_mark,
+                                          size: 19,
+                                          color: _accent(c),
+                                        )
+                                      : null,
+                                ),
+                              ],
+                            ),
+                            tap: () => Navigator.pop(c, r),
+                          ),
+                          _line(c),
+                        ],
+                      );
+                    },
+                  ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _OwnedUpgrades extends StatefulWidget {
+  const _OwnedUpgrades(this.groups, this.account, this.after);
+  final List<_Row> groups;
+  final String? account;
+  final Future<void> Function() after;
+  @override
+  State<_OwnedUpgrades> createState() => _OwnedUpgradesState();
+}
+
+class _OwnedUpgradesState extends State<_OwnedUpgrades> {
+  String query = '';
+  int order = 0;
+  bool eligible = false;
+  @override
+  Widget build(BuildContext c) {
+    final q = query.toLowerCase().trim();
+    final rows = [
+      for (final group in widget.groups)
+        for (final r in _rows(group['members']))
+          if ((!eligible || r['canApply'] == true) &&
+              [
+                'name',
+                'original',
+                'from',
+                'to',
+                'rawFrom',
+                'rawTo',
+              ].any((k) => _s(r[k], '').toLowerCase().contains(q)))
+            (r, group),
+    ];
+    rows.sort(
+      (a, b) => order == 2
+          ? _price(b.$1['price']).compareTo(_price(a.$1['price']))
+          : _s(
+              a.$1[order == 1 ? 'to' : 'from'],
+            ).compareTo(_s(b.$1[order == 1 ? 'to' : 'from'])),
+    );
+    return _screen(
+      c,
+      '机库 CCU',
+      Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.all(12),
+            child: CupertinoSearchTextField(
+              placeholder: '搜索 CCU',
+              onChanged: (v) => setState(() => query = v),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            child: Row(
+              children: [
+                Expanded(child: _muted(c, '${rows.length} 件')),
+                _pill(c, ['来源', '目标', '回收价值'][order], () async {
+                  final n = await _choose(c, '排序', {
+                    0: '来源',
+                    1: '目标',
+                    2: '回收价值',
+                  }, order);
+                  if (mounted && n != null) setState(() => order = n);
+                }),
+                const SizedBox(width: 6),
+                _pill(
+                  c,
+                  eligible ? '仅可应用' : '全部',
+                  () => setState(() => eligible = !eligible),
+                ),
+              ],
+            ),
+          ),
+          Expanded(
+            child: rows.isEmpty
+                ? const Center(child: Text('没有匹配的 CCU'))
+                : ListView.builder(
+                    itemCount: rows.length,
+                    itemBuilder: (c, i) {
+                      final (r, g) = rows[i];
+                      return _tile(
+                        c,
+                        '${_s(r['from'])} → ${_s(r['to'])}',
+                        subtitle: '#${r['id']} · 回收 ${r['price']}',
+                        tap: () => _showHangarSheet(
+                          c,
+                          _Detail(
+                            r: r,
+                            members: _rows(g['members']),
+                            account: widget.account,
+                            after: widget.after,
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+          ),
+        ],
+      ),
+    );
+  }
+}

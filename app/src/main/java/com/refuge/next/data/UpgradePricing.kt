@@ -1,10 +1,33 @@
 package com.refuge.next.data
 
-/** All amounts are USD cents. A missing/non-positive price is not a free CCU. */
+import org.json.JSONObject
+import java.util.Locale
+
+/** Both amounts must use the same catalogue currency and tax basis. */
 fun upgradeDiscount(msrp: Int, editionPrice: Int): Int =
     if (msrp > 0 && editionPrice > 0 && editionPrice < msrp) msrp - editionPrice else 0
 
-data class UpgradePriceQuote(val sourceShipId: Int, val targetShipId: Int, val skuId: Int, val upgradePrice: Int)
+data class UpgradePriceTerms(val currencyCode: String, val isTaxInclusive: Boolean) {
+    fun display(cents: Int): String = String.format(Locale.ROOT, "%s %.2f", currencyCode, cents / 100.0)
+}
+
+internal fun upgradePriceTerms(response: JSONObject): UpgradePriceTerms? {
+    val pricing = response.optJSONObject("data")?.optJSONObject("app")?.optJSONObject("pricing") ?: return null
+    val currencyCode = pricing.opt("currencyCode") as? String ?: return null
+    val taxInclusive = pricing.opt("isTaxInclusive") as? Boolean ?: return null
+    if (!currencyCode.matches(Regex("[A-Z]{3}"))) return null
+    return UpgradePriceTerms(currencyCode, taxInclusive)
+}
+
+data class UpgradePriceQuote(
+    val sourceShipId: Int,
+    val targetShipId: Int,
+    val skuId: Int,
+    val upgradePrice: Int,
+    val terms: UpgradePriceTerms,
+) {
+    fun display(): String = terms.display(upgradePrice) + if (terms.isTaxInclusive) "（含税）" else "（税前）"
+}
 
 fun parseUpgradeUsdCents(value: String): Int? {
     val normalized = value.trim().removePrefix("US$").removePrefix("$").removePrefix("USD ").replace(",", "")

@@ -2,8 +2,6 @@ import java.util.Properties
 
 plugins {
     id("com.android.application")
-    id("org.jetbrains.kotlin.plugin.compose")
-    id("org.jetbrains.compose")
 }
 
 val releaseVersion = Properties().also { properties ->
@@ -44,10 +42,13 @@ android {
         versionCode = releaseVersion.getProperty("versionCode").toInt()
         versionName = releaseVersion.getProperty("versionName")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        ndk {
+            // Publish only ABIs for which the embedded Flutter engine and Dart AOT payload both exist.
+            abiFilters += setOf("armeabi-v7a", "arm64-v8a", "x86_64")
+        }
     }
 
     buildFeatures {
-        compose = true
         buildConfig = true
     }
 
@@ -64,23 +65,30 @@ android {
 
     // Keep the standard per-user debug keystore explicit so every desktop APK
     // remains upgrade-compatible during phone testing.
+    testBuildType = "deviceTest"
     buildTypes {
         getByName("debug") {
             signingConfig = if (hasReleaseSigning) signingConfigs.getByName("refugeRelease") else signingConfigs.getByName("debug")
         }
-        create("review") {
-            initWith(getByName("release"))
-            // Local performance/visual review stays compatible with installed user data.
-            signingConfig = if (hasReleaseSigning) signingConfigs.getByName("refugeRelease") else signingConfigs.getByName("debug")
-            isDebuggable = false
-            isMinifyEnabled = true
-            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
+        create("deviceTest") {
+            // Run instrumentation against the shipped Dart program. The Android
+            // host retains the test-visible repository classes and private QA export.
+            initWith(getByName("debug"))
+            matchingFallbacks.clear()
             matchingFallbacks += listOf("release")
         }
         getByName("release") {
+            isMinifyEnabled = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             if (hasReleaseSigning) {
                 signingConfig = signingConfigs.getByName("refugeRelease")
             }
+        }
+        create("review") {
+            initWith(getByName("release"))
+            // Use the same optimizer and JNI rules as the shipped application.
+            signingConfig = if (hasReleaseSigning) signingConfigs.getByName("refugeRelease") else signingConfigs.getByName("debug")
+            matchingFallbacks += listOf("release")
         }
     }
 
@@ -99,26 +107,16 @@ kotlin {
 }
 
 dependencies {
-    implementation("zone.ien.hig:hig:1.4.1")
-    implementation("androidx.lifecycle:lifecycle-runtime-compose:2.10.0")
+    implementation(project(":flutter"))
+    implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.10.0")
     implementation("androidx.core:core-ktx:1.19.0")
-    implementation("androidx.activity:activity-compose:1.13.0")
-    implementation(compose.runtime)
-    implementation(compose.animation)
-    implementation(compose.foundation)
-    implementation(compose.material)
-    implementation(compose.ui)
-    implementation(compose.materialIconsExtended)
-    implementation("io.github.kyant0:backdrop:2.0.0")
-    implementation("io.github.kyant0:shapes:1.2.0")
-    implementation("io.coil-kt.coil3:coil-compose:3.3.0")
-    implementation("io.coil-kt.coil3:coil-network-okhttp:3.3.0")
+    implementation("androidx.activity:activity-ktx:1.13.0")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
     implementation("org.jsoup:jsoup:1.21.2")
-    debugImplementation("androidx.compose.ui:ui-tooling:1.11.1")
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20250517")
-    androidTestImplementation("androidx.compose.ui:ui-test-junit4:1.11.1")
+    androidTestImplementation("junit:junit:4.13.2")
+    androidTestImplementation("androidx.test:core:1.7.0")
     androidTestImplementation("androidx.test:runner:1.7.0")
-    debugImplementation("androidx.compose.ui:ui-test-manifest:1.11.1")
 }

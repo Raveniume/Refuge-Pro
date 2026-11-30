@@ -106,21 +106,26 @@ internal class AccountSnapshotCache<T : Any>(
 
     fun get(accountKey: String): T? {
         memory[accountKey]?.let { return it }
-        val loaded = synchronized(legacyMigrationLock) {
+        return synchronized(legacyMigrationLock) {
+            memory[accountKey]?.let { return@synchronized it }
             val scopedFile = file(accountKey)
             val scoped = if (scopedFile.isFile) runCatching { read(scopedFile) }.getOrNull() else null
-            val legacy = legacySnapshot(accountKey)
-            when {
-                scoped != null && isMeaningful(scoped) && legacy != null && isMeaningful(legacy) ->
-                    mergeLegacyWithScoped?.invoke(legacy, scoped) ?: scoped
-                scoped != null && isMeaningful(scoped) -> scoped
-                legacy != null && isMeaningful(legacy) -> legacy.also {
+            val usableScoped = scoped?.takeIf(isMeaningful)
+            val legacy = if (usableScoped == null || mergeLegacyWithScoped != null) {
+                legacySnapshot(accountKey)?.takeIf(isMeaningful)
+            } else null
+            val loaded = when {
+                usableScoped != null && legacy != null -> mergeLegacyWithScoped?.invoke(legacy, usableScoped) ?: usableScoped
+                usableScoped != null -> usableScoped
+                legacy != null -> legacy.also {
                     runCatching { legacyFile.copyTo(scopedFile, overwrite = true) }
                 }
                 else -> scoped
-            }
-        } ?: return null
-        return memory.putIfAbsent(accountKey, loaded) ?: loaded
+            } ?: return@synchronized null
+            // Publish before a competing preload/first read can enter this section.
+            // A newer result published by a concurrent account refresh still wins.
+            memory.putIfAbsent(accountKey, loaded) ?: loaded
+        }
     }
 
     fun put(accountKey: String, value: T) {
@@ -138,8 +143,7 @@ internal class AccountSnapshotCache<T : Any>(
         val storedOwner = runCatching { ownerFile.readText().trim() }
             .getOrNull()
             ?.takeIf(::isAccountSnapshotKey)
-        val inferredOwner = inferredLegacyOwnerKey()
-        val owner = storedOwner ?: inferredOwner ?: return null
+        val owner = storedOwner ?: inferredLegacyOwnerKey() ?: return null
         if (owner != accountKey) return null
         if (storedOwner == null) {
             runCatching { ownerFile.writeText(owner) }

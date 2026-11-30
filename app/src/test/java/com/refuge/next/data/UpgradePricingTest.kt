@@ -1,5 +1,6 @@
 package com.refuge.next.data
 
+import org.json.JSONObject
 import org.junit.Assert.*
 import org.junit.Test
 
@@ -16,6 +17,17 @@ class UpgradePricingTest {
         assertEquals(null, parseUpgradeUsdCents("free"))
         assertEquals(null, parseUpgradeUsdCents("-1.00"))
         assertEquals(null, parseUpgradeUsdCents("1.234"))
+    }
+
+    @Test fun quotesRetainTheCurrencyAndTaxBasisReturnedByRsi() {
+        val result = JSONObject("""{"data":{"app":{"pricing":{"currencyCode":"EUR","isTaxInclusive":true}}}}""")
+        val terms = requireNotNull(upgradePriceTerms(result))
+        val quote = UpgradePriceQuote(10, 20, 201, 1234, terms)
+        assertEquals("EUR 12.34（含税）", quote.display())
+        assertNotEquals(quote, quote.copy(terms = UpgradePriceTerms("USD", true)))
+        assertNotEquals(quote, quote.copy(terms = UpgradePriceTerms("EUR", false)))
+        result.getJSONObject("data").getJSONObject("app").getJSONObject("pricing").remove("isTaxInclusive")
+        assertNull(upgradePriceTerms(result))
     }
 
     @Test fun headerCountUsesAvailablePositiveCcuDifferenceOnly() {

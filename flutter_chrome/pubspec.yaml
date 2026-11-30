@@ -1,0 +1,32 @@
+name: refuge_chrome
+description: Refuge Pro's Flutter interface built with FlClash and prism_ui.
+version: 1.0.0
+publish_to: none
+environment:
+  sdk: '>=3.10.0 <4.0.0'
+  flutter: '>=3.47.0'
+dependencies:
+  cached_network_image: 3.4.1
+  flutter_cache_manager: 3.4.1
+  cupertino_icons: ^1.0.9
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  prism_ui:
+    path: vendor/prism_ui
+dev_dependencies:
+  file: ^7.0.1
+  flutter_test:
+    sdk: flutter
+flutter:
+  assets:
+    - assets/erkul_power/
+    - assets/hangar/
+    - LICENSE
+    - NOTICE.md
+    - vendor/prism_ui/NOTICE
+  module:
+    androidX: true
+    androidPackage: com.refuge.next.chrome
+    iosBundleIdentifier: com.refuge.next.chrome

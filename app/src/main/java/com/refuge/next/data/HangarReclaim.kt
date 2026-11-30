@@ -4,6 +4,7 @@ package com.refuge.next.data
 class HangarReclaimRequest private constructor(
     val pledgeIds: List<Long>,
     private val password: String,
+    val expectedAccount: String?,
 ) {
     fun bodyFor(id: Long): Map<String, String> {
         require(id in pledgeIds)
@@ -13,7 +14,8 @@ class HangarReclaimRequest private constructor(
     override fun toString() = "HangarReclaimRequest(quantity=${pledgeIds.size}, credentials=redacted)"
 
     companion object {
-        fun prepare(quantity: String, available: Int, ids: List<Long>, reclaimable: Boolean, password: String): HangarReclaimRequest {
+        fun prepare(quantity: String, available: Int, ids: List<Long>, reclaimable: Boolean, password: String,
+                    expectedAccount: String? = null): HangarReclaimRequest {
             val count = quantity.trim().takeIf { it.matches(Regex("[0-9]+")) }?.toIntOrNull()
             require(count != null && count > 0) { "请输入正确的回收数量" }
             require(count <= available) { "回收数量不能大于物品数量" }
@@ -22,7 +24,7 @@ class HangarReclaimRequest private constructor(
                 "物品编号或数量不完整，请刷新机库后重试"
             }
             require(password.isNotBlank()) { "请输入当前 RSI 账户密码" }
-            return HangarReclaimRequest(ids.take(count).toList(), password)
+            return HangarReclaimRequest(ids.take(count).toList(), password, expectedAccount)
         }
     }
 }

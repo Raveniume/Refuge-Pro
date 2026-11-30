@@ -6,7 +6,8 @@ import org.junit.Test
 
 class HangarReclaimTest {
     @Test fun prepareUsesTheFirstDistinctPledgeIdsForQuantity() {
-        val request = HangarReclaimRequest.prepare("2", 3, listOf(101, 102, 103), true, "secret")
+        val request = HangarReclaimRequest.prepare("2", 3, listOf(101, 102, 103), true, "secret", "account-1")
+        assertEquals("account-1", request.expectedAccount)
         assertEquals(listOf(101L, 102L), request.pledgeIds)
         assertEquals(mapOf("pledge_id" to "101", "current_password" to "secret"), request.bodyFor(101))
     }

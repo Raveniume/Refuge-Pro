@@ -4,6 +4,12 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class ProductionStateTest {
+    @Test fun glassPreferenceSurvivesThemeChangesAndDefaultsOnForExistingUsers() {
+        assertEquals(true, migrateAppSettings(emptyMap<String, Any>()).settings.opticalGlass)
+        val migrated = migrateAppSettings(mapOf("optical_glass" to false, "double_layer_glass" to true)).settings
+        assertEquals(false, migrated.copy(darkTheme = false).opticalGlass)
+        assertEquals(true, migrated.doubleLayerGlass)
+    }
     @Test
     fun legacyRefreshPreferencesAreRemovedAndCannotDisableRefresh() {
         val migration = migrateAppSettings(

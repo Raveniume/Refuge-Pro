@@ -66,7 +66,7 @@ class ProductionCacheDataSource(
                 name = entry.getString("name"),
                 packageName = entry.getString("packageName"),
                 currentValue = entry.getString("currentValue"),
-                paidValue = entry.getString("paidValue"),
+                pledgeValue = entry.optString("pledgeValue", entry.optString("paidValue", "—")),
                 insurance = entry.getString("insurance"),
                 imageRes = entry.imageResource(m80Image, fallbackImage),
             )
@@ -208,7 +208,7 @@ class ProductionCacheDataSource(
         .getJSONArray("toolGroups")
         .mapObjects { group ->
             group.getString("title") to group.getJSONArray("items").mapObjects { item ->
-                ToolItem(item.getString("id"), item.getString("title"), item.getString("subtitle"))
+                ToolItem(item.getString("id"), item.getString("title"), item.getString("subtitle"), item.optNullableString("shortcutUrl"))
             }
         }.also { cachedToolGroups = it }
 

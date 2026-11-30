@@ -1,4 +1,4 @@
-name: Compose CI
+name: Refuge Pro CI
 
 on:
   push:
@@ -14,17 +14,30 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: |
+            17
+            21
           cache: gradle
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.0'
+          channel: stable
+          cache: true
+      - name: Prepare and test Flutter controls
+        working-directory: flutter_chrome
+        run: |
+          flutter pub get --enforce-lockfile
+          flutter analyze --no-pub
+          flutter test --no-pub
       - name: Verify and build review APK
-        run: ./gradlew --no-daemon clean testDebugUnitTest lintDebug assembleReview
+        run: ./gradlew --no-daemon clean :app:test :app:lintDebug :app:assembleReview
       - name: Upload verification reports
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: refuge-verification-reports
           path: |
-            app/build/reports/tests/testDebugUnitTest/
+            app/build/reports/tests/testDeviceTestUnitTest/
             app/build/reports/lint-results-debug.*
       - name: Upload review APK
         uses: actions/upload-artifact@v4

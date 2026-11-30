@@ -46,9 +46,6 @@ class ProductionTranslationRepository(context: Context) : TranslationRepository 
     private val translations by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
         loadMap(appContext, "data/translation.1.2.2.json")
     }
-    private val itemNames by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
-        loadMap(appContext, "data/item_names.json")
-    }
     private val gameNames by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
         runCatching {
             val root = JSONObject(appContext.assets.open("data/game_local_names.json").bufferedReader().use { it.readText() })
@@ -64,12 +61,14 @@ class ProductionTranslationRepository(context: Context) : TranslationRepository 
             .getOrDefault(emptyMap<String, String>() to emptyMap())
     }
     private val translator by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
-        LegacyNameTranslator(translations, itemNames, gameNames.first, gameNames.second)
+        LegacyNameTranslator(translations, gameNames.first, gameNames.second) {
+            loadMap(appContext, "data/item_names.json")
+        }
     }
     private val warmScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     init {
-        // Warm the immutable tables without changing any repository/cache records.
+        // The larger game-item dictionary is only needed for component lookups.
         warmScope.launch {
             translator
         }
@@ -89,17 +88,19 @@ class ProductionTranslationRepository(context: Context) : TranslationRepository 
 /** Pure lookup over the legacy tables. Never write its output back into source models. */
 internal class LegacyNameTranslator(
     translations: Map<String, String>,
-    itemNames: Map<String, String>,
     gameShipNames: Map<String, String> = emptyMap(),
     gameItemNames: Map<String, String> = emptyMap(),
+    loadItemNames: () -> Map<String, String> = { emptyMap() },
 ) : TranslationRepository {
     private val translations = translations.entries.associate { normalize(it.key) to it.value }
-    private val itemNames = itemNames.entries.associate { it.key.lowercase(Locale.US) to it.value }
+    private val itemNames by lazy {
+        loadItemNames().entries.associate { it.key.lowercase(Locale.US) to it.value }
+    }
     private val gameShipNames = gameShipNames.entries.associate {
-        compactIdentifier(it.key.replace(Regex("(?i)^event_shipname_"), "")) to it.value
+        compactIdentifier(it.key.replace(shipNamePrefix, "")) to it.value
     }
     private val gameItemNames = gameItemNames.entries.associate {
-        compactIdentifier(it.key.replace(Regex("(?i)^itemname_"), "")) to it.value
+        compactIdentifier(it.key.replace(itemNamePrefix, "")) to it.value
     }
 
     override fun translate(value: String): String {
@@ -138,15 +139,15 @@ internal class LegacyNameTranslator(
             value.contains("Standard Edition", true) -> "标准版"
             else -> ""
         }
-        val core = value.replace(Regex("(?i)\\s*(Warbond|Standard) Edition\\s*"), "").trim()
-        val endpoints = core.split(Regex("(?i)\\s+to\\s+"), limit = 2)
+        val core = value.replace(upgradeEdition, "").trim()
+        val endpoints = core.split(upgradeSeparator, limit = 2)
         if (endpoints.size != 2) return translations[value] ?: value
         return "${translateShipName(endpoints[0])} 到 ${translateShipName(endpoints[1])}${edition.takeIf { it.isNotBlank() }?.let { " $it" }.orEmpty()}"
     }
 
     private fun translateShipName(value: String): String {
         val cleaned = value
-            .replace(Regex("(?i)\\b(Banu|Drake|Crusader|Argo|Esperia|CNOU|Aegis|Anvil|RSI)\\b"), "")
+            .replace(shipManufacturer, "")
             .replace("Mercury Star Runner", "Mercury", ignoreCase = true)
             .replace("ORIGIN 600i Exploration Module", "600i Explorer", ignoreCase = true)
             .replace("ORIGIN 600i Touring Module", "600i Touring", ignoreCase = true)
@@ -156,18 +157,35 @@ internal class LegacyNameTranslator(
             .replace("Hercules Starship", "", ignoreCase = true)
             .replace("Warbond Subscribers Edition", "Warbond Edition", ignoreCase = true)
             .replace("Subscribers Edition", "Standard Edition", ignoreCase = true)
-            .replace(Regex("\\s+"), " ").trim()
+            .replace(whitespace, " ").trim()
         return corrections[value] ?: translations[value] ?: corrections[cleaned] ?: translations[cleaned] ?: value
     }
 
-    private fun normalize(value: String): String = value
-        .replace("\n", "")
-        .replace("*", "")
-        .replace('‘', '\'').replace('’', '\'')
-        .replace('“', '"').replace('”', '"')
-        .replace(Regex("\\s+"), " ").trim()
+    private fun normalize(value: String): String {
+        // Most catalogue keys already have single spaces and straight quotes.
+        // Preserve those strings without creating matchers or replacement copies.
+        if (value.isEmpty()) return value
+        val needsNormalization = value.indices.any { index ->
+            when (val ch = value[index]) {
+                ' ' -> index == 0 || index == value.lastIndex || value[index - 1] == ' '
+                '*', '‘', '’', '“', '”' -> true
+                else -> ch.isWhitespace() || ch == '\u0085'
+            }
+        }
+        if (!needsNormalization) return value
+        return value.replace("\n", "").replace("*", "")
+            .replace('‘', '\'').replace('’', '\'')
+            .replace('“', '"').replace('”', '"')
+            .replace(whitespace, " ").trim()
+    }
 
     private companion object {
+        val whitespace = Regex("\\s+")
+        val shipNamePrefix = Regex("(?i)^event_shipname_")
+        val itemNamePrefix = Regex("(?i)^itemname_")
+        val upgradeEdition = Regex("(?i)\\s*(Warbond|Standard) Edition\\s*")
+        val upgradeSeparator = Regex("(?i)\\s+to\\s+")
+        val shipManufacturer = Regex("(?i)\\b(Banu|Drake|Crusader|Argo|Esperia|CNOU|Aegis|Anvil|RSI)\\b")
         val corrections = mapOf(
             "Cargo Career Kit" to "货运职业套装",
             "Touring" to "巡游", "Luxury" to "豪华", "Interdiction" to "拦截",

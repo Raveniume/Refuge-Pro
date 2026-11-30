@@ -85,6 +85,7 @@ interface TerminalRepository {
     /** Starts a refresh without making the current page wait for the network. */
     fun refreshInBackground() = Unit
     suspend fun items(): List<TerminalItem>
+    suspend fun refreshItems(): List<TerminalItem> = items()
     /** Returns cached content immediately by default; live sources can enrich one row on demand. */
     suspend fun detail(item: TerminalItem): TerminalItem = item
 }
@@ -135,6 +136,7 @@ interface ProfileRepository {
     fun cachedProfile(): ProfileData = ProfileData()
     suspend fun awaitCachedProfile(): ProfileData = cachedProfile()
     suspend fun profile(): ProfileData
+    suspend fun refreshProfile(): ProfileData = error("当前数据源不支持实时账户刷新")
 }
 
 /** Read-only adapter for the imported account/cache contract. */
@@ -151,7 +153,7 @@ class ProductionProfileRepository(
     }
 }
 
-data class ToolItem(val id: String, val title: String, val subtitle: String)
+data class ToolItem(val id: String, val title: String, val subtitle: String, val shortcutUrl: String? = null)
 
 interface UtilityRepository {
     suspend fun groups(): List<Pair<String, List<ToolItem>>>
@@ -352,7 +354,7 @@ private val productionToolGroups: List<Pair<String, List<ToolItem>>> = listOf(
         ToolItem("referrals", "邀请查询", "查看邀请状态和奖励"),
         ToolItem("referral-reverse", "邀请反查", "通过邀请人或被邀请人反查关系"),
     ),
-    "RSI 快捷入口" to listOf(
+    "快捷入口" to listOf(
         ToolItem("web-hangar", "网页机库", "打开 RSI 网页机库"),
         ToolItem("web-buyback", "网页回购", "打开 RSI 网页回购"),
         ToolItem("my-fleet", "我的舰队", "打开组织舰队页面"),
@@ -361,6 +363,7 @@ private val productionToolGroups: List<Pair<String, List<ToolItem>>> = listOf(
         ToolItem("service-center", "服务中心", "打开 RSI 服务中心"),
         ToolItem("roadmap", "路线图", "打开 RSI 路线图"),
         ToolItem("service-status", "服务状态", "打开 RSI 服务状态"),
+        ToolItem("loot-verse-map", "Loot Verse 地图", "星系与战利品位置", "https://loot-verse.com/map/"),
     ),
 )
 

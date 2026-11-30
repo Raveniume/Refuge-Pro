@@ -1,0 +1,276 @@
+import 'package:flutter/services.dart';
+import 'package:flutter/foundation.dart' as host show defaultTargetPlatform, TargetPlatform;
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:prism_ui/prism_ui.dart' as prism;
+import 'package:refuge_chrome/app_api.dart';
+import 'package:refuge_chrome/pages/secondary_pages.dart';
+import 'package:refuge_chrome/refuge_shell.dart';
+import 'package:refuge_chrome/refuge_preferences.dart';
+import 'package:refuge_chrome/pages/login_page.dart';
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  final calls = <MethodCall>[];
+  setUp(() {
+    calls.clear();
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(refugeApi, (call) async {
+          calls.add(call);
+          return switch (call.method) {
+        'app.settings' => {'translation': true,'emailDraft':'pilot@example.test'},
+        'app.login' => {'step':'AUTHENTICATED'},
+            'profile.get' => {'handle': 'Test Pilot', 'presence': 'ONLINE'},
+            'hangar.list' ||
+            'hangar.cache' ||
+            'hangar.refresh' => {'items': [], 'rows': [], 'pledges': []},
+            'store.list' || 'store.cache' || 'store.refresh' => {
+              'products': [],
+              'categories': ['舰船'],
+              'discounts': 0,
+            },
+            'terminal.list' => {
+              'rows': [
+                {
+                  'id': 'ship1',
+                  'name': 'Test Vehicle',
+                  'className': 'TEST_VEHICLE',
+                },
+              ],
+              'total': 1,
+              'version': '4.0.TEST',
+            },
+            'knowledge.list' => {
+              'rows': [
+                {'id': 'bp1', 'name': 'Test Blueprint'},
+              ],
+              'total': 1,
+              'version': '4.0.TEST',
+            },
+            'knowledge.detail' => {
+              'title': 'Blueprint Detail',
+              'source': 'SCM',
+              'sections': [
+                {
+                  'title': '制造',
+                  'rows': [
+                    {'label': '制造时间', 'value': '123 秒'},
+                  ],
+                },
+              ],
+            },
+            'settings.info' => {'version': 'test'},
+            _ => throw PlatformException(code: 'fixture', message: '无缓存'),
+          };
+        });
+  });
+  tearDown(
+    () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(refugeApi, null),
+  );
+  Future<void> start(
+    WidgetTester t, {
+    bool glass = false,
+    bool dark = false,
+    bool motion = true,
+  }) async {
+    t.view.devicePixelRatio = 1;
+    t.view.physicalSize = const Size(420, 860);
+    addTearDown(t.view.resetPhysicalSize);
+    addTearDown(t.view.resetDevicePixelRatio);
+    await t.pumpWidget(
+      RefugeShell(
+        initial: {
+          'authenticated': true,
+          'dark': dark,
+          'glass': glass,
+          'doubleGlass': true,
+          'motion': motion,
+        },
+      ),
+    );
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 320));
+    await t.pump();
+  }
+
+  Finder dock() => find.byType(prism.FloatingNavigationBar);
+  Offset point(WidgetTester t, int index) {
+    final r = t.getRect(dock());
+    return Offset(r.left + r.width * (index + .5) / 4, r.center.dy);
+  }
+
+  int index(WidgetTester t) =>
+      t.widget<prism.FloatingNavigationBar>(dock()).selectedIndex;
+  Future<void> settle(WidgetTester t) async {
+    for (var i = 0; i < 26; i++) {
+      await t.pump(const Duration(milliseconds: 40));
+    }
+  }
+
+  testWidgets('root contents slide on tap and keep the same terminal state', (t) async {
+    await start(t);
+    await t.tapAt(point(t,2));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 65));
+    final terminal = find.byType(TerminalPage);
+    final state = t.state(terminal);
+    final left = t.getTopLeft(terminal).dx;
+    expect(left, greaterThan(0));
+    expect(left, lessThan(420));
+    await settle(t);
+    expect(t.getTopLeft(terminal).dx, closeTo(0,.01));
+    expect(t.state(terminal), same(state));
+    await t.tapAt(point(t,0));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 65));
+    expect(t.getTopLeft(terminal).dx, greaterThan(0));
+    await settle(t);
+    expect(terminal, findsNothing);
+  });
+
+  testWidgets('each blueprint material has an independent full-width quality slider', (t) async {
+    final choices = <String,Map<String, dynamic>>{};
+    final updates = <String,int>{};
+    await start(t);
+    await t.pumpWidget(prism.PrismApp(home: StatefulBuilder(builder: (c,set) =>
+      Column(children: [for(final id in ['钛','钨']) MaterialChoice(
+        key: ValueKey(id),slot: {'label':id,'id':id,'options':[{'id':'0','name':id,'minQuality':100}]},
+        choice: choices[id],onChange:(v) => set(() { choices[id]=v; updates[id]=v['quality'] as int; }),
+      )]))));
+    await t.pumpAndSettle();
+    final sliders=find.byType(prism.Slider);
+    expect(sliders,findsNWidgets(2));
+    final rect=t.getRect(sliders.first);
+    expect(rect.width,greaterThan(300));
+    await t.tapAt(Offset(rect.left+rect.width*.8,rect.center.dy));
+    await t.pumpAndSettle();
+    expect(updates.keys,['钛']);
+    expect(updates['钛'],greaterThan(750));
+    expect(t.widget<prism.Slider>(sliders.last).value,500);
+  });
+
+  testWidgets('Terminal restores direct catalog controls, Profile restores the account entry', (tester) async {
+    await start(tester);
+    await tester.tapAt(point(tester,2));
+    await settle(tester);
+    Finder tool(String label) => find.byWidgetPredicate((w)=>w is prism.IconButton && w.tooltip==label);
+    expect(tool('搜索终端'),findsOneWidget);
+    expect(tool('更多操作'),findsNothing);
+    expect(find.text('载具资料'),findsOneWidget);
+    expect(find.text('筛选'),findsOneWidget);
+    await tester.tap(find.text('排序：默认'));
+    await settle(tester);
+    expect(calls.lastWhere((c)=>c.method=='terminal.list').arguments['descending'],true);
+    expect(find.text('排序：Z-A'),findsOneWidget);
+    await tester.tapAt(point(tester,3));
+    await settle(tester);
+    expect(tool('连接 RSI 账户'),findsOneWidget);
+    expect(find.text('Test Pilot'),findsOneWidget);
+    await tester.tap(tool('连接 RSI 账户'));
+    await settle(tester);
+    expect(find.byType(LoginPage),findsOneWidget);
+    expect(calls.where((c)=>c.method=='app.logout'),isEmpty);
+  });
+  testWidgets('one dock commits on release and keeps its root on cancel', (
+    t,
+  ) async {
+    await start(t, glass: true);
+    expect(dock(), findsOneWidget);
+    expect(prism.LiquidGlassScope.of(t.element(dock())), isTrue);
+    final from = point(t, 0), to = point(t, 2);
+    final drag = await t.startGesture(from);
+    await t.pump(const Duration(milliseconds: 80));
+    await drag.moveTo(to);
+    await t.pump(const Duration(milliseconds: 100));
+    expect(index(t), 0);
+    // The lifted refracting lens and its second, clipped glyph pass are
+    // actually mounted by the vendored widget while the finger is down.
+    expect(
+      find.descendant(
+        of: dock(),
+        matching: find.byWidgetPredicate(
+          (w) => w.runtimeType.toString() == '_LensContent',
+        ),
+      ),
+      findsOneWidget,
+    );
+    await drag.cancel();
+    await settle(t);
+    expect(index(t), 0);
+    final commit = await t.startGesture(from);
+    await t.pump(const Duration(milliseconds: 80));
+    await commit.moveTo(to);
+    await t.pump(const Duration(milliseconds: 180));
+    await commit.moveBy(const Offset(.5, 0));
+    await t.pump(const Duration(milliseconds: 120));
+    await commit.up();
+    await settle(t);
+    expect(index(t), 2);
+    expect(find.text('Test Vehicle'), findsOneWidget);
+    await t.tapAt(point(t, 3));
+    await settle(t);
+    expect(index(t), 3);
+    await t.tapAt(point(t, 2));
+    await settle(t);
+    expect(calls.where((c) => c.method == 'terminal.list'), hasLength(3));
+  });
+  testWidgets('covering a root with a sheet preserves its mounted list and loaded data',(t)async{
+    await start(t);
+    await t.tapAt(point(t,2));await settle(t);
+    final original=t.state(find.byType(TerminalPage));
+    final route=prism.showSheet<void>(context:original.context,builder:(_)=>const SizedBox(height:180,child:Text('Options')));
+    await t.pump();await t.pump(const Duration(milliseconds:120));
+    expect(original.mounted,isTrue);expect(find.text('Options'),findsOneWidget);
+    await t.binding.handlePopRoute();await settle(t);await route;
+    expect(t.state(find.byType(TerminalPage)),same(original));
+    expect(calls.where((c)=>c.method=='terminal.list'),hasLength(2));
+  });
+  testWidgets('cancel preserves current session and successful reauthentication retires every old tab',(t)async{
+    await start(t,motion:false);
+    await t.tapAt(point(t,2));await settle(t);
+    final old=t.state(find.byType(TerminalPage));
+    Future<void> launch()async{
+      RefugePreferences.of(t.element(dock())).reauthenticate();
+      await settle(t);
+      expect(find.byType(LoginPage),findsOneWidget);
+    }
+    await launch();
+    await t.tap(find.text('取消'));await settle(t);
+    expect(t.state(find.byType(TerminalPage)),same(old));expect(index(t),2);
+    expect(calls.where((c)=>c.method=='app.logout'),isEmpty);
+    await launch();
+    await t.enterText(find.byType(EditableText).at(1),'synthetic-test-only');
+    await t.tap(find.text('登录').last);await settle(t);
+    expect(index(t),0);expect(old.mounted,isFalse);
+    expect(calls.where((c)=>c.method=='app.login'),hasLength(1));
+  });
+  testWidgets(
+    'dark plain mode retains disclosure, accessible navigation and deep knowledge route',
+    (t) async {
+      await start(t, dark: true, motion: false);
+      await t.tapAt(point(t, 2));
+      await settle(t);
+      expect(find.byType(TerminalPage), findsOneWidget);
+      final ctx = t.element(dock());
+      expect(prism.LiquidGlassScope.of(ctx), false);
+      expect(MediaQuery.disableAnimationsOf(ctx), true);
+      expect(prism.Theme.of(ctx).brightness, Brightness.dark);
+      expect(prism.Theme.of(ctx).platform, host.TargetPlatform.iOS);
+      expect(host.defaultTargetPlatform, host.TargetPlatform.android);
+      await t.tap(find.text('制造蓝图'));
+      await settle(t);
+      expect(dock(), findsNothing);
+      expect(find.text('Test Blueprint'), findsOneWidget);
+      await t.tap(find.text('Test Blueprint'));
+      await settle(t);
+      expect(find.text('123 秒'), findsOneWidget);
+      await t.binding.handlePopRoute();
+      await settle(t);
+      expect(find.text('Test Blueprint'), findsOneWidget);
+      await t.binding.handlePopRoute();
+      await settle(t);
+      expect(index(t), 2);
+    },
+  );
+}

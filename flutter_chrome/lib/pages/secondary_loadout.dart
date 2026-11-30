@@ -1,0 +1,717 @@
+// The Android module uses the Cupertino widgets shipped by the pinned SDK.
+// ignore: deprecated_member_use
+import 'package:flutter/cupertino.dart';
+import 'package:prism_ui/prism_ui.dart' as prism;
+import '../app_api.dart';
+import '../network_photo.dart';
+import '../page_header.dart';
+import 'secondary_components.dart';
+import 'secondary_data.dart';
+import 'erkul_detail.dart';
+
+const _groups = {
+  'armament': ('武器', 'weapons'),
+  'ordnance': ('弹药', 'missiles'),
+  'shields': ('护盾', 'shields'),
+  'power': ('供电', 'power_plant_output'),
+  'coolers': ('冷却', 'coolers'),
+  'flight': ('飞行', 'engines'),
+  'radar': ('雷达', 'radars'),
+  'life': ('生命支持', 'life_support'),
+  'other': ('其他', 'mounts'),
+};
+const _powerIcons = {
+  '武器': 'weapons',
+  '引擎': 'engines',
+  '护盾': 'shields',
+  '量子': 'quantum_drives',
+  '雷达': 'radars',
+  '维生': 'life_support',
+  '散热': 'coolers',
+};
+Widget? _equipmentIcon(BuildContext context, String? id) => id == null
+    ? null
+    : Image.asset(
+        'assets/erkul_power/erkul_power_$id.png',
+        width: 24,
+        height: 24,
+        color: prism.Theme.of(context).colorScheme.primary,
+        excludeFromSemantics: true,
+      );
+
+class LoadoutPage extends StatefulWidget {
+  const LoadoutPage({super.key, this.initialShip});
+  final String? initialShip;
+  @override
+  State<LoadoutPage> createState() => _LoadoutPageState();
+}
+
+class _LoadoutPageState extends State<LoadoutPage> {
+  String branch = 'LIVE';
+  late String? ship = widget.initialShip;
+  int slot = 0, generation = 0;
+  String partQuery = '';
+  bool busy = false, mutating = false;
+  RecordMap data = {};
+  String? error;
+  final collapsed = <String>{'other'};
+  final mountVisibility = <String, bool>{};
+  RecordMap get args => {
+    'branch': branch,
+    if (ship != null) 'ship': ship,
+    'slot': slot,
+  };
+  @override
+  void initState() {
+    super.initState();
+    load(revalidate: true);
+  }
+
+  Future<void> load({
+    bool refresh = false,
+    bool clear = false,
+    bool revalidate = false,
+    String? nextShip,
+    int? nextSlot,
+  }) async {
+    if (refresh && mutating) return;
+    final serial = ++generation;
+    setState(() {
+      busy = clear || data.isEmpty || nextShip != null || nextSlot != null;
+      error = null;
+      if (clear) data = {};
+    });
+    try {
+      final result = await appMap('erkul.get', {
+        ...args,
+        if (nextShip != null) 'ship': nextShip,
+        if (nextSlot != null) 'slot': nextSlot,
+        'refresh': refresh,
+      });
+      if (mounted && serial == generation)
+        setState(() {
+          data = result;
+          if (nextSlot != null) slot = nextSlot;
+          ship = field(data, 'ship').isNotEmpty ? field(data, 'ship') : ship;
+        });
+    } catch (e) {
+      if (mounted && serial == generation) setState(() => error = errorText(e));
+    } finally {
+      if (mounted && serial == generation) setState(() => busy = false);
+    }
+    if (mounted && serial == generation && revalidate)
+      await load(refresh: true);
+  }
+
+  Future<void> change(String op, [RecordMap fields = const {}]) async {
+    if (mutating || busy) return;
+    ++generation;
+    setState(() {
+      mutating = true;
+      error = null;
+    });
+    try {
+      final next = await appMap('erkul.change', {...args, 'op': op, ...fields});
+      if (mounted) setState(() => data = next);
+    } catch (e) {
+      if (mounted) setState(() => error = errorText(e));
+    } finally {
+      if (mounted) setState(() => mutating = false);
+    }
+  }
+
+  Future<void> pickShip() async {
+    final value = await chooseItem(
+      context,
+      '选择舰船',
+      records(data['ships']),
+      ship,
+    );
+    if (mounted && value != null && value != ship) {
+      await load(nextShip: value);
+    }
+  }
+
+  Future<void> pickComponent(RecordMap row) async {
+    if (busy || mutating) return;
+    final requestedShip = ship, path = field(row, 'id');
+    setState(() => mutating = true);
+    try {
+      final options = await appMap('erkul.options', {...args, 'path': path});
+      if (!mounted || requestedShip != ship) return;
+      final item = await chooseItem(
+        context,
+        '更换组件',
+        records(options['rows']),
+        field(row, 'item'),
+      );
+      if (!mounted || item == null) return;
+      setState(() => mutating = false);
+      await change('equip', {'path': path, 'item': item});
+    } catch (e) {
+      if (mounted) setState(() => error = errorText(e));
+    } finally {
+      if (mounted) setState(() => mutating = false);
+    }
+  }
+
+  Future<void> savePlan() async {
+    final name = await prism.showFloatingDialog<String>(
+      context: context,
+      child: const _PlanName(),
+    );
+    if (mounted && name != null && name.trim().isNotEmpty)
+      await change('save', {'name': name.trim()});
+  }
+
+  Future<void> slotActions(RecordMap row) async {
+    final action = await chooseItem(context, field(row, 'label'), [
+      if (row['item'] != null) {'id': 'component', 'name': '组件详情'},
+      {'id': 'equip', 'name': '更换组件'},
+      if (row['item'] != null && row['parentDisabled'] != true)
+        {'id': 'toggle', 'name': row['enabled'] == false ? '启用供电' : '关闭供电'},
+      {'id': 'remove', 'name': '卸下组件'},
+      {'id': 'restoreSlot', 'name': '恢复原厂组件'},
+    ], null);
+    if (!mounted || action == null) return;
+    if (action == 'component') {
+      await openPage(
+        context,
+        ErkulPartPage(args: {...args, 'path': row['id']}),
+      );
+      return;
+    }
+    if (action == 'equip') {
+      await pickComponent(row);
+      return;
+    }
+    await change(action, {'path': row['id']});
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ships = records(data['ships']),
+        plans = records(data['plans']),
+        parts = records(data['slots']);
+    final name = field(
+      ships.firstWhere((e) => field(e, 'id') == ship, orElse: () => {}),
+      'name',
+      ship ?? '选择舰船',
+    );
+    final enabled = !busy && !mutating;
+    final query = partQuery.trim().toLowerCase();
+    final groups = <String, Map<String, List<RecordMap>>>{};
+    for (final part in parts) {
+      if (query.isNotEmpty &&
+          ![
+            field(part, 'label'),
+            field(part, 'value'),
+            field(part, 'type'),
+            _groups[field(part, 'group')]?.$1 ?? '',
+          ].join(' ').toLowerCase().contains(query))
+        continue;
+      final group = field(part, 'group', '挂点'), path = field(part, 'id');
+      final mount = group == 'armament' ? path.split('/').first : path;
+      ((groups[group] ??= {})[mount] ??= []).add(part);
+    }
+    return SecondaryPage(
+      title: '改船',
+      back: true,
+      refresh: () => load(refresh: true),
+      menu: [
+        PageMenuItem(
+          label: '配装设置',
+          icon: 'settings',
+          children: [
+            for (final b in ['LIVE', 'PTU'])
+              PageMenuItem(
+                label: b,
+                checked: b == branch,
+                onPressed: enabled
+                    ? () {
+                        branch = b;
+                        ship = null;
+                        load(clear: true);
+                      }
+                    : null,
+              ),
+          ],
+        ),
+        PageMenuItem(
+          label: '性能数据',
+          icon: 'analytics',
+          onPressed: !enabled || data.isEmpty
+              ? null
+              : () => openPage(context, ErkulPerformancePage(data: data)),
+        ),
+        PageMenuItem(
+          label: '保存方案',
+          icon: 'save',
+          onPressed: enabled && ship != null ? savePlan : null,
+        ),
+        PageMenuItem(
+          label: '打开方案',
+          onPressed: enabled
+              ? () async {
+                  if (plans.isEmpty) {
+                    await notice(context, '打开方案', '还没有保存的方案');
+                    return;
+                  }
+                  final id = await chooseItem(context, '打开方案', plans, null);
+                  if (mounted && id != null)
+                    await change('restore', {'plan': id});
+                }
+              : null,
+        ),
+        PageMenuItem(
+          label: '恢复原厂配装',
+          icon: 'reset',
+          onPressed: enabled && ship != null
+              ? () async {
+                  if (await confirmAction(
+                        context,
+                        '恢复原厂配装',
+                        '组件和电力设置将恢复原厂。已保存的方案会保留。',
+                        '恢复',
+                      ) &&
+                      mounted)
+                    await change('reset');
+                }
+              : null,
+        ),
+      ],
+      slivers: [
+        inset(
+          DataGroup(
+            children: [
+              DataRowItem(
+                name,
+                leading: field(data, 'photo').isEmpty
+                    ? null
+                    : ClipRSuperellipse(
+                        borderRadius: BorderRadius.circular(10),
+                        child: networkPhoto(
+                          field(data, 'photo'),
+                          width: 108,
+                          height: 76,
+                          fit: BoxFit.cover,
+                          cacheWidth:
+                              (108 * MediaQuery.devicePixelRatioOf(context))
+                                  .ceil(),
+                          errorBuilder: (_, _, _) => const SizedBox(
+                            width: 108,
+                            height: 76,
+                            child: Icon(CupertinoIcons.airplane),
+                          ),
+                        ),
+                      ),
+
+                subtitle: [
+                  field(data, 'manufacturer'),
+                  ...List<String>.from(data['specs'] ?? []),
+                  [
+                    branch,
+                    field(data, 'version'),
+                  ].where((s) => s.isNotEmpty).join(' · '),
+                ].where((s) => s.isNotEmpty).join('\n'),
+                onTap: enabled && ships.isNotEmpty ? pickShip : null,
+              ),
+            ],
+          ),
+        ),
+        inset(
+          RequestStatus(
+            busy: busy || mutating,
+            error: error,
+            onRetry: () => load(refresh: true),
+          ),
+        ),
+        if (data.isNotEmpty) ...[
+          inset(
+            CupertinoSlidingSegmentedControl<int>(
+              groupValue: slot,
+              children: {for (var i = 0; i < 3; i++) i: Text('方案 ${i + 1}')},
+              onValueChanged: (v) {
+                if (enabled && v != null && v != slot) {
+                  load(nextSlot: v);
+                }
+              },
+            ),
+          ),
+          inset(
+            DataGroup(
+              children: [
+                DataRowItem(
+                  '性能数据',
+                  value: records(data['sections'])
+                      .expand((s) => records(s['rows']))
+                      .where((r) => r['label'] == '爆发 DPS')
+                      .map((r) => '${r['value']} DPS')
+                      .firstOrNull,
+                  onTap: () =>
+                      openPage(context, ErkulPerformancePage(data: data)),
+                ),
+              ],
+            ),
+          ),
+          if (records(data['consumers']).isNotEmpty)
+            inset(
+              _PowerBank(
+                data: data,
+                enabled: enabled,
+                adjust: (path, value) =>
+                    change('consumer', {'path': path, 'value': value}),
+              ),
+            ),
+          inset(
+            CupertinoSearchTextField(
+              placeholder: '搜索组件或挂点',
+              onChanged: (text) => setState(() => partQuery = text),
+            ),
+          ),
+          if (groups.isEmpty && partQuery.isNotEmpty)
+            inset(const DataRowItem('没有匹配的组件')),
+          for (final group in {
+            ..._groups.keys,
+            ...groups.keys,
+          }.where(groups.containsKey)) ...[
+            inset(
+              CupertinoButton(
+                padding: EdgeInsets.zero,
+                onPressed: query.isNotEmpty
+                    ? null
+                    : () => setState(() {
+                        if (!collapsed.remove(group)) collapsed.add(group);
+                      }),
+                child: Row(
+                  children: [
+                    if (_groups[group] case final g?)
+                      _equipmentIcon(context, g.$2)!,
+                    SectionLabel(_groups[group]?.$1 ?? group),
+                    const Spacer(),
+                    Icon(
+                      query.isEmpty && collapsed.contains(group)
+                          ? CupertinoIcons.chevron_right
+                          : CupertinoIcons.chevron_down,
+                      size: 15,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            if (query.isNotEmpty || !collapsed.contains(group))
+              inset(
+                DataGroup(
+                  children: [
+                    for (final mount in groups[group]!.entries) ...[
+                      if (mount.value.length > 1 && query.isEmpty)
+                        DataRowItem(
+                          field(mount.value.first, 'label'),
+                          subtitle: '${mount.value.length} 个关联挂点',
+                          trailing: Icon(
+                            (mountVisibility['$branch/$ship/${mount.key}'] ??
+                                    mount.key == groups[group]!.keys.first)
+                                ? CupertinoIcons.chevron_down
+                                : CupertinoIcons.chevron_right,
+                            size: 15,
+                          ),
+                          onTap: () => setState(() {
+                            final key = '$branch/$ship/${mount.key}';
+                            mountVisibility[key] =
+                                !(mountVisibility[key] ??
+                                    mount.key == groups[group]!.keys.first);
+                          }),
+                        ),
+                      if (query.isNotEmpty ||
+                          mount.value.length == 1 ||
+                          (mountVisibility['$branch/$ship/${mount.key}'] ??
+                              mount.key == groups[group]!.keys.first))
+                        for (final p in mount.value)
+                          Padding(
+                            padding: EdgeInsets.only(
+                              left:
+                                  (field(p, 'id').split('/').length - 1).clamp(
+                                    0,
+                                    3,
+                                  ) *
+                                  10.0,
+                            ),
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: DataRowItem(
+                                    field(p, 'value', '空挂点'),
+                                    leading: Container(
+                                      width: 34,
+                                      height: 34,
+                                      alignment: Alignment.center,
+                                      decoration: BoxDecoration(
+                                        color: prism.Theme.of(context)
+                                            .colorScheme
+                                            .primary
+                                            .withValues(alpha: .14),
+                                        borderRadius: BorderRadius.circular(8),
+                                      ),
+                                      child: p['size'] == null
+                                          ? _equipmentIcon(
+                                              context,
+                                              _groups[group]?.$2,
+                                            )
+                                          : Text(
+                                              'S${p['size']}',
+                                              style: TextStyle(
+                                                color: prism.Theme.of(
+                                                  context,
+                                                ).colorScheme.primary,
+                                                fontWeight: FontWeight.w700,
+                                              ),
+                                            ),
+                                    ),
+                                    subtitle: [
+                                      field(p, 'label'),
+                                      if (field(p, 'location').isNotEmpty)
+                                        field(p, 'location'),
+                                      if (p['enabled'] == false) '已断电',
+                                    ].join(' · '),
+                                    onTap: enabled
+                                        ? () => pickComponent(p)
+                                        : null,
+                                  ),
+                                ),
+                                Semantics(
+                                  container: true,
+                                  button: true,
+                                  enabled: enabled,
+                                  label: '${field(p, 'label')}操作',
+                                  excludeSemantics: true,
+                                  onTap: enabled ? () => slotActions(p) : null,
+                                  child: CupertinoButton(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 12,
+                                    ),
+                                    onPressed: enabled
+                                        ? () => slotActions(p)
+                                        : null,
+                                    child: const Icon(
+                                      CupertinoIcons.ellipsis,
+                                      size: 20,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                    ],
+                  ],
+                ),
+              ),
+          ],
+          inset(const SectionLabel('飞行模式')),
+          inset(
+            CupertinoSlidingSegmentedControl<String>(
+              groupValue: field(data, 'flightMode', 'SCM'),
+              children: const {'SCM': Text('SCM'), 'NAV': Text('NAV')},
+              onValueChanged: (value) {
+                if (enabled && value != null && value != data['flightMode'])
+                  change('flightMode', {'value': value});
+              },
+            ),
+          ),
+          if (records(data['flightOptions']).length > 1)
+            inset(
+              DataGroup(
+                children: [
+                  if (records(data['flightOptions']).length > 1)
+                    DataRowItem(
+                      '飞控组件',
+                      value: field(
+                        records(data['flightOptions']).firstWhere(
+                          (r) => r['id'] == data['flightItem'],
+                          orElse: () => {},
+                        ),
+                        'name',
+                      ),
+                      onTap: enabled
+                          ? () async {
+                              final choice = await chooseItem(
+                                context,
+                                '飞控组件',
+                                records(data['flightOptions']),
+                                field(data, 'flightItem'),
+                              );
+                              if (mounted && choice != null)
+                                await change('equip', {
+                                  'path': data['flightController'],
+                                  'item': choice,
+                                });
+                            }
+                          : null,
+                    ),
+                ],
+              ),
+            ),
+          if (records(data['weapons']).isNotEmpty) ...[
+            inset(const SectionLabel('武器瞄准')),
+            inset(
+              CupertinoSlidingSegmentedControl<String>(
+                groupValue: field(data, 'gimbalMode', 'LOCK'),
+                children: const {'LOCK': Text('固定'), 'GIMBAL': Text('万向')},
+                onValueChanged: (value) {
+                  if (enabled && value != null && value != data['gimbalMode'])
+                    change('gimbalMode', {'value': value});
+                },
+              ),
+            ),
+          ],
+        ],
+      ],
+    );
+  }
+}
+
+class _PowerBank extends StatelessWidget {
+  const _PowerBank({
+    required this.data,
+    required this.enabled,
+    required this.adjust,
+  });
+  final RecordMap data;
+  final bool enabled;
+  final Future<void> Function(String, int) adjust;
+
+  Future<void> edit(BuildContext c, RecordMap row) async {
+    final current = row['value'] as int;
+    final limit = ((data['capacity'] as int) - (data['used'] as int) + current)
+        .clamp(0, row['max'] as int);
+    final minimum = row['threshold'] as int;
+    final value = await chooseItem(c, field(row, 'name', field(row, 'label')), [
+      for (var i = 0; i <= limit; i++)
+        if (i == 0 || i >= minimum)
+          {'id': '$i', 'name': i == 0 ? '断电' : '$i 格'},
+    ], '$current');
+    if (value != null && value != '$current' && c.mounted)
+      await adjust(field(row, 'id'), int.parse(value));
+  }
+
+  @override
+  Widget build(BuildContext c) {
+    final colors = prism.Theme.of(c).colorScheme;
+    final rows = records(data['consumers']);
+    final highest = rows.fold<int>(
+      1,
+      (n, r) => (r['max'] as int) > n ? r['max'] as int : n,
+    );
+    return DataGroup(
+      children: [
+        DataRowItem('能源分配', value: "${data['used']} / ${data['capacity']} 格"),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.all(10),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              for (final row in rows)
+                Semantics(
+                  button: true,
+                  label:
+                      "${field(row, 'label')} ${field(row, 'name')}，${row['value']} / ${row['max']} 格",
+                  child: CupertinoButton(
+                    padding: const EdgeInsets.symmetric(horizontal: 3),
+                    onPressed: enabled ? () => edit(c, row) : null,
+                    child: SizedBox(
+                      width: 43,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            "${row['value']}",
+                            style: TextStyle(
+                              color: colors.onSurface,
+                              fontSize: 14,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          SizedBox(
+                            height: 68 * (row['max'] as int) / highest,
+                            child: Column(
+                              children: [
+                                for (var i = row['max'] as int; i > 0; i--)
+                                  Expanded(
+                                    child: Padding(
+                                      padding: const EdgeInsets.only(bottom: 1),
+                                      child: DecoratedBox(
+                                        decoration: BoxDecoration(
+                                          color: i <= (row['value'] as int)
+                                              ? colors.primary
+                                              : colors.outlineVariant,
+                                          borderRadius: BorderRadius.circular(
+                                            3,
+                                          ),
+                                        ),
+                                        child: const SizedBox.expand(),
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          if (_powerIcons[field(row, 'label')] case final icon?)
+                            _equipmentIcon(c, icon)!,
+                          Text(
+                            field(row, 'label'),
+                            style: TextStyle(
+                              color: colors.onSurface,
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _PlanName extends StatefulWidget {
+  const _PlanName();
+  @override
+  State<_PlanName> createState() => _PlanNameState();
+}
+
+class _PlanNameState extends State<_PlanName> {
+  String name = '';
+  @override
+  Widget build(BuildContext context) => prism.AlertDialog(
+    title: '保存方案',
+    hasFields: true,
+    child: CupertinoTextField(
+      autofocus: true,
+      placeholder: '方案名称',
+      maxLength: 80,
+      onChanged: (v) => setState(() => name = v),
+      onSubmitted: (v) {
+        if (v.trim().isNotEmpty) Navigator.pop(context, v);
+      },
+    ),
+    actions: [
+      prism.TextButton(
+        onPressed: () => Navigator.pop(context),
+        child: const Text('取消'),
+      ),
+      prism.TextButton(
+        onPressed: name.trim().isEmpty
+            ? null
+            : () => Navigator.pop(context, name),
+        child: const Text('保存'),
+      ),
+    ],
+  );
+}

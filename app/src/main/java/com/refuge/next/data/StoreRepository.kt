@@ -40,6 +40,8 @@ interface StoreRepository {
     fun cachedProducts(): List<StoreProduct> = emptyList()
     suspend fun awaitCachedProducts(): List<StoreProduct> = cachedProducts()
     suspend fun products(): List<StoreProduct>
+    /** Explicit user refresh. Live adapters must propagate failures, keeping their old snapshot intact. */
+    suspend fun refreshProducts(): List<StoreProduct> = products()
 }
 
 internal val refugeBeijingZone: ZoneId = ZoneId.of("Asia/Shanghai")

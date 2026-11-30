@@ -2,9 +2,8 @@ package com.refuge.next.data
 
 import android.content.Context
 import android.util.Log
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
+import java.nio.file.Files
+import java.nio.file.LinkOption
 
 /**
  * The production build is deliberately offline-first. This manifest identifies
@@ -31,6 +30,8 @@ data class AppSettings(
     val translationEnabled: Boolean = true,
     val doubleLayerGlass: Boolean = false,
     val motionEnabled: Boolean = true,
+    val opticalGlass: Boolean = true,
+    val accent: String = "blue",
 )
 
 internal data class AppSettingsMigration(
@@ -44,6 +45,8 @@ internal fun migrateAppSettings(values: Map<String, *>): AppSettingsMigration = 
         translationEnabled = values[KEY_TRANSLATION_ENABLED] as? Boolean ?: true,
         doubleLayerGlass = values[KEY_DOUBLE_LAYER_GLASS] as? Boolean ?: false,
         motionEnabled = values[KEY_MOTION_ENABLED] as? Boolean ?: true,
+        accent = values["theme_accent"] as? String ?: "blue",
+        opticalGlass = values[KEY_OPTICAL_GLASS] as? Boolean ?: true,
     ),
     obsoleteKeys = LEGACY_SETTINGS_KEYS.filterTo(linkedSetOf()) { it in values },
 )
@@ -71,19 +74,26 @@ class PreferencesSettingsRepository(context: Context) : SettingsRepository {
 
     override fun save(settings: AppSettings) {
         preferences.edit()
+            .putString("theme_accent", settings.accent)
             .putBoolean(KEY_DARK_THEME, settings.darkTheme)
             .putBoolean(KEY_TRANSLATION_ENABLED, settings.translationEnabled)
             .putBoolean(KEY_DOUBLE_LAYER_GLASS, settings.doubleLayerGlass)
             .putBoolean(KEY_MOTION_ENABLED, settings.motionEnabled)
+            .putBoolean(KEY_OPTICAL_GLASS, settings.opticalGlass)
             .remove(KEY_SYNC_LOGS)
             .remove(KEY_LOCAL_ONLY)
             .apply()
     }
 
     override suspend fun clearLocalCache() = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-        val images = coil3.SingletonImageLoader.get(appContext)
-        images.memoryCache?.clear()
-        images.diskCache?.clear()
+        // Coil 3 used this flat DiskLruCache before the Flutter migration.
+        val images = appContext.cacheDir.toPath().resolve("coil3_disk_cache")
+        if (Files.isDirectory(images, LinkOption.NOFOLLOW_LINKS)) {
+            Files.newDirectoryStream(images).use { entries ->
+                entries.filter { Files.isRegularFile(it, LinkOption.NOFOLLOW_LINKS) }
+                    .forEach { Files.deleteIfExists(it) }
+            }
+        }
         preferences.edit().remove(KEY_LAST_CLEAR).putLong(KEY_LAST_CLEAR, System.currentTimeMillis()).apply()
     }
 
@@ -96,6 +106,7 @@ private const val KEY_DARK_THEME = "dark_theme"
 private const val KEY_TRANSLATION_ENABLED = "translation_enabled"
 private const val KEY_DOUBLE_LAYER_GLASS = "double_layer_glass"
 private const val KEY_MOTION_ENABLED = "motion_enabled"
+private const val KEY_OPTICAL_GLASS = "optical_glass"
 private const val KEY_SYNC_LOGS = "sync_logs"
 private const val KEY_LOCAL_ONLY = "local_only"
 private val LEGACY_SETTINGS_KEYS = setOf(KEY_SYNC_LOGS, KEY_LOCAL_ONLY)
@@ -129,12 +140,11 @@ class UserStatusSource(
     initialPresence: UserPresence = UserPresence.ONLINE,
 ) {
     private val preferences = context?.getSharedPreferences("refuge_presence", Context.MODE_PRIVATE)
-    var presence by mutableStateOf(
-        preferences?.let { stored ->
-            runCatching { UserPresence.valueOf(stored.getString(KEY_PRESENCE, null).orEmpty()) }
-                .getOrDefault(initialPresence)
-        } ?: initialPresence,
-    )
+    @Volatile
+    var presence = preferences?.let { stored ->
+        runCatching { UserPresence.valueOf(stored.getString(KEY_PRESENCE, null).orEmpty()) }
+            .getOrDefault(initialPresence)
+    } ?: initialPresence
         private set
 
     fun set(value: UserPresence) {

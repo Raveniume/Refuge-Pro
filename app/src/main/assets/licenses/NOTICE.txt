@@ -1,7 +1,19 @@
-Refuge includes adapted component examples from AndroidLiquidGlass by Kyant0.
-Source: https://github.com/Kyant0/AndroidLiquidGlass
-License: Apache License, Version 2.0 (see AndroidLiquidGlass-LICENSE.txt).
+Refuge Pro is distributed under the GNU Affero General Public License, version 3.
+The application includes Flutter (BSD-3-Clause), the FlClash search transition,
+and prism_ui (GPL-3.0). The Flutter bundle includes the upstream licenses and
+the prism_ui third-party notices. The Settings licenses screen lists them.
 
-Adapted examples include LiquidButton, LiquidBottomTabs, LiquidToggle and
-LiquidSlider. Refuge changes include semantic theme colors, navigation state,
-accessibility, native editing, touch handling, and rendering-scope integration.
+FlClash search source
+https://github.com/chen08209/FlClash/blob/afe7136002271fd64f098b154e7fff40be721eb8/lib/ui/scaffold/scaffold_search.dart
+
+Google Material Design Icons
+Root navigation and toolbar vector paths are from Google's Material Icons
+Outlined collection at commit 10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7,
+distributed under Apache License 2.0. Refuge renders the 24 px SVG contours
+with prism_ui. The terminal grid uses Refuge Pro's original vector.
+The included AndroidLiquidGlass-LICENSE.txt contains the Apache 2.0 terms.
+https://github.com/google/material-design-icons
+
+Refuge adapts the button and bottom tab optical parameters and rounded lens
+profile from Kyant0/AndroidLiquidGlass, revision eb4a0ea2e17542ea28c2e71088f7dd9acf77aad5.
+See AndroidLiquidGlass-LICENSE.txt.

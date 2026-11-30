@@ -15,13 +15,18 @@ class TerminalKnowledgeTest {
     }
     @Test fun localizationUsesKeysPreservesPlaceholdersAndFallsBack() {
         val catalog = MissionCatalog("test", JSONObject("""{"contracts":[],"locationPools":{"a":{"name":"Stanton"}}}"""),
-            JSONObject("""{"keys":{"title":{"tr":"送至 [DESTINATION]"},"desc":{"tr":"<EM4>材料</EM4>\\n下一行"}}}"""))
+            JSONObject("""{"version":"test","keys":{"title":{"tr":"送至 [DESTINATION]"},"desc":{"tr":"<EM4>材料</EM4>\\n下一行"}}}"""))
         val row = JSONObject("""{"title":"Deliver","titleKey":"@title","description":"Details","descriptionLocKey":"desc","locations":["a","missing"]}""")
         assertEquals("送至 [DESTINATION]", catalog.text(row, "title"))
         assertEquals("Deliver", catalog.text(row, "title", false))
         assertEquals("材料\n下一行", catalog.text(row, "description"))
         assertEquals(listOf("Stanton"), catalog.locations(row, "locations"))
         assertEquals("English", catalog.translated("absent", "English"))
+        val previous = MissionCatalog("4.10.3-live.2", JSONObject(), JSONObject(
+            """{"version":"4.10.3-live.1","keys":{"title":{"en":"Deliver","tr":"运送"},"desc":{"en":"Old","tr":"旧要求"}}}"""))
+        assertEquals("运送", previous.text(row, "title"))
+        assertEquals("Details", previous.text(row, "description"))
+        assertEquals("<EM4>材料</EM4>\n下一行", catalog.markedText(row, "description", true))
     }
     @Test fun blueprintQualityInterpolatesWithinTheSelectedRange() {
         val option = JSONObject("""{"modifiers":[{"property":"HP","property_cn":"完整性","modifierType":"multiplicative","startQuality":0,"endQuality":500,"modifierAtStart":0.8,"modifierAtEnd":1.0},{"property":"HP","property_cn":"完整性","modifierType":"multiplicative","startQuality":501,"endQuality":1000,"modifierAtStart":1.0,"modifierAtEnd":1.2}]}""")

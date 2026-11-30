@@ -1,8 +1,32 @@
-# Refuge appearance review
+# Appearance review
+
+## 4.1.0 full-screen Flutter candidate
+
+Use the user's November 29 iOS 26 references for current review. At rest each bottom tab places its label below its icon. In hangar detail the outer actions are circular and the middle three share one capsule. Inspect pressed text fields, switches and sheet controls at native scale. Test a second accent in both the controls and their navigation context.
+
+For the Mustang Alpha screenshot, compare the price and title at the same left edge. The baseline at `383290b` allocates 44 dp to an ordinary price, then 8 dp before the date. The normal footer is centered 18 dp above the thumbnail bottom. Compare the 18 dp glyphs at their visible centers and separately verify independent gift/reclaim hit areas. Allow enlarged text and long prices to reflow.
+
+- Compare with the session-opening four-tab layout at `383290b` and the November 9 device captures in `qa/current/reference`. The original upstream five-tab app is a feature reference. The opening worktree's local changes affected glass, drag behavior and secondary equipment/upgrade pages. Its root header definitions matched Git.
+- Keep the avatar, presence mark, 16 dp title gap and 22/28 title. The four tabs use the original outlined house, bag, four-cell grid and person contours. Hangar groups the document and magnifier in that order. Its added overflow stays separate. Store groups upgrade, bag and search. Terminal has a single search action. Profile has the account action. The category lens, filter and sort controls sit below the header.
+- The November 29 revision reduces the fleet card from 136 to 124 dp and its square photo from 120 to 108 dp. The gap before inventory controls is 6 dp. Compare the two-line title, 88 dp inventory photo, bottom-aligned price/date and gift/reclaim marks at native scale and with increased font size.
+- Inspect the production Flutter tree on the shared AVD in both appearances. Use the same account data, screen dimensions and text scale for matched captures. Keep personal account details in private local evidence.
+- Check the four root tabs, their selected lens, icon meanings, search entry and dismissal, existing menus, sheet dragging and cancellation. Check the static and moving boundaries of the five hangar detail actions in their 1 + 3 + 1 groups.
+- Compare glass on and off and repeat with reduced motion. Check the same state, contrast, accessible name and actual touch region in both appearances. The restored 4.0 top capsule has 44 dp action centers. A row disclosure opens from the full row. Give adjacent gift and reclaim actions independent targets.
+- Compare the category lens, product list, prices and cart rows with iOS grouped surfaces. Keep inventory and account amounts in primary text. Store and Terminal place the catalog asking price in the accent color at the trailing edge. FlClash guides motion. The app’s iOS design governs appearance.
+- In Store, confirm that local save and adding to the RSI cart have distinct controls. Confirm the live price, quantity, checkout entry and offline retry from the user's actual navigation path. Exercise writes with fixtures.
+- Record actual presentation intervals and tail latency for search and list scrolling with the review AOT build. The baseline and intermediate measurements belong to the earlier mixed-renderer implementation. Current evidence and outstanding gates are in [the audit](CURRENT_AUDIT.md).
+
+## Earlier design reviews
+
+The remaining entries describe earlier builds and retain their reference values for comparison.
+
+## Native sheet motion, November 23
+
+The page and sheet now follow a single interactive presentation. During entry the page moves down and the sheet rises from the bottom edge. During a drag the page responds immediately, including when the finger reverses direction or Android cancels the gesture. Light and dark backgrounds receive different contrast overlays. With motion reduced, the page keeps its position and size. The Android and Flutter source revisions and license details are in [the source audit](LIQUID_GLASS_SOURCES.md).
 
 ## 2026-11-09: shared controls and real equipment editor
 
-See `LIQUID_GLASS_SOURCES.md` for the BiliPai/FlClash source audit and `QA_CUSTOMIZATION_REPAIR.md` for device results. Settings/filter/comparison switches use the shared Kyant toggle; navigation/search have opt-in sibling-captured double glass. Sheets have interrupted spring settling and gesture cancellation. Content groups remain opaque semantic surfaces. The original 2026-10-24 sustained-DPS mismatch below is historical: the later Avenger Stalker reference now matches 1,459; arbitrary advanced loadouts are not certified as full Erkul parity.
+See `LIQUID_GLASS_SOURCES.md` for the BiliPai/FlClash source audit and `CURRENT_AUDIT.md` for device results. Settings/filter/comparison switches use the shared Kyant toggle; navigation/search have opt-in sibling-captured double glass. Sheets have interrupted spring settling and gesture cancellation. Content groups remain opaque semantic surfaces. The original 2026-10-24 sustained-DPS mismatch below is historical: the later Avenger Stalker reference now matches 1,459; arbitrary advanced loadouts are not certified as full Erkul parity.
 
 
 ## 2026-10-24: information groups and native reference dashboard
@@ -47,6 +71,6 @@ Use the installed `apple-design` skill for future UI work. Its color, materials,
 - https://developer.apple.com/design/human-interface-guidelines/materials
 - https://developer.apple.com/design/human-interface-guidelines/accessibility
 
-Visual acceptance requires current light/dark captures of all four root routes, settings, login, and the new terminal pages on the shared AVD. Test fixtures establish rendering and interaction behavior, not successful RSI authentication. See `FINAL_FUNCTIONAL_QA_MATRIX.md` for execution results and remaining gates.
+Visual acceptance requires current light/dark captures of all four root routes, settings, login, and the new terminal pages on the shared AVD. Test fixtures establish rendering and interaction behavior, not successful RSI authentication. See `CURRENT_AUDIT.md` for execution results and remaining gates.
 
 Current evidence: `qa/current/qa/settings-light.png`, `settings-dark.png`, `root-light-*.png`, `root-dark-*.png`, `slider-light-pressed.png`, `slider-dark-pressed.png`, and the corresponding dragged/resting captures. The slider test checks physical tap/drag, both themes, its 48dp tap region, range changes, dragging after a range change, and accessible progress actions. Pointer input is keyed to the current animation instance so replacing a material range cannot retain obsolete drag conversion. The measured minimum text contrast over the three solid light surfaces is 4.57:1 (`qa/current/light-contrast.json`).

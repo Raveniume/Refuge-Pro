@@ -45,44 +45,43 @@ internal class ErkulLoadoutRepository(private val context: Context) {
     fun cachedCatalog(branch: String): ErkulCatalog? = cache[branch]
     fun cachedShip(catalog: ErkulCatalog, id: String): JSONObject? = ships["${catalog.branch}:${catalog.version}:$id"]
 
-    suspend fun restoreCatalog(branch: String): ErkulCatalog? = cachedCatalog(branch)
-        ?: if (File(dir, "$branch/catalog.bin").isFile) runCatching { catalog(branch, checkRemote = false) }.getOrNull() else null
-
-    suspend fun preload(branch: String) {
-        // Hydrate the local snapshot first.  A stale snapshot is still useful
-        // for immediate rendering while the version check runs.
-        val current = restoreCatalog(branch) ?: catalog(branch)
-        warmAssembledData(branch, current)
-        run {
-            runCatching {
-                val refreshed = catalog(branch, refresh = true)
-                warmAssembledData(branch, refreshed)
-            }
-        }
+    suspend fun restoreCatalog(branch: String): ErkulCatalog? {
+        cachedCatalog(branch)?.let { return it }
+        if (!File(dir, "$branch/catalog.bin").isFile) return null
+        return try { catalog(branch, checkRemote = false) }
+        catch (cancelled: CancellationException) { throw cancelled }
+        catch (_: Exception) { null }
     }
 
-    private suspend fun warmAssembledData(branch: String, current: ErkulCatalog) {
-        current.ships.firstOrNull()?.let { runCatching { ship(current, it) } }
-        // Other ships load on demand. Eagerly downloading every vessel at
-        // startup monopolized the network while the user was logging in.
+    suspend fun preload(branch: String) {
+        val catalog = catalog(branch)
+        catalog.ships.firstOrNull()?.let { ship(catalog, it) }
     }
 
     private fun decode(bytes: ByteArray): String = InflaterInputStream(bytes.inputStream(), Inflater(true)).bufferedReader().use { it.readText() }
+    private class CatalogHttpError(status: Int) : java.io.IOException("Erkul 目录暂时不可用（$status）")
+
     private fun read(branch: String, path: String, refresh: Boolean = false): String {
         require(branch in setOf("LIVE", "PTU") && !path.contains("..") && Regex("[A-Za-z0-9_/.-]+\\.bin").matches(path))
         val file = File(dir, "$branch/${path.replace('/', '_')}").apply { parentFile?.mkdirs() }
         if (!refresh && file.isFile) return file.readText()
         val request = Request.Builder().url("https://cdn.erkul.games/$branch/$path").build()
         fun fetch(http: OkHttpClient): String = http.newCall(request).execute().use {
-            if (!it.isSuccessful) throw java.io.IOException("Erkul 目录暂时不可用（${it.code}）")
+            if (!it.isSuccessful) throw CatalogHttpError(it.code)
             decode(it.body?.bytes() ?: error("目录响应为空"))
         }
         // A device-wide development proxy may not reach the public CDN.
         // Retry the same public URL directly; never substitute a different branch.
-        val raw = try { fetch(client) } catch (_: java.io.IOException) { fetch(directClient) }
+        val raw = try {
+            fetch(client)
+        } catch (response: CatalogHttpError) {
+            throw response
+        } catch (transport: java.io.IOException) {
+            fetch(directClient)
+        }
         // Decode/parse before replacing a good cache entry.
         if (raw.trimStart().startsWith("[")) JSONArray(raw) else JSONObject(raw)
-        file.writeText(raw)
+        if (path != "catalog.bin") file.replaceReferenceSnapshot(raw)
         return raw
     }
 
@@ -93,20 +92,26 @@ internal class ErkulLoadoutRepository(private val context: Context) {
             // The manifest is small, so page entry checks its live version.
             // Full index/family payloads are only downloaded when that version
             // differs from the persisted snapshot.
-            var offline = false
+            var offline = !checkRemote
             val manifest = try { JSONObject(read(branch, "catalog.bin", refresh = checkRemote)) }
             catch (cancelled: CancellationException) { throw cancelled }
             catch (failure: Exception) {
+                if (refresh) throw failure
                 offline = true
                 val file = File(dir, "$branch/catalog.bin")
                 if (file.isFile) JSONObject(file.readText()) else throw failure
             }
             check(manifest.optInt("schemaVersion") == 8) { "Erkul 数据格式已更新，请更新应用" }
             val version = manifest.getString("dataVersion")
-            cache[branch]?.takeIf { it.version == version }?.let { return@withLock it.copy(offline = offline) }
+            check(version.isNotBlank() && manifest.optString("branch").equals(branch, true)) { "Erkul 目录分支或版本不一致" }
+            cache[branch]?.takeIf { it.version == version }?.let { return@withLock it.copy(offline = offline).also { checked -> cache[branch] = checked } }
             val indexEntry = manifest.objects("singles").firstOrNull { it.getString("kind") == "index" }
-            val index = if (indexEntry != null) JSONObject(read(branch, indexEntry.getString("path"))) else JSONObject().put("ships", JSONArray())
+            check(indexEntry != null) { "Erkul 舰船索引缺失" }
+            val index = JSONObject(read(branch, indexEntry.getString("path")))
+            val summaries = index.getJSONArray("ships").objects()
+            check(summaries.isNotEmpty()) { "Erkul 舰船索引为空" }
             val families = manifest.objects("families")
+            check(families.isNotEmpty()) { "Erkul 部件目录为空" }
             val components = coroutineScope {
                 families.chunked(4).flatMap { batch -> batch.map { family -> async {
                     JSONArray(read(branch, family.getString("path"))).objects()
@@ -114,7 +119,8 @@ internal class ErkulLoadoutRepository(private val context: Context) {
             }
             val manufacturers = components.filter { it.optString("category") == "Manufacturer" || it.has("code") }
                 .associate { it.optString("className") to it.itemName() }
-                ErkulCatalog(branch, version, manifest, index.objects("ships"),
+            if (!offline) File(dir, "$branch/catalog.bin").replaceReferenceSnapshot(manifest.toString())
+            ErkulCatalog(branch, version, manifest, summaries,
                 components.filter { it.has("className") }.associateBy { it.getString("className").lowercase() }, manufacturers, offline)
                 .also { cache[branch] = it }
         }
@@ -136,20 +142,34 @@ internal class ErkulLoadoutRepository(private val context: Context) {
         } }
     }
 
+    // The public build number is the numeric suffix in e.g. 4.10.3-LIVE.13220821.
+    // A new live build can reuse the last save for this branch, ship and slot.
+    private fun savesForShip(preferences: String, branch: String, version: String, ship: String): List<Pair<String, String>> =
+        context.getSharedPreferences(preferences, Context.MODE_PRIVATE).all.entries
+            .mapNotNull { entry ->
+                val fields = entry.key.split(':', limit = 4)
+                val value = entry.value as? String
+                if (fields.size == 4 && fields[0] == branch && fields[2] == ship && value != null)
+                    Triple(fields[1], fields[3], value) else null
+            }
+            .sortedWith(compareByDescending<Triple<String, String, String>> { it.first == version }
+                .thenByDescending { it.first.substringAfterLast('.').toLongOrNull() ?: 0L })
+            .map { (_, name, value) -> name to value }
+
     fun savedPlans(branch: String, version: String, ship: String): List<Pair<String, JSONObject>> =
-        context.getSharedPreferences("named-loadouts", Context.MODE_PRIVATE).all.entries
-            .filter { it.key.startsWith("$branch:$version:$ship:") }
-            .mapNotNull { entry -> runCatching { entry.key.substringAfter("$branch:$version:$ship:") to JSONObject(entry.value.toString()) }.getOrNull() }
-            .sortedBy { it.first }
+        savesForShip("named-loadouts", branch, version, ship)
+            .mapNotNull { (name, raw) -> runCatching { name to JSONObject(raw) }.getOrNull() }
+            .distinctBy { it.first }.sortedBy { it.first }
 
     fun savePlan(branch: String, version: String, ship: String, name: String, draft: JSONObject) {
         context.getSharedPreferences("named-loadouts", Context.MODE_PRIVATE).edit()
             .putString("$branch:$version:$ship:${name.trim()}", draft.toString()).apply()
     }
 
-    fun loadDraft(branch: String, version: String, ship: String, slot: Int): JSONObject = runCatching {
-        JSONObject(context.getSharedPreferences("native-loadouts", Context.MODE_PRIVATE).getString("$branch:$version:$ship:$slot", "{}")!!)
-    }.getOrElse { JSONObject() }
+    fun loadDraft(branch: String, version: String, ship: String, slot: Int): JSONObject =
+        savesForShip("native-loadouts", branch, version, ship).asSequence()
+            .filter { it.first == slot.toString() }
+            .firstNotNullOfOrNull { runCatching { JSONObject(it.second) }.getOrNull() } ?: JSONObject()
     fun saveDraft(branch: String, version: String, ship: String, slot: Int, draft: JSONObject) {
         context.getSharedPreferences("native-loadouts", Context.MODE_PRIVATE).edit().putString("$branch:$version:$ship:$slot", draft.toString()).apply()
     }

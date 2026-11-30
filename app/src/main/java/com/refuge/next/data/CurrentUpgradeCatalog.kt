@@ -11,6 +11,7 @@ internal fun currentUpgradeCatalog(dictionary: JSONObject, filtered: JSONObject)
     val merged = JSONArray()
     for (index in 0 until ships.length()) {
         val ship = JSONObject(ships.getJSONObject(index).toString())
+        ship.remove("owned")
         val live = current[ship.getInt("id")]
         // Retain non-sale ships as possible FROM choices, but strip every historical SKU.
         val details = ship.optJSONArray("skus") ?: JSONArray()
@@ -26,6 +27,11 @@ internal fun currentUpgradeCatalog(dictionary: JSONObject, filtered: JSONObject)
         ship.put("skus", skus)
         merged.put(ship)
     }
-    return JSONObject().put("data", JSONObject().put("ships", merged))
+    val data = JSONObject().put("ships", merged)
+    val catalogTerms = upgradePriceTerms(dictionary)
+    val saleTerms = upgradePriceTerms(filtered)
+    check(catalogTerms != null && catalogTerms == saleTerms) { "RSI 目录计价方式未确认，请刷新" }
+    data.put("app", filtered.getJSONObject("data").getJSONObject("app"))
+    return JSONObject().put("data", data)
         .put("currentSaleSchema", 1).put("fetchedAt", System.currentTimeMillis())
 }

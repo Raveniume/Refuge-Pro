@@ -1,0 +1,94 @@
+package com.refuge.next.data
+
+import okhttp3.Cookie
+import okhttp3.HttpUrl
+import org.json.JSONArray
+import org.json.JSONObject
+import org.jsoup.Jsoup
+
+internal val rsiCredentialNames = setOf("Rsi-Token", "_rsi_device", "Rsi-Account-Auth")
+
+data class RsiSiteCookie(val value: String, val expiresAt: Long, val revision: Long)
+
+internal fun RsiSession.scopedSiteCookies(): Map<String, RsiSiteCookie> {
+    if (siteCookies.isNotEmpty() || accountAuth.isBlank()) return siteCookies
+    // Earlier builds used an empty string to identify the setAuthToken default directory.
+    val path = accountAuthPath.ifEmpty { "/api/account/v2" }
+    return if (path.startsWith('/')) mapOf(path to RsiSiteCookie(accountAuth, accountAuthExpiresAt, authRevision)) else emptyMap()
+}
+
+internal fun encodeSiteCookies(grants: Map<String, RsiSiteCookie>): String = JSONArray().apply {
+    grants.forEach { (path, item) ->
+        put(JSONObject().put("path", path).put("value", item.value).put("expiry", item.expiresAt).put("revision", item.revision))
+    }
+}.toString()
+
+internal fun decodeSiteCookies(encoded: String?): Map<String, RsiSiteCookie> {
+    if (encoded == null) return emptyMap()
+    return runCatching {
+        val rows = JSONArray(encoded)
+        buildMap {
+            for (i in 0 until rows.length()) {
+                val row = rows.getJSONObject(i)
+                val path = row.getString("path")
+                if (path.startsWith('/')) put(path, RsiSiteCookie(row.getString("value"), row.getLong("expiry"), row.getLong("revision")))
+            }
+        }
+    }.getOrDefault(emptyMap())
+}
+
+/** Compare each cookie against the state at dispatch. Parallel requests may rotate
+ * different cookies; an earlier request must never overwrite a newer value for one. */
+internal fun mergeIssuedRsiCredentials(
+    requested: RsiSession, current: RsiSession, url: HttpUrl, cookies: List<Cookie>,
+    now: Long = System.currentTimeMillis(),
+): RsiSession? {
+    if (!isRsiOrigin(url) || requested.generation != current.generation || requested.email != current.email) return null
+    val issued = cookies.filter { it.domain == url.host && it.name in rsiCredentialNames }
+        .associateBy { it.name }.filterValues { it.expiresAt > now && it.value.isNotBlank() }
+    var next = current
+    val token = issued["Rsi-Token"]
+    if (token != null && token.path == "/" && requested.tokenRevision == current.tokenRevision &&
+        requested.token == current.token && current.token != token.value) {
+        next = next.copy(token = token.value, tokenRevision = current.tokenRevision + 1)
+    }
+    val device = issued["_rsi_device"]
+    if (device != null && device.path == "/" && requested.deviceRevision == current.deviceRevision &&
+        requested.device == current.device && current.device != device.value) {
+        next = next.copy(device = device.value, deviceRevision = current.deviceRevision + 1)
+    }
+    val initial = requested.scopedSiteCookies()
+    val stored = current.scopedSiteCookies()
+    val changed = stored.toMutableMap()
+    cookies.filter { it.name == "Rsi-Account-Auth" && it.domain == url.host }.associateBy { it.path }.forEach { (path, site) ->
+        val previous = stored[path]
+        if (initial[path] != previous) return@forEach
+        val expired = site.expiresAt <= now
+        if (!expired && site.value.isBlank()) return@forEach
+        val value = if (expired) "" else site.value
+        val expiry = if (expired) 0L else site.expiresAt
+        if (previous?.value != value || previous.expiresAt != expiry) {
+            // Keep a revision for deletions: a late concurrent request must not resurrect this path.
+            changed[path] = RsiSiteCookie(value, expiry, (previous?.revision ?: 0) + 1)
+        }
+    }
+    if (changed != stored) next = next.copy(siteCookies = changed, accountAuth = "", accountAuthPath = "/",
+        accountAuthExpiresAt = Long.MAX_VALUE, authRevision = current.authRevision + 1)
+    return next
+}
+
+internal fun authenticatedAccountRead(body: JSONObject, requested: RsiSession): Boolean {
+    if ((body.optJSONArray("errors")?.length() ?: 0) != 0) return false
+    val identity = body.optJSONObject("data")?.optJSONObject("account") ?: return false
+    return identity.opt("isAnonymous") == false && listOf("email", "nickname", "username").any {
+        identity.optString(it).equals(requested.email, ignoreCase = true)
+    }
+}
+
+internal fun authenticatedRsiPage(path: String, html: String): Boolean {
+    if (path != "/account/pledges" && path != "/account/buy-back-pledges") return false
+    val doc = Jsoup.parse(html)
+    if (isRestrictedRsiPage(doc) || doc.selectFirst("#challenge-form, script[src*=/cdn-cgi/challenge-platform/]") != null) return false
+    return if (path == "/account/pledges") doc.selectFirst(".list-items") != null
+        else doc.selectFirst("article.pledge") != null
+}

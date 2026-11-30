@@ -11,9 +11,10 @@ val HangarItem.displayImageUrl: String?
         if (!isUpgrade) return imageUrl
         // Upgrade child entries identify the destination; do not borrow artwork
         // from unrelated bonus items included in the same pledge.
+        usableHangarImage(imageUrl)?.let { return it }
         val target = upgradeTo?.trim().orEmpty()
         return includedEntries.firstNotNullOfOrNull { entry ->
             if (target.isNotEmpty() && entry.title.contains(target, ignoreCase = true))
                 usableHangarImage(entry.imageUrl) else null
-        } ?: usableHangarImage(imageUrl)
+        }
     }

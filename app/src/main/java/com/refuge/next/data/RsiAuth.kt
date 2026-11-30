@@ -8,6 +8,9 @@ import okhttp3.OkHttpClient
 import okhttp3.Cookie
 import okhttp3.CookieJar
 import okhttp3.HttpUrl
+import okhttp3.HttpUrl.Companion.toHttpUrl
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONObject
@@ -19,6 +22,13 @@ data class RsiSession(
     val token: String,
     val accountAuth: String = "",
     val csrf: String = "",
+    val accountAuthPath: String = "/",
+    val accountAuthExpiresAt: Long = Long.MAX_VALUE,
+    val generation: Long = 0,
+    val tokenRevision: Long = 0,
+    val deviceRevision: Long = 0,
+    val authRevision: Long = 0,
+    val siteCookies: Map<String, RsiSiteCookie> = emptyMap(),
 ) {
     val isAuthenticated: Boolean get() = token.isNotBlank() && device.isNotBlank()
 }
@@ -47,10 +57,8 @@ interface RsiAuthRepository {
  * It keeps the original endpoints and cookie/token semantics while leaving
  * all purchase/mutation requests behind explicit production UI confirmation.
  */
-class RsiAuthDataSource(context: Context) : RsiAuthRepository {
+class RsiAuthDataSource(context: Context) : RsiAuthRepository, CatalogCartGateway {
     private val prefs = context.getSharedPreferences("refuge_rsi_session", Context.MODE_PRIVATE)
-    /** Login challenges are process-local because RSI binds them to its cookie jar. */
-    private var allowPersistedSessionCookies = true
 
     fun loginEmailDraft(): String = prefs.getString(KEY_LOGIN_EMAIL_DRAFT, "").orEmpty()
 
@@ -63,17 +71,139 @@ class RsiAuthDataSource(context: Context) : RsiAuthRepository {
      * request. Keep those cookies in the same in-memory client session rather
      * than relying on a new request having no cookie context.
      */
-    private val cookieJar = RsiCookieJar {
-        if (allowPersistedSessionCookies) session() else null
-    }
-    private val client = OkHttpClient.Builder()
+    private val cookieJar = RsiCookieJar(sessionProvider = ::session)
+    private val challengeJar = RsiCookieJar(keepChallengeCredentials = true) { null }
+    // Reading the local account to draw the first frame does not need a TLS client.
+    private val client by lazy { OkHttpClient.Builder()
         .cookieJar(cookieJar)
-        .build()
+        .addNetworkInterceptor { chain ->
+            val request = chain.request()
+            val outgoing = if (isRsiOrigin(request.url)) request else request.newBuilder()
+                .removeHeader("Cookie").removeHeader("x-rsi-token").removeHeader("x-rsi-device")
+                .removeHeader("x-csrf-token").build()
+            chain.proceed(outgoing)
+        }
+        .build() }
+    private val challengeClient by lazy { client.newBuilder().cookieJar(challengeJar).build() }
     private val jsonType = "application/json; charset=utf-8".toMediaType()
+    private val upgradeMutation = Mutex()
+    @Volatile internal var lastWebExchangeStatus: String = "not-attempted"
+        private set
+
+    suspend fun applyOwnedUpgrade(request: ApplyOwnedUpgradeRequest, password: String): UpgradeActionResult =
+        upgradeMutation.withLock {
+            val body = request.body(password)
+            withContext(Dispatchers.IO + kotlinx.coroutines.NonCancellable) {
+                val key = "upgrade_pending:${request.expectedAccount}:${request.upgradeId}"
+                submitUpgradeOnce(
+                    validate = {
+                        check(currentAccountSnapshotKey() == request.expectedAccount) { "账户已变更，请重新确认" }
+                        check(!prefs.contains(key)) { "该升级已有提交记录，请先核对机库" }
+                        refreshCsrfToken()
+                    },
+                    markPending = { check(prefs.edit().putString(key, "pending").commit()) },
+                    send = { upgradeAcknowledgement(mutationPost("api/account/applyUpgrade", JSONObject(body), request.expectedAccount).optInt("success", Int.MIN_VALUE)) },
+                    markConfirmed = { check(prefs.edit().putString(key, "confirmed").commit()) },
+                    clearRejected = { check(prefs.edit().remove(key).commit()) },
+                )
+            }
+        }
+
+    /** Adds one confirmed CCU. Never clears unrelated cart items or submits payment. */
+    suspend fun addUpgradeToCart(quote: UpgradePriceQuote, expectedAccount: String): UpgradeActionResult =
+        upgradeMutation.withLock { withContext(Dispatchers.IO + kotlinx.coroutines.NonCancellable) {
+            require(quote.sourceShipId > 0 && quote.skuId > 0 && quote.upgradePrice > 0)
+            val key = "upgrade_cart_pending:$expectedAccount:${quote.sourceShipId}:${quote.skuId}"
+            submitUpgradeOnce(
+                validate = {
+                    check(currentAccountSnapshotKey() == expectedAccount) { "账户已变更，请重新确认" }
+                    check(!prefs.contains(key)) { "上次购物车请求结果未确认，请先核对购物车" }
+                    refreshCsrfToken()
+                    prepareUpgradeContext()
+                },
+                markPending = { check(prefs.edit().putString(key, "pending").commit()) },
+                send = {
+                    val root = mutationPost("pledge-store/api/upgrade/graphql", JSONObject()
+                        .put("query", "mutation addToCart(\$from: Int!, \$to: Int!) { addToCart(from: \$from, to: \$to) { jwt } }")
+                        .put("variables", JSONObject().put("from", quote.sourceShipId).put("to", quote.skuId)), expectedAccount)
+                    val token = root.optJSONObject("data")?.optJSONObject("addToCart")?.optString("jwt").orEmpty()
+                    check(token.isNotBlank()) { "未收到升级购物车凭据" }
+                    upgradeAcknowledgement(mutationPost("api/store/v2/cart/token", JSONObject().put("jwt", token), expectedAccount).optInt("success", Int.MIN_VALUE))
+                },
+                markConfirmed = { check(prefs.edit().remove(key).commit()) },
+                clearRejected = { check(prefs.edit().remove(key).commit()) },
+            )
+        } }
+
+    override fun catalogCartAccount(): String? = currentAccountSnapshotKey()
+
+    override suspend fun catalogCartOffer(account: String, sku: String): CatalogCartOffer = withContext(Dispatchers.IO) {
+        val variables = catalogCartVariables(sku)
+        check(currentAccountSnapshotKey() == account) { "账户已变更，请重新登录" }
+        val active = refreshCsrfToken()
+        val response = executeGraphql(catalogCartOfferQuery, variables, active)
+        check(currentAccountSnapshotKey() == account) { "账户已变更，请重新打开商品" }
+        check(authenticatedAccountRead(response, active)) { "官网购物车账户未确认，请重新登录 RSI" }
+        parseCatalogCartOffer(response, account, sku).copy(needsCartReview = prefs.contains("catalog_cart_pending:$account:$sku"))
+    }
+
+    override suspend fun acknowledgeCatalogCartReview(account: String, sku: String) = upgradeMutation.withLock {
+        withContext(Dispatchers.IO) {
+            // The caller has explicitly compared the official cart. Verify its current contents
+            // can still be read for this same account before allowing a new request.
+            catalogCartOffer(account, sku)
+            check(prefs.edit().remove("catalog_cart_pending:$account:$sku").commit())
+        }
+    }
+
+    override suspend fun addCatalogSku(offer: CatalogCartOffer, quantity: Int): UpgradeActionResult =
+        upgradeMutation.withLock {
+            withContext(Dispatchers.IO + kotlinx.coroutines.NonCancellable) {
+                val key = "catalog_cart_pending:${offer.account}:${offer.sku}"
+                submitUpgradeOnce(
+                    validate = {
+                        check(!prefs.contains(key)) { "上次加入结果未确认，请先打开 RSI 购物车核对" }
+                        validateCatalogCartAdd(offer, catalogCartOffer(offer.account, offer.sku), quantity)
+                    },
+                    markPending = { check(prefs.edit().putBoolean(key, true).commit()) },
+                    send = {
+                        val body = JSONObject().put("query", catalogCartAddMutation)
+                            .put("variables", JSONObject().put("skuId", offer.sku).put("qty", quantity))
+                        catalogCartAcknowledgement(mutationPost("graphql", body, offer.account, "store/pledge/cart"))
+                    },
+                    markConfirmed = { check(prefs.edit().remove(key).commit()) },
+                    clearRejected = { check(prefs.edit().remove(key).commit()) },
+                )
+            }
+        }
+
+    /** Called only by the in-app RSI checkout; values never enter logs or saved UI state. */
+    internal suspend fun checkoutCookies(expectedAccount: String): List<String> = withContext(Dispatchers.IO) {
+        check(currentAccountSnapshotKey() == expectedAccount) { "账户已变更，请重新打开结算" }
+        getPage("store/pledge/cart")
+        check(currentAccountSnapshotKey() == expectedAccount) { "账户已变更，请重新打开结算" }
+        cookieJar.loadForRequest((BASE_URL + "store/pledge/cart").toHttpUrl()).map { it.toString() }
+    }
+
+    private fun mutationPost(endpoint: String, body: JSONObject, expectedAccount: String,
+        referer: String = "pledge-store/ship-upgrades"): JSONObject {
+        check(currentAccountSnapshotKey() == expectedAccount) { "账户已变更，请重新确认" }
+        val active = session() ?: error("请先登录 RSI")
+        val request = Request.Builder().url(BASE_URL + endpoint)
+            .post(body.toString().toRequestBody(jsonType))
+            .header("User-Agent", USER_AGENT)
+            .header("Referer", BASE_URL + referer)
+            .header("x-rsi-token", active.token).header("x-rsi-device", active.device)
+            .header("x-csrf-token", active.csrf).build()
+        return client.newBuilder().retryOnConnectionFailure(false).followRedirects(false).followSslRedirects(false)
+            .build().newCall(request).execute().use { response ->
+                check(response.isSuccessful) { "RSI 响应未确认（HTTP ${response.code}）" }
+                JSONObject(response.body?.string().orEmpty())
+            }
+    }
     private var pendingEmail: String = prefs.getString(KEY_PENDING_EMAIL, "") ?: ""
     private var pendingDevice: String = ""
     private var pendingToken: String = ""
-    private var pendingAuth: String = ""
 
     init {
         // A challenge token without its in-memory cookies can never be
@@ -92,17 +222,24 @@ class RsiAuthDataSource(context: Context) : RsiAuthRepository {
      */
     private val shipUpgradeCatalogRefresh = RepositoryRefresh<JSONObject>(minimumIntervalMillis = 1_000L)
 
-    override fun session(): RsiSession? {
+    override fun session(): RsiSession? = synchronized(prefs) {
         val email = prefs.getString(KEY_EMAIL, "") ?: ""
         val device = prefs.getString(KEY_DEVICE, "") ?: ""
         val token = prefs.getString(KEY_TOKEN, "") ?: ""
-        if (email.isBlank() || device.isBlank() || token.isBlank()) return null
-        return RsiSession(
+        if (email.isBlank() || device.isBlank() || token.isBlank()) return@synchronized null
+        RsiSession(
             email = email,
             device = device,
             token = token,
             accountAuth = prefs.getString(KEY_AUTH, "") ?: "",
+            accountAuthPath = prefs.getString(KEY_AUTH_PATH, "/") ?: "/",
+            accountAuthExpiresAt = prefs.getLong(KEY_AUTH_EXPIRY, Long.MAX_VALUE),
             csrf = prefs.getString(KEY_CSRF, "") ?: "",
+            generation = prefs.getLong(KEY_GENERATION, 0),
+            tokenRevision = prefs.getLong(KEY_TOKEN_REVISION, 0),
+            deviceRevision = prefs.getLong(KEY_DEVICE_REVISION, 0),
+            authRevision = prefs.getLong(KEY_AUTH_REVISION, 0),
+            siteCookies = decodeSiteCookies(prefs.getString(KEY_SITE_COOKIES, null)),
         )
     }
 
@@ -115,17 +252,15 @@ class RsiAuthDataSource(context: Context) : RsiAuthRepository {
             // half-finished challenge so a restarted app cannot reuse an old
             // token/device pair with a new image.
             if (captcha.isNullOrBlank()) {
-                allowPersistedSessionCookies = false
-                cookieJar.clear()
+                challengeJar.clear()
                 pendingToken = ""
                 // Do not invent a device id here. RSI creates the challenge
                 // and binds it to the current HTTP session; a client-created
                 // id can make a correct captcha fail on the retry.
                 pendingDevice = ""
-                pendingAuth = ""
                 cookieToken = ""
                 cookieDevice = ""
-                cookieAuth = ""
+                loginSiteCookies.clear()
                 savePending()
             }
             // Do not invent a device header for the captcha challenge. RSI
@@ -141,7 +276,7 @@ class RsiAuthDataSource(context: Context) : RsiAuthRepository {
                 .put("password", password)
                 .put("captcha", captcha)
                 .put("remember", true)
-            val response = request("api/launcher/v3/signin", body, includeSession = false)
+            val response = request("api/launcher/v3/signin", body)
             parseLogin(response, email, device)
         }
 
@@ -152,7 +287,7 @@ class RsiAuthDataSource(context: Context) : RsiAuthRepository {
             .put("device_name", "Refuge")
             .put("device_type", "computer")
             .put("duration", "year")
-        val response = request("api/launcher/v3/signin/multiStep", body, includeSession = false)
+        val response = request("api/launcher/v3/signin/multiStep", body)
         parseLogin(response, pendingEmail, pendingDevice)
     }
 
@@ -168,39 +303,95 @@ class RsiAuthDataSource(context: Context) : RsiAuthRepository {
         if (pendingToken.isNotBlank()) builder.header("x-rsi-token", pendingToken)
         if (pendingDevice.isNotBlank()) builder.header("x-rsi-device", pendingDevice)
         runCatching {
-            client.newCall(builder.build()).execute().use { response ->
+            challengeClient.newCall(builder.build()).execute().use { response ->
                 if (!response.isSuccessful) return@use null
-                val type = response.header("Content-Type").orEmpty()
-                if (!type.startsWith("image/")) return@use null
+                // Some RSI responses carry a generic MIME type. The image decoder
+                // checks the actual bytes before anything is shown in the form.
                 response.body?.bytes()
             }
         }.getOrNull()
     }
 
     override fun logout() {
-        allowPersistedSessionCookies = true
         cookieJar.clear()
+        challengeJar.clear()
         pendingEmail = ""
         pendingDevice = ""
         pendingToken = ""
-        pendingAuth = ""
-        prefs.edit()
-            .remove(KEY_EMAIL)
-            .remove(KEY_DEVICE)
-            .remove(KEY_TOKEN)
-            .remove(KEY_AUTH)
-            .remove(KEY_CSRF)
-            .apply()
+        loginSiteCookies.clear()
+        synchronized(prefs) {
+            prefs.edit().putLong(KEY_GENERATION, prefs.getLong(KEY_GENERATION, 0) + 1)
+                .remove(KEY_EMAIL).remove(KEY_DEVICE).remove(KEY_TOKEN)
+                .remove(KEY_AUTH).remove(KEY_AUTH_PATH).remove(KEY_AUTH_EXPIRY).remove(KEY_SITE_COOKIES).remove(KEY_CSRF).apply()
+        }
     }
 
-    suspend fun getPage(endpoint: String): String = withContext(Dispatchers.IO) {
+    suspend fun getPage(endpoint: String): String = withPageResponse(endpoint) { response, requested ->
+        check(response.isSuccessful) { "RSI 请求失败：${response.code}" }
+        val html = response.body?.string().orEmpty()
+        val url = response.request.url
+        if (url == (BASE_URL + endpoint.trimStart('/')).toHttpUrl()) {
+            acceptReadCredentials(requested, response) { authenticatedRsiPage(url.encodedPath, html) }
+        }
+        html
+    }
+
+    internal suspend fun hangarPage(page: Int, generation: Long): String = retryInterruptedRead {
+        check(session()?.generation == generation) { "RSI 账户已变更，请重试" }
+        getPage("account/pledges?page=$page")
+    }
+
+    // Only used for idempotent reads. On Android the first connection after a network
+    // change can close during TLS negotiation before any HTTP response is available.
+    private suspend fun <T> retryInterruptedRead(read: suspend () -> T): T = try {
+        read()
+    } catch (failure: java.io.IOException) {
+        val interrupted = failure is java.net.SocketException || failure is java.io.EOFException ||
+            (failure is javax.net.ssl.SSLHandshakeException && failure.cause is java.io.EOFException)
+        if (!interrupted) throw failure
+        kotlinx.coroutines.delay(1000)
+        read()
+    }
+
+    internal suspend fun hangarIndexPageCount(generation: Long): Int = withContext(Dispatchers.IO) {
+        readHangarIndex(
+            read = { hangarPageCount(hangarPage(0, generation)) },
+            renew = { renewWebSession() },
+            isAnonymous = {
+                val response = graphql(refreshCsrfToken(), "query { account { isAnonymous } }")
+                response.optJSONObject("data")?.optJSONObject("account")?.opt("isAnonymous") == true
+            },
+        )
+    }
+
+    /** Diagnostics expose only fixed categories. Never include URLs, headers, HTML, or item attributes. */
+    internal suspend fun hangarPageStatus(page: Int): String = withPageResponse("account/pledges?page=$page") { response, _ ->
+        val url = response.request.url
+        val path = url.encodedPath.trimEnd('/')
+        val route = when {
+            url.host !in setOf("robertsspaceindustries.com", "www.robertsspaceindustries.com") -> "external"
+            path.endsWith("/account/pledges") -> "hangar"
+            path.contains(Regex("(?i)sign[-_]?in|login|/auth")) -> "login"
+            else -> "other"
+        }
+        val doc = org.jsoup.Jsoup.parse(response.body?.string().orEmpty())
+        val hasChallenge = response.header("cf-mitigated") == "challenge" ||
+            doc.selectFirst("#challenge-form, script[src*=/cdn-cgi/challenge-platform/]") != null
+        val hasLogin = doc.selectFirst("input[type=password], form[action*=signin], form[action*=login]") != null
+        val hasList = doc.selectFirst(".list-items") != null
+        val hasRows = doc.selectFirst(".js-pledge-name, .js-pledge-id") != null
+        val hasPager = doc.selectFirst(".raquo.btn, a[href*='pledges?page=']") != null
+        val hasHangarHeading = doc.select("title,h1,h2").any { it.text().contains("hangar", ignoreCase = true) }
+        "HTTP=${response.code}, route=$route, restricted=${isRestrictedRsiPage(doc)}, challenge=$hasChallenge, loginForm=$hasLogin, " +
+            "list=$hasList, pledgeFields=$hasRows, pager=$hasPager, hangarHeading=$hasHangarHeading"
+    }
+
+    private suspend fun <T> withPageResponse(endpoint: String, read: (okhttp3.Response, RsiSession) -> T): T = withContext(Dispatchers.IO) {
         val session = session() ?: error("需要先登录 RSI")
-        val cookie = cookie(session)
         val request = Request.Builder()
             .url(BASE_URL + endpoint.trimStart('/'))
             .get()
             .headers(okhttp3.Headers.headersOf(
-                "Cookie", cookie,
                 "User-Agent", USER_AGENT,
                 "Referer", BASE_URL,
                 "x-rsi-token", session.token,
@@ -208,10 +399,7 @@ class RsiAuthDataSource(context: Context) : RsiAuthRepository {
                 "x-csrf-token", session.csrf,
             ))
             .build()
-        client.newCall(request).execute().use { response ->
-            if (!response.isSuccessful) error("RSI 请求失败：${response.code}")
-            response.body?.string().orEmpty()
-        }
+        client.newCall(request).execute().use { response -> read(response, session) }
     }
 
     suspend fun accountGraphql(): JSONObject = withContext(Dispatchers.IO) {
@@ -231,7 +419,7 @@ class RsiAuthDataSource(context: Context) : RsiAuthRepository {
     suspend fun creditGraphql(): JSONObject = withContext(Dispatchers.IO) {
         val session = refreshCsrfToken()
         val query = """
-            query credit { customer {
+            query credit { account { isAnonymous ... on RsiAuthenticatedAccount { email } } customer {
               ledgerCredit: ledger(ledgerCode: "credit") { amount { value currency { code symbol } } }
               ledgerUec: ledger(ledgerCode: "uec") { amount { value currency { code symbol } } }
               ledgerRec: ledger(ledgerCode: "rec") { amount { value currency { code symbol } } }
@@ -250,6 +438,7 @@ class RsiAuthDataSource(context: Context) : RsiAuthRepository {
         val session = refreshCsrfToken()
         val query = """
             query GetReferralRecruitsList(${ '$' }converted: Boolean!, ${ '$' }limit: Int!, ${ '$' }page: Int!, ${ '$' }campaignId: ID!) {
+              account { isAnonymous ... on RsiAuthenticatedAccount { email } }
               referralRecruitsList(query: {converted: ${ '$' }converted, limit: ${ '$' }limit, page: ${ '$' }page, campaignId: ${ '$' }campaignId}) {
                 recruitsCount prospectsCount data { id displayName nickname avatar enlistedOn convertedOn }
               }
@@ -320,7 +509,7 @@ class RsiAuthDataSource(context: Context) : RsiAuthRepository {
                 .put("page", page)
                 .put("sort", JSONObject().put("field", "weight").put("direction", "desc"))
                 .put("skus", JSONObject().put("products", org.json.JSONArray(productIds))))
-        publicGraphql(query, variables)
+        retryInterruptedRead { publicGraphql(query, variables) }
     }
 
     /** Read-only ship-upgrade catalogue used for MSRP and selector parity. */
@@ -334,7 +523,9 @@ class RsiAuthDataSource(context: Context) : RsiAuthRepository {
             withContext(Dispatchers.IO) {
                 prepareUpgradeContext()
                 val query = """
-                    query initShipUpgrade { ships {
+                    query initShipUpgrade {
+                      app { pricing { currencyCode isTaxInclusive } }
+                      ships {
                       id name focus type flyableStatus owned msrp link
                       medias { productThumbMediumAndSmall slideShow }
                       manufacturer { id name }
@@ -350,6 +541,7 @@ class RsiAuthDataSource(context: Context) : RsiAuthRepository {
         prepareUpgradeContext()
         val query = """
             query filterShips(${ '$' }fromId: Int, ${ '$' }toId: Int) {
+              app { pricing { currencyCode isTaxInclusive } }
               from(to: ${ '$' }toId) { ships { id } }
               to(from: ${ '$' }fromId) { ships { id skus {
                 id price title upgradePrice unlimitedStock showStock available availableStock
@@ -360,27 +552,43 @@ class RsiAuthDataSource(context: Context) : RsiAuthRepository {
         upgradeGraphql(query, variables)
     }
 
-    /** Authenticated, read-only account API boundary used by cache refreshers. */
-    internal suspend fun reclaimPledge(body: Map<String, String>, expectedAccount: String): JSONObject = withContext(Dispatchers.IO) {
+    internal fun preparePledgeSession(expectedAccount: String) {
         check(currentAccountSnapshotKey() == expectedAccount) { "账户已变更，请重新确认" }
-        val active = refreshCsrfToken()
+        refreshCsrfToken()
         check(currentAccountSnapshotKey() == expectedAccount) { "账户已变更，请重新确认" }
-        val request = Request.Builder()
-            .url(BASE_URL + "api/account/reclaimPledge")
-            .post(JSONObject(body).toString().toRequestBody(jsonType))
-            .header("Cookie", cookie(active))
-            .header("User-Agent", USER_AGENT)
-            .header("Referer", BASE_URL + "account/pledges")
-            .header("x-rsi-token", active.token)
-            .header("x-rsi-device", active.device)
-            .header("x-csrf-token", active.csrf)
+    }
+
+    internal fun reclaimPledge(body: Map<String, String>, expectedAccount: String): JSONObject =
+        postPledge("api/account/reclaimPledge", body, expectedAccount)
+
+    internal fun postGiftChange(request: PledgeActionRequest, expectedAccount: String): String? {
+        val response = postPledge(request.endpoint, request.body(), expectedAccount)
+        return if (response.getInt("success") == 1) null else response.optString("msg").ifBlank { "RSI 拒绝了此次请求" }
+    }
+
+    private fun postPledge(endpoint: String, body: Map<String, String>, expectedAccount: String): JSONObject {
+        check(currentAccountSnapshotKey() == expectedAccount) { "账户已变更，请重新确认" }
+        val active = session() ?: error("请先登录 RSI")
+        val url = (BASE_URL + endpoint).toHttpUrl()
+        val cookies = cookieJar.loadForRequest(url).joinToString("; ") { "${it.name}=${it.value}" }
+        check(currentAccountSnapshotKey() == expectedAccount) { "账户已变更，请重新确认" }
+        val payload = JSONObject(body).toString().toRequestBody(jsonType)
+        val singleUse = object : okhttp3.RequestBody() {
+            override fun contentType() = payload.contentType()
+            override fun contentLength() = payload.contentLength()
+            override fun isOneShot() = true
+            override fun writeTo(sink: okio.BufferedSink) = payload.writeTo(sink)
+        }
+        val call = Request.Builder().url(url).post(singleUse)
+            .header("Cookie", cookies).header("User-Agent", USER_AGENT).header("Referer", BASE_URL + "account/pledges")
+            .header("x-rsi-token", active.token).header("x-rsi-device", active.device).header("x-csrf-token", active.csrf)
             .build()
-        // A non-idempotent pledge action must never be replayed after a lost response.
-        client.newBuilder().retryOnConnectionFailure(false).followRedirects(false).followSslRedirects(false)
-            .build().newCall(request).execute().use { response ->
-                check(response.isSuccessful) { "RSI 回收响应未确认（HTTP ${response.code}）" }
+        return client.newBuilder().cookieJar(CookieJar.NO_COOKIES).retryOnConnectionFailure(false)
+            .followRedirects(false).followSslRedirects(false).build().newCall(call).execute().use { response ->
+                check(response.isSuccessful) { "RSI 响应未确认（HTTP ${response.code}）" }
                 JSONObject(response.body?.string().orEmpty()).also {
-                    check(it.opt("success") is Number) { "RSI 未返回回收结果" }
+                    val result = (it.opt("success") as? Number)?.toDouble()
+                    check(result == 0.0 || result == 1.0) { "RSI 未返回明确操作结果" }
                 }
             }
     }
@@ -392,9 +600,18 @@ class RsiAuthDataSource(context: Context) : RsiAuthRepository {
     }
 
     private fun prepareUpgradeContext() {
-        val session = refreshCsrfToken()
-        authenticatedPost("api/account/v2/setAuthToken", JSONObject(), session)
-        authenticatedPost("api/ship-upgrades/setContextToken", JSONObject(), session)
+        val active = refreshCsrfToken()
+        authenticatedPost("api/ship-upgrades/setContextToken", JSONObject(), active)
+    }
+
+    /** RSI exchanges launcher credentials for a site cookie before protected web requests. */
+    private fun renewWebSession() {
+        val active = refreshCsrfToken()
+        val exchange = authenticatedPost(WEB_AUTH_ENDPOINT, JSONObject(), active)
+        check(exchange.optInt("success") == 1 || exchange.optBoolean("success")) {
+            "RSI 无法续期网页登录状态，请重新登录"
+        }
+        check(session()?.email == active.email) { "RSI 账户已变更，请重试" }
     }
 
     private fun authenticatedPost(endpoint: String, body: JSONObject, session: RsiSession): JSONObject {
@@ -402,7 +619,6 @@ class RsiAuthDataSource(context: Context) : RsiAuthRepository {
             .url(BASE_URL + endpoint)
             .post(body.toString().toRequestBody(jsonType))
             .header("Content-Type", jsonType.toString())
-            .header("Cookie", cookie(session))
             .header("User-Agent", USER_AGENT)
             .header("Referer", BASE_URL)
             .header("x-rsi-token", session.token)
@@ -411,7 +627,45 @@ class RsiAuthDataSource(context: Context) : RsiAuthRepository {
             .build()
         client.newCall(request).execute().use { response ->
             if (!response.isSuccessful) error("RSI 上下文请求失败：${response.code}")
-            return JSONObject(response.body?.string().orEmpty().ifBlank { "{}" })
+            val result = JSONObject(response.body?.string().orEmpty().ifBlank { "{}" })
+            if (endpoint == WEB_AUTH_ENDPOINT) {
+                check(response.request.url == (BASE_URL + WEB_AUTH_ENDPOINT).toHttpUrl()) { "RSI 网页授权地址异常" }
+                val explicitPath = hasExplicitAuthPath(response.headers.values("Set-Cookie"))
+                val cookies = Cookie.parseAll(response.request.url, response.headers)
+                val authCookie = cookies.lastOrNull { it.name.equals("Rsi-Account-Auth", true) }
+                val cookieStatus = when {
+                    authCookie == null -> "absent"
+                    authCookie.value.isBlank() || authCookie.expiresAt <= System.currentTimeMillis() -> "expired"
+                    !explicitPath -> "default-path"
+                    authCookie.path.trimEnd('/') == "/account" -> "account-path"
+                    authCookie.path != "/" -> "explicit-other-path"
+                    else -> "site-wide"
+                }
+                val success = result.optInt("success") == 1 || result.optBoolean("success")
+                val authScope = when {
+                    authCookie == null -> "none"
+                    authCookie.domain != response.request.url.host -> "other"
+                    authCookie.hostOnly -> "host"
+                    else -> "parent-domain"
+                }
+                val dataKind = when (result.opt("data")) {
+                    is JSONObject -> "object"
+                    is String -> "string"
+                    is org.json.JSONArray -> "array"
+                    else -> "other"
+                }
+                val known = listOf("Rsi-Token", "_rsi_device", "Rsi-Account-Auth", "Rsi-ShipUpgrades-Context")
+                    .filter { name -> cookies.any { it.name == name } }.joinToString("+").ifEmpty { "none" }
+                lastWebExchangeStatus = "HTTP=${response.code}, success=$success, data=$dataKind, accountCookie=$cookieStatus, " +
+                    "scope=$authScope, received=$known, setCookie=${response.headers.values("Set-Cookie").size}, " +
+                    "savedAuth=${session.scopedSiteCookies().values.any { it.value.isNotBlank() && it.expiresAt > System.currentTimeMillis() }}"
+                synchronized(prefs) {
+                    val current = this.session() ?: error("需要先登录 RSI")
+                    val rotated = if (success) acceptedWebSessionCookies(session, current, response.request.url, cookies) else null
+                    if (rotated != null && rotated != current) persistCredentials(rotated)
+                }
+            }
+            return result
         }
     }
 
@@ -421,7 +675,6 @@ class RsiAuthDataSource(context: Context) : RsiAuthRepository {
             .url("https://robertsspaceindustries.com/pledge-store/api/upgrade/graphql")
             .post(JSONObject().put("query", query).put("variables", variables).toString().toRequestBody(jsonType))
             .header("Content-Type", jsonType.toString())
-            .header("Cookie", cookie(session))
             .header("User-Agent", USER_AGENT)
             .header("Referer", "https://robertsspaceindustries.com/pledge-store/ship-upgrades")
             .header("x-rsi-token", session.token)
@@ -430,7 +683,9 @@ class RsiAuthDataSource(context: Context) : RsiAuthRepository {
             .build()
         client.newCall(request).execute().use { response ->
             if (!response.isSuccessful) error("RSI 升级目录请求失败：${response.code}")
-            return JSONObject(response.body?.string().orEmpty())
+            return JSONObject(response.body?.string().orEmpty()).also {
+                check(!it.has("errors") && it.optJSONObject("data") != null) { "RSI 未返回完整升级资料" }
+            }
         }
     }
 
@@ -444,7 +699,6 @@ class RsiAuthDataSource(context: Context) : RsiAuthRepository {
         val request = Request.Builder()
             .url(BASE_URL)
             .get()
-            .header("Cookie", cookie(active))
             .header("User-Agent", USER_AGENT)
             .header("Referer", BASE_URL)
             .header("x-rsi-token", active.token)
@@ -453,15 +707,27 @@ class RsiAuthDataSource(context: Context) : RsiAuthRepository {
             .build()
         val html = client.newCall(request).execute().use { response ->
             if (!response.isSuccessful) error("RSI CSRF 刷新失败：${response.code}")
-            response.headers.values("Set-Cookie").forEach(::captureCookie)
             response.body?.string().orEmpty()
         }
         val csrf = parseRsiCsrfToken(html) ?: error("RSI 未返回 CSRF 令牌")
-        prefs.edit().putString(KEY_CSRF, csrf).apply()
-        return active.copy(csrf = csrf)
+        return synchronized(prefs) {
+            val current = session() ?: error("需要先登录 RSI")
+            check(current.email == active.email && current.generation == active.generation) {
+                "RSI 会话已变更，请重试"
+            }
+            if ((current.tokenRevision != active.tokenRevision || current.deviceRevision != active.deviceRevision) &&
+                current.csrf.isNotBlank()) return@synchronized current
+            prefs.edit().putString(KEY_CSRF, csrf).apply()
+            current.copy(csrf = csrf)
+        }
     }
 
-    private fun publicGraphql(query: String, variables: JSONObject): JSONObject = executeGraphql(query, variables, null)
+    private val publicGraphqlRetryAt = java.util.concurrent.atomic.AtomicLong()
+
+    private fun publicGraphql(query: String, variables: JSONObject): JSONObject {
+        check(System.currentTimeMillis() >= publicGraphqlRetryAt.get()) { "RSI 商店暂时限制请求，请稍后刷新" }
+        return executeGraphql(query, variables, null)
+    }
 
     private fun executeGraphql(query: String, variables: JSONObject, session: RsiSession?): JSONObject {
         val request = Request.Builder()
@@ -471,26 +737,55 @@ class RsiAuthDataSource(context: Context) : RsiAuthRepository {
             .header("User-Agent", USER_AGENT)
             .header("Referer", BASE_URL)
         if (session != null) {
-            request.header("Cookie", cookie(session))
-                .header("x-rsi-token", session.token)
+            request.header("x-rsi-token", session.token)
                 .header("x-rsi-device", session.device)
                 .header("x-csrf-token", session.csrf)
         }
         val built = request.build()
         client.newCall(built).execute().use { response ->
+            if (session == null && response.code == 429) {
+                val now = System.currentTimeMillis()
+                val retryAt = response.header("Retry-After")?.toLongOrNull()?.takeIf { it in 0..Int.MAX_VALUE }?.let { now + it * 1000 }
+                    ?: response.headers.getDate("Retry-After")?.time ?: (now + 60_000)
+                publicGraphqlRetryAt.updateAndGet { maxOf(it, retryAt) }
+                error("RSI 商店暂时限制请求，请稍后刷新")
+            }
             if (!response.isSuccessful) error("RSI GraphQL 请求失败：${response.code}")
-            return JSONObject(response.body?.string().orEmpty())
+            val result = JSONObject(response.body?.string().orEmpty())
+            if (session != null && response.request.url == built.url) {
+                acceptReadCredentials(session, response) { authenticatedAccountRead(result, session) }
+            }
+            return result
         }
     }
 
-    private fun request(endpoint: String, body: JSONObject, includeSession: Boolean): JSONObject {
+    private fun acceptReadCredentials(requested: RsiSession, response: okhttp3.Response, verified: () -> Boolean) {
+        val url = response.request.url
+        if (!isRsiOrigin(url) || !response.isSuccessful || response.header("cf-mitigated") == "challenge") return
+        val issued = Cookie.parseAll(url, response.headers).filter { it.name in rsiCredentialNames }
+        if (issued.isEmpty() || !verified()) return
+        synchronized(prefs) {
+            val current = session() ?: return
+            val next = mergeIssuedRsiCredentials(requested, current, url, issued) ?: return
+            if (next != current) persistCredentials(next)
+        }
+    }
+
+    private fun persistCredentials(value: RsiSession) {
+        prefs.edit().putString(KEY_TOKEN, value.token).putString(KEY_DEVICE, value.device)
+            .putString(KEY_SITE_COOKIES, encodeSiteCookies(value.scopedSiteCookies()))
+            .remove(KEY_AUTH).remove(KEY_AUTH_PATH).remove(KEY_AUTH_EXPIRY)
+            .putLong(KEY_TOKEN_REVISION, value.tokenRevision).putLong(KEY_DEVICE_REVISION, value.deviceRevision)
+            .putLong(KEY_AUTH_REVISION, value.authRevision).apply()
+    }
+
+    private fun request(endpoint: String, body: JSONObject): JSONObject {
         val builder = Request.Builder()
             .url(BASE_URL + endpoint)
             .post(body.toString().toRequestBody(jsonType))
             .header("Content-Type", jsonType.toString())
             .header("User-Agent", USER_AGENT)
             .header("Referer", BASE_URL)
-        if (includeSession) session()?.let { builder.header("Cookie", cookie(it)) }
         if (endpoint.contains("signin")) {
             // RsiApiClient adds these launcher headers on every request after
             // the first response, including the CAPTCHA retry.
@@ -505,10 +800,10 @@ class RsiAuthDataSource(context: Context) : RsiAuthRepository {
             // with any launcher cookies; replacing it with a hand-built list
             // was the reason valid answers were rejected.
         }
-        client.newCall(builder.build()).execute().use { response ->
+        challengeClient.newCall(builder.build()).execute().use { response ->
             val text = response.body?.string().orEmpty()
             if (!response.isSuccessful && text.isBlank()) error("RSI 登录请求失败：${response.code}")
-            response.headers.values("Set-Cookie").forEach(::captureCookie)
+            if (isRsiOrigin(response.request.url)) Cookie.parseAll(response.request.url, response.headers).forEach(::captureCookie)
             return JSONObject(text.ifBlank { "{}" })
         }
     }
@@ -517,8 +812,8 @@ class RsiAuthDataSource(context: Context) : RsiAuthRepository {
         val code = json.optString("code")
         val message = json.optString("msg").ifBlank { json.optString("message") }.ifBlank { "RSI 登录未完成" }
         val data = json.optJSONObject("data")
-        val responseToken = data?.optString("session_id").orEmpty().ifBlank { cookieToken }
-        val responseDevice = data?.optString("device_id").orEmpty()
+        val responseToken = (data?.opt("session_id") as? String).orEmpty().ifBlank { cookieToken }
+        val responseDevice = (data?.opt("device_id") as? String).orEmpty()
             .ifBlank { cookieDevice }
             .ifBlank { device }
             .ifBlank { pendingDevice }
@@ -526,7 +821,6 @@ class RsiAuthDataSource(context: Context) : RsiAuthRepository {
             pendingEmail = email
             pendingDevice = responseDevice
             pendingToken = responseToken
-            pendingAuth = cookieAuth
             savePending()
             return if (code == "ErrMultiStepRequired") {
                 RsiLoginResult(RsiLoginStep.NEED_CODE, "需要输入 RSI 验证码")
@@ -553,24 +847,24 @@ class RsiAuthDataSource(context: Context) : RsiAuthRepository {
             retryCaptcha = true,
         )
         if (!success || data == null && code != "ErrNoGamePackage") return RsiLoginResult(RsiLoginStep.FAILED, message)
-        val token = data?.optString("session_id").orEmpty().ifBlank { cookieToken }
-        val actualDevice = data?.optString("device_id").orEmpty()
-            .ifBlank { cookieDevice }
-            .ifBlank { device }
-        if (token.isBlank()) return RsiLoginResult(RsiLoginStep.FAILED, "RSI 未返回会话令牌")
-        val stored = RsiSession(email, actualDevice, token, cookieAuth)
-        prefs.edit()
-            .putString(KEY_EMAIL, stored.email)
-            .putString(KEY_DEVICE, stored.device)
-            .putString(KEY_TOKEN, stored.token)
-            .putString(KEY_AUTH, stored.accountAuth)
-            .apply()
-        allowPersistedSessionCookies = true
+        if (responseToken.isBlank()) return RsiLoginResult(RsiLoginStep.FAILED, "RSI 未返回会话令牌")
+        if (responseDevice.isBlank()) return RsiLoginResult(RsiLoginStep.FAILED, "RSI 未返回设备凭据")
+        val stored = synchronized(prefs) {
+            val generation = prefs.getLong(KEY_GENERATION, 0) + 1
+            val stored = RsiSession(email, responseDevice, responseToken, generation = generation, siteCookies = loginSiteCookies.toMap())
+            prefs.edit().putString(KEY_EMAIL, stored.email).putString(KEY_DEVICE, stored.device)
+                .putString(KEY_TOKEN, stored.token).putString(KEY_SITE_COOKIES, encodeSiteCookies(stored.siteCookies))
+                .remove(KEY_AUTH).remove(KEY_AUTH_PATH).remove(KEY_AUTH_EXPIRY)
+                .putLong(KEY_GENERATION, generation).remove(KEY_TOKEN_REVISION).remove(KEY_DEVICE_REVISION)
+                .remove(KEY_AUTH_REVISION).remove(KEY_CSRF).apply()
+            stored
+        }
+        challengeJar.clear()
         cookieJar.clear()
         pendingEmail = ""
         pendingDevice = ""
         pendingToken = ""
-        pendingAuth = ""
+        loginSiteCookies.clear()
         prefs.edit()
             .remove(KEY_PENDING_EMAIL)
             .remove(KEY_PENDING_DEVICE)
@@ -581,41 +875,45 @@ class RsiAuthDataSource(context: Context) : RsiAuthRepository {
     }
 
     private var cookieToken: String = ""
-    private var cookieAuth: String = ""
+    private val loginSiteCookies = linkedMapOf<String, RsiSiteCookie>()
     private var cookieDevice: String = ""
-    private fun captureCookie(value: String) {
-        val pair = value.substringBefore(';')
-        val key = pair.substringBefore('=').trim()
-        val token = pair.substringAfter('=', "").trim()
-        when (key.lowercase()) {
-            "rsi-token" -> cookieToken = token
-            "rsi-account-auth" -> cookieAuth = token
-            "_rsi_device" -> cookieDevice = token
+    private fun captureCookie(cookie: Cookie) {
+        if (cookie.domain != "robertsspaceindustries.com") return
+        if (cookie.expiresAt <= System.currentTimeMillis()) {
+            if (cookie.name == "Rsi-Account-Auth") loginSiteCookies.remove(cookie.path)
+            return
         }
-    }
-
-    private fun cookie(session: RsiSession): String = buildString {
-        append("_rsi_device=").append(session.device).append(';')
-        append("Rsi-Token=").append(session.token).append(';')
-        if (session.accountAuth.isNotBlank()) append("Rsi-Account-Auth=").append(session.accountAuth).append(';')
+        if (cookie.value.isBlank()) return
+        when (cookie.name) {
+            "Rsi-Token" -> cookieToken = cookie.value
+            "Rsi-Account-Auth" -> {
+                loginSiteCookies[cookie.path] = RsiSiteCookie(cookie.value, cookie.expiresAt, 0)
+            }
+            "_rsi_device" -> cookieDevice = cookie.value
+        }
     }
 
     private fun savePending() = prefs.edit()
         .putString(KEY_PENDING_EMAIL, pendingEmail)
-        .putString(KEY_PENDING_DEVICE, pendingDevice)
-        .putString(KEY_PENDING_TOKEN, pendingToken)
-        .putString(KEY_PENDING_AUTH, pendingAuth)
         .apply()
 
     companion object {
         private const val BASE_URL = "https://robertsspaceindustries.com/"
+        private const val WEB_AUTH_ENDPOINT = "api/account/v2/setAuthToken"
         private const val USER_AGENT = "Mozilla/5.0 (Android) AppleWebKit/537.36 Chrome/122 Safari/537.36"
         private const val KEY_EMAIL = "email"
         private const val KEY_LOGIN_EMAIL_DRAFT = "login_email_draft"
         private const val KEY_DEVICE = "device"
         private const val KEY_TOKEN = "token"
         private const val KEY_AUTH = "account_auth"
+        private const val KEY_AUTH_PATH = "account_auth_path"
+        private const val KEY_AUTH_EXPIRY = "account_auth_expiry"
+        private const val KEY_SITE_COOKIES = "site_cookies_by_path_v1"
         private const val KEY_CSRF = "csrf"
+        private const val KEY_GENERATION = "session_generation"
+        private const val KEY_TOKEN_REVISION = "token_revision"
+        private const val KEY_DEVICE_REVISION = "device_revision"
+        private const val KEY_AUTH_REVISION = "site_cookie_revision"
         private const val KEY_PENDING_EMAIL = "pending_email"
         private const val KEY_PENDING_DEVICE = "pending_device"
         private const val KEY_PENDING_TOKEN = "pending_token"
@@ -623,14 +921,33 @@ class RsiAuthDataSource(context: Context) : RsiAuthRepository {
     }
 }
 
-private class RsiCookieJar(
+internal fun isRsiOrigin(url: HttpUrl) = url.isHttps && url.port == 443 && url.host == "robertsspaceindustries.com"
+
+internal fun hasExplicitAuthPath(headers: List<String>): Boolean {
+    val header = headers.lastOrNull { it.substringBefore('=').trim() == "Rsi-Account-Auth" } ?: return false
+    return header.split(';').drop(1).any { it.substringBefore('=').trim().equals("Path", ignoreCase = true) }
+}
+
+/** A cookie path applies to later requests, not the endpoint that issued the cookie. */
+internal fun acceptedWebSessionCookies(
+    requested: RsiSession, current: RsiSession, url: HttpUrl, cookies: List<Cookie>,
+): RsiSession? {
+    if (requested.email != current.email || requested.device != current.device || requested.token != current.token) return null
+    if (!isRsiOrigin(url) || url.encodedPath != "/api/account/v2/setAuthToken") return null
+    return mergeIssuedRsiCredentials(requested, current, url, cookies)
+}
+
+internal class RsiCookieJar(
+    private val keepChallengeCredentials: Boolean = false,
     private val sessionProvider: () -> RsiSession?,
 ) : CookieJar {
     private val jar = linkedMapOf<String, Cookie>()
 
     @Synchronized
     override fun saveFromResponse(url: HttpUrl, cookies: List<Cookie>) {
+        if (!isRsiOrigin(url)) return
         cookies.forEach { cookie ->
+            if (!keepChallengeCredentials && cookie.name in rsiCredentialNames) return@forEach
             val key = "${cookie.domain};${cookie.path};${cookie.name.lowercase()}"
             if (cookie.expiresAt < System.currentTimeMillis()) jar.remove(key)
             else jar[key] = cookie
@@ -648,16 +965,22 @@ private class RsiCookieJar(
 /** OkHttp replaces an explicit Cookie header when CookieJar returns any cookies.
  * Include persisted authentication here so a CSRF/challenge cookie cannot hide it. */
 internal fun rsiRequestCookies(url: HttpUrl, session: RsiSession?, received: List<Cookie>): List<Cookie> {
-    val cookies = received.filter { it.matches(url) && it.expiresAt > System.currentTimeMillis() }.associateBy { it.name }.toMutableMap()
-    if (url.host == "robertsspaceindustries.com" || url.host.endsWith(".robertsspaceindustries.com")) {
-        session?.let { value ->
-            mapOf("_rsi_device" to value.device, "Rsi-Token" to value.token, "Rsi-Account-Auth" to value.accountAuth)
-                .filterValues { it.isNotBlank() }.forEach { (name, token) ->
-                    Cookie.parse(url, "$name=$token; Path=/; Secure")?.let { cookies[name] = it }
-                }
+    if (!isRsiOrigin(url)) return emptyList()
+    val now = System.currentTimeMillis()
+    val matched = received.filter { it.matches(url) && it.expiresAt > now }
+    if (session == null) return matched.sortedByDescending { it.path.length }
+    val cookies = matched.filterNot { it.name in rsiCredentialNames }.toMutableList()
+    mapOf("_rsi_device" to session.device, "Rsi-Token" to session.token)
+        .filterValues { it.isNotBlank() }.forEach { (name, token) ->
+            Cookie.parse(url, "$name=$token; Path=/; Secure")?.let(cookies::add)
         }
+    for ((path, grant) in session.scopedSiteCookies()) {
+        if (grant.value.isBlank() || grant.expiresAt <= now) continue
+        val site = Cookie.Builder().name("Rsi-Account-Auth").value(grant.value).hostOnlyDomain(url.host)
+            .path(path).secure().httpOnly().expiresAt(grant.expiresAt).build()
+        if (site.matches(url)) cookies += site
     }
-    return cookies.values.toList()
+    return cookies.sortedByDescending { it.path.length }
 }
 
 internal fun parseRsiCsrfToken(html: String): String? {

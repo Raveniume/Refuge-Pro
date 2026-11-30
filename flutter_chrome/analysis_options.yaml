@@ -1,0 +1,9 @@
+# Upstream files are pinned byte-for-byte. The Flutter compiler still checks
+# their types when compiling the Refuge host and widget tests.
+analyzer:
+  exclude:
+    - vendor/**
+    - lib/flclash/scaffold_search.dart
+    - build/**
+    - android/**
+    - ios/**

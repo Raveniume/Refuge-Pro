@@ -8,13 +8,13 @@
 
 [![Latest release](https://img.shields.io/github/v/release/Raveniume/Refuge-Pro?display_name=tag&style=for-the-badge)](https://github.com/Raveniume/Refuge-Pro/releases/latest)
 [![Android](https://img.shields.io/badge/Android-10%2B-3DDC84?style=for-the-badge&logo=android&logoColor=white)](https://github.com/Raveniume/Refuge-Pro/releases/latest)
-[![Kotlin](https://img.shields.io/badge/Kotlin-Compose-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white)](https://github.com/Raveniume/Refuge-Pro)
+[![Flutter](https://img.shields.io/badge/Flutter-prism__ui-02569B?style=for-the-badge&logo=flutter&logoColor=white)](https://github.com/Raveniume/Refuge-Pro)
 
 [下载最新 APK](https://github.com/Raveniume/Refuge-Pro/releases/latest) · [查看更新日志](CHANGELOG.md) · [报告问题](https://github.com/Raveniume/Refuge-Pro/issues)
 
 </div>
 
-Refuge Pro 是一款基于 Kotlin 与 Jetpack Compose 开发的《Star Citizen》第三方 Android 客户端，支持 Android 10 及以上平台，帮助玩家在移动端管理 RSI 账号、查看机库、浏览商店和使用舰船工具。界面提供中文体验，常用公开目录可离线浏览；登录后的账户内容会按账户保存在本机，并在网络可用时更新。
+Refuge Pro 是一款采用 Flutter 界面、Kotlin 账户与数据服务的《Star Citizen》第三方 Android 客户端，支持 Android 10 及以上平台，帮助玩家在移动端管理 RSI 账号、查看机库、浏览商店和使用舰船工具。界面提供中文体验，常用公开目录可离线浏览；登录后的账户内容会按账户保存在本机，并在网络可用时更新。
 
 ## 功能一览
 
@@ -29,7 +29,8 @@ Refuge Pro 是一款基于 Kotlin 与 Jetpack Compose 开发的《Star Citizen�
 
 - 浏览商店商品、舰船、制造商、图片、价格和折扣信息。
 - 优先显示本地可用目录，并在后台更新 RSI 数据；网络不可用时保留最近一次有效内容。
-- 折扣角标对应实际折扣商品数量。
+- 普通商品可以保存到当前会话的本地清单，或先核对官网 SKU、美元价格和可购数量再确认加购。付款在独立的 RSI 官方结算页完成。
+- 升级角标统计当前有折扣的目标舰。
 - 升级目录支持从舰船到舰船的 CCU 路径选择。
 
 ### 终端与 Wiki
@@ -40,7 +41,7 @@ Refuge Pro 是一款基于 Kotlin 与 Jetpack Compose 开发的《Star Citizen�
 
 ### 舰船改装
 
-- 选择舰船并更换可用挂点上的组件。
+- 查看舰船资料，展开炮塔和子挂点，更换各级组件。能源分配图按设备显示已用格数，点按一列可调整该设备。
 - 切换 LIVE / PTU 数据，调整电力分配和组件启用状态。
 - 查看武器 DPS、护盾、电力、散热与性能汇总。
 - 保存和调用配置方案。
@@ -54,7 +55,7 @@ Refuge Pro 是一款基于 Kotlin 与 Jetpack Compose 开发的《Star Citizen�
 
 ## 隐私
 
-账户密码、RSI 会话信息和运行时账户缓存存放在 Android 应用私有存储中，不属于公开舰船目录资源。应用不会将运行时登录信息写入项目文件。仓库中的测试账号和凭据字符串仅用于自动化测试，不可用于登录。
+密码只用于当次身份验证。RSI 会话和机库缓存保存在 Android 应用私有存储中。仓库测试使用合成凭据。
 
 反馈问题或分享日志、截图前，请检查是否包含邮箱、账户头像地址、Cookie、令牌或个人资料。
 
@@ -67,12 +68,26 @@ Refuge Pro 是一款基于 Kotlin 与 Jetpack Compose 开发的《Star Citizen�
 - [RefugeNext](https://github.com/summerkirakira/RefugeNext)：既有页面结构、筛选项与资料组织参考。
 - [Erkul Games Calculator](https://erkul.games/calculator)：舰船配置与性能计算参考。
 - [Star Citizen Tools](https://starcitizen.tools/)：舰船和装备 Wiki 资料参考。
-- [compose-hig](https://github.com/ienground/compose-hig)：Android Compose 组件参考。
-- [AndroidLiquidGlass](https://github.com/Kyant0/AndroidLiquidGlass)：Android 液态玻璃效果参考。
+- [compose-hig](https://github.com/ienground/compose-hig)：早期 Compose 界面参考。
+- [AndroidLiquidGlass](https://github.com/Kyant0/AndroidLiquidGlass)：拖动与玻璃光学效果参考。
 
 ## 本地构建
 
-项目使用 Kotlin、Jetpack Compose 和 Gradle，构建需要 JDK 17 与 Android SDK。
+当前开发版本为 **4.1.0（28）**。正式 APK 由 GitHub Releases 提供。参与开发前请阅读 [全局规则](AGENTS.md)、[文件管理](docs/FILE_MANAGEMENT.md)、[构建与验收](docs/BUILD.md) 和 [当前审查](docs/CURRENT_AUDIT.md)。
+
+外观以 iOS 26 为准。「设置 → 主题色」可更改导航和控件强调色。机库详情、日志、筛选以弹层打开；蓝图的材料品质可逐项调整。
+
+机库日志按日期展示，点事件可展开，向下浏览会自动续载。打开数据页先显示本地快照，使用期间在整点更新，返回应用时补刷错过的更新。
+
+机库清单的美元金额与物品名左对齐，日期、赠送和回收在同一行。普通字号以旧版野马阿尔法清单为参照，放大系统字体时底行可以换行。已登录时，应用启动即可从本地账户快照读取机库。
+
+玻璃保留背景模糊和折射，边缘带柔和的轮廓光。物品详情保留方形主图、中英文名称和编号，仅包含物品的小图使用横向 3:2 裁切。CCU 详情在配图右侧对齐起止舰船与价格。可通过构建文档中的脚本安装本地苹方字库。任务库可直接切换中文与英文，显示报酬、地点变量及原文强调的任务要求。
+
+在「我的 → 快捷入口」点「Loot Verse 地图」即可在浏览器查看星系和战利品位置，也可在工具目录搜索。机库刷新遇到登录失效时，可以保留当前清单并重新验证 RSI 账户。
+
+4.1.0 候选版的机库、商店、终端、我的，以及详情、表单和导航，都在一棵全屏 Flutter 界面树中运行。四个标签沿用 4.0 的图标与页头间距，切换时横向滑动。机库筛选支持多选，起始与目标舰船可按名称搜索。详情中的包含物品配图为 120 × 80 dp。机库列表把日期、赠送和回收图标排在物品名称下方，顶部按日志、搜索排列，更多操作单列。FlClash 提供搜索展开、取消等动效参考，prism_ui 提供玻璃、菜单、导航和弹层。机库和商店的顶部搜索按钮可展开为输入框。商店列表可直接筛选和排序。机库省略号提供三种 Excel 导出清单和游戏日志；配装详情通过“更多操作 → 配装方案”保存或调用方案。RSI 邮箱、密码与验证码使用同款表单。二步验证码直接接受大小写字母、数字和粘贴，可用手机输入法提交。
+
+本机构建使用 JDK 21 运行 Gradle 和 lint，JDK 17 编译应用，并需要 Android SDK 和 Flutter SDK。先按构建说明从 `flutter_chrome/` 恢复锁定依赖，再运行 Gradle。
 
 ```powershell
 .\gradlew.bat assembleDebug
@@ -103,9 +118,9 @@ APK 输出位置：`app/build/outputs/apk/debug/app-debug.apk`
 
 <div align="right"><a href="#refuge-pro">简体中文</a></div>
 
-Refuge Pro is a third-party Android client for *Star Citizen*, built with Kotlin and Jetpack Compose for Android 10 and later. It helps players manage an RSI account, review a hangar, browse the store, and use ship tools from a mobile device.
+Refuge Pro is a third-party Android client for *Star Citizen*, with a Flutter interface and Kotlin account and data services for Android 10 and later. It helps players manage an RSI account, review a hangar, browse the store, and use ship tools from a mobile device.
 
-Refuge Pro brings RSI account hangar data, store and upgrade listings, ship references, and a native loadout planner into one Android app. Public reference data remains available offline. Account data is stored locally and refreshed when a connection is available.
+Refuge Pro brings RSI account hangar data, store and upgrade listings, ship references, and a ship loadout planner into one Android app. Public reference data remains available offline. Account data is stored locally and refreshed when a connection is available.
 
 ## Features
 
@@ -120,7 +135,8 @@ Refuge Pro brings RSI account hangar data, store and upgrade listings, ship refe
 
 - Browse store items, ships, manufacturers, images, prices, and discounts.
 - Show the local catalog first and refresh RSI data in the background, retaining the last usable copy when offline.
-- Count genuinely discounted items in the store badge.
+- Save an ordinary product to the session-local list, or confirm its exact SKU, live USD price and permitted quantity before adding it to the official RSI cart. Checkout opens separately in an RSI WebView.
+- The upgrade badge counts discounted target ships.
 - Build CCU paths from a starting ship to a target ship.
 
 ### Terminal and Wiki
@@ -131,7 +147,7 @@ Refuge Pro brings RSI account hangar data, store and upgrade listings, ship refe
 
 ### Ship Loadout Planner
 
-- Select a ship and replace components in its available hardpoints.
+- Review ship specifications, expand turret and mount hierarchies, and replace a component at its hardpoint. Tap a column in the power chart to allocate segments to that device.
 - Switch between LIVE and PTU data, adjust power distribution, and toggle component operation.
 - Review weapon DPS, shields, power, cooling, and performance summaries.
 - Save and restore loadout plans.
@@ -145,7 +161,7 @@ Refuge Pro brings RSI account hangar data, store and upgrade listings, ship refe
 
 ## Privacy
 
-Passwords, RSI session data, and runtime account caches stay in Android app-private storage and are not part of the public ship-reference assets. Runtime login data is not written into project files. Test account and credential strings in this repository are synthetic values used only by automated tests.
+Passwords are used for the current authentication request. RSI sessions and account caches are kept in Android app-private storage. Repository tests use synthetic credentials.
 
 Before sharing logs or screenshots, check for email addresses, avatar URLs, cookies, tokens, or profile details.
 
@@ -158,15 +174,36 @@ Download the latest APK from [GitHub Releases](https://github.com/Raveniume/Refu
 - [RefugeNext](https://github.com/summerkirakira/RefugeNext): existing page structure, filters, and data organization.
 - [Erkul Games Calculator](https://erkul.games/calculator): ship loadout and performance calculations.
 - [Star Citizen Tools](https://starcitizen.tools/): ship and equipment reference articles.
-- [compose-hig](https://github.com/ienground/compose-hig): Android Compose components.
-- [AndroidLiquidGlass](https://github.com/Kyant0/AndroidLiquidGlass): Android Liquid Glass effects.
+- [compose-hig](https://github.com/ienground/compose-hig): Design reference for the earlier Compose interface.
+- [AndroidLiquidGlass](https://github.com/Kyant0/AndroidLiquidGlass): Reference for drag behavior and glass optics.
 
 ## Build from source
 
-The project uses Kotlin, Jetpack Compose, and Gradle. A JDK 17 installation and Android SDK are required.
+The development version is **4.1.0 (28)**. Published builds are available in GitHub Releases. See the [English changelog](CHANGELOG.en.md), [build instructions](docs/BUILD.md), and [current acceptance status](docs/CURRENT_AUDIT.md).
+
+The hangar log groups events by day and loads older entries as you scroll. Read-only pages show saved data on entry, revalidate during use and catch up on missed clock hours when resumed.
+
+The glass controls retain blur and refraction with a faint edge light. CCU details show the two ships and prices beside the illustration. The build guide includes the local PingFang installer. The mission catalogue offers Chinese and English, with rewards, marked placeholders and emphasis from the original contract.
+
+Inventory amounts align with the item title. The default text sizes follow the original Mustang Alpha row. The date, gift and reclaim controls share the footer, which reflows for larger text. Signed-in launches read the local hangar snapshot during UI startup.
+
+The interface follows the iOS 26 reference. Choose an accent in Settings. Hangar opens detail, log and filter sheets. Blueprint materials have independent quality controls.
+
+Open Loot Verse Map under Profile → Shortcuts or search for it in the tools directory. If RSI confirms the session has expired, Hangar keeps the saved list available during sign-in and refreshes after verification.
+
+The 4.1.0 candidate runs Hangar, Store, Terminal, Profile, navigation, forms and detail pages in one full-screen Flutter tree. Root pages slide horizontally between the four tabs. Hangar filters support multiple selections and searchable CCU endpoints. Included items use 120 × 80 dp illustrations. Inventory rows place dates, gift and reclaim icons beneath the item name. The Hangar header groups Log and Search next to a separate More button. Search expansion and dismissal adapt FlClash motion. Menus, navigation, optical materials and sheets use prism_ui. In Hangar and Store, tap Search to expand the header into an editor. The hangar menu offers three Excel reports and game logs. The Store list has direct filtering and sorting. Email, password and verification use matching Cupertino form rows. The verification field accepts mixed-case codes, paste and the mobile keyboard’s Done action.
+
+Builds use JDK 21 for Gradle and lint, JDK 17 for the application toolchain, and the Android and Flutter SDKs. Restore the locked Flutter dependencies as described in the build guide before invoking Gradle.
 
 ```powershell
 .\gradlew.bat assembleDebug
 ```
 
 APK output: `app/build/outputs/apk/debug/app-debug.apk`
+
+
+## 源码许可 / Source licenses
+
+Refuge Pro 自有代码沿用应用设置中标示的 GNU AGPLv3。嵌入的 FlClash 和 prism_ui 代码使用 GNU GPLv3，对应的源文件、版本和署名随仓库提供。第三方库与游戏素材保留各自的声明。
+
+Refuge Pro's own code is distributed under the GNU AGPLv3. The embedded FlClash and prism_ui sources retain their GNU GPLv3 licenses. Third-party libraries and game assets retain their respective notices. [Refuge Pro license](LICENSE) · [Flutter module provenance](flutter_chrome/NOTICE.md) · [Asset sources](docs/ASSET_SOURCES.md)

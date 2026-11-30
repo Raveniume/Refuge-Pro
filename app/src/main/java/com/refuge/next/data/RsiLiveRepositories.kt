@@ -13,7 +13,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.sync.withPermit
+import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -57,9 +58,7 @@ class RsiLiveCcuRepository(
 
     override fun cachedOwned(): List<OwnedCcu> {
         val key = auth.currentAccountSnapshotKey() ?: return emptyList()
-        return cachedOwned[key]
-            ?: ownedFrom(hangar.cachedInventory()).takeIf { it.isNotEmpty() }?.also { cachedOwned[key] = it }
-            ?: emptyList()
+        return ownedFrom(hangar.cachedInventory()).takeIf { auth.currentAccountSnapshotKey() == key }.orEmpty()
     }
 
     override suspend fun ships(): List<CcuShip> {
@@ -103,7 +102,6 @@ class RsiLiveCcuRepository(
         }
         ownedFrom(inventory).also {
             cachedOwned[accountKey] = it
-            Log.i("RefugeCcuAudit", "owned=${it.size} source=RSI hangar pledges")
         }
     }.getOrElse { error ->
         Log.w("RefugeCcuAudit", "owned CCU refresh failed; retaining last successful data", error)
@@ -167,101 +165,71 @@ class RsiLiveCcuRepository(
 class RsiLiveCcuPurchaseRepository(
     context: Context,
     private val auth: RsiAuthDataSource,
-    private val fallback: CcuRepository? = null,
 ) : CcuPurchaseRepository {
-    private val catalogFile = File(context.filesDir, "ccu_purchase_current_v1.json")
-    private val sourceCache = ConcurrentHashMap<Int, Set<Int>>()
-    @Volatile private var catalogRaw: String? = null
-    @Volatile private var catalogJson: JSONObject? = null
-    private val snapshotLoad = CoroutineScope(SupervisorJob() + Dispatchers.IO).async {
-        readCatalog().also { raw ->
-            if (!raw.isNullOrBlank()) {
-                catalogRaw = raw
-                catalogJson = runCatching { JSONObject(raw) }.getOrNull()?.takeIf(::hasShips)
-            }
-        }
-    }
-    private val catalogRefresh = RepositoryRefresh<JSONObject?>(minimumIntervalMillis = 1_000L)
+    // The historical unscoped file cannot establish which account supplied its offers.
+    private val snapshots = AccountSnapshotCache(
+        context.filesDir, "ccu_purchase_scoped_v1",
+        { file -> JSONObject(file.readText()).takeIf { hasShips(it) && upgradePriceTerms(it) != null } },
+    )
+    private val sourceCache = ConcurrentHashMap<Pair<String, Int>, Set<Int>>()
+    private val catalogRefresh = RepositoryRefresh<JSONObject>(minimumIntervalMillis = 1_000L)
     private val sourceRefresh = RepositoryRefresh<Set<Int>>(minimumIntervalMillis = 1_000L)
 
-    /** Non-blocking first-frame view. JSON is parsed once by snapshot/network
-     * work on Dispatchers.IO; synchronous Compose getters never reparse it. */
-    override fun cachedCatalog(): JSONObject? = catalogJson ?: fallback?.cachedShips()?.takeIf { it.isNotEmpty() }?.let(::localCatalog)
+    private fun activeAccount() = auth.currentAccountSnapshotKey() ?: error("请登录 RSI 后查看升级报价")
+
+    private fun checkAccount(owner: String) {
+        check(auth.currentAccountSnapshotKey() == owner) { "账户已切换，请重新读取升级目录" }
+    }
+
+    override fun cachedCatalog(): JSONObject? = auth.currentAccountSnapshotKey()?.let(snapshots::peek)
 
     override suspend fun awaitCachedCatalog(): JSONObject? {
-        snapshotLoad.await()
-        return catalogJson ?: fallback?.awaitCachedShips()?.takeIf { it.isNotEmpty() }?.let(::localCatalog)
+        val owner = auth.currentAccountSnapshotKey() ?: return null
+        return snapshots.await(owner)?.takeIf { owner == auth.currentAccountSnapshotKey() }
     }
 
-    override fun cachedSourceIds(toId: Int): Set<Int> = sourceCache[toId].orEmpty()
+    override fun cachedSourceIds(toId: Int): Set<Int> =
+        auth.currentAccountSnapshotKey()?.let { sourceCache[it to toId] }.orEmpty()
 
-    override suspend fun catalog(): JSONObject? {
-        snapshotLoad.await()
-        return catalogRefresh.await("public") {
-            withContext(Dispatchers.IO) {
-                runCatching {
-                    currentUpgradeCatalog(auth.shipUpgradeCatalog(), auth.filterShipUpgrades()).also { response ->
-                        if (!hasShips(response)) error("RSI 升级目录为空")
-                        catalogRaw = response.toString()
-                        catalogJson = response
-                        writeCatalog(catalogRaw!!)
-                    }
-                }.getOrElse { error ->
-                    Log.w("RefugeCcuPurchase", "catalog refresh failed; retaining cache", error)
-                    catalogJson ?: fallback?.awaitCachedShips()?.takeIf { it.isNotEmpty() }?.let(::localCatalog)
-                }
-            }
-        }
+    override suspend fun catalog(): JSONObject {
+        val owner = activeAccount()
+        return catalogRefresh.await(owner) {
+            val dictionary = auth.shipUpgradeCatalog()
+            checkAccount(owner)
+            val response = currentUpgradeCatalog(dictionary, auth.filterShipUpgrades())
+            check(hasShips(response)) { "RSI 升级目录为空" }
+            checkAccount(owner)
+            snapshots.file(owner).replaceReferenceSnapshot(response.toString())
+            snapshots.put(owner, response)
+            response
+        }.also { checkAccount(owner) }
     }
 
-    override suspend fun sourceIds(toId: Int): Set<Int> = sourceRefresh.await(toId.toString()) { withContext(Dispatchers.IO) {
-        runCatching {
+    override suspend fun sourceIds(toId: Int): Set<Int> {
+        val owner = activeAccount()
+        return sourceRefresh.await("$owner:$toId") {
             val response = auth.filterShipUpgrades(toId = toId)
             val ships = response.optJSONObject("data")?.optJSONObject("from")?.optJSONArray("ships")
                 ?: error("RSI 未返回可升级来源")
             buildSet {
-                if (ships != null) for (index in 0 until ships.length()) {
-                    ships.optJSONObject(index)?.optInt("id", 0)?.takeIf { it > 0 }?.let(::add)
+                for (index in 0 until ships.length()) {
+                    val id = ships.getJSONObject(index).getInt("id")
+                    check(id > 0) { "RSI 返回了无效舰船编号" }
+                    add(id)
                 }
-            }.also { sourceCache[toId] = it }
-        }.getOrElse { error ->
-            Log.w("RefugeCcuPurchase", "source refresh failed; retaining cache", error)
-            sourceCache[toId] ?: (fallback?.awaitCachedShips().orEmpty().mapNotNull { it.id.toIntOrNull() }.toSet()).also { sourceCache[toId] = it }
-        }
-    } }
-
-    /** Build the same small shape consumed by the selector when RSI is offline.
-     * The bundled CCU ship list remains actionable instead of leaving the
-     * upgrade flow stuck behind a network-only loading state. */
-    private fun localCatalog(ships: List<CcuShip>): JSONObject {
-        val rows = org.json.JSONArray()
-        ships.forEach { ship ->
-            val id = ship.id.toIntOrNull() ?: return@forEach
-            val sku = org.json.JSONObject()
-                .put("id", id)
-                .put("title", ship.name)
-                .put("body", "")
-                .put("price", ship.purchasePrice)
-                .put("available", true)
-                .put("unlimitedStock", true)
-            rows.put(org.json.JSONObject()
-                .put("id", id)
-                .put("name", ship.name)
-                .put("msrp", ship.purchasePrice)
-                .put("focus", "")
-                .put("skus", org.json.JSONArray().put(sku)))
-        }
-        return org.json.JSONObject().put("data", org.json.JSONObject().put("ships", rows))
+            }.also { checkAccount(owner); sourceCache[owner to toId] = it }
+        }.also { checkAccount(owner) }
     }
 
-    private fun readCatalog(): String? = runCatching {
-        catalogFile.takeIf(File::isFile)?.readText()?.takeIf(String::isNotBlank)
-    }.onFailure { Log.w("RefugeCcuPurchase", "catalog cache read failed", it) }
-        .getOrNull()
-        ?.takeIf { runCatching { hasShips(JSONObject(it)) }.getOrDefault(false) }
-
     override suspend fun quote(sourceShipId: Int, targetShipId: Int, skuId: Int): UpgradePriceQuote {
-        val response = auth.filterShipUpgrades(fromId = sourceShipId, toId = targetShipId)
+        val owner = activeAccount()
+        val response = auth.filterShipUpgrades(fromId = sourceShipId, toId = skuId)
+        checkAccount(owner)
+        val sources = response.optJSONObject("data")?.optJSONObject("from")?.optJSONArray("ships")
+            ?: error("RSI 未返回可升级来源")
+        check((0 until sources.length()).any { sources.getJSONObject(it).getInt("id") == sourceShipId }) {
+            "该来源舰船不符合所选升级版本的条件"
+        }
         val ships = response.optJSONObject("data")?.optJSONObject("to")?.optJSONArray("ships")
             ?: error("RSI 未返回升级报价")
         for (index in 0 until ships.length()) {
@@ -275,7 +243,8 @@ class RsiLiveCcuPurchaseRepository(
                     (sku.optBoolean("unlimitedStock", false) || sku.optInt("availableStock", 0) > 0)) { "该版本当前不可售" }
                 val price = sku.opt("upgradePrice") as? Number ?: error("RSI 未返回升级差价")
                 check(price.toDouble() > 0 && price.toDouble() == price.toInt().toDouble()) { "RSI 升级差价无效" }
-                return UpgradePriceQuote(sourceShipId, targetShipId, skuId, price.toInt())
+                val terms = upgradePriceTerms(response) ?: error("RSI 未确认报价的币种或税费")
+                return UpgradePriceQuote(sourceShipId, targetShipId, skuId, price.toInt(), terms)
             }
         }
         error("所选升级路径当前不可用")
@@ -285,10 +254,6 @@ class RsiLiveCcuPurchaseRepository(
         ?: root.optJSONArray("ships")?.length()?.let { it > 0 }
         ?: false
 
-    private fun writeCatalog(raw: String) {
-        runCatching { catalogFile.writeText(raw) }
-            .onFailure { Log.w("RefugeCcuPurchase", "catalog cache write failed", it) }
-    }
 }
 
 /** Online-first adapter for the same account/pledge endpoint used by RefugeNext. */
@@ -305,15 +270,14 @@ class RsiLiveHangarRepository(
         context.filesDir,
         "hangar_items",
         ::readHangarSnapshot,
-        List<HangarItem>::isNotEmpty,
     )
     private val refresh = RepositoryRefresh<List<HangarItem>>(minimumIntervalMillis = 1_000L)
     @Volatile private var shipValues: Map<String, Int>? = null
     @Volatile private var shipIds: Map<String, Int> = emptyMap()
     @Volatile private var shipImages: Map<String, String> = emptyMap()
     private val upgradeTargetIds = ConcurrentHashMap<Pair<String, Long>, Set<Long>>()
-    private val featuredAuditLogged = java.util.concurrent.atomic.AtomicBoolean(false)
-    private val reclaimMutex = Mutex()
+    private val pledgeJournal = context.getSharedPreferences("refuge-pledge-operations", Context.MODE_PRIVATE)
+    private companion object { val pledgeMutex = Mutex() }
     private val inventoryEpoch = java.util.concurrent.atomic.AtomicLong(0)
 
     init {
@@ -330,7 +294,6 @@ class RsiLiveHangarRepository(
     }
 
     override fun cachedInventory(): List<HangarItem> {
-        val accountKey = auth.currentAccountSnapshotKey()
         val snapshot = currentAccountInventory(memoryOnly = true)
             // Disk hydration is performed by the repository preload job. A
             // synchronous fallback here would block first draw on a large
@@ -355,6 +318,21 @@ class RsiLiveHangarRepository(
         val account = auth.currentAccountSnapshotKey() ?: return emptyList()
         val ids = upgradeTargetIds[account to upgradeId] ?: return emptyList()
         return cachedInventory().filter { it.id in ids }
+    }
+
+    override fun mutationAccountKey(): String? = auth.currentAccountSnapshotKey()
+
+    override suspend fun applyOwnedUpgrade(request: ApplyOwnedUpgradeRequest, password: String): UpgradeActionResult {
+        check(auth.currentAccountSnapshotKey() == request.expectedAccount) { "账户已变更，请重新确认" }
+        check(upgradeTargets(request.upgradeId).any { it.id == request.pledgeId }) { "该物品已不符合升级条件" }
+        val result = auth.applyOwnedUpgrade(request, password)
+        if (result.status != UpgradeActionStatus.REJECTED) {
+            val updated = runCatching { refreshInventory() }
+            if (result.status == UpgradeActionStatus.CONFIRMED && updated.isFailure) {
+                return result.copy(message = "升级已成功，机库刷新失败，请稍后刷新")
+            }
+        }
+        return result
     }
 
     override suspend fun upgradeTargets(upgradeId: Long): List<HangarItem> = withContext(Dispatchers.IO) {
@@ -395,8 +373,8 @@ class RsiLiveHangarRepository(
                     if (name.isNotBlank() && msrp > 0) put(normalizeShipName(name), msrp)
                 }
             }
-        }.onFailure { Log.w("RefugeHangarAudit", "ship MSRP refresh failed", it) }
-            .getOrDefault(emptyMap()).also { shipValues = it }
+        }.onFailure { Log.w("RefugeHangarAudit", "ship MSRP refresh failed") }
+            .getOrDefault(emptyMap()).also { if (it.isNotEmpty()) shipValues = it }
         if (values.isEmpty()) return items
         return items.map { item ->
             val resolvedValue = item.resolvedFinalShip?.let { values[normalizeShipName(it)] }
@@ -418,7 +396,8 @@ class RsiLiveHangarRepository(
                 upgradeToPrice = toValue?.let(::formatCents),
                 includedEntries = item.includedEntries.map { entry ->
                     val childValue = if (entry.kind.equals("ship", true) || entry.kind == "舰船") values[normalizeShipName(entry.title)] else null
-                    if (childValue == null) entry else entry.copy(value = formatCents(childValue))
+                    if (childValue == null) entry else entry.copy(value = formatCents(childValue),
+                        shipId = shipIds[normalizeShipName(entry.title)])
                 },
             )
         }
@@ -439,148 +418,124 @@ class RsiLiveHangarRepository(
         return if (difference % 1.0 == 0.0) "$${difference.toInt()}" else String.format(Locale.US, "$%.2f", difference)
     }
 
-    private fun resolveOwnedShips(items: List<HangarItem>): List<OwnedShip> {
-        if (featuredAuditLogged.compareAndSet(false, true)) {
-            val accepted = items.filter(::isHeroShipCandidate)
-            Log.i(
-                "RefugeFeaturedAudit",
-                "inventory=${items.size} featured=${accepted.size} " +
-                    "ships=${accepted.joinToString { "${it.resolvedFinalShip}[${it.id}]" }} " +
-                    "acceptedUpgradeResults=${accepted.count { it.isUpgrade }} " +
-                    "rejectedWithoutTypedShip=${items.count { !isHeroShipCandidate(it) }}",
-            )
-        }
-        return items
-        .filter(::isHeroShipCandidate)
-        .map { ship ->
-            val finalShip = heroShipName(ship)!!
-            val m80 = finalShip.equals("M80", true)
-            OwnedShip(
-                name = finalShip,
-                // A typed ship may be bundled with a paint. Its hero must
-                // never inherit the cosmetic label from a legacy snapshot.
-                packageName = if (ship.typeLabel == "涂装") "舰船 / 游戏包" else ship.typeLabel,
-                currentValue = ship.currentValue,
-                paidValue = ship.price,
-                insurance = ship.insurance,
-                imageRes = if (m80) m80Image else fallbackImage,
-                imageUrl = ship.includedEntries.firstOrNull { it.kind.equals("ship", true) || it.kind == "舰船" }?.imageUrl ?: ship.imageUrl,
-                sourceItemId = ship.id,
-                shipId = ship.shipId,
-            )
-        }
-    }
+    private fun resolveOwnedShips(items: List<HangarItem>): List<OwnedShip> =
+        items.flatMap { it.ownedShips(m80Image, fallbackImage) }
 
-    override suspend fun inventory(): List<HangarItem> {
-        val accountKey = auth.currentAccountSnapshotKey() ?: return emptyList()
-        val result = refresh.await("$accountKey:${inventoryEpoch.get()}") { loadInventory(accountKey) }
-        return if (auth.currentAccountSnapshotKey() == accountKey) result else cachedInventory()
-    }
+    override suspend fun inventory(): List<HangarItem> =
+        if (auth.currentAccountSnapshotKey() == null) emptyList() else readInventory(force = false)
 
-    override suspend fun refreshInventory(): List<HangarItem> = withContext(Dispatchers.IO) {
-        val account = auth.currentAccountSnapshotKey() ?: error("请先登录 RSI")
-        inventoryEpoch.incrementAndGet()
-        val first = auth.getPage("account/pledges?page=0")
-        fun verifyPage(html: String) {
-            check(html.contains("js-pledge-name") ||
-                Regex("(?is)(no pledges|no items|hangar is empty|you have no)").containsMatchIn(html)) {
-                "RSI 未返回可核验的机库清单，请重新登录后刷新"
+    override suspend fun refreshInventory(): List<HangarItem> = readInventory(force = true)
+
+    private suspend fun readInventory(force: Boolean): List<HangarItem> {
+        val session = auth.session()?.takeIf(RsiSession::isAuthenticated) ?: error("请先登录 RSI")
+        val account = accountSnapshotKey(session.email)
+        val epoch = inventoryEpoch.get()
+        val items = refresh.await("$account:${session.generation}:$epoch", force) {
+            // RSI uses page zero for pagination metadata and one-based pages for pledges.
+            val total = auth.hangarIndexPageCount(session.generation)
+            val rows = buildList {
+                for (page in 1..total) {
+                    val parsed = parseRows(auth.hangarPage(page, session.generation), page)
+                    check(total == 1 || parsed.isNotEmpty()) { "机库第 ${page} 页缺少物品，请重试" }
+                    addAll(parsed)
+                }
             }
-        }
-        verifyPage(first)
-        val lastPage = Regex("(?is)/account/pledges\\?page=(\\d+)").findAll(first)
-            .mapNotNull { it.groupValues[1].toIntOrNull() }.maxOrNull() ?: 0
-        check(lastPage <= 50) { "机库超过分页读取上限，无法完整核验" }
-        val rows = buildList {
-            addAll(parseRows(first, 0))
-            for (page in 1..lastPage) {
-                val html = auth.getPage("account/pledges?page=$page")
-                verifyPage(html)
-                addAll(parseRows(html, page))
+            check(rows.all { it.id > 0 } && rows.distinctBy { it.id }.size == rows.size) { "机库编号缺失或重复" }
+            val enriched = enrichShipValues(rows)
+            synchronized(inventoryEpoch) {
+                check(auth.session()?.generation == session.generation && auth.currentAccountSnapshotKey() == account &&
+                    inventoryEpoch.get() == epoch) { "机库已变更，请重新刷新" }
+                writeHangarSnapshot(snapshots.file(account), enriched)
+                snapshots.put(account, enriched)
             }
+            enriched
         }
-        check(rows.all { it.id > 0 } && rows.map { it.id }.distinct().size == rows.size) { "机库编号缺失或重复" }
-        val enriched = enrichShipValues(rows)
         check(auth.currentAccountSnapshotKey() == account) { "账户已变更，请重新刷新" }
-        snapshots.put(account, enriched)
-        writeHangarSnapshot(snapshots.file(account), enriched)
-        inventoryEpoch.incrementAndGet()
-        enriched
+        return items
     }
 
-    override suspend fun reclaim(request: HangarReclaimRequest, deviceVerified: Boolean): HangarReclaimResult =
-        reclaimMutex.withLock {
-            val account = auth.currentAccountSnapshotKey() ?: error("请先登录 RSI")
-            // Finish accounting and refreshing even if the detail sheet is dismissed mid-request.
+    override val needsPledgeDeviceVerification: Boolean get() = true
+
+    private fun pledgeMarker(account: String, id: Long) = pledgeJournal.getString("$account:$id", null)
+
+    private fun recordPledge(account: String, id: Long, value: String?) {
+        check(pledgeJournal.edit().putString("$account:$id", value).commit()) { "无法保存提交状态" }
+    }
+
+    override suspend fun submitPledge(request: PledgeActionRequest, expectedAccount: String?, deviceVerified: Boolean): UpgradeActionResult =
+        pledgeMutex.withLock {
+            require(deviceVerified) { "请先完成设备安全验证" }
+            val account = expectedAccount ?: error("请先登录 RSI 并刷新机库")
             withContext(Dispatchers.IO + kotlinx.coroutines.NonCancellable) {
-                runHangarReclaim(request, deviceVerified,
-                    validate = { ids ->
-                        val fresh = refreshInventory()
-                        check(auth.currentAccountSnapshotKey() == account) { "账户已变更，请重新确认" }
-                        check(ids.all { id -> fresh.any { it.id == id && it.isReclaimable } }) {
-                            "所选物品已变化或不可回收，请刷新后重新确认"
-                        }
-                    },
-                    send = { _, body ->
-                        val response = auth.reclaimPledge(body, account)
-                        if (response.optInt("success") == 1) null
-                        else response.optString("msg").ifBlank { "RSI 拒绝回收，已停止后续请求" }
-                    },
-                    onConfirmed = { id ->
-                        val remaining = snapshots.get(account).orEmpty().filterNot { it.id == id }
-                        snapshots.put(account, remaining)
-                        writeHangarSnapshot(snapshots.file(account), remaining)
+                submitPledgeChange(
+                    request, verifyAccount = { check(auth.currentAccountSnapshotKey() == account) { "账户已变更，请重新选择物品" } },
+                    readFresh = { refreshInventory() }, prepareSession = { auth.preparePledgeSession(account) },
+                    readMarker = { pledgeMarker(account, request.pledgeId) },
+                    writeMarker = { value -> recordPledge(account, request.pledgeId, value) },
+                    send = { auth.postGiftChange(request, account) },
+                    invalidate = {
+                        synchronized(inventoryEpoch) { inventoryEpoch.incrementAndGet() }
                         upgradeTargetIds.keys.removeAll { it.first == account }
-                        inventoryEpoch.incrementAndGet()
-                    },
-                    refresh = {
-                        check(auth.currentAccountSnapshotKey() == account) { "账户已变更，请重新刷新" }
-                        refreshInventory()
                     },
                 )
             }
         }
 
-    private suspend fun loadInventory(accountKey: String): List<HangarItem> = withContext(Dispatchers.IO) {
-        val loaded = runCatching {
-            val first = withTimeoutOrNull(7_000) { auth.getPage("account/pledges?page=0") }
-                ?: return@runCatching emptyList()
-            val totalPages = Regex("(?is)/account/pledges\\?page=(\\d+)")
-                .findAll(first).mapNotNull { it.groupValues.getOrNull(1)?.toIntOrNull() }
-                .maxOrNull()?.coerceIn(1, 50) ?: 1
-            val pages = coroutineScope {
-                    (1..totalPages).map { page ->
-                        async(Dispatchers.IO) {
-                            runCatching { withTimeoutOrNull(7_000) { auth.getPage("account/pledges?page=$page") } }
-                                .getOrNull()?.let { page to it }
+    override suspend fun reclaim(request: HangarReclaimRequest, deviceVerified: Boolean): HangarReclaimResult =
+        pledgeMutex.withLock {
+            val account = request.expectedAccount ?: error("请先登录 RSI 并重新选择物品")
+            check(mutationAccountKey() == account) { "账户已变更，请重新确认" }
+            // Finish accounting and refreshing even if the detail sheet is dismissed mid-request.
+            withContext(Dispatchers.IO + kotlinx.coroutines.NonCancellable) {
+                runHangarReclaim(request, deviceVerified,
+                    validate = { ids ->
+                        val fresh = refreshInventory().associateBy { it.id }
+                        check(auth.currentAccountSnapshotKey() == account) { "账户已变更，请重新确认" }
+                        for (id in ids) {
+                            pledgeMarker(account, id)?.let { prior ->
+                                check(observedPledgeState(prior.substringAfter(':'), fresh[id])) {
+                                    "编号 $id 的上一次操作尚未反映在机库，请核对 RSI 机库与日志"
+                                }
+                                recordPledge(account, id, null)
+                            }
+                            check(fresh[id]?.isReclaimable == true) { "所选物品已变化或不可回收，请刷新后重新确认" }
                         }
-                    }.awaitAll()
+                        auth.preparePledgeSession(account)
+                    },
+                    send = { id, body ->
+                        check(mutationAccountKey() == account) { "账户已变更，请重新确认" }
+                        recordPledge(account, id, "pending:RECLAIM")
+                        val response = auth.reclaimPledge(body, account)
+                        if (response.getInt("success") == 1) {
+                            recordPledge(account, id, "confirmed:RECLAIM")
+                            null
+                        } else {
+                            recordPledge(account, id, null)
+                            response.optString("msg").ifBlank { "RSI 拒绝回收，已停止后续请求" }
+                        }
+                    },
+                    onConfirmed = { id ->
+                        synchronized(inventoryEpoch) {
+                            inventoryEpoch.incrementAndGet()
+                            val remaining = snapshots.get(account).orEmpty().filterNot { it.id == id }
+                            writeHangarSnapshot(snapshots.file(account), remaining)
+                            snapshots.put(account, remaining)
+                        }
+                        upgradeTargetIds.keys.removeAll { it.first == account }
+                    },
+                    refresh = {
+                        check(auth.currentAccountSnapshotKey() == account) { "账户已变更，请重新刷新" }
+                        synchronized(inventoryEpoch) { inventoryEpoch.incrementAndGet() }
+                        val fresh = refreshInventory().mapTo(hashSetOf()) { it.id }
+                        for (id in request.pledgeIds) {
+                            if (id !in fresh && pledgeMarker(account, id)?.endsWith(":RECLAIM") == true) {
+                                recordPledge(account, id, null)
+                            }
+                        }
+                    },
+                )
             }
-            val parsed = pages.filterNotNull().sortedBy { it.first }
-                .flatMap { (page, html) -> parseRows(html, page) }
-            // Each page is requested exactly once. Preserve every parsed
-            // pledge row and expose the counts instead of silently deduping
-            // legitimate repeated purchases.
-            Log.i("RefugeHangarAudit", "pages=$totalPages raw=${parsed.size} parsed=${parsed.size} repository=${parsed.size}")
-            parsed
-        }.getOrElse { error ->
-            Log.w("RefugeHangarAudit", "refresh failed; retaining last successful snapshot", error)
-            emptyList()
         }
-        if (auth.currentAccountSnapshotKey() != accountKey) {
-            return@withContext snapshots.get(accountKey).orEmpty()
-        }
-        if (loaded.isNotEmpty()) {
-            val enriched = enrichShipValues(loaded)
-            if (auth.currentAccountSnapshotKey() != accountKey) {
-                return@withContext snapshots.get(accountKey).orEmpty()
-            }
-            snapshots.put(accountKey, enriched)
-            writeHangarSnapshot(snapshots.file(accountKey), enriched)
-            return@withContext enriched
-        }
-        snapshots.get(accountKey).orEmpty()
-    }
 
     private fun currentAccountInventory(memoryOnly: Boolean = false): List<HangarItem>? =
         auth.currentAccountSnapshotKey()?.let { accountKey ->
@@ -595,7 +550,7 @@ class RsiLiveHangarRepository(
     private fun readHangarSnapshot(file: File): List<HangarItem>? = runCatching {
         if (!file.isFile) return@runCatching null
         val rows = JSONArray(file.readText())
-        buildList {
+        buildList<HangarItem> {
             for (index in 0 until rows.length()) rows.optJSONObject(index)?.let { row ->
                 val includedEntries = row.optJSONArray("includedEntries")?.let { values ->
                     buildList {
@@ -607,6 +562,7 @@ class RsiLiveHangarRepository(
                                     kind = entry.optString("kind"),
                                     subtitle = entry.optString("subtitle"),
                                     value = entry.optString("value", "—"),
+                                    shipId = entry.optInt("shipId").takeIf { it > 0 },
                                 ),
                             )
                         }
@@ -650,8 +606,8 @@ class RsiLiveHangarRepository(
                     ),
                 )
             }
-        }.takeIf { it.isNotEmpty() }
-    }.onFailure { Log.w("RefugeHangarAudit", "snapshot read failed", it) }.getOrNull()
+        }
+    }.onFailure { Log.w("RefugeHangarAudit", "snapshot read failed") }.getOrNull()
 
     private fun writeHangarSnapshot(file: File, items: List<HangarItem>) {
         runCatching {
@@ -665,7 +621,8 @@ class RsiLiveHangarRepository(
                             .put("imageUrl", entry.imageUrl ?: "")
                             .put("kind", entry.kind)
                             .put("subtitle", entry.subtitle)
-                            .put("value", entry.value),
+                            .put("value", entry.value)
+                            .put("shipId", entry.shipId),
                     )
                 }
                 rows.put(
@@ -700,30 +657,16 @@ class RsiLiveHangarRepository(
                 )
             }
             file.writeText(rows.toString())
-        }.onFailure { Log.w("RefugeHangarAudit", "snapshot write failed", it) }
+        }.onFailure { Log.w("RefugeHangarAudit", "snapshot write failed") }
     }
 
     private fun parseRows(html: String, page: Int): List<HangarItem> {
-        val namePattern = Regex("(?is)<input[^>]+class=[\"'][^\"']*js-pledge-name[^\"']*[\"'][^>]+value=[\"']([^\"']+)")
-        return namePattern.findAll(html).mapNotNull { match ->
-            // Keep extraction inside the current pledge row. A large sliding
-            // window can accidentally read the previous row's price/date,
-            // which made the M80 card inherit a paint's $7.50 value.
-            val rowStart = html.lastIndexOf("<li", match.range.first).takeIf { it >= 0 } ?: (match.range.first - 2800).coerceAtLeast(0)
-            // RSI has used both <li> and <div class="row"> wrappers over
-            // time. The next pledge name is the stable boundary and keeps
-            // date/value extraction inside the same pledge.
-            // Avoid matching the similarly named js-pledge-nameable-ships
-            // script that appears before the date inside the same row.
-            val nextName = namePattern.find(html, match.range.last + 1)?.range?.first ?: -1
-            val liEnd = html.indexOf("</li", match.range.last + 1).takeIf { it >= 0 }
-            val rowEnd = listOfNotNull(nextName.takeIf { it >= 0 }, liEnd).minOrNull() ?: html.length
-            val start = rowStart
-            val end = rowEnd
-            val window = html.substring(start, end)
-            val name = match.groupValues[1]
-            val pledgeId = inputValue(window, "js-pledge-id")?.toLongOrNull() ?: 0L
-            val price = inputValue(window, "js-pledge-value")?.let(::price) ?: "—"
+        return hangarPageRows(html).map { row ->
+            val window = row.outerHtml()
+            val name = row.selectFirst(".js-pledge-name")?.attr("value").orEmpty()
+            check(name.isNotBlank()) { "RSI 机库物品名称缺失" }
+            val pledgeId = row.selectFirst(".js-pledge-id")?.attr("value")?.toLongOrNull() ?: 0L
+            val price = row.selectFirst(".js-pledge-value")?.attr("value")?.let(::price) ?: "—"
             val date = text(window, "date-col")
                 ?.takeUnless { it.equals("Created:", true) || it.isBlank() }
                 ?: Regex("(?is)date-col.*?((?:January|February|March|April|May|June|July|August|September|October|November|December)\\s+\\d{1,2},\\s+\\d{4})")
@@ -733,19 +676,26 @@ class RsiLiveHangarRepository(
                 ?: Regex("\\b\\d{4}[-/]\\d{2}[-/]\\d{2}\\b").find(window)?.value
                 ?: Regex("(?i)(?:datetime|data-date|data-created|created)[^=]*=[\\\"']([^\\\"']+)").find(window)?.groupValues?.getOrNull(1)
                 ?: "—"
-            val decoded = Html.fromHtml(name, Html.FROM_HTML_MODE_LEGACY).toString().trim()
-            val includedEntries = extractIncludedEntries(window)
-            val alsoContainsItems = extractAlsoContainsTitles(window)
+            val decoded = name.trim()
+            val includedEntries = extractIncludedEntries(row)
+            val alsoContainsItems = row.select(".title").map { it.text().trim() }.filter { it.isNotBlank() }
             val containedShip = includedEntries.firstOrNull { it.kind.equals("ship", true) }?.title
             // Cosmetic packages can mention their target ship (for example an M80
             // paint pack). They remain inventory rows and must never become a hero
             // ship card merely because the items-col contains a ship name.
             val cosmetic = isCosmeticTitle(decoded)
-            val upgradeData = inputValue(window, "js-upgrade-data")
+            val upgradeData = row.selectFirst(".js-upgrade-data")?.attr("value")?.takeIf { it.isNotBlank() }
             val isUpgrade = upgradeData != null
-            val upgradePair = upgradeData?.let(::upgradeEndpoints)
+            val upgrade = upgradeData?.let { runCatching { JSONObject(it) }.getOrNull() }
+            val origin = upgrade?.optJSONArray("match_items")?.optJSONObject(0)?.optString("name")?.takeIf { it.isNotBlank() }
+            val targets = upgrade?.optJSONArray("target_items")
+            val targetNames = buildList {
+                for (index in 0 until (targets?.length() ?: 0)) {
+                    targets?.optJSONObject(index)?.optString("name")?.trim()?.takeIf { it.isNotEmpty() }?.let(::add)
+                }
+            }
             val finalShip = when {
-                isUpgrade -> upgradePair?.second
+                isUpgrade -> targetNames.firstOrNull()
                 !cosmetic -> containedShip
                 else -> null
             }
@@ -764,28 +714,23 @@ class RsiLiveHangarRepository(
                 originalName = decoded,
                 typeLabel = type,
                 insurance = parseInsurance(includedEntries, window),
-                isGiftable = window.contains("js-gift", true),
-                isReclaimable = window.contains("js-reclaim", true),
+                isGiftable = row.selectFirst(".shadow-button.js-gift, .shadow-button.js-gift-v2") != null,
+                isReclaimable = row.selectFirst(".shadow-button.js-reclaim") != null,
                 currentValue = price,
                 containedShip = containedShip,
-                includedItems = alsoContainsItems,
+                includedItems = (alsoContainsItems + targetNames.drop(1)).distinct(),
                 includedEntries = includedEntries,
-                imageUrl = Regex("(?is)background-image\\s*:\\s*url\\(['\\\"]?([^'\\\")]+)").find(window)?.groupValues?.getOrNull(1)?.let(::rsiAssetUrl),
+                imageUrl = pledgeArtwork(row.selectFirst("div.image")),
                 id = pledgeId,
-                status = text(window, "availability") ?: "—",
-                canUpgrade = window.contains("js-apply-upgrade", true),
+                status = row.selectFirst(".availability")?.text()?.trim()?.takeIf { it.isNotEmpty() } ?: "—",
+                canUpgrade = row.selectFirst(".shadow-button.js-apply-upgrade") != null,
                 isUpgrade = isUpgrade,
-                upgradeFrom = upgradePair?.first,
-                upgradeTo = upgradePair?.second,
+                upgradeFrom = origin,
+                upgradeTo = targetNames.firstOrNull(),
                 resolvedFinalShip = finalShip,
                 page = page,
             )
         }.toList()
-    }
-
-    private fun inputValue(html: String, className: String): String? {
-        val match = Regex("(?is)<input[^>]*class=[\"'][^\"']*\\b$className\\b[^\"']*[\"'][^>]*value=[\"']([^\"']+)").find(html)
-        return match?.groupValues?.getOrNull(1)
     }
 
     private fun text(html: String, className: String): String? = Regex("(?is)<[^>]*class=[\"'][^\"']*\\b$className\\b[^\"']*[\"'][^>]*>(.*?)</[^>]+>")
@@ -817,54 +762,17 @@ class RsiLiveHangarRepository(
         "(?i)(paint|paints|livery|skin|涂装|油漆|纹理|涂层)",
     ).containsMatchIn(title)
 
-    private fun extractIncludedEntries(html: String): List<HangarIncludedItem> {
-        val starts = Regex("(?is)<div[^>]+class=[\"'][^\"']*\\bitem\\b[^\"']*[\"'][^>]*>").findAll(html).toList()
-        val strict = starts.mapIndexedNotNull { index, match ->
-            val end = starts.getOrNull(index + 1)?.range?.first ?: html.length
-            val itemHtml = html.substring(match.range.first, end)
-            val imageUrl = Regex("(?is)background-image\\s*:\\s*url\\(['\"]?([^'\")]+)")
-                .find(itemHtml)?.groupValues?.getOrNull(1)?.let(::rsiAssetUrl)
-                ?: return@mapIndexedNotNull null
-            val rawTitle = Regex("(?is)<div[^>]+class=[\"'][^\"']*\\btitle\\b[^\"']*[\"'][^>]*>(.*?)</div>")
-                .find(itemHtml)?.groupValues?.getOrNull(1).orEmpty()
-            val title = cleanIncludedTitle(rawTitle)
-            title.takeIf { it.isNotBlank() }?.let {
-                HangarIncludedItem(
-                    title = it,
-                    imageUrl = imageUrl,
-                    kind = text(itemHtml, "kind").orEmpty(),
-                    subtitle = text(itemHtml, "liner").orEmpty(),
-                )
-            }
+    private fun pledgeArtwork(image: org.jsoup.nodes.Element?): String? {
+        val style = image?.attr("style") ?: return null
+        return Regex("""(?i)url\(\s*['"]?([^'")]+)""").find(style)?.groupValues?.get(1)?.trim()?.let(::rsiAssetUrl)
+    }
+
+    private fun extractIncludedEntries(row: org.jsoup.nodes.Element): List<HangarIncludedItem> =
+        row.select(".with-images .item").mapNotNull { entry ->
+            val title = entry.selectFirst(".title")?.text()?.trim()?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
+            HangarIncludedItem(title, pledgeArtwork(entry.selectFirst(".image")),
+                entry.selectFirst(".kind")?.text().orEmpty(), entry.selectFirst(".liner")?.text().orEmpty())
         }
-        return strict
-    }
-
-    private fun extractAlsoContainsTitles(html: String): List<String> =
-        Regex("(?is)<div[^>]+class=[\"'][^\"']*\\btitle\\b[^\"']*[\"'][^>]*>(.*?)</div>")
-            .findAll(html)
-            .map { cleanIncludedTitle(it.groupValues[1]) }
-            .filter { it.isNotBlank() }
-            .toList()
-
-    private fun cleanIncludedTitle(raw: String): String =
-        Html.fromHtml(raw, Html.FROM_HTML_MODE_LEGACY)
-            .toString()
-            .replace(Regex("\\[\\]\\s*null", RegexOption.IGNORE_CASE), "")
-            .replace(Regex("\\bAttributed\\b", RegexOption.IGNORE_CASE), "")
-            .replace(Regex("\\s+"), " ")
-            .trim()
-
-    private fun upgradeEndpoints(raw: String): Pair<String?, String?> {
-        val decoded = Html.fromHtml(raw, Html.FROM_HTML_MODE_LEGACY).toString()
-        return runCatching {
-            val json = JSONObject(decoded)
-            val matches = json.optJSONArray("match_items")
-            val targets = json.optJSONArray("target_items")
-            matches?.optJSONObject(0)?.optString("name")?.takeIf { it.isNotBlank() } to
-                targets?.optJSONObject(0)?.optString("name")?.takeIf { it.isNotBlank() }
-        }.getOrElse { null to null }
-    }
 
     private fun parseInsurance(items: List<HangarIncludedItem>, raw: String): String {
         val text = (items.joinToString(" ") { "${it.title} ${it.subtitle}" } + " " +
@@ -921,27 +829,26 @@ class RsiLiveProfileRepository(
         return profileFallback(accountKey, scoped, bundled).copy(isAuthenticated = session.isAuthenticated)
     }
 
-    override suspend fun profile(): ProfileData {
-        val accountKey = auth.currentAccountSnapshotKey() ?: return ProfileData()
-        val result = refresh.await(accountKey) { loadProfile(accountKey) }
-        return if (auth.currentAccountSnapshotKey() == accountKey) result else cachedProfile()
+    override suspend fun profile(): ProfileData =
+        if (auth.currentAccountSnapshotKey() == null) ProfileData() else readProfile(force = false)
+
+    override suspend fun refreshProfile(): ProfileData = readProfile(force = true)
+
+    private suspend fun readProfile(force: Boolean): ProfileData {
+        val key = auth.currentAccountSnapshotKey() ?: error("请先登录 RSI")
+        val result = refresh.await(key, force) { loadProfile(key) }
+        check(auth.currentAccountSnapshotKey() == key) { "账户已变更，请重新刷新" }
+        return result
     }
 
     private suspend fun loadProfile(accountKey: String): ProfileData = withContext(Dispatchers.IO) {
-        val session = auth.session()
-            ?: return@withContext snapshots.get(accountKey) ?: ProfileData()
-        // A scoped refresh can be partial (for example the account GraphQL may
-        // be unavailable while the hangar page still succeeds). Start with the
-        // verified bundled snapshot and let the scoped file override only
-        // meaningful fields, so a partial refresh never turns the header back
-        // into the generic "RSI 账户" placeholder.
-        val bundled = fallback.awaitCachedProfile()
-        val fallbackProfile = profileFallback(accountKey, snapshots.get(accountKey), bundled)
-        val account = runCatching {
-            auth.accountGraphql().optJSONObject("data")?.optJSONObject("account")
-        }.onFailure { error ->
-            Log.w("RefugeProfileAudit", "account GraphQL unavailable; continuing with account pages", error)
-        }.getOrNull() ?: JSONObject()
+        val session = auth.session() ?: error("请先登录 RSI")
+        val fallbackProfile = profileFallback(accountKey, snapshots.get(accountKey), fallback.awaitCachedProfile())
+        val account = auth.accountGraphql().optJSONObject("data")?.optJSONObject("account")
+        check(account != null && !account.optBoolean("isAnonymous") &&
+            listOf("nickname", "username").any { account.optString(it).isNotBlank() }) {
+            if (account?.optBoolean("isAnonymous") == true) "请重新登录 RSI 以更新账户资料" else "暂时无法读取 RSI 账户资料"
+        }
         val organizationGraphql = account.optJSONObject("badgeIcons")
             ?.optJSONObject("organization")
         val organizationNameFromGraphql = organizationGraphql?.optString("name")
@@ -949,12 +856,7 @@ class RsiLiveProfileRepository(
         val organizationImageFromGraphql = organizationGraphql?.optString("icon")
             ?.takeIf { it.isNotBlank() }
             ?.let(::rsiAssetUrl)
-        val inventory = runCatching { hangar.inventory() }
-            .onFailure { error -> Log.w("RefugeProfileAudit", "hangar inventory unavailable", error) }
-            .getOrDefault(hangar.cachedInventory())
-        val ships = runCatching { hangar.ownedShips() }
-            .onFailure { error -> Log.w("RefugeProfileAudit", "owned ships unavailable", error) }
-            .getOrDefault(hangar.cachedOwnedShips())
+        val inventory = hangar.inventory()
         // Melt value includes every hangar line, including CCUs and gear.
         val meltTotal = inventory.asSequence()
             .mapNotNull { numericUsd(it.price) }
@@ -963,21 +865,10 @@ class RsiLiveProfileRepository(
         val retailTotal = inventory.asSequence()
             .mapNotNull { numericUsd(it.currentValue)?.takeIf { value -> value > 0.0 } ?: numericUsd(it.price) }
             .sum()
-        val hasInventory = inventory.isNotEmpty()
         val hasGamePackage = account.optBoolean("hasGamePackage", false).takeIf { account.has("hasGamePackage") }
-        val hangarValue = if (!hasInventory) {
-            if (hasGamePackage == true) "—" else fallbackProfile.hangarValue
-        } else {
-            formatUsdValue(meltTotal)
-        }
-        val retailValue = if (!hasInventory) {
-            if (hasGamePackage == true) "—" else fallbackProfile.currentValue
-        } else {
-            formatUsdValue(retailTotal)
-        }
-        val billing = runCatching { auth.getPage("account/billing") }
-            .onFailure { error -> Log.w("RefugeProfileAudit", "billing page unavailable", error) }
-            .getOrDefault("")
+        val hangarValue = formatUsdValue(meltTotal)
+        val retailValue = formatUsdValue(retailTotal)
+        val billing = auth.getPage("account/billing")
         val handle = resolveRsiProfileHandle(
             graphqlNickname = account.optString("nickname").takeIf { it.isNotBlank() },
             graphqlUsername = account.optString("username").takeIf { it.isNotBlank() },
@@ -985,23 +876,20 @@ class RsiLiveProfileRepository(
             cachedHandle = fallbackProfile.handle,
         )
         val citizen = handle?.let { candidate ->
-            runCatching { auth.getPage("citizens/${android.net.Uri.encode(candidate)}") }
-                .onFailure { error -> Log.w("RefugeProfileAudit", "citizen dossier unavailable", error) }
-                .getOrNull()
+            auth.getPage("citizens/${android.net.Uri.encode(candidate)}")
         }
         val citizenHtml = citizen.orEmpty()
         val citizenProfile = parseRsiCitizenProfile(citizenHtml)
         val citizenDossierAvailable = isRsiCitizenDossier(citizenHtml)
-        val credit = runCatching { auth.creditGraphql() }
-            .onFailure { error -> Log.w("RefugeProfileAudit", "credit GraphQL unavailable", error) }
-            .getOrDefault(JSONObject())
+        check(citizenDossierAvailable) { "RSI 公民档案读取失败" }
+        val credit = auth.creditGraphql()
         val totalSpent = Regex("(?is)<div[^>]+class=[\"'][^\"']*spent-line[^\"']*[\"'][^>]*>.*?<em>\\s*\\$?([0-9,.]+)")
             .findAll(billing).lastOrNull()?.groupValues?.getOrNull(1)?.let { "$$it" }
-            ?: fallbackProfile.totalSpent
+            ?: error("RSI 账单消费汇总读取失败")
         val creditValue = ledgerValue(credit, "ledgerCredit", monetary = true)
-            .takeUnless { it == "—" } ?: fallbackProfile.credit
-        val uecValue = ledgerValue(credit, "ledgerUec").takeUnless { it == "—" } ?: fallbackProfile.uec
-        val recValue = ledgerValue(credit, "ledgerRec").takeUnless { it == "—" } ?: fallbackProfile.rec
+        val uecValue = ledgerValue(credit, "ledgerUec")
+        val recValue = ledgerValue(credit, "ledgerRec")
+        check(listOf(creditValue, uecValue, recValue).none { it == "—" }) { "RSI 账户余额读取失败" }
         val avatar = account.optString("avatar").ifBlank {
             citizenProfile.avatarPath.orEmpty()
         }.takeIf { it.isNotBlank() }?.let(::rsiAssetUrl) ?: fallbackProfile.avatarUrl
@@ -1060,29 +948,18 @@ class RsiLiveProfileRepository(
             hasGamePackage = hasGamePackage ?: fallbackProfile.hasGamePackage,
             isAuthenticated = session.isAuthenticated,
         ))
-        if (auth.currentAccountSnapshotKey() != accountKey) {
-            return@withContext snapshots.get(accountKey) ?: ProfileData()
-        }
-        Log.i(
-            "RefugeProfileAudit",
-            "totalSpent=${profile.totalSpent}[account/billing] " +
-                "hangarValue=${profile.hangarValue}[all inventory melt sum] " +
-                "currentValue=${profile.currentValue}[ship MSRP + CCU delta + other original value] ships=${ships.size} items=${inventory.size} " +
-                "credit=${profile.credit}[ledgerCredit] uec=${profile.uec}[ledgerUec] rec=${profile.rec}[ledgerRec] " +
-                "register=${profile.registerDate}[citizen dossier] referral=${if (profile.referralCode == "—") "unavailable" else "available"}[account GraphQL] " +
-                "organization=${if (profile.organizationName == null) "unavailable" else "available"}[${if (citizenDossierAvailable) "citizen dossier" else "account GraphQL fallback"}]",
-        )
+        check(auth.currentAccountSnapshotKey() == accountKey) { "账户已变更，请重新刷新" }
         val result = profile
         if (result.isAuthenticated && result.handle.isNotBlank() && result.handle != "RSI 账户") {
             val sanitized = retainRsiProfileRefresh(
                 previous = snapshots.get(accountKey),
                 refreshed = sanitizeCachedProfile(result),
                 citizenDossierAvailable = citizenDossierAvailable,
+            ).copy(
+                totalSpent = totalSpent, hangarValue = hangarValue, currentValue = retailValue,
+                credit = creditValue, uec = uecValue, rec = recValue,
             )
-            if (auth.currentAccountSnapshotKey() != accountKey) {
-                return@withContext snapshots.get(accountKey)
-                    ?: ProfileData()
-            }
+            check(auth.currentAccountSnapshotKey() == accountKey) { "账户已变更，请重新刷新" }
             snapshots.put(accountKey, sanitized)
             writeProfileSnapshot(snapshots.file(accountKey), sanitized)
             return@withContext sanitized
@@ -1118,7 +995,7 @@ class RsiLiveProfileRepository(
             hasGamePackage = row.opt("hasGamePackage") as? Boolean,
             isAuthenticated = row.optBoolean("isAuthenticated", false),
         ))
-    }.onFailure { Log.w("RefugeProfileAudit", "profile snapshot read failed", it) }.getOrNull()
+    }.onFailure { Log.w("RefugeProfileAudit", "profile snapshot read failed") }.getOrNull()
 
     private fun writeProfileSnapshot(file: File, profile: ProfileData) {
         runCatching {
@@ -1150,7 +1027,7 @@ class RsiLiveProfileRepository(
                     .put("isAuthenticated", profile.isAuthenticated)
                     .toString(),
             )
-        }.onFailure { Log.w("RefugeProfileAudit", "profile snapshot write failed", it) }
+        }.onFailure { Log.w("RefugeProfileAudit", "profile snapshot write failed") }
     }
 
     private fun profileFallback(
@@ -1210,7 +1087,6 @@ class RsiLiveBuybackRepository(
         context.filesDir,
         "buyback_items",
         ::readSnapshot,
-        List<BuybackItem>::isNotEmpty,
     )
     private val refresh = RepositoryRefresh<List<BuybackItem>>(minimumIntervalMillis = 1_000L)
 
@@ -1230,87 +1106,69 @@ class RsiLiveBuybackRepository(
             ?: fallback.awaitCachedItems()
     }
 
-    override suspend fun items(): List<BuybackItem> {
-        val accountKey = auth.currentAccountSnapshotKey() ?: return emptyList()
-        val result = refresh.await(accountKey) { loadBuyback(accountKey) }
-        return if (auth.currentAccountSnapshotKey() == accountKey) result else cachedItems()
+    override suspend fun items(): List<BuybackItem> =
+        if (auth.currentAccountSnapshotKey() == null) emptyList() else read(force = false)
+
+    override suspend fun refreshItems(): List<BuybackItem> = read(force = true)
+
+    private suspend fun read(force: Boolean): List<BuybackItem> {
+        val account = auth.currentAccountSnapshotKey() ?: error("请先登录 RSI")
+        val result = refresh.await(account, force) { loadBuyback(account) }
+        check(auth.currentAccountSnapshotKey() == account) { "账户已变更，请重新刷新" }
+        return result
     }
 
     private suspend fun loadBuyback(accountKey: String): List<BuybackItem> = withContext(Dispatchers.IO) {
-        runCatching {
-            val parsed = mutableListOf<BuybackItem>()
-            val pageCounts = mutableListOf<Int>()
-            // Match the original repository contract: RSI pages are 1-based,
-            // 100 rows per page, and pagination ends at the first empty page.
-            for (page in 1..50) {
-                var html = ""
-                var rows = emptyList<MatchResult>()
-                val attempts = if (page == 1) 3 else 1
-                for (attempt in 0 until attempts) {
-                    html = auth.getPage("account/buy-back-pledges?page=$page&pagesize=100")
-                    rows = buybackRowRegex.findAll(html).toList()
-                    if (rows.isNotEmpty()) break
-                    if (attempt + 1 < attempts) delay(650)
-                }
-                pageCounts += rows.size
-                if (rows.isEmpty()) {
-                    if (page == 1) {
-                        Log.w(
-                            "RefugeBuybackAudit",
-                            "empty first page after $attempts attempts html=${html.length} " +
-                                "articles=${Regex("(?i)<article").findAll(html).count()} " +
-                                "pledgeMarkers=${Regex("(?i)pledge").findAll(html).count()}; retaining snapshot",
-                        )
-                    }
-                    break
-                }
-                rows.mapNotNullTo(parsed) { match ->
-                    val row = match.groupValues[1]
-                    val title = Regex("(?is)<h1[^>]*>(.*?)</h1>").find(row)?.groupValues?.getOrNull(1)
-                        ?.let { Html.fromHtml(it, Html.FROM_HTML_MODE_LEGACY).toString().trim() }
-                        ?.takeIf { it.isNotBlank() } ?: return@mapNotNullTo null
-                    val dds = Regex("(?is)<dd[^>]*>(.*?)</dd>").findAll(row)
-                        .map { Html.fromHtml(it.groupValues[1], Html.FROM_HTML_MODE_LEGACY).toString().trim() }
-                        .toList()
-                    val image = Regex("(?is)<img[^>]+src=[\"']([^\"']+)").find(row)?.groupValues?.getOrNull(1)?.let(::rsiAssetUrl)
-                    val button = Regex("(?is)<[^>]+class=[\"'][^\"']*holosmallbtn[^\"']*[\"'][^>]*>").find(row)?.value.orEmpty()
-                    val href = Regex("(?is)href=[\"']([^\"']+)").find(button)?.groupValues?.getOrNull(1).orEmpty()
-                    val id = href.substringAfterLast('/').toLongOrNull()
-                        ?: attribute(button, "data-pledgeid").toLongOrNull()
-                        ?: 0L
-                    val isUpgrade = title.contains("upgrade", true) || title.contains("升级")
-                    BuybackItem(
-                        id = id,
-                        title = title,
-                        price = "—",
-                        date = dds.firstOrNull()?.let(::cleanBuybackDate) ?: "—",
-                        imageRes = fallbackImage,
-                        originalName = title,
-                        isUpgrade = isUpgrade || row.contains("data-fromshipid", true),
-                        imageUrl = image,
-                        contains = dds.drop(1),
-                        fromShipId = attribute(button, "data-fromshipid").toLongOrNull() ?: 0,
-                        toShipId = attribute(button, "data-toshipid").toLongOrNull() ?: 0,
-                        toSkuId = attribute(button, "data-toskuid").toLongOrNull() ?: 0,
-                    )
-                }
+        val parsed = mutableListOf<BuybackItem>()
+        // Match the original repository contract: RSI pages are 1-based,
+        // 100 rows per page, and pagination ends at the first empty page.
+        for (page in 1..51) {
+            val html = auth.getPage("account/buy-back-pledges?page=$page&pagesize=100")
+            val rows = buybackRowRegex.findAll(html).toList()
+            if (rows.isEmpty()) {
+                val document = Jsoup.parse(html)
+                check(document.select("h1,h2,h3,title").any {
+                    it.text().contains(Regex("(?i)buy[ -]?back"))
+                } && document.select("article.pledge").isEmpty()) { "RSI 未返回可核验的回购清单" }
+                break
             }
-            val stacked = stackBuyback(parsed)
-            Log.i("RefugeBuybackAudit", "pages=$pageCounts raw=${parsed.size} parsed=${parsed.size} repository=${stacked.sumOf { it.quantity }} groups=${stacked.size}")
-            if (stacked.isNotEmpty()) {
-                if (auth.currentAccountSnapshotKey() != accountKey) {
-                    return@runCatching snapshots.get(accountKey).orEmpty()
-                }
-                snapshots.put(accountKey, stacked)
-                writeSnapshot(snapshots.file(accountKey), stacked)
-                stacked
-            } else {
-                snapshots.get(accountKey).orEmpty()
+            check(page <= 50) { "RSI 回购目录超过分页上限" }
+            rows.mapNotNullTo(parsed) { match ->
+                val row = match.groupValues[1]
+                val title = Regex("(?is)<h1[^>]*>(.*?)</h1>").find(row)?.groupValues?.getOrNull(1)
+                    ?.let { Html.fromHtml(it, Html.FROM_HTML_MODE_LEGACY).toString().trim() }
+                    ?.takeIf { it.isNotBlank() } ?: error("RSI 回购物品名称缺失")
+                val dds = Regex("(?is)<dd[^>]*>(.*?)</dd>").findAll(row)
+                    .map { Html.fromHtml(it.groupValues[1], Html.FROM_HTML_MODE_LEGACY).toString().trim() }
+                    .toList()
+                val image = Regex("(?is)<img[^>]+src=[\"']([^\"']+)").find(row)?.groupValues?.getOrNull(1)?.let(::rsiAssetUrl)
+                val button = Regex("(?is)<[^>]+class=[\"'][^\"']*holosmallbtn[^\"']*[\"'][^>]*>").find(row)?.value.orEmpty()
+                val href = Regex("(?is)href=[\"']([^\"']+)").find(button)?.groupValues?.getOrNull(1).orEmpty()
+                val id = href.substringAfterLast('/').toLongOrNull()
+                    ?: attribute(button, "data-pledgeid").toLongOrNull()
+                    ?: 0L
+                val isUpgrade = title.contains("upgrade", true) || title.contains("升级")
+                BuybackItem(
+                    id = id,
+                    title = title,
+                    price = "—",
+                    date = dds.firstOrNull()?.let(::cleanBuybackDate) ?: "—",
+                    imageRes = fallbackImage,
+                    originalName = title,
+                    isUpgrade = isUpgrade || row.contains("data-fromshipid", true),
+                    imageUrl = image,
+                    contains = dds.drop(1),
+                    fromShipId = attribute(button, "data-fromshipid").toLongOrNull() ?: 0,
+                    toShipId = attribute(button, "data-toshipid").toLongOrNull() ?: 0,
+                    toSkuId = attribute(button, "data-toskuid").toLongOrNull() ?: 0,
+                )
             }
-        }.getOrElse {
-            Log.w("RefugeBuybackAudit", "refresh failed; retaining stale data", it)
-            snapshots.get(accountKey).orEmpty()
         }
+        val stacked = stackBuyback(parsed)
+        check(auth.currentAccountSnapshotKey() == accountKey) { "账户已变更，请重新刷新" }
+        snapshots.put(accountKey, stacked)
+        writeSnapshot(snapshots.file(accountKey), stacked)
+        stacked
     }
 
     private fun attribute(html: String, name: String): String =
@@ -1343,7 +1201,7 @@ class RsiLiveBuybackRepository(
     private fun readSnapshot(file: File): List<BuybackItem>? = runCatching {
         if (!file.isFile) return@runCatching null
         val rows = JSONArray(file.readText())
-        buildList {
+        buildList<BuybackItem> {
             for (index in 0 until rows.length()) rows.optJSONObject(index)?.let { row ->
                 add(
                     BuybackItem(
@@ -1368,8 +1226,8 @@ class RsiLiveBuybackRepository(
                     ),
                 )
             }
-        }.takeIf { it.isNotEmpty() }
-    }.onFailure { Log.w("RefugeBuybackAudit", "snapshot read failed", it) }.getOrNull()
+        }
+    }.onFailure { Log.w("RefugeBuybackAudit", "snapshot read failed") }.getOrNull()
 
     private fun writeSnapshot(file: File, items: List<BuybackItem>) {
         runCatching {
@@ -1393,7 +1251,7 @@ class RsiLiveBuybackRepository(
                 )
             }
             file.writeText(rows.toString())
-        }.onFailure { Log.w("RefugeBuybackAudit", "snapshot write failed", it) }
+        }.onFailure { Log.w("RefugeBuybackAudit", "snapshot write failed") }
     }
 
     private companion object {
@@ -1413,7 +1271,6 @@ class RsiLiveHangarLogRepository(
         context.filesDir,
         "hangar_logs",
         ::readSnapshot,
-        List<HangarLogEntry>::isNotEmpty,
     )
     private val refresh = RepositoryRefresh<List<HangarLogEntry>>(minimumIntervalMillis = 1_000L)
 
@@ -1433,35 +1290,37 @@ class RsiLiveHangarLogRepository(
             ?: fallback?.awaitCachedEntries().orEmpty()
     }
 
-    override suspend fun entries(): List<HangarLogEntry> {
-        val accountKey = auth.currentAccountSnapshotKey() ?: return emptyList()
-        val result = refresh.await(accountKey) { loadLogs(accountKey) }
-        return if (auth.currentAccountSnapshotKey() == accountKey) result else cachedEntries()
+    override suspend fun entries(): List<HangarLogEntry> =
+        if (auth.currentAccountSnapshotKey() == null) emptyList() else read(force = false)
+
+    override suspend fun refreshEntries(): List<HangarLogEntry> = read(force = true)
+
+    private suspend fun read(force: Boolean): List<HangarLogEntry> {
+        val account = auth.currentAccountSnapshotKey() ?: error("请先登录 RSI")
+        val result = refresh.await(account, force) { loadLogs(account) }
+        check(auth.currentAccountSnapshotKey() == account) { "账户已变更，请重新刷新" }
+        return result
     }
 
     private suspend fun loadLogs(accountKey: String): List<HangarLogEntry> = withContext(Dispatchers.IO) {
-        runCatching {
-            val result = mutableListOf<HangarLogEntry>()
-            var page = 1
-            var pageCount = 1
-            while (page <= pageCount && page <= 200) {
-                val response = auth.accountPost("api/account/pledgeLog", JSONObject().put("page", page))
-                val data = response.optJSONObject("data") ?: error("机库日志响应为空")
-                pageCount = data.optInt("pagecount", page).coerceAtLeast(page)
-                val parsed = parseRenderedLog(data.optString("rendered"))
-                if (parsed.isEmpty() && page == 1) error("机库日志第一页为空")
-                result += parsed
-                page++
-            }
-            Log.i("RefugeHangarLogAudit", "pages=${page - 1}/$pageCount entries=${result.size}")
-            result.takeIf { it.isNotEmpty() && auth.currentAccountSnapshotKey() == accountKey }?.also {
-                snapshots.put(accountKey, it)
-                writeSnapshot(snapshots.file(accountKey), it)
-            } ?: snapshots.get(accountKey).orEmpty()
-        }.getOrElse { error ->
-            Log.w("RefugeHangarLogAudit", "refresh failed; retaining snapshot", error)
-            snapshots.get(accountKey).orEmpty()
+        val result = mutableListOf<HangarLogEntry>()
+        var page = 1
+        var pageCount = 1
+        while (page <= pageCount && page <= 200) {
+            val response = auth.accountPost("api/account/pledgeLog", JSONObject().put("page", page))
+            val data = response.optJSONObject("data") ?: error("机库日志响应为空")
+            pageCount = data.getInt("pagecount")
+            check(pageCount in 0..200) { "RSI 日志分页信息无效" }
+            val rendered = data.getString("rendered")
+            val parsed = parseRenderedLog(rendered)
+            check(parsed.isNotEmpty() || (pageCount <= 1 && Jsoup.parse(rendered).text().isBlank())) { "RSI 日志解析失败" }
+            result += parsed
+            page++
         }
+        check(auth.currentAccountSnapshotKey() == accountKey) { "账户已变更，请重新刷新" }
+        snapshots.put(accountKey, result)
+        writeSnapshot(snapshots.file(accountKey), result)
+        result
     }
 
     private fun parseRenderedLog(rendered: String): List<HangarLogEntry> {
@@ -1579,7 +1438,7 @@ class RsiLiveHangarLogRepository(
                 ))
             }
         }
-    }.onFailure { Log.w("RefugeHangarLogAudit", "snapshot read failed", it) }.getOrDefault(emptyList())
+    }.onFailure { Log.w("RefugeHangarLogAudit", "snapshot read failed") }.getOrDefault(emptyList())
 
     private fun writeSnapshot(file: File, entries: List<HangarLogEntry>) {
         val rows = JSONArray()
@@ -1588,7 +1447,7 @@ class RsiLiveHangarLogRepository(
             .put("priceCents", entry.priceCents).put("source", entry.source).put("target", entry.target)
             .put("operator", entry.operator).put("reason", entry.reason).put("order", entry.order).put("rawContent", entry.rawContent)) }
         runCatching { file.writeText(rows.toString()) }
-            .onFailure { Log.w("RefugeHangarLogAudit", "snapshot write failed", it) }
+            .onFailure { Log.w("RefugeHangarLogAudit", "snapshot write failed") }
     }
 }
 
@@ -1634,8 +1493,10 @@ class WikiTerminalRepository(
 
     override fun cachedItems(): List<TerminalItem> = lastSuccessful.ifEmpty { fallback?.cachedItems().orEmpty() }
 
-    override suspend fun awaitCachedItems(): List<TerminalItem> = snapshotLoad.await()
-        .ifEmpty { fallback?.awaitCachedItems().orEmpty() }
+    override suspend fun awaitCachedItems(): List<TerminalItem> {
+        snapshotLoad.await()
+        return lastSuccessful.ifEmpty { fallback?.awaitCachedItems().orEmpty() }
+    }
 
     override fun refreshInBackground() {
         refresh.start(
@@ -1650,6 +1511,9 @@ class WikiTerminalRepository(
             force = terminalSnapshotNeedsRefresh(),
         ) { loadRemoteItems() }
             .ifEmpty { awaitCachedItems() }
+
+    override suspend fun refreshItems(): List<TerminalItem> =
+        refresh.await(TERMINAL_REFRESH_KEY, force = true) { loadRemoteItems() }
 
     override suspend fun detail(item: TerminalItem): TerminalItem = withContext(Dispatchers.IO) {
         val wiki = fetchStarCitizenToolsDetails(item)
@@ -1923,7 +1787,7 @@ class WikiTerminalRepository(
             Log.i("RefugeTerminalAudit", "repository=${remote.size} $audit")
             remote
         }.onFailure { Log.w("RefugeTerminal", "Wiki terminal refresh failed", it) }
-            .getOrElse { lastSuccessful }
+            .getOrElse { throw it }
     }
 
     private fun terminalSnapshotNeedsRefresh(): Boolean {
@@ -2313,22 +2177,25 @@ class RsiLiveStoreRepository(
     @Volatile private var snapshotBeijingDate: LocalDate? = null
     private val snapshotLoad = CoroutineScope(SupervisorJob() + Dispatchers.IO).async {
         snapshotBeijingDate = readStoreSnapshotDate()
-        readStoreSnapshot().also { if (it.isNotEmpty()) lastSuccessful = it }
+        readStoreSnapshot().distinctBy { it.id }.also { if (it.isNotEmpty()) lastSuccessful = it }
     }
     private val refresh = RepositoryRefresh<List<StoreProduct>>()
 
     override fun cachedProducts(): List<StoreProduct> = lastSuccessful.ifEmpty { fallback.cachedProducts() }
-    override suspend fun awaitCachedProducts(): List<StoreProduct> = snapshotLoad.await().ifEmpty { fallback.cachedProducts() }
+    override suspend fun awaitCachedProducts(): List<StoreProduct> {
+        snapshotLoad.await()
+        return lastSuccessful.ifEmpty { fallback.awaitCachedProducts() }
+    }
 
     override suspend fun products(): List<StoreProduct> {
         snapshotLoad.await()
-        val now = clock.instant()
-        val date = storeSnapshotDate(now)
-        return refresh.await(
-            key = date.toString(),
-            force = shouldForceStoreRefresh(snapshotBeijingDate, now),
-        ) { loadRemoteProducts() }
+        val cached = lastSuccessful
+        if (cached.isNotEmpty() && !shouldForceStoreRefresh(snapshotBeijingDate, clock.instant())) return cached
+        return refresh.await("store", force = true) { loadRemoteProducts() }
     }
+
+    override suspend fun refreshProducts(): List<StoreProduct> =
+        refresh.await("store", force = true) { loadRemoteProducts() }
 
     /** Runs independently of a route composition, so switching tabs cannot cancel
      * the catalog refresh before its snapshot is written. */
@@ -2343,18 +2210,20 @@ class RsiLiveStoreRepository(
             StoreCategory.SUBSCRIPTIONS to listOf("65"),
         )
         val categoryRows = coroutineScope {
+            val permits = Semaphore(2)
             sources.map { (category, ids) ->
                 async(Dispatchers.IO) {
                     val rows = buildList {
-                        for (page in 1..50) {
-                            val root = auth.storeCatalogPage(page, ids)
+                        for (page in 1..51) {
+                            val root = permits.withPermit { auth.storeCatalogPage(page, ids) }
                             root.optJSONArray("errors")?.takeIf { it.length() > 0 }?.let { error(it.toString()) }
                             val resources = root.optJSONObject("data")?.optJSONObject("store")
                                 ?.optJSONObject("listing")?.optJSONArray("resources")
                                 ?: error("RSI 商店目录为空：${category.label}")
                             if (resources.length() == 0) break
+                            check(page <= 50) { "RSI 商店目录分页不完整" }
                             for (index in 0 until resources.length()) {
-                                resources.optJSONObject(index)?.let { add(it) }
+                                add(resources.getJSONObject(index))
                             }
                         }
                     }
@@ -2365,9 +2234,9 @@ class RsiLiveStoreRepository(
         }
         val remote = buildList {
             categoryRows.forEach { (requestedCategory, resources) ->
-                resources.forEachIndexed { index, item ->
+                resources.forEach { item ->
                 val title = item.optString("title").ifBlank { item.optString("name") }
-                if (title.isBlank()) return@forEachIndexed
+                check(title.isNotBlank() && item.optString("id").isNotBlank()) { "RSI 商品名称或编号缺失" }
                 val tags = item.optJSONArray("tags")
                 val tagText = tags?.let { array -> (0 until array.length()).mapNotNull { array.optJSONObject(it)?.optString("name") }.joinToString(" ") }.orEmpty()
                 val type = (item.optString("type") + " " + tagText).lowercase()
@@ -2384,7 +2253,7 @@ class RsiLiveStoreRepository(
                     ?.let(::rsiAssetUrl)
                     .orEmpty()
                 add(StoreProduct(
-                    id = item.optString("id").ifBlank { "remote-$index" },
+                    id = item.getString("id"),
                     title = title,
                     category = category,
                     metadata = item.optString("subtitle").ifBlank { tagText.ifBlank { "RSI 商品" } },
@@ -2399,6 +2268,7 @@ class RsiLiveStoreRepository(
                 }
             }
         }
+        .distinctBy { it.id }
         if (remote.isEmpty()) error("RSI 商店目录没有返回商品")
         lastSuccessful = remote
         writeStoreSnapshot(remote)
@@ -2406,7 +2276,7 @@ class RsiLiveStoreRepository(
         remote
     }.getOrElse { error ->
         Log.w("RefugeStoreAudit", "refresh failed; retaining last successful data", error)
-        lastSuccessful.ifEmpty { fallback.products() }
+        throw error
     } }
 
     private fun readStoreSnapshot(): List<StoreProduct> = runCatching {
@@ -2619,7 +2489,7 @@ class RsiLiveUtilityRepository(
             externalUrl = "https://robertsspaceindustries.com/spectrum/community/SC",
         )
     }.getOrElse { error ->
-        Log.w("RefugeUtilityAudit", "Spectrum identify failed", error)
+        Log.w("RefugeUtilityAudit", "Spectrum identify failed")
         fallback.detail("social")
     }
 

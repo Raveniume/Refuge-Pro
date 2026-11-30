@@ -3,6 +3,8 @@ package com.refuge.next.data
 import java.io.File
 import java.time.Instant
 import java.time.LocalDate
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicLong
 import kotlinx.coroutines.CompletableDeferred
@@ -13,6 +15,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
@@ -95,6 +98,21 @@ class RepositoryRefreshTest {
     }
 
     @Test
+    fun forcedRefreshReportsNetworkFailureAndCanRetryWithinTheCacheInterval() = runBlocking {
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        try {
+            val refresh = RepositoryRefresh<Int>(minimumIntervalMillis = 60_000, scope = scope)
+            assertEquals(1, refresh.await("store") { 1 })
+            val failure = runCatching { refresh.await("store", force = true) { error("offline") } }
+            assertEquals("offline", failure.exceptionOrNull()?.message)
+            assertEquals(1, refresh.await("store") { error("cached") })
+            assertEquals(2, refresh.await("store", force = true) { 2 })
+        } finally {
+            scope.cancel()
+        }
+    }
+
+    @Test
     fun accountSnapshotNamesAreStablePrivateAndIsolated() {
         val first = accountSnapshotKey(" Pilot@Example.com ")
         val same = accountSnapshotKey("pilot@example.com")
@@ -159,6 +177,57 @@ class RepositoryRefreshTest {
         assertEquals(0, reads.get())
         assertEquals("cached profile", cache.await(accountKey))
         assertEquals("cached profile", cache.peek(accountKey))
+        assertEquals(1, reads.get())
+    }
+
+    @Test
+    fun validScopedInventoryDoesNotParseRetiredAccountInventory() {
+        val dir = temporaryFolder.newFolder()
+        val owner = accountSnapshotKey("owner@example.com")
+        File(dir, "account_snapshots.legacy-owner").writeText(owner)
+        File(dir, "hangar_items.json").writeText("retired")
+        val reads = mutableListOf<String>()
+        val cache = AccountSnapshotCache(dir, "hangar_items", { file ->
+            reads += file.name
+            file.readText()
+        }, String::isNotBlank)
+        val scoped = cache.file(owner)
+        scoped.writeText("current")
+        assertEquals("current", cache.get(owner))
+        assertEquals(listOf(scoped.name), reads)
+    }
+
+    @Test
+    fun concurrentPreloadAndAwaitReadAnExistingSnapshotOnce() = runBlocking {
+        val key = accountSnapshotKey("owner@example.com")
+        val dir = temporaryFolder.newFolder()
+        val entered = CompletableDeferred<Unit>()
+        val release = CountDownLatch(1)
+        val reads = AtomicInteger()
+        val cache = AccountSnapshotCache(dir, "hangar_items", { file ->
+            reads.incrementAndGet()
+            entered.complete(Unit)
+            check(release.await(10, TimeUnit.SECONDS))
+            file.readText()
+        })
+        cache.file(key).writeText("saved inventory")
+        cache.preload(key, this)
+        withTimeout(5_000) { entered.await() }
+        val reader = CompletableDeferred<Thread>()
+        val result = async(Dispatchers.IO) {
+            reader.complete(Thread.currentThread())
+            cache.await(key)
+        }
+        try {
+            val thread = withTimeout(5_000) { reader.await() }
+            withTimeout(5_000) {
+                while (thread.state != Thread.State.BLOCKED) delay(1)
+            }
+        } finally {
+            release.countDown()
+        }
+        assertEquals("saved inventory", result.await())
+        assertEquals("saved inventory", cache.peek(key))
         assertEquals(1, reads.get())
     }
 

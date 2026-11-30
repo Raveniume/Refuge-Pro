@@ -1,0 +1,435 @@
+// The Android module uses the Cupertino widgets shipped by the pinned SDK.
+// ignore: deprecated_member_use
+import 'package:flutter/cupertino.dart';
+import 'dart:async';
+import 'dart:ui' show FrameTiming, FramePhase;
+import 'package:flutter/foundation.dart' as host show TargetPlatform;
+import 'package:flutter/scheduler.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'refuge_glyphs.dart';
+import 'package:prism_ui/prism_ui.dart' as prism;
+
+import 'app_api.dart';
+import 'account_avatar.dart';
+import 'pages/hangar_page.dart';
+import 'pages/login_page.dart';
+import 'pages/secondary_pages.dart';
+import 'pages/store_page.dart';
+import 'refuge_preferences.dart';
+import 'root_tab_actions.dart';
+import 'strings.dart';
+import 'local_typefaces.dart';
+
+const refugeDestinations = [
+  prism.NavigationDockDestination(
+    label: '机库',
+    glyph: RefugeGlyphs.home,
+    iconSize: 17,
+    selectedIconSize: 19.5,
+    fillWhenSelected: false,
+  ),
+  prism.NavigationDockDestination(
+    label: '商店',
+    glyph: RefugeGlyphs.bag,
+    iconSize: 16.5,
+    selectedIconSize: 19,
+    fillWhenSelected: false,
+  ),
+  prism.NavigationDockDestination(
+    label: '终端',
+    glyph: RefugeGlyphs.terminal,
+    iconSize: 13.5,
+    selectedIconSize: 16.5,
+    fillWhenSelected: false,
+  ),
+  prism.NavigationDockDestination(
+    label: '我的',
+    glyph: RefugeGlyphs.person,
+    iconSize: 18.5,
+    selectedIconSize: 21.5,
+    fillWhenSelected: false,
+  ),
+];
+
+class RefugeShell extends StatefulWidget {
+  const RefugeShell({super.key, required this.initial});
+  final Map<String, dynamic> initial;
+  @override
+  State<RefugeShell> createState() => _RefugeShellState();
+}
+
+class _RefugeShellState extends State<RefugeShell> {
+  final navigator = GlobalKey<NavigatorState>();
+  int accountGeneration = 0;
+  late bool authenticated = widget.initial['authenticated'] == true;
+  late Map<String, bool> prefs = {
+    for (final key in ['dark', 'glass', 'doubleGlass', 'motion', 'translation'])
+      key:
+          widget.initial[key] as bool? ??
+          (key != 'dark' && key != 'doubleGlass'),
+  };
+  static prism.ThemeData theme(bool dark, RefugeAccent accent) {
+    final brightness = dark ? Brightness.dark : Brightness.light;
+    // Keep the established Refuge palette on both the Flutter and Cupertino surfaces.
+    final page = Color(dark ? 0xff000000 : 0xffeceef3);
+    final group = Color(dark ? 0xff1c1c1e : 0xfffafbfd);
+    final text = Color(dark ? 0xfff5f5f7 : 0xff1c1c1e);
+    final secondary = Color(dark ? 0xffb8b8be : 0xff636366);
+    return prism.ThemeData(
+      platform: host.TargetPlatform.iOS,
+      fontFamily: refugeFontFamily,
+      brightness: brightness,
+      scaffoldBackgroundColor: page,
+      colorScheme: prism
+          .seededColorScheme(
+            seedColor: Color(accent.light),
+            brightness: brightness,
+          )
+          .copyWith(
+            primary: Color(dark ? accent.dark : accent.light),
+            surface: group,
+            surfaceDim: page,
+            surfaceBright: group,
+            surfaceContainerLowest: page,
+            surfaceContainerLow: group,
+            surfaceContainer: group,
+            surfaceContainerHigh: Color(dark ? 0xff2c2c2e : 0xfff4f5f9),
+            onSurface: text,
+            onSurfaceVariant: secondary,
+            outline: Color(dark ? 0x29ffffff : 0x243c3c43),
+            outlineVariant: Color(dark ? 0x1fffffff : 0x293c3c43),
+          ),
+    );
+  }
+
+  late RefugeAccent accent =
+      RefugeAccent.values
+          .where((a) => a.name == widget.initial['accent'])
+          .firstOrNull ??
+      RefugeAccent.blue;
+  late var light = theme(false, accent), dark = theme(true, accent);
+  Future<void> setAccent(RefugeAccent next) async {
+    await appCall('app.settings', {'accent': next.name});
+    if (mounted)
+      setState(() {
+        accent = next;
+        light = theme(false, next);
+        dark = theme(true, next);
+      });
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.initial['benchmark'] == true)
+      SchedulerBinding.instance.addTimingsCallback(_record);
+  }
+
+  void _record(List<FrameTiming> frames) {
+    for (var start = 0; start < frames.length; start += 32) {
+      final batch = frames
+          .skip(start)
+          .take(32)
+          .map(
+            (f) => [
+              f.timestampInMicroseconds(FramePhase.vsyncStart),
+              f.buildDuration.inMicroseconds,
+              f.rasterDuration.inMicroseconds,
+              f.totalSpan.inMicroseconds,
+              f.vsyncOverhead.inMicroseconds,
+              f.frameNumber,
+            ].join(','),
+          )
+          .join(';');
+      unawaited(appCall<void>('app.frameTimings', {'samples': batch}));
+    }
+  }
+
+  @override
+  void dispose() {
+    if (widget.initial['benchmark'] == true)
+      SchedulerBinding.instance.removeTimingsCallback(_record);
+    super.dispose();
+  }
+
+  Future<void> change(String key, bool value) async {
+    await appCall('app.settings', {key: value});
+    if (mounted) setState(() => prefs = {...prefs, key: value});
+  }
+
+  Future<void> logout() async {
+    await appCall('app.logout');
+    if (!mounted) return;
+    FocusManager.instance.primaryFocus?.unfocus();
+    navigator.currentState?.popUntil((r) => r.isFirst);
+    setState(() => authenticated = false);
+  }
+
+  Future<void> reauthenticate() async {
+    final settings = await appMap('app.settings');
+    final nav = navigator.currentState;
+    if (!mounted || nav == null) return;
+    final confirmed = await nav.push<bool>(
+      prism.CardPageRoute<bool>(
+        builder: (context) => LoginPage(
+          emailDraft: settings['emailDraft'] as String? ?? '',
+          onAuthenticated: () => Navigator.pop(context, true),
+          onCancel: () => Navigator.pop(context, false),
+        ),
+      ),
+    );
+    if (!mounted || confirmed != true) return;
+    // A successful login can switch account. Retire every widget that held
+    // the previous inventory or checkout state, including offstage tabs.
+    nav.popUntil((r) => r.isFirst);
+    setState(() => accountGeneration++);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = prefs['dark']!;
+    final colors = (isDark ? dark : light).colorScheme;
+    return prism.PrismApp(
+      navigatorKey: navigator,
+      title: 'Refuge Pro',
+      debugShowCheckedModeBanner: false,
+      theme: light,
+      darkTheme: dark,
+      themeMode: isDark ? prism.ThemeMode.dark : prism.ThemeMode.light,
+      locale: const Locale('zh', 'CN'),
+      supportedLocales: const [Locale('zh', 'CN')],
+      localizationsDelegates: const [
+        RefugeStringsDelegate(), GlobalWidgetsLocalizations.delegate,
+        // ignore: deprecated_member_use
+        GlobalCupertinoLocalizations.delegate,
+        // ignore: deprecated_member_use
+        GlobalMaterialLocalizations.delegate,
+      ],
+      liquidGlass: !prefs['glass']!
+          ? null
+          : prefs['doubleGlass']!
+          ? prism.LiquidGlassQuality.ultra
+          : prism.LiquidGlassQuality.standard,
+      builder: (context, child) {
+        final media = MediaQuery.of(context);
+        final text = CupertinoTextThemeData(primaryColor: colors.primary);
+        return MediaQuery(
+          data: media.copyWith(
+            disableAnimations: !prefs['motion']! || media.disableAnimations,
+          ),
+          child: CupertinoTheme(
+            data: CupertinoThemeData(
+              brightness: colors.brightness,
+              primaryColor: colors.primary,
+              textTheme: text.copyWith(
+                textStyle: text.textStyle.copyWith(
+                  fontFamily: refugeFontFamily,
+                  color: colors.onSurface,
+                ),
+                actionTextStyle: text.actionTextStyle.copyWith(
+                  fontFamily: refugeFontFamily,
+                ),
+                actionSmallTextStyle: text.actionSmallTextStyle.copyWith(
+                  fontFamily: refugeFontFamily,
+                ),
+                tabLabelTextStyle: text.tabLabelTextStyle.copyWith(
+                  fontFamily: refugeFontFamily,
+                ),
+                navTitleTextStyle: text.navTitleTextStyle.copyWith(
+                  fontFamily: refugeFontFamily,
+                ),
+                navLargeTitleTextStyle: text.navLargeTitleTextStyle.copyWith(
+                  fontFamily: refugeFontFamily,
+                ),
+                navActionTextStyle: text.navActionTextStyle.copyWith(
+                  fontFamily: refugeFontFamily,
+                ),
+                pickerTextStyle: text.pickerTextStyle.copyWith(
+                  fontFamily: refugeFontFamily,
+                ),
+                dateTimePickerTextStyle: text.dateTimePickerTextStyle.copyWith(
+                  fontFamily: refugeFontFamily,
+                ),
+              ),
+              scaffoldBackgroundColor:
+                  (isDark ? dark : light).scaffoldBackgroundColor,
+            ),
+            child: DefaultTextStyle(
+              style: (isDark ? dark : light).bodyTextStyle.copyWith(
+                color: colors.onSurface,
+                fontSize: 16,
+                fontWeight: FontWeight.w500,
+              ),
+              child: RefugePreferences(
+                values: prefs,
+                accent: accent,
+                setAccent: setAccent,
+                change: change,
+                logout: logout,
+                reauthenticate: reauthenticate,
+                child: prism.ViewScope(
+                  size: media.size,
+                  isMobile: true,
+                  child: child!,
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+      home: authenticated
+          ? _RootTabs(key: ValueKey(accountGeneration), refreshOnOpen: true)
+          : LoginPage(
+              emailDraft: widget.initial['emailDraft'] as String? ?? '',
+              onAuthenticated: () => setState(() {
+                authenticated = true;
+                accountGeneration++;
+              }),
+            ),
+    );
+  }
+}
+
+class _RootTabs extends StatefulWidget {
+  const _RootTabs({super.key, required this.refreshOnOpen});
+  final bool refreshOnOpen;
+  @override
+  State<_RootTabs> createState() => _RootTabsState();
+}
+
+class _RootTabsState extends State<_RootTabs>
+    with SingleTickerProviderStateMixin {
+  late final slide =
+      AnimationController(
+        vsync: this,
+        duration: const Duration(milliseconds: 260),
+      )..addStatusListener((status) {
+        if (status == AnimationStatus.completed && outgoing != null)
+          setState(() => outgoing = null);
+      });
+  int? outgoing;
+  double direction = 1;
+  @override
+  void dispose() {
+    slide.dispose();
+    super.dispose();
+  }
+
+  late final pages = [
+    HangarPage(refreshOnOpen: widget.refreshOnOpen),
+    const StorePage(),
+    const TerminalPage(),
+    const ProfilePage(),
+  ];
+  final visited = <int>{0};
+  final controllers = List.generate(4, (_) => RootTabController());
+  int current = 0;
+  void navigate(int index) {
+    if (index == current) return;
+    FocusManager.instance.primaryFocus?.unfocus();
+    final returning = visited.contains(index);
+    setState(() {
+      outgoing = MediaQuery.disableAnimationsOf(context) ? null : current;
+      direction = index > current ? 1 : -1;
+      visited.add(index);
+      current = index;
+    });
+    if (outgoing != null) slide.forward(from: 0);
+    if (returning) unawaited(controllers[index].refresh?.call());
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = prism.Theme.of(context);
+    final reduced = MediaQuery.disableAnimationsOf(context);
+    final content = ColoredBox(
+      color: theme.scaffoldBackgroundColor,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          for (final i in visited)
+            Offstage(
+              key: ValueKey(i),
+              offstage: i != current && i != outgoing,
+              child: AnimatedBuilder(
+                animation: slide,
+                builder: (context, child) {
+                  final moving =
+                      outgoing != null && (i == outgoing || i == current);
+                  final t = Curves.easeOutCubic.transform(slide.value);
+                  return FractionalTranslation(
+                    translation: Offset(
+                      moving ? direction * (i == current ? 1 - t : -t) : 0,
+                      0,
+                    ),
+                    child: child,
+                  );
+                },
+                child: ExcludeSemantics(
+                  excluding: i != current,
+                  child: IgnorePointer(
+                    ignoring: i != current,
+                    child: TickerMode(
+                      enabled: i == current,
+                      child: RootTabScope(
+                        controller: controllers[i],
+                        child: NotificationListener<ScrollNotification>(
+                          onNotification: (n) {
+                            if (n.depth == 0 &&
+                                n.metrics.axis == Axis.vertical &&
+                                n.context != null) {
+                              controllers[i].position = Scrollable.maybeOf(
+                                n.context!,
+                              )?.position;
+                            }
+                            return false;
+                          },
+                          child: RepaintBoundary(child: pages[i]),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          if (MediaQuery.viewInsetsOf(context).bottom == 0)
+            Align(
+              alignment: Alignment.bottomCenter,
+              child: prism.NavigationDock(
+                destinations: refugeDestinations,
+                selectedIndex: current,
+                onSelected: navigate,
+                onReselected: (i) =>
+                    controllers[i].reselect(reduceMotion: reduced),
+              ),
+            ),
+        ],
+      ),
+    );
+    final cover = reduced
+        ? kAlwaysDismissedAnimation
+        : prism.sheetCoverOf(context);
+    return ColoredBox(
+      color: const Color(0xff000000),
+      child: AnimatedBuilder(
+        animation: cover,
+        child: RefugeAccountScope(child: content),
+        builder: (context, child) {
+          final t = cover.value.clamp(0.0, 1.0);
+          return Transform.scale(
+            scale: 1 - (1 - prism.stackedSheetScale) * t,
+            alignment: Alignment.topCenter,
+            child: Transform.translate(
+              offset: Offset(0, 10 * t),
+              child: ClipRSuperellipse(
+                borderRadius: BorderRadius.circular(30 * t),
+                clipBehavior: t == 0 ? Clip.none : Clip.antiAlias,
+                child: child,
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}

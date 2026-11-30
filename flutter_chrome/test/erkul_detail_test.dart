@@ -1,0 +1,196 @@
+// ignore: deprecated_member_use
+import 'package:flutter/cupertino.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:prism_ui/prism_ui.dart' as prism;
+import 'package:refuge_chrome/app_api.dart';
+import 'package:refuge_chrome/pages/secondary_loadout.dart';
+import 'package:refuge_chrome/strings.dart';
+
+void main() {
+  Future<void> openLoadout(WidgetTester t) async {
+    await t.pumpWidget(
+      prism.PrismApp(
+        locale: const Locale('zh', 'CN'),
+        supportedLocales: const [Locale('zh', 'CN')],
+        localizationsDelegates: const [
+          RefugeStringsDelegate(),
+          GlobalWidgetsLocalizations.delegate,
+          // The pinned SDK still supplies the same delegates as RefugeShell.
+          // ignore: deprecated_member_use
+          GlobalCupertinoLocalizations.delegate,
+          // ignore: deprecated_member_use
+          GlobalMaterialLocalizations.delegate,
+        ],
+        builder: (c, child) => prism.ViewScope(
+          size: MediaQuery.sizeOf(c),
+          isMobile: true,
+          child: child!,
+        ),
+        home: const LoadoutPage(),
+      ),
+    );
+  }
+
+  testWidgets(
+    'two identical coolers keep independent power and a failed ship switch preserves the draft',
+    (t) async {
+      t.view.physicalSize = const Size(420, 980);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+      final changes = <MethodCall>[];
+      final data = {
+        'ship': 'STALKER',
+        'ships': [
+          {'id': 'STALKER', 'name': 'Stalker'},
+          {'id': 'OTHER', 'name': 'Other ship'},
+        ],
+        'capacity': 6,
+        'used': 6,
+        'consumers': [
+          for (final id in ['left', 'right'])
+            {
+              'id': id,
+              'label': '散热',
+              'name': 'Bracer',
+              'max': 3,
+              'threshold': 1,
+              'value': 3,
+            },
+        ],
+      };
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(refugeApi, (call) async {
+            if (call.arguments['ship'] == 'OTHER')
+              throw PlatformException(code: 'network', message: '无法加载此舰船');
+            if (call.method == 'erkul.change') changes.add(call);
+            return data;
+          });
+      addTearDown(
+        () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(refugeApi, null),
+      );
+      await openLoadout(t);
+      await t.pumpAndSettle();
+      await t.tap(find.bySemanticsLabel('散热 Bracer，3 / 3 格').last);
+      await t.pumpAndSettle();
+      await t.tap(find.text('2 格'));
+      await t.pumpAndSettle();
+      expect(changes.single.arguments, containsPair('path', 'right'));
+      expect(changes.single.arguments, containsPair('value', 2));
+      await t.tap(find.text('Stalker'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('Other ship'));
+      await t.pumpAndSettle();
+      expect(find.text('无法加载此舰船'), findsOneWidget);
+      expect(find.text('Stalker'), findsOneWidget);
+      expect(find.text('能源分配'), findsOneWidget);
+    },
+  );
+  testWidgets('an equipped weapon opens its slot data and stock comparison', (
+    t,
+  ) async {
+    final calls = <MethodCall>[];
+    final rows = {
+      'ship': 'TEST',
+      'ships': [
+        {'id': 'TEST', 'name': 'Test ship'},
+      ],
+      'branch': 'LIVE',
+      'version': '4.10',
+      'flightMode': 'SCM',
+      'gimbalMode': 'LOCK',
+      'slots': [
+        {
+          'id': 'left/gun',
+          'label': '左翼武器',
+          'value': 'CF Laser',
+          'item': 'laser',
+          'group': 'armament',
+          'size': 2,
+          'location': '驾驶员',
+          'enabled': true,
+        },
+      ],
+      'sections': [
+        {
+          'title': '武器与防护',
+          'rows': [
+            {'label': '爆发 DPS', 'value': '490'},
+          ],
+        },
+      ],
+      'stock': [
+        {
+          'title': '原厂火力与防护',
+          'rows': [
+            {'label': '爆发 DPS', 'value': '350'},
+          ],
+        },
+      ],
+      'weapons': [
+        {
+          'name': '驾驶员',
+          'count': 1,
+          'alpha': '18',
+          'sustained': '320',
+          'burst': '490',
+        },
+      ],
+    };
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(refugeApi, (call) async {
+          calls.add(call);
+          if (call.method == 'erkul.get') return rows;
+          if (call.method == 'erkul.component')
+            return {
+              'name': 'CF Laser',
+              'description': 'A laser repeater',
+              'blueprint': true,
+              'sections': [
+                {
+                  'title': '组件参数',
+                  'rows': [
+                    {'label': '电容弹量', 'value': '47'},
+                  ],
+                },
+              ],
+            };
+          throw PlatformException(code: 'unexpected', message: call.method);
+        });
+    addTearDown(
+      () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(refugeApi, null),
+    );
+    t.view.devicePixelRatio = 1;
+    t.view.physicalSize = const Size(410, 980);
+    addTearDown(t.view.reset);
+    await openLoadout(t);
+    await t.pumpAndSettle();
+    await t.tap(find.text('武器'));
+    await t.pumpAndSettle();
+    expect(find.text('左翼武器'), findsNothing);
+    await t.tap(find.text('武器'));
+    await t.pumpAndSettle();
+    await t.tap(find.bySemanticsLabel('左翼武器操作'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('组件详情'));
+    await t.pumpAndSettle();
+    expect(calls.last.arguments['path'], 'left/gun');
+    expect(calls.last.arguments['ship'], 'TEST');
+    expect(find.text('电容弹量'), findsOneWidget);
+    expect(find.text('47'), findsOneWidget);
+    expect(find.text('查看制造蓝图与获取任务'), findsOneWidget);
+    await t.tap(find.bySemanticsLabel('返回').last);
+    await t.pumpAndSettle();
+    await t.tap(find.text('性能数据'));
+    await t.pumpAndSettle();
+    expect(find.text('驾驶员 · 1 门'), findsOneWidget);
+    expect(find.text('原厂火力与防护'), findsNothing);
+    await t.tap(find.byType(CupertinoSwitch));
+    await t.pumpAndSettle();
+    expect(find.text('原厂火力与防护'), findsOneWidget);
+    expect(find.text('350'), findsOneWidget);
+  });
+}

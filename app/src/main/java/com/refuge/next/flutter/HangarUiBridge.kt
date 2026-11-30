@@ -1,0 +1,218 @@
+package com.refuge.next.flutter
+
+import android.net.Uri
+import com.refuge.next.data.*
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+
+/** Maps the Android repositories to Flutter's platform codec. Monetary amounts in planner payloads are integer cents. */
+internal class HangarUiBridge(private val data: RefugeData) {
+    private val logLock = Mutex()
+    private var gameLog: GameLogIndex? = null
+    private var gameLogUri: Uri? = null
+
+    suspend fun call(method: String, args: Map<String, Any?>): Any? {
+        val owner = data.hangar.mutationAccountKey()
+        val cache = args["cacheOnly"] == true
+        val force = args["refresh"] == true
+        val chinese = args["translate"] != false
+        val translate: (String) -> String = { if (chinese) data.translation.translate(it) else it }
+        fun verifyOwner() = check(data.hangar.mutationAccountKey() == owner) { "账户已切换，请重新打开机库" }
+        return when (method) {
+            "hangar.list" -> {
+                if (!cache) check(owner != null) { "请先登录 RSI" }
+                val items = when {
+                    cache -> data.hangar.awaitCachedInventory()
+                    force -> data.hangar.refreshInventory()
+                    else -> data.hangar.inventory()
+                }
+                val heroes = items.flatMap { it.ownedShips() }
+                verifyOwner()
+                mapOf("account" to owner, "groups" to stackHangarItems(items).map { stack ->
+                    mapOf("quantity" to stack.quantity, "members" to stack.members.map { row(it, translate) })
+                }, "heroes" to heroes.map { mapOf("id" to it.sourceItemId, "name" to translate(it.name),
+                    "heroKey" to "${it.sourceItemId}:${it.name}:${it.entryIndex}",
+                    "package" to translate(it.packageName), "price" to it.pledgeValue, "current" to it.currentValue,
+                    "priceLabel" to if (it.standalone) "回收" else "整包回收",
+                    "insurance" to it.insurance, "image" to it.imageUrl) })
+            }
+            "hangar.detail" -> {
+                check(owner != null && owner == args["account"]) { "账户已变更" }
+                val id = (args["id"] as Number).toLong()
+                val group = stackHangarItems(data.hangar.refreshInventory()).firstOrNull { stack -> stack.members.any { it.id == id } }
+                    ?: error("物品已不在机库中")
+                verifyOwner()
+                mapOf("item" to row(group.members.first { it.id == id }, translate),
+                    "members" to group.members.map { row(it, translate) })
+            }
+            "hangar.buyback" -> {
+                if (!cache) check(owner != null) { "请先登录 RSI" }
+                val entries = when {
+                    cache -> data.buyback.awaitCachedItems()
+                    force -> data.buyback.refreshItems()
+                    else -> data.buyback.items()
+                }
+                verifyOwner()
+                mapOf("items" to entries.map {
+                    val raw = sourceName(it.title, it.originalName)
+                    mapOf("id" to it.id, "ids" to it.idList, "name" to translate(raw), "original" to raw,
+                        "date" to it.date, "price" to it.price, "quantity" to it.quantity, "upgrade" to it.isUpgrade,
+                        "image" to it.imageUrl, "contains" to it.contains.map(translate))
+                })
+            }
+            "hangar.logs" -> {
+                val entries = if (cache) data.logs.awaitCachedEntries() else data.logs.refreshEntries()
+                val id = (args["id"] as? Number)?.toLong()
+                val needle = (args["query"] as? String).orEmpty().trim()
+                val kind = args["kind"] as? String
+                val offset = ((args["offset"] as? Number)?.toInt() ?: 0).coerceAtLeast(0)
+                val scoped = entries.filter { id == null || it.belongsTo(id) }
+                val found = scoped.filter { entry -> (kind == null || entry.type == kind) &&
+                    (needle.isEmpty() || listOfNotNull(entry.name, entry.rawContent, entry.reason, entry.target,
+                        entry.order, entry.operator).any { it.contains(needle, true) }) }
+                verifyOwner()
+                mapOf("total" to found.size, "types" to scoped.map { it.type }.distinct(),
+                    "items" to found.asSequence().drop(offset).take(40).map {
+                    mapOf("id" to it.id, "name" to translate(it.name), "type" to it.type, "time" to it.timeMillis, "raw" to it.rawContent,
+                        "price" to it.priceCents, "source" to it.source, "target" to it.target,
+                        "operator" to it.operator, "reason" to it.reason, "order" to it.order)
+                }.toList())
+            }
+            "hangar.export" -> {
+                val report = HangarReport.valueOf(args.getValue("report") as String)
+                val items = data.hangar.awaitCachedInventory()
+                check(items.isNotEmpty()) { "没有可导出的机库物品" }
+                val uri = withContext(Dispatchers.Main) {
+                    data.createDocument("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", report.fileName)
+                } ?: return false
+                verifyOwner()
+                checkNotNull(data.context.contentResolver.openOutputStream(uri, "wt")).use { writeHangarReport(it, report, items, translate) }
+                true
+            }
+            "hangar.catalog", "hangar.plan" -> {
+                val catalog = if (cache || method == "hangar.plan") data.ccu.awaitCachedShips() else data.ccu.ships()
+                val owned = data.hangar.awaitCachedOwnedShips().mapNotNull { ownedShip ->
+                    val match = catalog.firstOrNull { row ->
+                        ownedShip.matchesCatalogShip(row.id.toIntOrNull() ?: -1, row.name, row.name)
+                    }
+                    val market = match?.purchasePrice ?: cents(ownedShip.currentValue) ?: return@mapNotNull null
+                    CcuShip(match?.id ?: ownedShip.shipId?.toString() ?: "hangar:${ownedShip.sourceItemId}:${ownedShip.name}",
+                        ownedShip.name, market, ownedShip.imageRes, owned = true,
+                        paidPrice = ownedShip.pledgeValue.takeIf { ownedShip.standalone }?.let(::cents))
+                }
+                val ships = distinctPlannerShips(owned + catalog)
+                verifyOwner()
+                if (method == "hangar.catalog") {
+                    mapOf("starts" to ships.map { ship(it, translate) }, "targets" to distinctPlannerShips(catalog).map { ship(it, translate) })
+                } else {
+                    val start = ships.firstOrNull { it.id == args["start"] } ?: error("起始舰船已变更")
+                    val target = catalog.firstOrNull { it.id == args["target"] } ?: error("目标舰船已变更")
+                    val optimization = if (args["objective"] == 1) CcuOptimization.NEW_SPEND else CcuOptimization.TOTAL_COST
+                    val plan = planCcuRoute(start, target, ships, data.ccu.cachedOwned(), optimization) ?: error("没有可用的升级路线")
+                    verifyOwner()
+                    mapOf("total" to plan.shipValue, "estimatedTotal" to (start.owned && start.paidPrice == null),
+                        "owned" to plan.ownedPurchasePrice, "remaining" to plan.remainingPayment,
+                        "standard" to plan.standardPayment, "savings" to plan.maximumSavings, "steps" to plan.steps.map {
+                            mapOf("from" to translate(it.from.name), "to" to translate(it.to.name),
+                                "price" to it.purchasePrice, "owned" to (it.owned != null))
+                        })
+                }
+            }
+            "hangar.targets" -> {
+                val entries = data.hangar.upgradeTargets((args.getValue("id") as Number).toLong())
+                verifyOwner()
+                mapOf("items" to entries.map { row(it, translate) })
+            }
+            "hangar.submit" -> submit(args, owner)
+            "hangar.gameOpen", "hangar.gamePage", "hangar.gameClose" -> game(method, args)
+            else -> error("Unknown hangar action")
+        }
+    }
+
+    private fun row(item: HangarItem, translate: (String) -> String): Map<String, Any?> {
+        val raw = sourceName(item.title, item.originalName)
+        val illustratedTitles = item.includedEntries.mapTo(hashSetOf()) { it.title }
+        return mapOf("id" to item.id, "name" to translate(raw), "original" to raw, "date" to item.date,
+            "type" to item.typeLabel, "price" to item.price, "current" to item.currentValue, "savings" to item.savings,
+            "insurance" to item.insurance, "status" to item.status, "gift" to item.isGiftable, "reclaim" to item.isReclaimable,
+            "upgrade" to item.isUpgrade, "canApply" to item.canUpgrade, "page" to item.page, "image" to item.displayImageUrl,
+            "from" to item.upgradeFrom?.let(translate), "to" to item.upgradeTo?.let(translate),
+            "rawFrom" to item.upgradeFrom, "rawTo" to item.upgradeTo,
+            "fromPrice" to item.upgradeFromPrice, "toPrice" to item.upgradeToPrice,
+            "contains" to item.includedItems.filterNot { it in illustratedTitles || (item.isUpgrade && isModule(it)) }.map(translate),
+            "entries" to item.includedEntries.map { mapOf("title" to translate(it.title), "kind" to translate(it.kind),
+                "upgradeModule" to (item.isUpgrade && isModule(it.title)), "subtitle" to translate(it.subtitle), "value" to it.value, "image" to it.imageUrl) })
+    }
+
+    private fun isModule(title: String): Boolean {
+        val name = title.trim()
+        return name.startsWith("Upgrade", ignoreCase = true) && name.endsWith(" Module", ignoreCase = true)
+    }
+
+    private fun cents(value: String) = value.replace("$", "").replace(",", "").trim().toBigDecimalOrNull()?.movePointRight(2)?.toInt()
+    private fun ship(item: CcuShip, translate: (String) -> String) = mapOf("id" to item.id, "name" to translate(item.name),
+        "original" to item.name, "price" to item.purchasePrice, "paid" to item.paidPrice, "owned" to item.owned)
+
+    private suspend fun submit(args: Map<String, Any?>, owner: String?): Map<String, Any?> {
+        require(owner != null && args["account"] == owner) { "账户已切换，请重新选择物品" }
+        val id = (args.getValue("id") as Number).toLong()
+        val stack = stackHangarItems(data.hangar.awaitCachedInventory()).firstOrNull { s -> s.members.any { it.id == id } }
+            ?: error("找不到这件物品，请刷新机库")
+        val item = stack.members.single { it.id == id }
+        val password = args["password"] as? String ?: ""
+        val action = args.getValue("action") as String
+        if (action == "apply") {
+            val request = ApplyOwnedUpgradeRequest(id, (args.getValue("target") as Number).toLong(), owner)
+            return result(data.hangar.applyOwnedUpgrade(request, password))
+        }
+        if (action == "reclaim") {
+            val available = stack.reclaimFrom(item)
+            val request = HangarReclaimRequest.prepare(args.getValue("quantity").toString(), available.quantity,
+                available.idList, item.isReclaimable, password, owner)
+            val reviewed = (args["ids"] as? List<*>)?.map { (it as Number).toLong() }.orEmpty()
+            require(request.pledgeIds == reviewed) { "机库编号已变化，请重新核对" }
+            val verified = withContext(Dispatchers.Main) { data.authorizePledge() }
+            check(verified) { "未通过设备验证，未提交回收" }
+            val outcome = data.hangar.reclaim(request, true)
+            val status = when {
+                outcome.uncertainId != null -> "UNCERTAIN"
+                outcome.complete -> "CONFIRMED"
+                outcome.confirmedIds.isNotEmpty() -> "PARTIAL"
+                else -> "REJECTED"
+            }
+            return mapOf("status" to status, "message" to outcome.message)
+        }
+        val request = when (action) {
+            "gift" -> PledgeActionRequest.gift(id, item.status, item.isGiftable, args["email"] as String, args["name"] as String, password)
+            "recall" -> PledgeActionRequest.recall(id, item.status)
+            else -> error("未知操作")
+        }
+        val verified = !data.hangar.needsPledgeDeviceVerification || withContext(Dispatchers.Main) { data.authorizePledge() }
+        check(verified) { "未通过设备验证，未提交" }
+        return result(data.hangar.submitPledge(request, owner, verified))
+    }
+
+    private fun result(outcome: UpgradeActionResult) = mapOf("status" to outcome.status.name, "message" to outcome.message)
+
+    private suspend fun game(method: String, args: Map<String, Any?>): Any? = logLock.withLock {
+        when (method) {
+            "hangar.gameClose" -> { gameLog?.close(); gameLog = null; gameLogUri = null; null }
+            "hangar.gameOpen" -> {
+                val uri = if (args["reload"] == true) gameLogUri else withContext(Dispatchers.Main) { data.openDocument("*/*") }
+                if (uri == null) return@withLock mapOf("cancelled" to true)
+                val newIndex = requireNotNull(data.context.contentResolver.openInputStream(uri)).use {
+                    GameLogIndex.read(data.context.cacheDir, it)
+                }
+                gameLog?.close(); gameLog = newIndex; gameLogUri = uri
+                mapOf("types" to newIndex.types())
+            }
+            else -> {
+                val page = checkNotNull(gameLog).page(args["query"] as? String ?: "", args["type"] as? String,
+                    args["level"] as? String, args["since"] as? String, (args["offset"] as? Number)?.toInt() ?: 0)
+                mapOf("total" to page.total, "events" to page.events.map { mapOf("time" to it.time, "type" to it.type, "level" to it.level, "text" to it.text) })
+            }
+        }
+    }
+}

@@ -2,7 +2,7 @@
 
 ## Data contract
 
-The outfitting dashboard reads the public Erkul LIVE catalog directly and caches the catalog under the app's private files directory. The visible source marker must include the branch and catalog version so a user can tell whether the page is showing current data or a cached copy. The current verified catalog is `4.10.2-LIVE.12913470`.
+The outfitting dashboard reads the public Erkul LIVE catalog directly and caches the catalog under the app's private files directory. The visible source marker must include the branch and catalog version so a user can tell whether the page is showing current data or a cached copy. On 2026-11-23 the public manifest reported `4.10.3-LIVE.13220821` and 225 ships. The bundled reference fixture uses `4.10.2-LIVE.12913470`.
 
 Ship, component, weapon, shield, hull, and flight values come from the selected ship and its live component records. The active local draft can change component selection, gimbal mode, flight mode, power allocation, and shield state; those changes are local and must never be sent to RSI.
 

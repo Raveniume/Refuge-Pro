@@ -1,8 +1,10 @@
 # RefugeNext Full Migration Matrix
 
-The legacy Flutter checkout is used only for feature inventory, information
-architecture, and business/data contracts. Production presentation is Compose
-and uses the frozen Liquid Glass design system.
+This table records the earlier Compose migration. Its QA labels describe that
+revision. For the current feature inventory, live-data checks, and release
+decision, see [the 4.1.0 audit](CURRENT_AUDIT.md).
+
+The earlier migration used the upstream Flutter project to inventory the original features. The table below covers the retired Compose revision. Current production presentation runs in Flutter and prism_ui. See the architecture and current audit for its verification status.
 
 | Feature/Page | Original Flutter source | Compose status | Business logic | UI | Real data | Navigation | QA | Notes |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -14,7 +16,7 @@ and uses the frozen Liquid Glass design system.
 | Hangar Gift/Reclaim/Upgrade/Jump | `ship_gift_modal.dart`, `ship_reclaim_modal.dart`, `upgrade_from_choose_bottomsheet.dart` | QA PASS | Validation and request boundary | Confirmation/action sheet | Local request construction | Detail -> safe action / CCU | QA PASS | Gift, Reclaim and purchase actions are safeNoOp |
 | Store main/categories | `lib/src/widgets/shop/*` | QA PASS | Category, price band, Warbond predicates | Liquid segmented/list | `ProductionCatalogStoreRepository` | Root -> category -> detail | QA PASS | RSI commerce retained |
 | Store search/filter/sort/detail | `shop_search_bottomsheet.dart`, `catalog_detail_bottomsheet.dart` | QA PASS | Local filtering and sorting | Search, compact controls, detail sheet | Versioned catalog import and image URLs | Store -> controls/detail -> back | QA PASS | Loading/error/empty/retry included |
-| Store cart/checkout | `shop/cart/*`, checkout sheets | QA PASS | In-memory quantity aggregation | Cart sheet and safe checkout preview | Local cart repository | Store -> cart -> back | QA PASS | Real RSI purchase never submitted |
+| Store cart/checkout | `shop/cart/*`, catalog purchase controller | Implemented | Session-local list; authenticated SKU, current USD price and quantity checks | Separate local save, confirmed RSI add, and official checkout | Local cart, CatalogCartGateway | Store → product → official add; local cart → official checkout | Fixture confirmation test | No live purchase or cart mutation during verification |
 | Store upgrade selector | `upgrade_page.dart`, `ship_select_bottomsheet.dart` | QA PASS | Routes to local CCU planner | Product detail upgrade intent | Local CCU catalog | Store -> product -> CCU | QA PASS | Safe purchase intent only |
 | Terminal categories | `lib/src/widgets/database/database_page.dart` | QA PASS | Nine legacy categories, category predicates | Moving Liquid segmented | `ProductionTerminalRepository` | Root -> category -> detail | QA PASS | Each category has data |
 | Terminal search/filter/sort/detail | `database_search_page.dart`, `ship_info_neo/*` | QA PASS | Query/tag/USD filters and name sort | Search, filter sheet, detail sheet | Versioned terminal import | Category -> detail -> back | QA PASS | Detail exposes manufacturer/value/description |

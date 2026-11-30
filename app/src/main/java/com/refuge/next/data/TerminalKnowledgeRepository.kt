@@ -2,6 +2,8 @@ package com.refuge.next.data
 
 import android.content.Context
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -21,8 +23,7 @@ internal class TerminalKnowledgeRepository(context: Context) {
         }
     }
     @Volatile private var missionSnapshot: MissionCatalog? = null
-    @Volatile var versionCheckSucceeded: Boolean = false
-        private set
+    private val missionLock = Mutex()
     private val directory = File(context.filesDir, "terminal-knowledge").apply { mkdirs() }
     private val client = OkHttpClient.Builder().connectTimeout(15, TimeUnit.SECONDS)
         .readTimeout(60, TimeUnit.SECONDS).build()
@@ -30,7 +31,8 @@ internal class TerminalKnowledgeRepository(context: Context) {
     private fun cacheKey(value: String): String = MessageDigest.getInstance("SHA-256")
         .digest(value.toByteArray()).joinToString("") { "%02x".format(it) }.take(24)
 
-    /** Synchronous snapshot reads used to render terminal pages before network work starts. */
+    fun currentMissionCatalog(): MissionCatalog? = missionSnapshot
+
     @Synchronized fun cachedMissionCatalog(): MissionCatalog? = runCatching {
         missionSnapshot?.let { return@runCatching it }
         val versionsFile = File(directory, "mission-versions.json")
@@ -39,13 +41,12 @@ internal class TerminalKnowledgeRepository(context: Context) {
         val selected = versions.objects().firstOrNull { it.optString("version").contains("-live.", true) } ?: return@runCatching null
         val version = selected.optString("version")
         val filename = selected.optString("file")
+        if (!validMissionFilename(filename)) return@runCatching null
         val sourceFile = File(directory, filename)
         if (!sourceFile.isFile) return@runCatching null
-        val source = JSONObject(sourceFile.readText())
-        if (!source.optString("version").equals(version, true)) return@runCatching null
+        val source = readMissionSource(sourceFile, version)
         val language = File(directory, "mission-zh.json").takeIf { it.isFile }
-            ?.let { JSONObject(it.readText()) }
-            ?.takeIf { it.optString("version").equals(version, true) }
+            ?.let { runCatching { readMissionLanguage(it, version) }.getOrNull() }
         MissionCatalog(version, source, language).also { missionSnapshot = it }
     }.getOrNull()
 
@@ -61,62 +62,50 @@ internal class TerminalKnowledgeRepository(context: Context) {
         File(directory, "blueprint-$id.json").takeIf { it.isFile }?.let { JSONObject(it.readText()) }
     }.getOrNull()
 
-    private fun read(url: String, key: String, refresh: Boolean): String {
-        val file = File(directory, key)
-        if (!refresh && file.isFile) return file.readText()
-        val value = client.newCall(Request.Builder().url(url).build()).execute().use {
-            check(it.isSuccessful) { "资料服务暂时不可用（${it.code}）" }
-            it.body?.string() ?: error("资料响应为空")
-        }
-        if (value.trimStart().startsWith("[")) JSONArray(value) else JSONObject(value)
-        val pending = File.createTempFile("snapshot-", ".pending", directory)
-        pending.writeText(value)
-        check(pending.renameTo(file)) { "资料缓存保存失败" }
-        return value
-    }
-
     private fun readFresh(url: String): String = client.newCall(Request.Builder().url(url).build()).execute().use {
-        check(it.isSuccessful) { "资料版本服务暂时不可用（${it.code}）" }
-        it.body?.string() ?: error("资料版本响应为空")
+        check(it.isSuccessful) { "资料服务暂时不可用（${it.code}）" }
+        it.body?.string() ?: error("资料响应为空")
     }
 
-    suspend fun missions(refresh: Boolean = false): MissionCatalog = withContext(Dispatchers.IO) {
-        versionCheckSucceeded = false
-        // Version metadata is tiny and is checked on every page entry. The
-        // large mission payload stays cached when the website version is the
-        // same; a network failure falls back to the last known manifest.
-        val versions = JSONArray(runCatching {
-            readFresh("https://scmdb.net/data/versions.json").also { versionCheckSucceeded = true }
-        }.getOrElse {
-            read("https://scmdb.net/data/versions.json", "mission-versions.json", refresh = false)
-        })
-        val selected = versions.objects().firstOrNull { it.optString("version").contains("-live.", true) }
-            ?: error("暂未找到 LIVE 任务资料")
-        val version = selected.getString("version")
-        cachedMissionCatalog()?.takeIf { it.version.equals(version, true) && it.language != null }
-            ?.let { return@withContext it }
-        val filename = selected.getString("file")
-        require(Regex("[A-Za-z0-9_.-]+\\.json").matches(filename))
-        val sourceUrl = "https://scmdb.net/data/$filename"
-        val source = JSONObject(runCatching {
-            run {
-                val local = File(directory, filename)
-                if (local.isFile && JSONObject(local.readText()).optString("version").equals(version, true)) local.readText()
-                else read(sourceUrl, filename, refresh = true)
+    private fun validMissionFilename(filename: String) = Regex("[A-Za-z0-9_.-]+[.]json").matches(filename)
+
+    private fun <T : Any> downloadMissionFile(url: String, target: File, parse: (File) -> T?): T? {
+        val pending = File.createTempFile("mission-", ".pending", directory)
+        try {
+            client.newCall(Request.Builder().url(url).build()).execute().use { response ->
+                check(response.isSuccessful) { "任务资料暂时不可用（${response.code}）" }
+                val body = response.body ?: error("任务资料为空")
+                pending.outputStream().use { output -> body.byteStream().copyTo(output) }
             }
-        }.getOrElse { read(sourceUrl, filename, refresh = false) })
-        check(source.getString("version").equals(version, true)) { "任务资料版本不一致" }
-        val language = runCatching {
+            val parsed = parse(pending) ?: return null
+            check(pending.renameTo(target)) { "任务缓存保存失败" }
+            return parsed
+        } finally {
+            pending.delete()
+        }
+    }
+
+    suspend fun missions(): MissionCatalog = withContext(Dispatchers.IO) {
+        missionLock.withLock {
+            val cached = cachedMissionCatalog()
+            val versions = JSONArray(readFresh("https://scmdb.net/data/versions.json"))
+            val selected = versions.objects().firstOrNull { it.optString("version").contains("-live.", true) }
+                ?: error("暂未找到 LIVE 任务资料")
+            val version = selected.getString("version")
+            val filename = selected.getString("file")
+            require(validMissionFilename(filename))
+            val matching = cached?.takeIf { it.version.equals(version, true) }
+            if (matching?.language?.optString("version").equals(version, true)) return@withLock matching!!
+            val source = matching?.source ?: checkNotNull(
+                downloadMissionFile("https://scmdb.net/data/$filename", File(directory, filename)) { readMissionSource(it, version) }
+            )
             val languageUrl = "https://raw.githubusercontent.com/Walkersifolia/SCMDB_zh_cn/main/lang-zh_CN-live.json"
-            JSONObject(run {
-                val local = File(directory, "mission-zh.json")
-                if (local.isFile && JSONObject(local.readText()).optString("version").equals(version, true)) local.readText()
-                else read(languageUrl, "mission-zh.json", refresh = true)
-            })
-        }.getOrNull()?.takeIf { it.optString("version").equals(version, true) }
-        // Commit metadata only after the matching payload has been validated.
-        File(directory, "mission-versions.json").writeText(versions.toString())
-        MissionCatalog(version, source, language).also { missionSnapshot = it }
+            val language = runCatching {
+                downloadMissionFile(languageUrl, File(directory, "mission-zh.json")) { readMissionLanguage(it, version) }
+            }.getOrNull() ?: matching?.language
+            File(directory, "mission-versions.json").replaceReferenceSnapshot(versions.toString())
+            MissionCatalog(version, source, language).also { missionSnapshot = it }
+        }
     }
 
     private fun scm(path: String, params: Map<String, String>): JSONObject {
@@ -133,47 +122,51 @@ internal class TerminalKnowledgeRepository(context: Context) {
     /** Same website-config endpoint used by SCM's websiteConfig store. Page
      * responses do not contain a version; an empty guessed field is not one. */
     private fun blueprintVersion(): String {
-        versionCheckSucceeded = false
         val response = JSONObject(readFresh("https://scms.flowcld.com/app-api/system/website/config"))
         check(response.optInt("code", -1) == 0) { "蓝图版本读取失败" }
         return response.getJSONObject("data").getString("gameVersion").also {
-            check(it.isNotBlank()); versionCheckSucceeded = true
+            check(it.isNotBlank()) { "蓝图版本号为空" }
         }
     }
 
-    suspend fun blueprints(query: String, category: String, page: Int, rewardOnly: Boolean): BlueprintPage = withContext(Dispatchers.IO) {
+    suspend fun blueprints(query: String, category: String, page: Int, rewardOnly: Boolean, refresh: Boolean = false): BlueprintPage = withContext(Dispatchers.IO) {
         val params = mutableMapOf("pageNo" to "$page", "pageSize" to "40", "usageMode" to "fabricate")
         if (query.isNotBlank()) params["keyword"] = query.trim()
         if (category.isNotBlank()) params["categoryName"] = category
         if (rewardOnly) params["isReward"] = "true"
-        val cachedPage = cachedBlueprintPage(query, category, page, rewardOnly)
-        val liveVersion = runCatching { blueprintVersion() }.getOrNull()
-        if (cachedPage != null && (liveVersion == null || (liveVersion.isNotBlank() && liveVersion == cachedPage.version))) {
-            return@withContext cachedPage
-        }
+        val version = blueprintVersion()
+        if (!refresh) cachedBlueprintPage(query, category, page, rewardOnly)?.takeIf { it.version == version }
+            ?.let { return@withContext it }
         val data = scm("page", params).getJSONObject("data")
-        val version = liveVersion.orEmpty()
+        val rows = data.getJSONArray("list")
+        val total = data.getInt("total")
         val key = cacheKey("$query|$category|$page|$rewardOnly")
-        val pending = File.createTempFile("blueprints-", ".pending", directory)
-        pending.writeText(JSONObject()
-            .put("version", version)
-            .put("total", data.optInt("total"))
-            .put("rows", data.optJSONArray("list") ?: JSONArray())
-            .toString())
-        check(pending.renameTo(File(directory, "blueprints-$key.json"))) { "蓝图资料缓存保存失败" }
-        BlueprintPage(data.objects("list"), data.optInt("total"), version)
+        File(directory, "blueprints-$key.json").replaceReferenceSnapshot(
+            JSONObject().put("version", version).put("total", total).put("rows", rows).toString()
+        )
+        BlueprintPage(rows.objects(), total, version)
     }
 
-    suspend fun blueprint(id: Long): JSONObject = withContext(Dispatchers.IO) {
-        val cached = cachedBlueprint(id)
-        val version = runCatching { blueprintVersion() }.getOrNull()
-        if (cached != null && (version == null || (version.isNotBlank() && cached.optString("_cacheVersion") == version))) return@withContext cached
+    suspend fun blueprint(id: Long, refresh: Boolean = false): JSONObject = withContext(Dispatchers.IO) {
+        val version = blueprintVersion()
+        if (!refresh) cachedBlueprint(id)?.takeIf { it.optString("_cacheVersion") == version }?.let { return@withContext it }
         val data = scm("get-detail", mapOf("id" to "$id")).getJSONObject("data")
-        data.put("_cacheVersion", version.orEmpty())
-        val pending = File.createTempFile("blueprint-", ".pending", directory)
-        pending.writeText(data.toString())
-        check(pending.renameTo(File(directory, "blueprint-$id.json"))) { "蓝图详情缓存保存失败" }
+        check(data.getLong("id") == id) { "蓝图编号不一致" }
+        data.getJSONArray("slots")
+        data.put("_cacheVersion", version)
+        File(directory, "blueprint-$id.json").replaceReferenceSnapshot(data.toString())
         data
+    }
+}
+
+/** Write in the destination directory so readers see only complete JSON snapshots. */
+internal fun File.replaceReferenceSnapshot(json: String) {
+    val pending = File.createTempFile("snapshot-", ".pending", parentFile)
+    try {
+        pending.writeText(json)
+        check(pending.renameTo(this)) { "资料缓存保存失败" }
+    } finally {
+        pending.delete()
     }
 }
 
@@ -182,10 +175,18 @@ internal data class BlueprintPage(val rows: List<JSONObject>, val total: Int, va
 internal class MissionCatalog(val version: String, val source: JSONObject, val language: JSONObject?) {
     val missions = source.objects("contracts")
     private val keys = language?.optJSONObject("keys") ?: JSONObject()
-    fun translated(key: String, fallback: String, chinese: Boolean = true): String {
-        val text = if (chinese) keys.optJSONObject(key.removePrefix("@"))?.optString("tr").orEmpty().ifBlank { fallback } else fallback
-        return text.replace("\\n", "\n").replace(Regex("</?[^>]+>"), "")
+    private val markup = Regex("</?[^>]+>")
+    private val sameBuild = version.equals(language?.optString("version"), true)
+    private fun localized(key: String, fallback: String, chinese: Boolean): String {
+        val entry = if (chinese) keys.optJSONObject(key.removePrefix("@")) else null
+        val value = if (entry != null && (sameBuild || entry.optString("en") == fallback))
+            entry.optString("tr").ifBlank { fallback } else fallback
+        return value.replace("\\n", "\n")
     }
+    fun markedText(row: JSONObject, field: String, chinese: Boolean): String =
+        localized(row.optString("${field}LocKey").ifBlank { row.optString("${field}Key") }, row.optString(field), chinese)
+    fun translated(key: String, fallback: String, chinese: Boolean = true): String =
+        localized(key, fallback, chinese).replace(markup, "")
     fun text(row: JSONObject, field: String, chinese: Boolean = true) = translated(
         row.optString("${field}LocKey").ifBlank { row.optString("${field}Key") }, row.optString(field), chinese)
     fun locations(row: JSONObject, field: String): List<String> = row.strings(field).mapNotNull {
