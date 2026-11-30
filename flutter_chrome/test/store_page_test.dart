@@ -246,7 +246,18 @@ void main() {
     'CCU filters valid sources by edition SKU and sends only the confirmed quote',
     (t) async {
       await launch(t);
-      await tap(t, find.byTooltip('升级'));
+      final badge = find.byKey(const ValueKey('badge:升级'));
+      expect(badge, findsOneWidget);
+      expect(
+        find.ancestor(of: badge, matching: find.byType(prism.TonalButtonGroup)),
+        findsNothing,
+      );
+      expect(
+        t.getRect(find.byTooltip('升级')).contains(t.getCenter(badge)),
+        isTrue,
+      );
+      await t.tapAt(t.getCenter(badge));
+      await t.pumpAndSettle();
       await tap(t, find.text('Arrow').last);
       await tap(t, find.text('选择升级'));
       await tap(t, find.text('标准版'));

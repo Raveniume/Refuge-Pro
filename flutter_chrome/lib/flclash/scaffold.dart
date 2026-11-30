@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/physics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
+import 'package:prism_ui/control_capsule.dart';
 import 'package:prism_ui/icons/icons.dart';
 import 'package:prism_ui/prism_ui.dart';
 
@@ -201,53 +202,17 @@ class RefugeBarState extends State<RefugeBar>
 
   Widget _action(HeaderItem item) {
     final glyph = _glyphs[item.icon] ?? Glyphs.more;
-    Widget? icon;
-    if (item.badge > 0) {
-      icon = SizedBox(
-        width: 38,
-        height: 38,
-        child: Stack(
-          alignment: Alignment.center,
-          clipBehavior: Clip.none,
-          children: [
-            GlyphIcon(glyph),
-            Positioned(
-              right: 2.5,
-              top: 2.5,
-              child: Container(
-                width: 16,
-                height: 16,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: const Color(0xffff8a00),
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    color: context.colorScheme.surface.withValues(alpha: .78),
-                  ),
-                ),
-                child: Text(
-                  item.badge > 99 ? '99+' : item.badge.toString(),
-                  style: TextStyle(
-                    color: const Color(0xffffffff),
-                    fontSize: item.badge > 9 ? 7 : 9,
-                    height: 1,
-                  ),
-                ),
-              ),
-            ),
-          ],
+    return Semantics(
+      value: item.badge > 0 ? item.badge.toString() : null,
+      child: AppBarActionButton(
+        data: IconButtonData(
+          glyph: glyph,
+          tooltip: item.label,
+          onPressed: item.enabled
+              ? () => widget.onEvent('action', item.id)
+              : null,
         ),
-      );
-    }
-    return AppBarActionButton(
-      data: IconButtonData(
-        glyph: glyph,
-        tooltip: item.label,
-        onPressed: item.enabled
-            ? () => widget.onEvent('action', item.id)
-            : null,
       ),
-      icon: icon,
     );
   }
 
@@ -295,7 +260,57 @@ class RefugeBarState extends State<RefugeBar>
     const shadows = [
       BoxShadow(color: Color(0x24000000), blurRadius: 10, offset: Offset(0, 2)),
     ];
-    final group = TonalButtonGroup(shadows: shadows, children: buttons);
+    final group = Stack(
+      clipBehavior: Clip.none,
+      children: [
+        TonalButtonGroup(shadows: shadows, children: buttons),
+        // Paint after the whole glass group. Neither the per-button press clip
+        // nor the capsule's highlight can cover any part of the badge.
+        for (final (i, item) in model.actions.indexed)
+          if (item.badge > 0)
+            PositionedDirectional(
+              start: i * buttonSize,
+              width: buttonSize,
+              top: 0,
+              bottom: 0,
+              child: IgnorePointer(
+                child: ExcludeSemantics(
+                  child: Align(
+                    alignment: const AlignmentDirectional(.78, -.76),
+                    child: SizedBox(
+                      key: ValueKey('badge:${item.label}'),
+                      width: item.badge > 99 ? 22 : 16,
+                      height: 16,
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          ControlCapsule(colors.surface),
+                          Padding(
+                            padding: EdgeInsets.all(
+                              1 / MediaQuery.devicePixelRatioOf(context),
+                            ),
+                            child: const ControlCapsule(Color(0xffff8a00)),
+                          ),
+                          Center(
+                            child: Text(
+                              item.badge > 99 ? '99+' : item.badge.toString(),
+                              style: TextStyle(
+                                color: const Color(0xffffffff),
+                                fontSize: item.badge > 9 ? 8 : 10,
+                                fontWeight: FontWeight.w600,
+                                height: 1,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+      ],
+    );
     return TonalButtonTheme(
       glass: glass,
       shadows: shadows,
