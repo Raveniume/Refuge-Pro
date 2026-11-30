@@ -47,6 +47,8 @@ jobs:
             17
             21
           cache: gradle
+      - name: Install Android native build tools
+        run: sdkmanager "cmake;3.22.1" "build-tools;36.0.0"
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: '3.50.0'
@@ -95,7 +97,7 @@ jobs:
           echo "Production certificate SHA-256: $digest"
           test "$digest" = 2eb09059426de0c732838eaaff06988e8cfd8f5a0dc7af5d740839c00b37d70c
       - name: Build and test signed APK
-        run: ./gradlew --no-daemon clean :app:test :app:lintDebug :app:assembleRelease
+        run: ./gradlew --no-daemon :app:test :app:lintDebug :app:assembleRelease
       - name: Verify the signed upgrade before publication
         shell: bash
         run: |
