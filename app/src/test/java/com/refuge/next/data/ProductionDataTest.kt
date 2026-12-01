@@ -494,13 +494,14 @@ class ProductionDataTest {
     }
 
     @Test
-    fun userStatusIsOneSharedPresenceSource() {
+    fun spectrumReadsTheAuthenticatedMembersSavedPreference() {
         assertEquals(null, ProfileData().isOnline)
-        val source = UserStatusSource(initialPresence = UserPresence.ONLINE)
-        source.set(UserPresence.INVISIBLE)
-        assertEquals(UserPresence.INVISIBLE, source.presence)
-        source.set(UserPresence.PLAYING)
-        assertEquals(UserPresence.PLAYING, source.presence)
+        val data = org.json.JSONObject().put("member", org.json.JSONObject().put("id", "test"))
+            .put("settings", org.json.JSONObject().put("presence_status", "invisible"))
+        val response = org.json.JSONObject().put("success", 1).put("data", data)
+        assertEquals(UserPresence.INVISIBLE, spectrumPreference(response))
+        data.remove("member")
+        assertEquals(null, spectrumPreference(response))
     }
 
     @Test

@@ -73,7 +73,7 @@ Refuge Pro 是一款采用 Flutter 界面、Kotlin 账户与数据服务的《St
 
 ## 本地构建
 
-开发候选版为 **4.2.0（29）**，含配置／性能切换、Wiki 配装和机库价格修复。当前正式版为 **4.1.0（28）**。正式 APK 由 GitHub Releases 提供。参与开发前请阅读 [全局规则](AGENTS.md)、[文件管理](docs/FILE_MANAGEMENT.md)、[构建与验收](docs/BUILD.md) 和 [当前审查](docs/CURRENT_AUDIT.md)。
+开发候选版为 **4.2.0（29）**，含配置／性能切换、Wiki 配装、机库价格修复、Spectrum 在线状态同步及登录后更新提醒。当前正式版为 **4.1.0（28）**。正式 APK 由 GitHub Releases 提供。参与开发前请阅读 [全局规则](AGENTS.md)、[文件管理](docs/FILE_MANAGEMENT.md)、[构建与验收](docs/BUILD.md) 和 [当前审查](docs/CURRENT_AUDIT.md)。
 
 外观以 iOS 26 为准。「设置 → 主题色」可更改导航和控件强调色。机库详情、日志、筛选以弹层打开；蓝图的材料品质可逐项调整。
 
@@ -179,7 +179,7 @@ Download the latest APK from [GitHub Releases](https://github.com/Raveniume/Refu
 
 ## Build from source
 
-The **4.2.0 (29)** candidate adds configuration and performance views, Wiki loadouts, and hangar pricing fixes. The current stable release is **4.1.0 (28)**. Published builds are available in GitHub Releases. See the [English changelog](CHANGELOG.en.md), [build instructions](docs/BUILD.md), and [current acceptance status](docs/CURRENT_AUDIT.md).
+The **4.2.0 (29)** candidate adds configuration and performance views, Wiki loadouts, hangar pricing fixes, Spectrum presence sync, and update prompts after sign-in. The current stable release is **4.1.0 (28)**. Published builds are available in GitHub Releases. See the [English changelog](CHANGELOG.en.md), [build instructions](docs/BUILD.md), and [current acceptance status](docs/CURRENT_AUDIT.md).
 
 The hangar log groups events by day and loads older entries as you scroll. Read-only pages show saved data on entry, revalidate during use and catch up on missed clock hours when resumed.
 

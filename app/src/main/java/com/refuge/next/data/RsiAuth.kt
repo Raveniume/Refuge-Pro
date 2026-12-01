@@ -509,17 +509,26 @@ class RsiAuthDataSource(context: Context) : RsiAuthRepository, CatalogCartGatewa
      * The app updates its local indicator first, then retries this boundary
      * from the shared status source when RSI is temporarily unavailable.
      */
-    suspend fun setSpectrumPresenceStatus(status: String): Boolean = withContext(Dispatchers.IO) {
+    suspend fun setSpectrumPresenceStatus(status: String, generation: Long): Boolean = withContext(Dispatchers.IO) {
         val normalized = status.trim().lowercase()
         require(normalized in setOf("online", "away", "do_not_disturb", "playing", "invisible")) {
             "无效的 RSI Spectrum 状态"
         }
         val session = refreshCsrfToken()
-        val response = authenticatedPost(
-            "api/spectrum/member/presence/setStatus",
-            JSONObject().put("status", normalized),
-            session,
-        )
+        check(session.generation == generation) { "账户已切换" }
+        val url = (BASE_URL + "api/spectrum/member/presence/setStatus").toHttpUrl()
+        val cookies = cookieJar.loadForRequest(url).joinToString("; ") { "${it.name}=${it.value}" }
+        check(this@RsiAuthDataSource.session()?.generation == generation) { "账户已切换" }
+        val request = Request.Builder().url(url)
+            .header("Cookie", cookies).header("User-Agent", USER_AGENT).header("Referer", BASE_URL + "spectrum/")
+            .header("x-rsi-token", session.token).header("x-rsi-device", session.device)
+            .header("x-csrf-token", session.csrf)
+            .post(JSONObject().put("status", normalized).toString().toRequestBody(jsonType)).build()
+        val response = client.newBuilder().cookieJar(CookieJar.NO_COOKIES).followRedirects(false)
+            .retryOnConnectionFailure(false).build().newCall(request).execute().use {
+                if (!it.isSuccessful) return@withContext false
+                JSONObject(it.body?.string().orEmpty())
+            }
         val success = response.optInt("success", 0) == 1 ||
             response.optBoolean("success", false) ||
             response.optString("success").equals("1", ignoreCase = true) ||

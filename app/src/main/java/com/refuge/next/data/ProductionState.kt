@@ -1,7 +1,9 @@
 package com.refuge.next.data
 
 import android.content.Context
-import android.util.Log
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import java.nio.file.Files
 import java.nio.file.LinkOption
 
@@ -134,49 +136,62 @@ enum class UserPresence(
     }
 }
 
-/** One persisted presence state shared by every production header/profile. */
-class UserStatusSource(
-    context: Context? = null,
-    initialPresence: UserPresence = UserPresence.ONLINE,
-) {
-    private val preferences = context?.getSharedPreferences("refuge_presence", Context.MODE_PRIVATE)
-    @Volatile
-    var presence = preferences?.let { stored ->
-        runCatching { UserPresence.valueOf(stored.getString(KEY_PRESENCE, null).orEmpty()) }
-            .getOrDefault(initialPresence)
-    } ?: initialPresence
-        private set
+internal fun spectrumPreference(response: org.json.JSONObject): UserPresence? {
+    val data = response.optJSONObject("data") ?: return null
+    if (response.optInt("success") != 1 || data.optJSONObject("member")?.isNull("id") != false) return null
+    return UserPresence.fromRemote(data.optJSONObject("settings")?.optString("presence_status"))
+}
 
-    fun set(value: UserPresence) {
-        presence = value
-        preferences?.edit()
-            ?.putString(KEY_PRESENCE, value.name)
-            // Keep a retry marker until RSI confirms the write. This makes a
-            // temporary network failure converge on the official Spectrum
-            // state the next time the app starts or regains a session.
-            ?.putString(KEY_PENDING_SYNC, value.name)
-            ?.apply()
+internal data class PresenceSnapshot(val value: UserPresence, val revision: Long, val pending: Boolean)
+
+/** Scope cached selections and retries to the RSI account that made the choice. */
+internal class UserStatusSource(context: Context) {
+    private val prefs = context.getSharedPreferences("refuge_presence", Context.MODE_PRIVATE)
+    private val lock = Mutex()
+
+    fun cached(owner: String?): PresenceSnapshot = synchronized(prefs) {
+        val value = owner?.let { prefs.getString("status:$it", null) } ?: prefs.getString("presence", null)
+        PresenceSnapshot(UserPresence.entries.find { it.name == value } ?: UserPresence.ONLINE,
+            prefs.getLong("revision:$owner", 0), prefs.getBoolean("pending:$owner", false))
     }
 
-    /** Pushes the selected status to RSI while keeping the UI cache-first. */
-    suspend fun syncToRsi(auth: RsiAuthDataSource): Boolean {
-        val value = presence
-        val synced = runCatching { auth.setSpectrumPresenceStatus(value.remoteValue) }
-            .onFailure { error ->
-                Log.w("RefugePresence", "Spectrum 状态同步失败，将在下次登录后重试", error)
+    private fun store(owner: String, value: UserPresence, pending: Boolean): PresenceSnapshot = synchronized(prefs) {
+        val previous = cached(owner)
+        if (previous.value == value && previous.pending == pending && prefs.contains("status:$owner")) return previous
+        val revision = previous.revision + 1
+        prefs.edit().putString("status:$owner", value.name).putLong("revision:$owner", revision)
+            .putBoolean("pending:$owner", pending).remove("presence").remove("pending_sync").apply()
+        PresenceSnapshot(value, revision, pending)
+    }
+
+    suspend fun refresh(auth: RsiAuthDataSource, selection: UserPresence? = null): PresenceSnapshot {
+        val session = auth.session() ?: error("请先登录 RSI")
+        val owner = accountSnapshotKey(session.email)
+        return lock.withLock {
+            fun sameAccount() = check(auth.session()?.generation == session.generation &&
+                auth.currentAccountSnapshotKey() == owner) { "账户已切换" }
+            sameAccount()
+            var current = if (selection != null) store(owner, selection, true) else cached(owner)
+            try {
+                val read = spectrumPreference(auth.spectrumIdentify())
+                sameAccount()
+                when {
+                    current.pending && read != current.value -> {
+                        val accepted = auth.setSpectrumPresenceStatus(current.value.remoteValue, session.generation)
+                        sameAccount()
+                        if (accepted && spectrumPreference(auth.spectrumIdentify()) == current.value) {
+                            sameAccount()
+                            current = store(owner, current.value, false)
+                        }
+                    }
+                    read != null -> current = store(owner, read, false)
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                sameAccount()
             }
-            .getOrDefault(false)
-        if (synced) {
-            preferences?.edit()?.remove(KEY_PENDING_SYNC)?.apply()
-            Log.i("RefugePresence", "Spectrum 状态已同步: ${value.remoteValue}")
-        } else {
-            Log.w("RefugePresence", "Spectrum 未确认状态: ${value.remoteValue}")
+            current
         }
-        return synced
-    }
-
-    companion object {
-        private const val KEY_PRESENCE = "presence"
-        private const val KEY_PENDING_SYNC = "pending_sync"
     }
 }

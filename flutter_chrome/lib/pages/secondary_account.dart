@@ -18,14 +18,6 @@ import 'secondary_components.dart';
 import 'secondary_data.dart';
 import 'secondary_pages.dart' show TerminalPage;
 
-const _presence = {
-  'ONLINE': '在线',
-  'AWAY': '离开',
-  'DO_NOT_DISTURB': '请勿打扰',
-  'PLAYING': '游戏中',
-  'INVISIBLE': '隐身',
-};
-
 class FlexibleAccountValue extends StatelessWidget {
   const FlexibleAccountValue(this.value);
   final String value;
@@ -95,6 +87,7 @@ class _ProfilePageState extends State<ProfilePage> {
       }
     }
     try {
+      unawaited(shared.refreshPresence());
       final a = await appMap('profile.get', {'refresh': true});
       if (!mounted) return;
       shared.acceptProfile(a);
@@ -113,20 +106,6 @@ class _ProfilePageState extends State<ProfilePage> {
     }
   }
 
-  Future<void> presence() async {
-    final chosen = await chooseItem(context, '在线状态', [
-      for (final e in _presence.entries) {'id': e.key, 'name': e.value},
-    ], field(shared.profile, 'presence'));
-    if (chosen == null || !mounted) return;
-    try {
-      final synced = await shared.setPresence(chosen);
-      if (!mounted) return;
-      setState(() => error = synced ? null : '在线状态已保存在本机，Spectrum 同步失败');
-    } catch (e) {
-      if (mounted) await notice(context, '无法更新在线状态', errorText(e));
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final cs = prism.Theme.of(context).colorScheme,
@@ -136,7 +115,7 @@ class _ProfilePageState extends State<ProfilePage> {
       'displayName',
       field(account, 'handle', 'RSI 账户'),
     );
-    final online = _presence[field(shared.profile, 'presence')];
+    final online = RefugePresenceMenu.labels[field(shared.profile, 'presence')];
     final secondary = TextStyle(
       fontSize: 13,
       fontWeight: FontWeight.w500,
@@ -244,19 +223,22 @@ class _ProfilePageState extends State<ProfilePage> {
                                 ),
                               ),
                             if (online != null)
-                              Semantics(
-                                label: '在线状态',
-                                button: true,
-                                child: CupertinoButton(
-                                  padding: EdgeInsets.zero,
-                                  minimumSize: const Size(44, 32),
-                                  alignment: Alignment.centerLeft,
-                                  onPressed: presence,
-                                  child: Text(
-                                    online,
-                                    style: TextStyle(
-                                      fontSize: 13,
-                                      color: cs.primary,
+                              RefugePresenceMenu(
+                                state: shared,
+                                builder: (open) => Semantics(
+                                  label: '在线状态',
+                                  button: true,
+                                  child: CupertinoButton(
+                                    padding: EdgeInsets.zero,
+                                    minimumSize: const Size(44, 32),
+                                    alignment: Alignment.centerLeft,
+                                    onPressed: open,
+                                    child: Text(
+                                      online,
+                                      style: TextStyle(
+                                        fontSize: 13,
+                                        color: cs.primary,
+                                      ),
                                     ),
                                   ),
                                 ),
@@ -820,63 +802,7 @@ class _SettingsPageState extends State<SettingsPage> {
                 '检查更新',
                 value: pending.contains('update') ? '正在检查…' : null,
                 onTap: () => run('update', () async {
-                  final v = await appMap('settings.checkUpdate');
-                  if (!context.mounted) return;
-                  final url = field(v, 'url'),
-                      message = field(v, 'message', field(v, 'version'));
-                  if (url.isEmpty) {
-                    await notice(context, '检查更新', message);
-                    return;
-                  }
-                  await prism.showFloatingDialog<void>(
-                    context: context,
-                    child: Builder(
-                      builder: (context) => prism.AlertDialog(
-                        title: '发现新版本',
-                        child: Text(message),
-                        actions: [
-                          prism.TextButton(
-                            onPressed: () => Navigator.pop(context),
-                            child: const Text('稍后'),
-                          ),
-                          prism.TextButton(
-                            onPressed: () {
-                              Navigator.pop(context);
-                              unawaited(
-                                run(
-                                  'link',
-                                  () => appCall<void>('app.openUrl', {
-                                    'url': url,
-                                  }),
-                                ),
-                              );
-                            },
-                            child: const Text('查看更新'),
-                          ),
-                          if (v['hasApk'] == true)
-                            prism.TextButton(
-                              onPressed: () {
-                                Navigator.pop(context);
-                                unawaited(
-                                  run('install', () async {
-                                    setState(() => status = '正在下载更新…');
-                                    final result = await appMap(
-                                      'settings.install',
-                                      {'version': v['version']},
-                                    );
-                                    if (mounted)
-                                      setState(
-                                        () => status = field(result, 'message'),
-                                      );
-                                  }),
-                                );
-                              },
-                              child: const Text('下载安装'),
-                            ),
-                        ],
-                      ),
-                    ),
-                  );
+                  await p.checkForUpdates?.call(context);
                 }),
               ),
             ],

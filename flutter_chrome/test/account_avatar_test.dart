@@ -11,7 +11,33 @@ import 'package:refuge_chrome/strings.dart';
 
 void main() {
   testWidgets(
-    'avatars share one snapshot and report a local-only presence change',
+    'later website changes replace a prior local selection; older replies do not',
+    (t) async {
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      var remote = {'presence': 'ONLINE', 'presenceRevision': 1};
+      messenger.setMockMethodCallHandler(refugeApi, (call) async {
+        if (call.method == 'profile.presence') {
+          return {'presence': 'AWAY', 'presenceRevision': 2, 'synced': true};
+        }
+        return remote;
+      });
+      addTearDown(() => messenger.setMockMethodCallHandler(refugeApi, null));
+      final state = RefugeAccountState();
+      addTearDown(state.dispose);
+      await state.cachedProfile;
+      await state.refreshPresence();
+      await state.setPresence('AWAY');
+      await state.refreshPresence();
+      expect(state.profile['presence'], 'AWAY');
+      remote = {'presence': 'INVISIBLE', 'presenceRevision': 3};
+      await state.refreshPresence();
+      expect(state.profile['presence'], 'INVISIBLE');
+    },
+  );
+
+  testWidgets(
+    'avatars share the selection and dismiss the status menu silently',
     (t) async {
       final messenger =
           TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
@@ -25,6 +51,7 @@ void main() {
               ? await cache.future
               : {'handle': 'second', 'presence': 'ONLINE'};
         }
+        if (call.method == 'profile.readPresence') return {};
         expect(call.method, 'profile.presence');
         writes++;
         return {'presence': 'AWAY', 'synced': false};
@@ -68,8 +95,8 @@ void main() {
       await t.pumpAndSettle();
       await t.tap(find.text('离开'));
       await t.pumpAndSettle();
-      expect(find.text('状态已在本机保存，尚未同步到 RSI。'), findsOneWidget);
-      await t.tap(find.text('完成'));
+      expect(find.byType(prism.AlertDialog), findsNothing);
+      expect(find.text('状态已在本机保存，尚未同步到 RSI。'), findsNothing);
       await t.pumpAndSettle();
       expect(writes, 1);
       expect(statuses('离开'), findsNWidgets(2));

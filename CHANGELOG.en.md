@@ -2,6 +2,9 @@
 
 ## 4.2.0 · Release candidate
 
+- Avatar and Profile share an anchored presence menu. Read the Spectrum preference, sync changes silently, and retain unconfirmed selections per account.
+- Check for stable updates after sign-in or session restoration. When a newer release is available, choose Update or Later.
+
 - Split outfitting into Configuration and Performance. Switch SCM/NAV in the power panel, tap segments to allocate power, or tap a device to turn its supply off or on. Equipment names use the game translation dictionary.
 - Added Star Citizen Wiki as an alternate loadout source with versioned port compatibility and separate saved builds. Open a component's encyclopedia entry, search recipes by the original equipment name, and follow documented mission reward links.
 - Fixed CCU prices for the 600i Touring Module and kept the Explorer variant distinct. The planner shows an owned starting ship's market value and attributable cost. Multi-ship packages use an MSRP estimate. Owned and required CCUs have distinct route colors and labels.

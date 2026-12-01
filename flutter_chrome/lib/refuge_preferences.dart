@@ -18,10 +18,12 @@ class RefugePreferences extends InheritedWidget {
     required this.change,
     this.accent = RefugeAccent.blue,
     this.setAccent,
+    this.checkForUpdates,
     required this.logout,
     required this.reauthenticate,
     required super.child,
   });
+  final Future<void> Function(BuildContext)? checkForUpdates;
   final RefugeAccent accent;
   final Future<void> Function(RefugeAccent)? setAccent;
   final Map<String, bool> values;

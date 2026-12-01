@@ -33,18 +33,22 @@ internal class SecondaryUiBridge(private val data: RefugeData) {
                 a["refresh"] == true -> data.profile.refreshProfile()
                 else -> data.profile.profile()
             }
+            val presence = data.presence.cached(data.auth.currentAccountSnapshotKey())
             mapOf("handle" to p.handle, "displayName" to p.displayName, "avatarUrl" to p.avatarUrl, "city" to p.city,
                 "rank" to p.rank, "level" to p.level, "email" to p.email, "username" to p.username,
-                "isAuthenticated" to p.isAuthenticated, "presence" to data.presence.presence.name, "totalSpent" to p.totalSpent,
+                "isAuthenticated" to p.isAuthenticated, "presence" to presence.value.name, "presenceRevision" to presence.revision, "totalSpent" to p.totalSpent,
                 "hangarValue" to p.hangarValue, "credit" to p.credit, "registerDate" to p.registerDate, "uec" to p.uec,
                 "rec" to p.rec, "referralCode" to p.referralCode, "currentValue" to p.currentValue, "organizationId" to p.organizationId,
                 "organizationName" to p.organizationName, "organizationRank" to p.organizationRank, "organizationLevel" to p.organizationLevel,
                 "organizationImage" to p.organizationImage, "hasGamePackage" to p.hasGamePackage)
         }
-        "profile.presence" -> {
-            val status = UserPresence.valueOf(a.string("value"))
-            data.presence.set(status)
-            mapOf("presence" to status.name, "synced" to data.presence.syncToRsi(data.auth))
+        "profile.presence", "profile.readPresence" -> {
+            val selected = if (method == "profile.presence") UserPresence.valueOf(a.string("value")) else null
+            val result = data.presence.refresh(data.auth, selected)
+            buildMap<String, Any> {
+                put("presence", result.value.name); put("presenceRevision", result.revision)
+                if (selected != null) put("synced", !result.pending)
+            }
         }
         "tools.groups" -> mapOf("groups" to data.tools.groups().map { (title, items) -> mapOf("title" to title,
             "items" to items.map { mapOf("id" to it.id, "title" to it.title, "subtitle" to it.subtitle, "shortcutUrl" to it.shortcutUrl) }) })
@@ -64,7 +68,7 @@ internal class SecondaryUiBridge(private val data: RefugeData) {
         else -> error("不支持的操作")
     }
 
-    private suspend fun installUpdate(confirmedVersion: String): Map<String,String> {
+    private suspend fun installUpdate(confirmedVersion: String): Map<String,Any> {
         val activity = data.activity
         val release = updater.latestRelease()
         require(release.version == confirmedVersion && isNewerRelease(release.version,BuildConfig.VERSION_NAME)) { "版本已变更，请重新检查更新" }
@@ -72,7 +76,7 @@ internal class SecondaryUiBridge(private val data: RefugeData) {
             withContext(Dispatchers.Main) {
                 activity.startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:"+activity.packageName)))
             }
-            return mapOf("message" to "允许此应用安装更新后，再点下载安装")
+            return mapOf("permissionRequired" to true)
         }
         val apk = updater.download(release)
         @Suppress("DEPRECATION")

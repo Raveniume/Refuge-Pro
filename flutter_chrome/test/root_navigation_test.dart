@@ -12,13 +12,22 @@ import 'package:refuge_chrome/pages/login_page.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   final calls = <MethodCall>[];
+  Map<String, dynamic> latest = {};
+  bool githubOffline = false;
   setUp(() {
+    latest = {};
+    githubOffline = false;
     calls.clear();
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(refugeApi, (call) async {
           calls.add(call);
           return switch (call.method) {
         'app.settings' => {'translation': true,'emailDraft':'pilot@example.test'},
+        'settings.checkUpdate' => githubOffline
+            ? throw PlatformException(code: 'network')
+            : latest,
+        'settings.install' => {},
+        'app.openUrl' => null,
         'app.login' => {'step':'AUTHENTICATED'},
             'profile.get' => {'handle': 'Test Pilot', 'presence': 'ONLINE'},
             'hangar.list' ||
@@ -70,6 +79,7 @@ void main() {
   );
   Future<void> start(
     WidgetTester t, {
+    bool authenticated = true,
     bool glass = false,
     bool dark = false,
     bool motion = true,
@@ -81,7 +91,7 @@ void main() {
     await t.pumpWidget(
       RefugeShell(
         initial: {
-          'authenticated': true,
+          'authenticated': authenticated,
           'dark': dark,
           'glass': glass,
           'doubleGlass': true,
@@ -107,6 +117,45 @@ void main() {
       await t.pump(const Duration(milliseconds: 40));
     }
   }
+
+  testWidgets('a fresh login checks after authentication and a network error stays silent', (t) async {
+    githubOffline = true;
+    await start(t, authenticated: false);
+    expect(calls.where((c) => c.method == 'settings.checkUpdate'), isEmpty);
+    await t.enterText(find.byType(EditableText).first, 'pilot@example.test');
+    await t.enterText(find.byType(EditableText).last, 'synthetic-test-only');
+    await t.tap(find.text('登录').last);
+    await settle(t);
+    expect(dock(), findsOneWidget);
+    expect(calls.where((c) => c.method == 'settings.checkUpdate'), hasLength(1));
+    expect(find.byType(prism.AlertDialog), findsNothing);
+  });
+
+  testWidgets('restoring a login offers the new release once and only installs on tap', (t) async {
+    latest = {'version':'5.0.0','url':'https://github.com/Raveniume/Refuge-Pro/releases/tag/v5.0.0','hasApk':true};
+    await start(t);
+    await settle(t);
+    expect(find.text('Refuge Pro 5.0.0'), findsOneWidget);
+    expect(calls.where((c) => c.method == 'settings.install'), isEmpty);
+    await t.tap(find.text('更新'));
+    await settle(t);
+    expect(calls.singleWhere((c) => c.method == 'settings.install').arguments, {'version':'5.0.0'});
+    await t.tapAt(point(t, 2));
+    await settle(t);
+    expect(calls.where((c) => c.method == 'settings.checkUpdate'), hasLength(1));
+  });
+
+  testWidgets('a release without an APK offers the release page and can be dismissed', (t) async {
+    latest = {'version':'5.0.0','url':'https://github.com/Raveniume/Refuge-Pro/releases/tag/v5.0.0','hasApk':false};
+    await start(t);
+    await settle(t);
+    expect(find.text('查看更新'), findsOneWidget);
+    expect(find.text('更新'), findsNothing);
+    await t.tap(find.text('稍后'));
+    await settle(t);
+    expect(find.text('发现新版本'), findsNothing);
+    expect(calls.where((c) => c.method == 'app.openUrl' || c.method == 'settings.install'), isEmpty);
+  });
 
   testWidgets('root contents slide on tap and keep the same terminal state', (t) async {
     await start(t);
@@ -171,6 +220,7 @@ void main() {
     await settle(tester);
     expect(find.byType(LoginPage),findsOneWidget);
     expect(calls.where((c)=>c.method=='app.logout'),isEmpty);
+    expect(calls.where((c)=>c.method=='settings.checkUpdate'),hasLength(1));
   });
   testWidgets('one dock commits on release and keeps its root on cancel', (
     t,
@@ -244,6 +294,7 @@ void main() {
     await t.tap(find.text('登录').last);await settle(t);
     expect(index(t),0);expect(old.mounted,isFalse);
     expect(calls.where((c)=>c.method=='app.login'),hasLength(1));
+    expect(calls.where((c)=>c.method=='settings.checkUpdate'),hasLength(2));
   });
   testWidgets(
     'dark plain mode retains disclosure, accessible navigation and deep knowledge route',

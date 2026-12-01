@@ -10,6 +10,7 @@ import 'refuge_glyphs.dart';
 import 'package:prism_ui/prism_ui.dart' as prism;
 
 import 'app_api.dart';
+import 'app_update.dart';
 import 'account_avatar.dart';
 import 'pages/hangar_page.dart';
 import 'pages/login_page.dart';
@@ -60,6 +61,7 @@ class RefugeShell extends StatefulWidget {
 
 class _RefugeShellState extends State<RefugeShell> {
   final navigator = GlobalKey<NavigatorState>();
+  final updates = AppUpdateChecker();
   int accountGeneration = 0;
   late bool authenticated = widget.initial['authenticated'] == true;
   late Map<String, bool> prefs = {
@@ -158,6 +160,7 @@ class _RefugeShellState extends State<RefugeShell> {
   }
 
   Future<void> logout() async {
+    updates.invalidate();
     await appCall('app.logout');
     if (!mounted) return;
     FocusManager.instance.primaryFocus?.unfocus();
@@ -169,6 +172,7 @@ class _RefugeShellState extends State<RefugeShell> {
     final settings = await appMap('app.settings');
     final nav = navigator.currentState;
     if (!mounted || nav == null) return;
+    updates.invalidate();
     final confirmed = await nav.push<bool>(
       prism.CardPageRoute<bool>(
         builder: (context) => LoginPage(
@@ -260,6 +264,7 @@ class _RefugeShellState extends State<RefugeShell> {
               values: prefs,
               accent: accent,
               setAccent: setAccent,
+              checkForUpdates: updates.check,
               change: change,
               logout: logout,
               reauthenticate: reauthenticate,
@@ -278,7 +283,11 @@ class _RefugeShellState extends State<RefugeShell> {
         );
       },
       home: authenticated
-          ? _RootTabs(key: ValueKey(accountGeneration), refreshOnOpen: true)
+          ? _RootTabs(
+              key: ValueKey(accountGeneration),
+              refreshOnOpen: true,
+              updates: updates,
+            )
           : LoginPage(
               emailDraft: widget.initial['emailDraft'] as String? ?? '',
               onAuthenticated: () => setState(() {
@@ -291,7 +300,12 @@ class _RefugeShellState extends State<RefugeShell> {
 }
 
 class _RootTabs extends StatefulWidget {
-  const _RootTabs({super.key, required this.refreshOnOpen});
+  const _RootTabs({
+    super.key,
+    required this.refreshOnOpen,
+    required this.updates,
+  });
+  final AppUpdateChecker updates;
   final bool refreshOnOpen;
   @override
   State<_RootTabs> createState() => _RootTabsState();
@@ -299,6 +313,14 @@ class _RootTabs extends StatefulWidget {
 
 class _RootTabsState extends State<_RootTabs>
     with SingleTickerProviderStateMixin {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) unawaited(widget.updates.check(context, automatic: true));
+    });
+  }
+
   late final slide =
       AnimationController(
         vsync: this,

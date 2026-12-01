@@ -6,6 +6,7 @@ import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.json.JSONObject
+import org.jsoup.Jsoup
 import java.io.File
 import java.io.FileOutputStream
 import java.util.zip.ZipFile
@@ -33,6 +34,7 @@ internal class GitHubUpdateRepository(context: Context) {
             .header("User-Agent", "RefugeNext-Android")
             .build()
         client.newCall(request).execute().use { response ->
+            if (response.code == 403 || response.code == 429) return@withContext latestFromReleasePage()
             check(response.isSuccessful) { "GitHub 更新检查失败（${response.code}）" }
             val payload = JSONObject(response.body?.string() ?: error("GitHub 返回内容为空"))
             val version = payload.optString("tag_name").trim().removePrefix("v").removePrefix("V")
@@ -57,6 +59,28 @@ internal class GitHubUpdateRepository(context: Context) {
                 ?.takeIf { it.startsWith("https://github.com/Raveniume/Refuge-Pro/releases/download/") }
             AppRelease(version, pageUrl, payload.optString("body"), apkUrl)
         }
+    }
+
+    private fun latestFromReleasePage(): AppRelease {
+        val root = "https://github.com/Raveniume/Refuge-Pro/releases"
+        val page = Request.Builder().url("$root/latest").header("User-Agent", "RefugeNext-Android").build()
+        val url = client.newCall(page).execute().use {
+            check(it.isSuccessful) { "GitHub 更新检查失败（${it.code}）" }
+            it.request.url
+        }
+        val tag = url.pathSegments.last()
+        require(url.toString() == "$root/tag/$tag" && tag.matches(Regex("""[vV]?\d+\.\d+\.\d+"""))) { "Release 版本号无效" }
+        val version = tag.trimStart('v', 'V')
+        // The release page remains usable when the asset listing is unavailable.
+        val assets = Request.Builder().url("$root/expanded_assets/$tag").build()
+        val apk = if (!isNewerRelease(version, com.refuge.next.BuildConfig.VERSION_NAME)) null else try {
+            client.newCall(assets).execute().use { response ->
+                if (!response.isSuccessful) null else Jsoup.parse(response.body?.string().orEmpty(), root)
+                    .select("a[href]").asSequence().map { it.absUrl("href") }
+                    .firstOrNull { it.startsWith("$root/download/$tag/") && it.endsWith(".apk", true) }
+            }
+        } catch (_: java.io.IOException) { null }
+        return AppRelease(version, url.toString(), "", apk)
     }
 
     suspend fun download(release: AppRelease): File = withContext(Dispatchers.IO) {
