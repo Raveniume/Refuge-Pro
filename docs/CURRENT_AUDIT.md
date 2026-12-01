@@ -2,6 +2,10 @@
 
 用户要求本版正式发布，并授权今后每次应用更新都推送源码、签名 APK 和中英文说明。Erkul 目录和 Spectrum 真实账号写入的验收状态已同步到本版更新日志。以下为发布前记录。
 
+## 正式安装包复核
+
+GitHub 已将 4.2.0（29）设为最新正式版，两份更新日志与发布页正文一致。从公开下载地址取回的 APK 为 57,485,001 字节，SHA-256 为 `65e1ff149314ebbca155d124f0c11f62da351a53e886e3696a5cd9455d2b05c7`，与 GitHub 附件摘要一致。核对了包名 `com.refuge.next.compose`、版本及三种 ABI 的 Flutter 引擎和 AOT 程序。证书与 4.1.0 一致。共享模拟器保留测试签名包和登录数据，本次未在该设备上覆盖安装正式包。[正式发布页](https://github.com/Raveniume/Refuge-Pro/releases/tag/v4.2.0)
+
 ## 登录更新与 Spectrum 在线状态
 
 - 本次 review APK 的 SHA-256 为 `e5cf0b2424357d1de757a32ccaf7ea4c23460397adadb37499784abfdca5f4cd`。Flutter 静态检查、50 项 Flutter 测试、Android 单测与 lint 通过。9 项设备检查中，GitHub 发布查询和 Spectrum 已登录状态读取通过，商店断线恢复单独复测通过。Erkul 实时目录仍返回 HTTP 403，继续保留候选分支。真实账号的状态写入与回读闭环尚未实测；菜单切换与静默反馈通过组件测试。
