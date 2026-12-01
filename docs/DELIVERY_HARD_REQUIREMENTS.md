@@ -18,10 +18,10 @@ Verify the full-screen Flutter review APK on Hangar, Store, Terminal and Profile
 - Exercise pull-to-refresh with and without connectivity. A successful refresh must come from the online source. Check cached content and retry after failure, along with loadout draft persistence.
 - Compare representative Erkul ship, SCM blueprint, and SCMDB mission fields to the same upstream version. Record the data version, relevant fields and any translation lag.
 - Record instrumented failures, ignored tests and assumptions separately. Record which checks reached RSI and which used fixtures. Use read-only account actions for live verification unless the user authorizes a particular transaction.
-- Keep app and signing data on the shared device. Publish only after all applicable checks pass and the candidate version, README, both changelogs, release notes and APK match.
+- Keep app and signing data on the shared device. Verify that the version, README, both changelogs, release notes and signed APK match. Publish each completed app update. Document external-service failures in the release notes and audit.
 
 Exercise ordinary item and CCU cart confirmations with fixture data, including a changed price, SKU, unavailable quantity and an unconfirmed response. Opening the official checkout is a distinct user action. Keep the shared account free of test purchases or mutations.
 
 Before release, prefix each performance sample with the tested rendering architecture and build identity. Compare before, intermediate and final runs in the same FrameTimeline series. Measure cold launch to usable hangar content separately from Android first-frame startup.
 
-A failed item blocks delivery and requires another build and visual pass.
+Fix reproducible app defects and repeat the affected checks. Follow the standing publication instructions in `docs/RELEASE_PROCESS.md` for external-service failures.

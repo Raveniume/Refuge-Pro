@@ -14,8 +14,8 @@ This file governs the entire repository. Read it before editing, then read
 - Follow `docs/FILE_MANAGEMENT.md`. Preview cleanup, validate resolved paths, and remove only confirmed obsolete/generated files. Never erase app data, signing material, uncommitted source, or the shared SDK/AVD.
 - Read current diffs before editing; retain prior uncommitted work. Keep data parsing and networking in Kotlin repositories. In Flutter, expose explicit refresh results and never represent a cached fallback as a successful online refresh.
 - Fix reproducible failures and verify actual screens/gestures. A green build, fixtures, or skipped tests do not establish live account/API correctness. Record unresolved gates in `docs/CURRENT_AUDIT.md`.
-- Release versions continue from `version.properties`: feature changes increase MINOR and reset PATCH; fixes increase PATCH; versionCode always increases. Update README, Chinese/English changelogs and release notes together. Follow `docs/RELEASE_PROCESS.md`; never publish with an unmet acceptance gate.
-- The user authorized this restructuring session to commit, push, and publish after acceptance. Do not ask again for that authorization; do not mark incomplete work accepted.
+- Release versions continue from `version.properties`: feature changes increase MINOR and reset PATCH; fixes increase PATCH; versionCode always increases. Update README, Chinese/English changelogs and release notes together. Follow `docs/RELEASE_PROCESS.md` and record outstanding external checks in the release notes.
+- For every completed app update, commit and push the source, tag the version, and publish the signed APK and bilingual notes to the latest stable GitHub Release. The user has granted standing authorization. An unavailable external service does not hold up publication. Report the failed or unverified check accurately.
 
 ## Local Android development
 

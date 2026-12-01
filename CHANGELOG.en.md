@@ -1,15 +1,15 @@
 # Changelog
 
-## 4.2.0 · Release candidate
+## 4.2.0 · 2026-12-01
 
 - Avatar and Profile share an anchored presence menu. Read the Spectrum preference, sync changes silently, and retain unconfirmed selections per account.
 - Check for stable updates after sign-in or session restoration. When a newer release is available, choose Update or Later.
-
 - Split outfitting into Configuration and Performance. Switch SCM/NAV in the power panel, tap segments to allocate power, or tap a device to turn its supply off or on. Equipment names use the game translation dictionary.
 - Added Star Citizen Wiki as an alternate loadout source with versioned port compatibility and separate saved builds. Open a component's encyclopedia entry, search recipes by the original equipment name, and follow documented mission reward links.
 - Fixed CCU prices for the 600i Touring Module and kept the Explorer variant distinct. The planner shows an owned starting ship's market value and attributable cost. Multi-ship packages use an MSRP estimate. Owned and required CCUs have distinct route colors and labels.
 - Hangar and Profile keep their snapshots during background refreshes. Anonymous account reads and restricted hangar pages trigger a session renewal check. Manual verification remains available from the account and hangar menus.
 - Lists scroll behind the navigation material and its gradient. Rounded modal corners, revised log controls, square artwork on blueprint details, and put source-backed Warbond, limited-time and stock labels beside ship names, with savings under each price. Tap a target, edition or starting ship to continue directly. Store rate limiting leaves the cached list and filters in place without a banner.
+- Known issues: the Erkul live catalog returned HTTP 403 during device testing. Cached loadouts and the Star Citizen Wiki source remain available. Reading Spectrum presence was verified on a live account. A live status change and readback remain unverified.
 
 ## 4.1.0 · 2026-12-01
 
