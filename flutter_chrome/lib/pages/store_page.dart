@@ -1,3 +1,4 @@
+import '../refuge_dialogs.dart';
 import 'dart:async';
 // Cupertino components are bundled with the Flutter SDK targeted by this module.
 // ignore: deprecated_member_use
@@ -27,45 +28,9 @@ const _insets = EdgeInsets.symmetric(horizontal: 24);
 
 Future<T?> _open<T>(BuildContext c, Widget page) =>
     Navigator.of(c).push(prism.CardPageRoute<T>(builder: (_) => page));
-Future<bool> _confirm(
-  BuildContext c,
-  String title,
-  String body,
-  String action,
-) async =>
-    await showCupertinoDialog<bool>(
-      context: c,
-      builder: (d) => CupertinoAlertDialog(
-        title: Text(title),
-        content: Text(body),
-        actions: [
-          CupertinoDialogAction(
-            onPressed: () => Navigator.pop(d, false),
-            child: const Text('取消'),
-          ),
-          CupertinoDialogAction(
-            isDefaultAction: true,
-            onPressed: () => Navigator.pop(d, true),
-            child: Text(action),
-          ),
-        ],
-      ),
-    ) ??
-    false;
-Future<void> _notice(BuildContext c, String title, String message) =>
-    showCupertinoDialog<void>(
-      context: c,
-      builder: (d) => CupertinoAlertDialog(
-        title: Text(title),
-        content: Text(message),
-        actions: [
-          CupertinoDialogAction(
-            onPressed: () => Navigator.pop(d),
-            child: const Text('完成'),
-          ),
-        ],
-      ),
-    );
+const _confirm = refugeConfirm;
+const _notice = refugeNotice;
+
 Widget _back(BuildContext c) => CupertinoNavigationBarBackButton(
   previousPageTitle: '',
   onPressed: () => Navigator.maybePop(c),
@@ -332,139 +297,142 @@ class _StorePageState extends State<StorePage> {
         backgroundColor: _paper(c),
         child: SafeArea(
           bottom: false,
-          child: Column(
-            children: [
-              RefugePageHeader(
-                title: '商店',
-                rootPage: true,
-                leading: const RefugeAccountAvatar(),
-                searchLabel: '搜索商品',
-                onQuery: (q) => vm.filter(query: q),
-                actions: [
-                  PageAction(
-                    label: '升级',
-                    icon: 'upgrade',
-                    badge: vm.discounts,
-                    onPressed: () => _open<void>(c, const _UpgradeStorePage()),
-                  ),
-                  PageAction(
-                    label: '购物车',
-                    icon: 'cart',
-                    onPressed: () => _open<void>(c, const _CartPage()),
-                  ),
-                ],
-              ),
-              if (vm.categories.isNotEmpty)
-                RefugeCategoryStrip(
-                  key: ValueKey(Object.hashAll(vm.categories)),
-                  items: vm.categories,
-                  selected: vm.category,
-                  onSelect: (value) => vm.filter(category: value),
-                ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
-                child: OverflowBar(
-                  alignment: MainAxisAlignment.spaceBetween,
-                  overflowAlignment: OverflowBarAlignment.end,
-                  spacing: 4,
+          child: CustomScrollView(
+            key: const PageStorageKey('store-products'),
+            physics: const BouncingScrollPhysics(
+              parent: AlwaysScrollableScrollPhysics(),
+            ),
+            slivers: [
+              RefugePinnedHeader(
+                color: _paper(c),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    if (vm.products.isNotEmpty ||
-                        (!vm.loading && vm.error == null))
-                      _tag('${vm.visible.length} 项', c)
-                    else
-                      const SizedBox.shrink(),
-                    Wrap(
-                      spacing: 8,
-                      children: [
-                        refugeCatalogTool(
-                          c,
-                          vm.warbondOnly || vm.band != '全部' ? '已筛选' : '筛选',
-                          RefugeGlyphs.filter,
-                          _filter,
+                    RefugePageHeader(
+                      title: '商店',
+                      rootPage: true,
+                      leading: const RefugeAccountAvatar(),
+                      searchLabel: '搜索商品',
+                      onQuery: (q) => vm.filter(query: q),
+                      actions: [
+                        PageAction(
+                          label: '升级',
+                          icon: 'upgrade',
+                          badge: vm.discounts,
+                          onPressed: () =>
+                              _open<void>(c, const _UpgradeStorePage()),
                         ),
-                        refugeCatalogTool(
-                          c,
-                          '排序：${vm.order == "默认"
-                              ? "默认"
-                              : vm.order == "价格从高到低"
-                              ? "高到低"
-                              : "低到高"}',
-                          switch (vm.order) {
-                            '价格从高到低' => RefugeGlyphs.down,
-                            '价格从低到高' => RefugeGlyphs.up,
-                            _ => RefugeGlyphs.sort,
-                          },
-                          () => _choice(
-                            '排序商品',
-                            ['默认', '价格从高到低', '价格从低到高'],
-                            vm.order,
-                            (v) => vm.filter(order: v),
-                          ),
+                        PageAction(
+                          label: '购物车',
+                          icon: 'cart',
+                          onPressed: () => _open<void>(c, const _CartPage()),
                         ),
                       ],
                     ),
+                    if (vm.categories.isNotEmpty)
+                      RefugeCategoryStrip(
+                        key: ValueKey(Object.hashAll(vm.categories)),
+                        items: vm.categories,
+                        selected: vm.category,
+                        onSelect: (value) => vm.filter(category: value),
+                      ),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
+                      child: OverflowBar(
+                        alignment: MainAxisAlignment.spaceBetween,
+                        overflowAlignment: OverflowBarAlignment.end,
+                        spacing: 4,
+                        children: [
+                          if (vm.products.isNotEmpty ||
+                              (!vm.loading && vm.error == null))
+                            _tag('${vm.visible.length} 项', c)
+                          else
+                            const SizedBox.shrink(),
+                          Wrap(
+                            spacing: 8,
+                            children: [
+                              refugeCatalogTool(
+                                c,
+                                vm.warbondOnly || vm.band != '全部'
+                                    ? '已筛选'
+                                    : '筛选',
+                                RefugeGlyphs.filter,
+                                _filter,
+                              ),
+                              refugeCatalogTool(
+                                c,
+                                '排序：${vm.order == "默认"
+                                    ? "默认"
+                                    : vm.order == "价格从高到低"
+                                    ? "高到低"
+                                    : "低到高"}',
+                                switch (vm.order) {
+                                  '价格从高到低' => RefugeGlyphs.down,
+                                  '价格从低到高' => RefugeGlyphs.up,
+                                  _ => RefugeGlyphs.sort,
+                                },
+                                () => _choice(
+                                  '排序商品',
+                                  ['默认', '价格从高到低', '价格从低到高'],
+                                  vm.order,
+                                  (v) => vm.filter(order: v),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
                   ],
                 ),
               ),
-              Expanded(
-                child: CustomScrollView(
-                  key: const PageStorageKey('store-products'),
-                  physics: const BouncingScrollPhysics(
-                    parent: AlwaysScrollableScrollPhysics(),
+              CupertinoSliverRefreshControl(
+                onRefresh: () => vm.load(refresh: true),
+              ),
+              if (vm.error != null && vm.products.isEmpty && !vm.throttled)
+                SliverToBoxAdapter(
+                  child: _info(
+                    vm.error!,
+                    c,
+                    retry: () => vm.load(refresh: true),
                   ),
-                  slivers: [
-                    CupertinoSliverRefreshControl(
-                      onRefresh: () => vm.load(refresh: true),
-                    ),
-                    if (vm.error != null)
-                      SliverToBoxAdapter(
-                        child: _info(
-                          vm.error!,
-                          c,
-                          retry: () => vm.load(refresh: true),
-                        ),
-                      ),
-                    if (vm.visible.isEmpty && vm.error == null)
-                      SliverToBoxAdapter(
-                        child: vm.loading
-                            ? const Center(child: CupertinoActivityIndicator())
-                            : _info(
-                                vm.search.trim().isNotEmpty
-                                    ? '没有匹配“${vm.search.trim()}”的商品'
-                                    : '没有符合条件的商品',
-                                c,
-                              ),
-                      ),
-                    SliverPadding(
-                      padding: _insets,
-                      sliver: SliverList.builder(
-                        itemCount: vm.visible.length,
-                        addAutomaticKeepAlives: false,
-                        findChildIndexCallback: (key) =>
-                            key is ValueKey ? vm.visibleIndex[key.value] : null,
-                        addRepaintBoundaries: false,
-                        itemBuilder: (c, i) {
-                          final p = vm.visible[i];
-                          return prism.LiquidGlassSource(
-                            key: ValueKey<String>(p['id']),
-                            child: _ProductRow(
-                              index: i,
-                              count: vm.visible.length,
-                              product: p,
-                              onOpen: () =>
-                                  _open<void>(c, _ProductPage(product: p)),
-                            ),
-                          );
-                        },
-                      ),
-                    ),
-                    SliverToBoxAdapter(
-                      child: SizedBox(
-                        height: prism.NavigationDock.insetOf(c) + 16,
-                      ),
-                    ),
-                  ],
                 ),
+              if (vm.visible.isEmpty &&
+                  (vm.error == null || vm.products.isNotEmpty))
+                SliverToBoxAdapter(
+                  child: vm.loading
+                      ? const Center(child: CupertinoActivityIndicator())
+                      : _info(
+                          vm.search.trim().isNotEmpty
+                              ? '没有匹配“${vm.search.trim()}”的商品'
+                              : '没有符合条件的商品',
+                          c,
+                        ),
+                ),
+              SliverPadding(
+                padding: _insets,
+                sliver: SliverList.builder(
+                  itemCount: vm.visible.length,
+                  addAutomaticKeepAlives: false,
+                  findChildIndexCallback: (key) =>
+                      key is ValueKey ? vm.visibleIndex[key.value] : null,
+                  addRepaintBoundaries: false,
+                  itemBuilder: (c, i) {
+                    final p = vm.visible[i];
+                    return prism.LiquidGlassSource(
+                      key: ValueKey<String>(p['id']),
+                      child: _ProductRow(
+                        index: i,
+                        count: vm.visible.length,
+                        product: p,
+                        onOpen: () => _open<void>(c, _ProductPage(product: p)),
+                      ),
+                    );
+                  },
+                ),
+              ),
+              SliverToBoxAdapter(
+                child: SizedBox(height: prism.NavigationDock.insetOf(c) + 16),
               ),
             ],
           ),

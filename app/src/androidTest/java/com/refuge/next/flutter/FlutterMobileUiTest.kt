@@ -298,7 +298,8 @@ class FlutterMobileUiTest {
                 val m = context.resources.displayMetrics
                 val x = m.widthPixels/2
                 shell("input swipe $x " + (m.heightPixels*.38).toInt() + " $x " + (m.heightPixels*.78).toInt() + " 610")
-                routeControl("重试")
+                ui.waitForIdle(1_000, 8_000)
+                assertTrue("缓存列表不显示刷新失败横幅", appNodes().none { "重试" in names(it) })
                 assertTrue("刷新失败时保留原有商品",products.intersect(visibleProducts(appNodes())).isNotEmpty())
             } finally {
                 if (wifi != 0) shell("svc wifi enable")
@@ -313,7 +314,9 @@ class FlutterMobileUiTest {
             } finally { ui.dropShellPermissionIdentity() }
             val snapshot = File(context.filesDir, "store_products_usd_v2.json")
             val previousWrite = snapshot.lastModified()
-            tapRouteControl("重试")
+            val display = context.resources.displayMetrics
+            val swipeX = display.widthPixels / 2
+            shell("input swipe $swipeX " + (display.heightPixels*.38).toInt() + " $swipeX " + (display.heightPixels*.78).toInt() + " 610")
             awaitAppState("在线重试提交新目录", timeout = 75_000) { nodes ->
                 snapshot.lastModified() > previousWrite &&
                     nodes.none { "重试" in names(it) } && visibleProducts(nodes).isNotEmpty()

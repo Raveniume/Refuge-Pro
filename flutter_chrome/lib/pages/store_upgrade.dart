@@ -13,9 +13,10 @@ class _UpgradeStoreState extends State<_UpgradeStorePage> {
   bool loading = true, submitting = false;
   String? error, outcome;
   int sort = 0;
-  StoreRow? selected;
+  final queries = <int, String>{};
+  String get query => queries[step] ?? '';
   static const sorts = ['价格从低到高', '价格从高到低', '折扣优先', '按名称'];
-  String query = '', currency = '';
+  String currency = '';
   int generation = 0;
   int get step => target == null
       ? 0
@@ -61,7 +62,6 @@ class _UpgradeStoreState extends State<_UpgradeStorePage> {
     final version = ++generation;
     setState(() {
       loading = true;
-      eligible = {};
       error = null;
     });
     try {
@@ -109,8 +109,6 @@ class _UpgradeStoreState extends State<_UpgradeStorePage> {
   void resetTo(int index) {
     generation++;
     setState(() {
-      query = '';
-      selected = null;
       error = null;
       quote = null;
       outcome = null;
@@ -175,7 +173,8 @@ class _UpgradeStoreState extends State<_UpgradeStorePage> {
     VoidCallback onTap, {
     required int index,
     required int count,
-    String? badge,
+    String? savings,
+    bool inHangar = false,
   }) => MergeSemantics(
     key: ValueKey(row['id']),
     child: Semantics(
@@ -197,45 +196,102 @@ class _UpgradeStoreState extends State<_UpgradeStorePage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      row['title'],
-                      style: const TextStyle(
-                        fontSize: 17,
-                        fontWeight: FontWeight.w600,
-                        letterSpacing: -.2,
-                      ),
+                    Wrap(
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: 5,
+                      runSpacing: 3,
+                      children: [
+                        Text(
+                          row['title'],
+                          style: const TextStyle(
+                            fontSize: 17,
+                            fontWeight: FontWeight.w600,
+                            letterSpacing: -.2,
+                          ),
+                        ),
+                        if (step != 2)
+                          for (final (key, label, tint) in [
+                            ('warbond', '战争债券', CupertinoColors.systemOrange),
+                            ('limitedTime', '限时', CupertinoColors.systemPurple),
+                            ('limited', '限定', CupertinoColors.systemIndigo),
+                            ('limitedStock', '限量', CupertinoColors.systemTeal),
+                          ])
+                            if (row[key] == true ||
+                                storeRows(
+                                  row['skus'],
+                                ).any((v) => v[key] == true))
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 6,
+                                  vertical: 2,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: tint
+                                      .resolveFrom(context)
+                                      .withValues(alpha: .16),
+                                  borderRadius: BorderRadius.circular(5),
+                                ),
+                                child: Text(
+                                  label,
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w700,
+                                    color:
+                                        CupertinoTheme.of(context).brightness ==
+                                            Brightness.dark
+                                        ? tint.darkColor
+                                        : Color.alphaBlend(
+                                            const Color(0x60000000),
+                                            tint.color,
+                                          ),
+                                  ),
+                                ),
+                              ),
+                      ],
                     ),
                     if (subtitle.isNotEmpty) _tag(subtitle, context),
-                    if (badge != null)
+                    if (inHangar) _tag('已拥有', context),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 10),
+              ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxWidth: MediaQuery.sizeOf(context).width * .30,
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Text(
+                      cost,
+                      textAlign: TextAlign.end,
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    if (savings != null)
                       Text(
-                        badge,
+                        '节省 $savings',
+                        textAlign: TextAlign.end,
                         style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w500,
-                          color: CupertinoColors.secondaryLabel.resolveFrom(
-                            context,
-                          ),
+                          fontSize: 12,
+                          height: 1.3,
+                          fontWeight: FontWeight.w600,
+                          color:
+                              prism.Theme.of(context).brightness ==
+                                  Brightness.dark
+                              ? const Color(0xffffb45f)
+                              : const Color(0xff975000),
                         ),
                       ),
                   ],
                 ),
               ),
-              const SizedBox(width: 10),
-              Flexible(
-                flex: 0,
-                child: Text(
-                  cost,
-                  style: const TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-              ),
               const SizedBox(width: 5),
               Icon(
-                selected?['id'] == row['id']
-                    ? CupertinoIcons.checkmark_circle_fill
-                    : CupertinoIcons.chevron_forward,
+                CupertinoIcons.chevron_forward,
                 size: 14,
                 color: CupertinoColors.tertiaryLabel.resolveFrom(context),
               ),
@@ -312,7 +368,8 @@ class _UpgradeStoreState extends State<_UpgradeStorePage> {
                     onPressed: back,
                   ),
                   searchLabel: stage == 0 || stage == 2 ? '搜索舰船' : null,
-                  onQuery: (q) => setState(() => query = q),
+                  initialQuery: query,
+                  onQuery: (q) => setState(() => queries[stage] = q),
                   moreLabel: '升级更多操作',
                   menu: [
                     if (stage == 0 || stage == 2)
@@ -361,7 +418,7 @@ class _UpgradeStoreState extends State<_UpgradeStorePage> {
                   ),
                 ),
                 if (loading) const CupertinoActivityIndicator(),
-                if (error != null)
+                if (error != null && (stage >= 2 || ships.isEmpty))
                   _info(
                     error!,
                     c,
@@ -372,7 +429,11 @@ class _UpgradeStoreState extends State<_UpgradeStorePage> {
                 if (stage < 3)
                   Expanded(
                     child: ListView.builder(
-                      key: ValueKey(stage),
+                      key: PageStorageKey((
+                        stage,
+                        target?['id'],
+                        edition?['id'],
+                      )),
                       padding: _insets,
                       itemCount: matches.length,
                       itemBuilder: (c, i) {
@@ -385,7 +446,8 @@ class _UpgradeStoreState extends State<_UpgradeStorePage> {
                             () {
                               setState(() {
                                 edition = s;
-                                query = '';
+                                eligible = {};
+                                queries.remove(2);
                               });
                               unawaited(loadSources());
                             },
@@ -402,25 +464,20 @@ class _UpgradeStoreState extends State<_UpgradeStorePage> {
                           sub,
                           price(stage == 0 ? lowest(s) : s['msrp']),
                           () {
-                            if (stage == 0)
-                              setState(() {
-                                selected = s;
-                              });
-                            else {
-                              setState(() {
-                                source = s;
-                                query = '';
-                              });
+                            FocusManager.instance.primaryFocus?.unfocus();
+                            if (stage == 0) {
+                              setState(() => target = s);
+                            } else {
+                              setState(() => source = s);
                               unawaited(loadQuote());
                             }
                           },
                           index: i,
                           count: matches.length,
-                          badge: stage == 0 && difference > 0
-                              ? '节省 ${price(difference)}'
-                              : owned(s)
-                              ? '已拥有'
+                          savings: stage == 0 && difference > 0
+                              ? price(difference)
                               : null,
+                          inHangar: owned(s),
                         );
                       },
                     ),
@@ -540,34 +597,6 @@ class _UpgradeStoreState extends State<_UpgradeStorePage> {
                             primary: true,
                           ),
                       ],
-                    ),
-                  ),
-                if (stage == 0)
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(24, 8, 24, 10),
-                    child: SizedBox(
-                      width: double.infinity,
-                      child: _action(
-                        '选择升级',
-                        selected == null
-                            ? null
-                            : () {
-                                final current = ships
-                                    .where(
-                                      (s) =>
-                                          s['id'] == selected!['id'] &&
-                                          storeRows(s['skus']).isNotEmpty,
-                                    )
-                                    .firstOrNull;
-                                if (current != null)
-                                  setState(() {
-                                    target = current;
-                                    selected = null;
-                                    query = '';
-                                  });
-                              },
-                        primary: true,
-                      ),
                     ),
                   ),
                 if (!loading && error == null && stage < 3 && matches.isEmpty)

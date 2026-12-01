@@ -45,7 +45,13 @@ class _PlannerState extends State<_Planner> {
       setState(() {
         starts = _rows(data['starts']);
         targets = _rows(data['targets']);
-        start = starts.where((s) => s['id'] == start?['id']).firstOrNull;
+        start = starts
+            .where(
+              (s) =>
+                  s['id'] == start?['id'] &&
+                  s['inventoryKey'] == start?['inventoryKey'],
+            )
+            .firstOrNull;
         target = targets
             .where(
               (s) =>
@@ -122,6 +128,8 @@ class _PlannerState extends State<_Planner> {
     try {
       final data = await appMap('hangar.plan', {
         'start': start!['id'],
+        if (start!['inventoryKey'] != null)
+          'inventoryKey': start!['inventoryKey'],
         'target': target!['id'],
         'objective': objective,
         'translate': widget.translate,
@@ -146,7 +154,12 @@ class _PlannerState extends State<_Planner> {
       children: [
         Row(
           children: [
-            Expanded(child: _title('升级规划')),
+            const Expanded(
+              child: Text(
+                '升级规划',
+                style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600),
+              ),
+            ),
             refugeCatalogTool(
               c,
               '机库 CCU $count',
@@ -164,6 +177,15 @@ class _PlannerState extends State<_Planner> {
             c,
             '起始舰船',
             leading: Icon(CupertinoIcons.circle, size: 16, color: _sub(c)),
+            subtitle: start?['owned'] != true
+                ? null
+                : [
+                    '现价 ${_usd(start!['price'])}',
+                    if (start!['paid'] is int)
+                      '已省 ${_usd((start!['price'] as int) - (start!['paid'] as int))}'
+                    else
+                      '按舰船标价估算',
+                  ].join(' · '),
             trailing: _selection(c, start),
             tap: calculating || starts.isEmpty ? null : () => _pick(true),
           ),
@@ -212,7 +234,7 @@ class _PlannerState extends State<_Planner> {
         if (route != null) ...[
           _title('升级路线'),
           _group(c, [
-            for (final (i, step) in _rows(route['steps']).indexed)
+            for (final step in _rows(route['steps']))
               Padding(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 14,
@@ -220,26 +242,10 @@ class _PlannerState extends State<_Planner> {
                 ),
                 child: Row(
                   children: [
-                    Column(
-                      children: [
-                        Icon(
-                          i == 0
-                              ? CupertinoIcons.circle_fill
-                              : CupertinoIcons.circle,
-                          size: 12,
-                          color: _accent(c),
-                        ),
-                        Container(
-                          height: 20,
-                          width: 2,
-                          color: _accent(c).withValues(alpha: .55),
-                        ),
-                        Icon(
-                          CupertinoIcons.arrow_down,
-                          size: 14,
-                          color: _accent(c),
-                        ),
-                      ],
+                    Icon(
+                      CupertinoIcons.arrow_down_circle,
+                      size: 23,
+                      color: _stepColor(c, step),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
@@ -267,7 +273,14 @@ class _PlannerState extends State<_Planner> {
                           _usd(step['price']),
                           style: const TextStyle(fontWeight: FontWeight.w700),
                         ),
-                        _muted(c, step['owned'] == true ? '机库已有' : '待购买'),
+                        Text(
+                          step['owned'] == true ? '机库已有' : '待购买',
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                            color: _stepColor(c, step),
+                          ),
+                        ),
                       ],
                     ),
                   ],
@@ -281,10 +294,29 @@ class _PlannerState extends State<_Planner> {
               route['estimatedTotal'] == true ? '按标价估算的总成本' : '升级后总成本',
               _usd(route['total']),
             ),
+            if (start?['owned'] == true) ...[
+              _value(c, '起始舰船现价', _usd(start!['price'])),
+              if (start!['paid'] is int) ...[
+                _value(c, '起始舰船成本', _usd(start!['paid'])),
+                _value(
+                  c,
+                  '起始舰船优惠',
+                  _usd((start!['price'] as int) - (start!['paid'] as int)),
+                ),
+              ],
+            ],
             _value(c, '机库 CCU 成本', _usd(route['owned'])),
             _value(c, '还需支付', _usd(route['remaining'])),
             _value(c, '标准差价', _usd(route['standard'])),
             _value(c, '节省现金', _usd(route['savings'])),
+            if (start?['paid'] is int &&
+                target?['price'] is int &&
+                route['total'] is int)
+              _value(
+                c,
+                '含起始舰船的总优惠',
+                _usd((target!['price'] as int) - (route['total'] as int)),
+              ),
           ]),
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 8),
@@ -294,6 +326,15 @@ class _PlannerState extends State<_Planner> {
       ],
     );
   }
+
+  Color _stepColor(BuildContext c, _Row step) =>
+      prism.Theme.of(c).brightness == Brightness.dark
+      ? (step['owned'] == true
+            ? const Color(0xff56dc91)
+            : const Color(0xffffce58))
+      : (step['owned'] == true
+            ? const Color(0xff16703d)
+            : const Color(0xff865900));
 
   Widget _selection(BuildContext c, _Row? ship) => ConstrainedBox(
     constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(c).width * .47),
@@ -367,7 +408,9 @@ class _ShipPickerState extends State<_ShipPicker>
                       final value = rows[i];
                       if (value is String) return _title(value);
                       final r = value as _Row;
-                      final chosen = r['id'] == widget.current?['id'];
+                      final chosen =
+                          r['id'] == widget.current?['id'] &&
+                          r['inventoryKey'] == widget.current?['inventoryKey'];
                       return Column(
                         children: [
                           _tile(

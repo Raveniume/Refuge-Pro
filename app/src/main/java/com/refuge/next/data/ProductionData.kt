@@ -325,6 +325,7 @@ data class CcuShip(
     val paidPrice: Int? = null,
     val originalPrice: Int = purchasePrice,
     val imageUrl: String? = null,
+    val inventoryKey: String? = null,
 )
 
 data class OwnedCcu(
@@ -432,11 +433,6 @@ private data class PlannerQueueEntry(val shipId: String, val score: PlannerScore
 private fun comparePlannerScore(left: PlannerScore, right: PlannerScore): Int =
     compareValuesBy(left, right, PlannerScore::remainingSpend, PlannerScore::purchaseCost, PlannerScore::steps)
 
-private fun normalizeCcuShipName(value: String): String = value
-    .lowercase()
-    .replace(Regex("[^a-z0-9]+"), " ")
-    .trim()
-
 /**
  * Offline remaining-spend planner. Normal upgrades cost the MSRP delta while
  * an owned CCU costs zero now; its purchase price is retained only for the
@@ -460,10 +456,10 @@ fun planCcuRoute(
         .filter { it.purchasePrice > 0 }
         .sortedWith(compareBy<CcuShip> { it.purchasePrice }.thenBy { it.id })
     val shipById = orderedShips.associateBy { it.id }
-    val shipByName = orderedShips.associateBy { normalizeCcuShipName(it.name) }
+    val shipByName = orderedShips.associateBy { shipAlias(it.name) }
     val ownedEdges = owned.mapNotNull { ccu ->
-        val from = shipByName[normalizeCcuShipName(ccu.fromShip)] ?: return@mapNotNull null
-        val to = shipByName[normalizeCcuShipName(ccu.toShip)] ?: return@mapNotNull null
+        val from = shipByName[shipAlias(ccu.fromShip)] ?: return@mapNotNull null
+        val to = shipByName[shipAlias(ccu.toShip)] ?: return@mapNotNull null
         if (to.purchasePrice <= from.purchasePrice) return@mapNotNull null
         PlannerEdge(from, to, ccu.purchasePrice.coerceAtLeast(0), 0, ccu)
     }.groupBy { it.from.id }

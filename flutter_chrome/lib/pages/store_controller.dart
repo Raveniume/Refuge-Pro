@@ -11,6 +11,7 @@ String storeError(Object error) =>
     error is PlatformException ? error.message ?? '暂时无法读取数据' : error.toString();
 
 class StoreController extends ChangeNotifier {
+  bool throttled = false;
   List<StoreRow> products = [], visible = [];
   Map<String, int> visibleIndex = {};
   List<String> categories = ['舰船', '涂装', '装备', '游戏包', '载具', '组合包', '订阅'];
@@ -83,12 +84,16 @@ class StoreController extends ChangeNotifier {
         if (!active()) return;
         if (storeRows(cached['products']).isNotEmpty) accept(cached);
       }
-      final data = await appMap('store.products', {
-        'mode': 'refresh',
-      });
-      if (active()) accept(data);
+      final data = await appMap('store.products', {'mode': 'refresh'});
+      if (active()) {
+        throttled = false;
+        accept(data);
+      }
     } catch (e) {
-      if (active()) error = storeError(e);
+      if (active()) {
+        throttled = e is PlatformException && e.code == 'rsi_store_throttled';
+        error = storeError(e);
+      }
     } finally {
       if (active()) {
         loading = false;

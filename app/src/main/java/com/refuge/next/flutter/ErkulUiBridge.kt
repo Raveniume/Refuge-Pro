@@ -6,13 +6,15 @@ import kotlinx.coroutines.sync.withLock
 import org.json.JSONObject
 import java.util.Locale
 
-internal class ErkulUiBridge(data: RefugeData) {
+internal class ErkulUiBridge(private val data: RefugeData) {
+    private val wiki by lazy { WikiLoadoutBridge(data) }
     private val repo = ErkulLoadoutRepository.shared(data.context)
     private val references = ShipReferenceCatalog.shared(data.context)
     private val draftLock = Mutex()
     private var stockShip: Triple<String,String,String>? = null
     private var stockMetrics: ErkulMetrics? = null
     suspend fun call(method: String, a: Args): Any {
+        if (a["source"] == "Wiki") return wiki.call(method,a)
         val branch = a.string("branch").ifEmpty { "LIVE" }
         require(branch in listOf("LIVE","PTU"))
         val cat = if (a["refresh"] == true) repo.catalog(branch, refresh = true).also { check(!it.offline) { "无法连接 Erkul" } }
@@ -24,6 +26,8 @@ internal class ErkulUiBridge(data: RefugeData) {
         val id = summary.getString("className")
         val ship = repo.ship(cat,summary)
         val shipReference = references.cached().find(summary.itemName())
+        val chinese = data.settings.load().translationEnabled
+        fun name(item: JSONObject) = displayName(item.itemName(), chinese, data.translation, gameItem = true, className = item.optString("className"))
         // Read the remote manifest and ship before locking the editable draft.
         return draftLock.withLock {
             val build = a.int("slot").coerceIn(0,3)
@@ -34,7 +38,7 @@ internal class ErkulUiBridge(data: RefugeData) {
             if (method == "erkul.component") {
                 val part = checkNotNull(target?.item) { "该挂点没有安装组件" }
                 return@withLock mapOf(
-                    "name" to part.itemName(),
+                    "name" to name(part), "originalName" to part.itemName(), "className" to part.optString("className"),
                     "description" to part.obj("i18n").optString("description"),
                     "blueprint" to (part.has("craftingBlueprint") && !part.isNull("craftingBlueprint")),
                     "sections" to listOf(section("组件参数", erkulComponentRows(part))),
@@ -43,7 +47,7 @@ internal class ErkulUiBridge(data: RefugeData) {
             if (method == "erkul.options") {
                 requireNotNull(target) { "挂点已变更" }
                 return@withLock mapOf("rows" to cat.components.values.filter { erkulSlotAccepts(target,it) }.sortedBy { it.itemName() }.map {
-                    option(it.getString("className"), it.itemName())
+                    option(it.getString("className"), name(it))
                 })
             }
             if (method == "erkul.change") {
@@ -120,9 +124,9 @@ internal class ErkulUiBridge(data: RefugeData) {
             val flightParams = controller?.item?.obj("params") ?: JSONObject()
             val availableFlight = controller?.let { slot -> cat.components.values.filter {
                 it.optString("type") == "FlightController" && erkulSlotAccepts(slot,it)
-            }.sortedBy { it.itemName() }.map { option(it.getString("className"),it.itemName()) } }.orEmpty()
+            }.sortedBy { it.itemName() }.map { option(it.getString("className"),name(it)) } }.orEmpty()
             mapOf("version" to cat.version,"branch" to branch,"ship" to id, "name" to summary.itemName(), "slot" to build,
-                "photo" to shipReference?.images?.firstOrNull(), "manufacturer" to shipReference?.manufacturer,
+                "photo" to shipReference?.images?.firstOrNull(), "manufacturer" to shipReference?.manufacturer?.let { if (chinese) data.translation.translate(it) else it },
                 "specs" to shipReference?.details?.filter { it.first in setOf("定位", "长 × 宽 × 高", "乘员") }?.map { (label, value) ->
                     when (label) {
                         "乘员" -> "乘员 $value 人"
@@ -136,9 +140,9 @@ internal class ErkulUiBridge(data: RefugeData) {
                         "max" to member.maximum, "threshold" to member.minimum,
                         "value" to power.supplied(member.path))
                 },
-                "ships" to cat.ships.map { option(it.getString("className"),it.itemName()) },
+                "ships" to cat.ships.map { option(it.getString("className"),name(it)) },
                 "slots" to slots.filter { it.item != null || it.port.objects("accepts").isNotEmpty() }.map { s ->
-                    mapOf("id" to s.path,"label" to erkulPortLabel(s), "value" to (s.item?.itemName() ?: "未安装"),
+                    mapOf("id" to s.path,"label" to erkulPortLabel(s), "value" to (s.item?.let(::name) ?: "未安装"),
                         "item" to s.item?.optString("className"), "size" to s.item?.number("size")?.toInt(),
                         "type" to (s.item?.optString("type") ?: s.port.objects("accepts").firstOrNull()?.optString("type")),
                         "location" to if (s.item?.optString("type") == "WeaponGun") locations[erkulWeaponLocation(s)] else null,

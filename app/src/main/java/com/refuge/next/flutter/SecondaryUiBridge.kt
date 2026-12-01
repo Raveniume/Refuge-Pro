@@ -92,9 +92,12 @@ internal class SecondaryUiBridge(private val data: RefugeData) {
             else -> data.terminal.awaitCachedItems().ifEmpty { data.terminal.items() }
         }
         if (method == "terminal.detail") {
-            val item = data.terminal.detail(rows.firstOrNull { it.id == a.string("id") } ?: error("未找到条目"))
+            val key = a.string("id")
+            val source = rows.firstOrNull { it.id == key } ?: rows.singleOrNull { it.className?.equals(key, true) == true }
+                ?: error("百科暂无此组件")
+            val item = data.terminal.detail(source)
                 .localizedNames(chinese, data.translation)
-            return mapOf("id" to item.id, "title" to item.name, "description" to item.description, "imageUrl" to item.imageUrl,
+            return mapOf("id" to item.id, "originalName" to source.name, "title" to item.name, "description" to item.description, "imageUrl" to item.imageUrl,
                 "category" to item.category.name, "images" to item.imageUrls, "className" to item.className, "version" to item.sourceVersion,
                 "sections" to listOf(section("资料", listOf("厂商" to item.manufacturer, "类型" to item.category.label,
                     "价格" to item.usd, "游戏内价格" to item.value))) + item.terminalSpecificationSections().map { section(it.title,it.rows) })

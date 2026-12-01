@@ -28,9 +28,10 @@ internal class HangarUiBridge(private val data: RefugeData) {
                     force -> data.hangar.refreshInventory()
                     else -> data.hangar.inventory()
                 }
+                val displayed = fillMissingEndpointPrices(items)
                 val heroes = items.flatMap { it.ownedShips() }
                 verifyOwner()
-                mapOf("account" to owner, "groups" to stackHangarItems(items).map { stack ->
+                mapOf("account" to owner, "groups" to stackHangarItems(displayed).map { stack ->
                     mapOf("quantity" to stack.quantity, "members" to stack.members.map { row(it, translate) })
                 }, "heroes" to heroes.map { mapOf("id" to it.sourceItemId, "name" to translate(it.name),
                     "heroKey" to "${it.sourceItemId}:${it.name}:${it.entryIndex}",
@@ -41,7 +42,7 @@ internal class HangarUiBridge(private val data: RefugeData) {
             "hangar.detail" -> {
                 check(owner != null && owner == args["account"]) { "账户已变更" }
                 val id = (args["id"] as Number).toLong()
-                val group = stackHangarItems(data.hangar.refreshInventory()).firstOrNull { stack -> stack.members.any { it.id == id } }
+                val group = stackHangarItems(fillMissingEndpointPrices(data.hangar.refreshInventory())).firstOrNull { stack -> stack.members.any { it.id == id } }
                     ?: error("物品已不在机库中")
                 verifyOwner()
                 mapOf("item" to row(group.members.first { it.id == id }, translate),
@@ -97,17 +98,18 @@ internal class HangarUiBridge(private val data: RefugeData) {
                     val match = catalog.firstOrNull { row ->
                         ownedShip.matchesCatalogShip(row.id.toIntOrNull() ?: -1, row.name, row.name)
                     }
-                    val market = match?.purchasePrice ?: cents(ownedShip.currentValue) ?: return@mapNotNull null
+                    val market = cents(ownedShip.currentValue)?.takeIf { it > 0 } ?: match?.purchasePrice ?: return@mapNotNull null
                     CcuShip(match?.id ?: ownedShip.shipId?.toString() ?: "hangar:${ownedShip.sourceItemId}:${ownedShip.name}",
-                        ownedShip.name, market, ownedShip.imageRes, owned = true,
+                        ownedShip.name, market, ownedShip.imageRes, owned = true, imageUrl = ownedShip.imageUrl ?: match?.imageUrl,
+                        inventoryKey = "${ownedShip.sourceItemId}/${ownedShip.entryIndex}",
                         paidPrice = ownedShip.pledgeValue.takeIf { ownedShip.standalone }?.let(::cents))
                 }
-                val ships = distinctPlannerShips(owned + catalog)
+                val ships = owned + distinctPlannerShips(catalog).filter { row -> owned.none { it.sameIdentityAs(row) } }
                 verifyOwner()
                 if (method == "hangar.catalog") {
                     mapOf("starts" to ships.map { ship(it, translate) }, "targets" to distinctPlannerShips(catalog).map { ship(it, translate) })
                 } else {
-                    val start = ships.firstOrNull { it.id == args["start"] } ?: error("起始舰船已变更")
+                    val start = ships.firstOrNull { it.id == args["start"] && (args["inventoryKey"] == null || it.inventoryKey == args["inventoryKey"]) } ?: error("起始舰船已变更")
                     val target = catalog.firstOrNull { it.id == args["target"] } ?: error("目标舰船已变更")
                     val optimization = if (args["objective"] == 1) CcuOptimization.NEW_SPEND else CcuOptimization.TOTAL_COST
                     val plan = planCcuRoute(start, target, ships, data.ccu.cachedOwned(), optimization) ?: error("没有可用的升级路线")
@@ -146,6 +148,22 @@ internal class HangarUiBridge(private val data: RefugeData) {
                 "upgradeModule" to (item.isUpgrade && isModule(it.title)), "subtitle" to translate(it.subtitle), "value" to it.value, "image" to it.imageUrl) })
     }
 
+    private suspend fun fillMissingEndpointPrices(items: List<HangarItem>): List<HangarItem> {
+        if (items.none { it.isUpgrade && (it.upgradeFromPrice == null || it.upgradeToPrice == null) }) return items
+        val prices = data.ccu.awaitCachedShips().associate { shipAlias(it.name) to it.purchasePrice }
+        return items.map { row ->
+            if (!row.isUpgrade || (row.upgradeFromPrice != null && row.upgradeToPrice != null)) return@map row
+            val from = row.upgradeFromPrice?.let(::hangarPriceCents) ?: row.upgradeFrom?.let { prices[shipAlias(it)] }
+            val to = row.upgradeToPrice?.let(::hangarPriceCents) ?: row.upgradeTo?.let { prices[shipAlias(it)] }
+            val value = if (from != null && to != null && to >= from) to - from else null
+            val paid = hangarPriceCents(row.price)
+            row.copy(upgradeFromPrice = from?.let(::formatHangarCents), upgradeToPrice = to?.let(::formatHangarCents),
+                currentValue = value?.let(::formatHangarCents) ?: row.currentValue,
+                savings = if (value != null && paid != null) formatHangarCents(value - paid) else row.savings)
+
+        }
+    }
+
     private fun isModule(title: String): Boolean {
         val name = title.trim()
         return name.startsWith("Upgrade", ignoreCase = true) && name.endsWith(" Module", ignoreCase = true)
@@ -153,7 +171,7 @@ internal class HangarUiBridge(private val data: RefugeData) {
 
     private fun cents(value: String) = value.replace("$", "").replace(",", "").trim().toBigDecimalOrNull()?.movePointRight(2)?.toInt()
     private fun ship(item: CcuShip, translate: (String) -> String) = mapOf("id" to item.id, "name" to translate(item.name),
-        "original" to item.name, "image" to item.imageUrl, "price" to item.purchasePrice, "paid" to item.paidPrice, "owned" to item.owned)
+        "original" to item.name, "image" to item.imageUrl, "price" to item.purchasePrice, "paid" to item.paidPrice, "owned" to item.owned, "inventoryKey" to item.inventoryKey)
 
     private suspend fun submit(args: Map<String, Any?>, owner: String?): Map<String, Any?> {
         require(owner != null && args["account"] == owner) { "账户已切换，请重新选择物品" }

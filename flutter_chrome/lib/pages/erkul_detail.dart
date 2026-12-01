@@ -3,7 +3,7 @@ import 'package:flutter/cupertino.dart';
 import '../app_api.dart';
 import 'secondary_components.dart';
 import 'secondary_data.dart';
-import 'secondary_pages.dart' show TerminalPage;
+import 'secondary_pages.dart' show TerminalPage, RecordDetailPage;
 
 class ErkulPartPage extends StatefulWidget {
   const ErkulPartPage({super.key, required this.args});
@@ -40,6 +40,24 @@ class _ErkulPartPageState extends State<ErkulPartPage> {
                 DataGroup(children: [DataRowItem(field(data, 'description'))]),
               ),
             ...detailSections(data),
+            if (field(data, 'className').isNotEmpty)
+              inset(
+                DataGroup(
+                  children: [
+                    DataRowItem(
+                      '组件百科',
+                      onTap: () => openPage(
+                        c,
+                        RecordDetailPage(
+                          kind: 'terminal',
+                          id: field(data, 'className'),
+                          title: field(data, 'name'),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             if (data['blueprint'] == true)
               inset(
                 DataGroup(
@@ -51,7 +69,11 @@ class _ErkulPartPageState extends State<ErkulPartPage> {
                         TerminalPage(
                           kind: 'blueprints',
                           root: false,
-                          initialQuery: field(data, 'name'),
+                          initialQuery: field(
+                            data,
+                            'originalName',
+                            field(data, 'name'),
+                          ),
                         ),
                       ),
                     ),
@@ -65,81 +87,67 @@ class _ErkulPartPageState extends State<ErkulPartPage> {
   );
 }
 
-class ErkulPerformancePage extends StatefulWidget {
-  const ErkulPerformancePage({super.key, required this.data});
-  final RecordMap data;
-  @override
-  State<ErkulPerformancePage> createState() => _ErkulPerformancePageState();
-}
-
-class _ErkulPerformancePageState extends State<ErkulPerformancePage> {
-  bool compare = false;
-  @override
-  Widget build(BuildContext c) {
-    final data = widget.data;
-    final weapons = records(data['weapons']);
-    return SecondaryPage(
-      title: '性能数据',
-      back: true,
-      slivers: [
-        if (records(data['stock']).isNotEmpty)
-          inset(
-            DataGroup(
-              children: [
-                DataRowItem(
-                  '对比原厂',
-                  trailing: CupertinoSwitch(
-                    value: compare,
-                    onChanged: (v) => setState(() => compare = v),
-                  ),
+List<Widget> performanceSections(
+  BuildContext c,
+  RecordMap data,
+  bool compare,
+  ValueChanged<bool> setCompare,
+) {
+  final weapons = records(data['weapons']);
+  return [
+    if (records(data['stock']).isNotEmpty)
+      inset(
+        DataGroup(
+          children: [
+            DataRowItem(
+              '对比原厂',
+              trailing: CupertinoSwitch(value: compare, onChanged: setCompare),
+            ),
+          ],
+        ),
+      ),
+    if (weapons.isNotEmpty) ...[
+      inset(const SectionLabel('武器来源')),
+      inset(
+        DataGroup(
+          children: [
+            for (final row in weapons)
+              DataRowItem(
+                '${field(row, 'name')} · ${row['count']} 门',
+                subtitle: [
+                  if (row['alpha'] != null) '齐射 ${row['alpha']}',
+                  '持续 DPS ${row['sustained']}',
+                  '爆发 DPS ${row['burst']}',
+                ].join('　'),
+              ),
+          ],
+        ),
+      ),
+    ],
+    ...detailSections(data),
+    if (records(data['signatures']).isNotEmpty) ...[
+      inset(const SectionLabel('信号特征')),
+      inset(
+        DataGroup(
+          children: [
+            for (final entry in records(data['signatures']))
+              DataRowItem(
+                field(entry, 'name'),
+                value: field(entry, 'value'),
+                leading: Image.asset(
+                  'assets/erkul_power/erkul_power_${entry['icon']}.png',
+                  width: 24,
+                  height: 24,
+                  excludeFromSemantics: true,
+                  color: CupertinoColors.secondaryLabel.resolveFrom(c),
                 ),
-              ],
-            ),
-          ),
-        if (weapons.isNotEmpty) ...[
-          inset(const SectionLabel('武器来源')),
-          inset(
-            DataGroup(
-              children: [
-                for (final row in weapons)
-                  DataRowItem(
-                    '${field(row, 'name')} · ${row['count']} 门',
-                    subtitle: [
-                      if (row['alpha'] != null) '齐射 ${row['alpha']}',
-                      '持续 DPS ${row['sustained']}',
-                      '爆发 DPS ${row['burst']}',
-                    ].join('　'),
-                  ),
-              ],
-            ),
-          ),
-        ],
-        ...detailSections(data),
-        if (records(data['signatures']).isNotEmpty) ...[
-          inset(const SectionLabel('信号特征')),
-          inset(
-            DataGroup(
-              children: [
-                for (final entry in records(data['signatures']))
-                  DataRowItem(
-                    field(entry, 'name'),
-                    value: field(entry, 'value'),
-                    leading: Image.asset(
-                      'assets/erkul_power/erkul_power_${entry['icon']}.png',
-                      width: 24,
-                      height: 24,
-                      excludeFromSemantics: true,
-                      color: CupertinoColors.secondaryLabel.resolveFrom(c),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-        ],
-        if (compare) ...detailSections({'sections': data['stock']}),
-        if (records(data['sections']).isEmpty)
-          inset(const RequestStatus(empty: true)),
-      ],
-    );
-  }
+              ),
+          ],
+        ),
+      ),
+    ],
+    if (compare) ...detailSections({'sections': data['stock']}),
+    if (records(data['sections']).isEmpty)
+      inset(const RequestStatus(empty: true)),
+  ];
 }

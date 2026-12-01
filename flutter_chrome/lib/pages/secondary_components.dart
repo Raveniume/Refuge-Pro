@@ -1,6 +1,7 @@
 // The Android module uses the Cupertino widgets shipped by the pinned SDK.
 // ignore: deprecated_member_use
 import 'package:flutter/cupertino.dart';
+import '../refuge_dialogs.dart';
 import 'package:prism_ui/icons/icons.dart';
 import 'package:prism_ui/prism_ui.dart' as prism;
 
@@ -12,51 +13,13 @@ import 'secondary_data.dart';
 Future<T?> openPage<T>(BuildContext context, Widget page) =>
     Navigator.of(context).push<T>(prism.CardPageRoute<T>(builder: (_) => page));
 
-Future<void> notice(BuildContext context, String title, String message) =>
-    prism.showFloatingDialog<void>(
-      context: context,
-      child: Builder(
-        builder: (context) => prism.AlertDialog(
-          title: title,
-          child: Text(message),
-          actions: [
-            prism.TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text('完成'),
-            ),
-          ],
-        ),
-      ),
-    );
-
+const notice = refugeNotice;
 Future<bool> confirmAction(
-  BuildContext context,
+  BuildContext c,
   String title,
   String message,
   String button,
-) async =>
-    await prism.showFloatingDialog<bool>(
-      context: context,
-      child: Builder(
-        builder: (context) => prism.AlertDialog(
-          title: title,
-          child: Text(message),
-          destructive: true,
-          actions: [
-            prism.TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: const Text('取消'),
-            ),
-            prism.TextButton(
-              onPressed: () => Navigator.pop(context, true),
-              child: Text(button),
-            ),
-          ],
-        ),
-      ),
-    ) ??
-    false;
-
+) => refugeConfirm(c, title, message, button, destructive: true);
 Widget backButton(BuildContext context) => CupertinoButton(
   padding: EdgeInsets.zero,
   onPressed: () => Navigator.of(context).maybePop(),
@@ -98,38 +61,35 @@ class SecondaryPage extends StatelessWidget {
       color: theme.scaffoldBackgroundColor,
       child: SafeArea(
         bottom: false,
-        child: Column(
-          children: [
-            RefugePageHeader(
-              title: title,
-              rootPage: root,
-              leading: back
-                  ? backButton(context)
-                  : root
-                  ? const RefugeAccountAvatar()
-                  : null,
-              searchLabel: searchLabel,
-              onQuery: onQuery,
-              actions: actions,
-              menu: menu,
+        child: CustomScrollView(
+          physics: const BouncingScrollPhysics(
+            parent: AlwaysScrollableScrollPhysics(),
+          ),
+          slivers: [
+            RefugePinnedHeader(
+              color: theme.scaffoldBackgroundColor,
+              child: RefugePageHeader(
+                title: title,
+                rootPage: root,
+                leading: back
+                    ? backButton(context)
+                    : root
+                    ? const RefugeAccountAvatar()
+                    : null,
+                searchLabel: searchLabel,
+                onQuery: onQuery,
+                actions: actions,
+                menu: menu,
+              ),
             ),
-            Expanded(
-              child: CustomScrollView(
-                physics: const BouncingScrollPhysics(
-                  parent: AlwaysScrollableScrollPhysics(),
-                ),
-                slivers: [
-                  if (refresh != null)
-                    CupertinoSliverRefreshControl(onRefresh: refresh),
-                  ...slivers,
-                  SliverToBoxAdapter(
-                    child: SizedBox(
-                      height: root
-                          ? prism.NavigationDock.insetOf(context) + 18
-                          : MediaQuery.paddingOf(context).bottom + 30,
-                    ),
-                  ),
-                ],
+            if (refresh != null)
+              CupertinoSliverRefreshControl(onRefresh: refresh),
+            ...slivers,
+            SliverToBoxAdapter(
+              child: SizedBox(
+                height: root
+                    ? prism.NavigationDock.insetOf(context) + 18
+                    : MediaQuery.paddingOf(context).bottom + 30,
               ),
             ),
           ],
@@ -273,27 +233,16 @@ class RequestStatus extends StatelessWidget {
   final VoidCallback? onRetry;
   @override
   Widget build(BuildContext context) {
-    if (error == null && !busy && !empty && !refreshed)
-      return const SizedBox.shrink();
+    if (error == null && (busy || !empty)) return const SizedBox.shrink();
     return Semantics(
       liveRegion: true,
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
         child: Row(
           children: [
-            if (busy)
-              const Padding(
-                padding: EdgeInsets.only(right: 10),
-                child: CupertinoActivityIndicator(),
-              ),
             Expanded(
               child: Text(
-                error ??
-                    (busy
-                        ? '正在读取…'
-                        : empty
-                        ? '没有符合条件的结果'
-                        : '已刷新'),
+                error ?? '没有符合条件的结果',
                 style: TextStyle(
                   color: prism.Theme.of(context).colorScheme.onSurfaceVariant,
                   fontSize: 14,

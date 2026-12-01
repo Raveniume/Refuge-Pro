@@ -55,9 +55,8 @@ const sheetFloatInset = 8.0;
 /// where the platform reports no corners, a floating foot matches the top.
 BorderRadius floatingSheetRadius(BorderRadius? display, double float) {
   final corners = display ?? BorderRadius.zero;
-  Radius top(Radius corner) => Radius.circular(
-    corner.x > 0 ? math.min(corner.x, _sheetCorner) : AppCorner.xxl,
-  );
+  Radius top(Radius corner) =>
+      Radius.circular(corner.x.clamp(_sheetCorner, 46.0));
   Radius foot(Radius corner) => Radius.circular(
     lerpDouble(
       math.min(corner.x, _sheetCorner),

@@ -15,6 +15,8 @@ import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONObject
 
+internal class RsiStoreThrottled : IllegalStateException("RSI 商店暂时限制请求，请稍后刷新")
+
 /** Persisted RSI session. Passwords are intentionally never stored. */
 data class RsiSession(
     val email: String,
@@ -363,9 +365,13 @@ class RsiAuthDataSource(context: Context) : RsiAuthRepository, CatalogCartGatewa
     }
 
     suspend fun getPage(endpoint: String): String = withPageResponse(endpoint) { response, requested ->
-        check(response.isSuccessful) { "RSI 请求失败：${response.code}" }
         val html = response.body?.string().orEmpty()
         val url = response.request.url
+        if (url == (BASE_URL + endpoint.trimStart('/')).toHttpUrl() &&
+            url.encodedPath == "/account/pledges" && response.code in setOf(401, 403) &&
+            response.header("cf-mitigated") != "challenge" &&
+            isRestrictedRsiPage(org.jsoup.Jsoup.parse(html))) throw RsiHangarRestricted()
+        check(response.isSuccessful) { "RSI 请求失败：${response.code}" }
         if (url == (BASE_URL + endpoint.trimStart('/')).toHttpUrl()) {
             acceptReadCredentials(requested, response) { authenticatedRsiPage(url.encodedPath, html) }
         }
@@ -392,7 +398,7 @@ class RsiAuthDataSource(context: Context) : RsiAuthRepository, CatalogCartGatewa
     internal suspend fun hangarIndexPageCount(generation: Long): Int = withContext(Dispatchers.IO) {
         readHangarIndex(
             read = { hangarPageCount(hangarPage(0, generation)) },
-            renew = { renewWebSession() },
+            renew = { renewReadSession(generation) },
             isAnonymous = {
                 val response = graphql(refreshCsrfToken(), "query { account { isAnonymous } }")
                 response.optJSONObject("data")?.optJSONObject("account")?.opt("isAnonymous") == true
@@ -449,7 +455,7 @@ class RsiAuthDataSource(context: Context) : RsiAuthRepository, CatalogCartGatewa
               }
             } } }
         """.trimIndent()
-        graphql(session, query)
+        accountReadWithRenewal(session, query)
     }
 
     suspend fun creditGraphql(): JSONObject = withContext(Dispatchers.IO) {
@@ -461,7 +467,7 @@ class RsiAuthDataSource(context: Context) : RsiAuthRepository, CatalogCartGatewa
               ledgerRec: ledger(ledgerCode: "rec") { amount { value currency { code symbol } } }
             } }
         """.trimIndent()
-        graphql(session, query)
+        accountReadWithRenewal(session, query)
     }
 
     /** Read-only referral list query ported from the original Flutter app. */
@@ -641,6 +647,23 @@ class RsiAuthDataSource(context: Context) : RsiAuthRepository, CatalogCartGatewa
     }
 
     /** RSI exchanges launcher credentials for a site cookie before protected web requests. */
+    private val readRenewal = RepositoryRefresh<Unit>(10_000)
+
+    private suspend fun renewReadSession(generation: Long) =
+        readRenewal.await(generation.toString()) {
+            check(session()?.generation == generation) { "RSI 账户已变更" }
+            renewWebSession()
+        }
+
+    private suspend fun accountReadWithRenewal(active: RsiSession, query: String): JSONObject {
+        val initial = graphql(active, query)
+        if (initial.optJSONObject("data")?.optJSONObject("account")?.opt("isAnonymous") != true) return initial
+        renewReadSession(active.generation)
+        val current = refreshCsrfToken()
+        check(current.generation == active.generation) { "RSI 账户已变更" }
+        return graphql(current, query)
+    }
+
     private fun renewWebSession() {
         val active = refreshCsrfToken()
         val exchange = authenticatedPost(WEB_AUTH_ENDPOINT, JSONObject(), active)
@@ -761,7 +784,7 @@ class RsiAuthDataSource(context: Context) : RsiAuthRepository, CatalogCartGatewa
     private val publicGraphqlRetryAt = java.util.concurrent.atomic.AtomicLong()
 
     private fun publicGraphql(query: String, variables: JSONObject): JSONObject {
-        check(System.currentTimeMillis() >= publicGraphqlRetryAt.get()) { "RSI 商店暂时限制请求，请稍后刷新" }
+        if (System.currentTimeMillis() < publicGraphqlRetryAt.get()) throw RsiStoreThrottled()
         return executeGraphql(query, variables, null)
     }
 
@@ -784,7 +807,7 @@ class RsiAuthDataSource(context: Context) : RsiAuthRepository, CatalogCartGatewa
                 val retryAt = response.header("Retry-After")?.toLongOrNull()?.takeIf { it in 0..Int.MAX_VALUE }?.let { now + it * 1000 }
                     ?: response.headers.getDate("Retry-After")?.time ?: (now + 60_000)
                 publicGraphqlRetryAt.updateAndGet { maxOf(it, retryAt) }
-                error("RSI 商店暂时限制请求，请稍后刷新")
+                throw RsiStoreThrottled()
             }
             if (!response.isSuccessful) error("RSI GraphQL 请求失败：${response.code}")
             val result = JSONObject(response.body?.string().orEmpty())

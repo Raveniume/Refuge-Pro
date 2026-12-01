@@ -1,3 +1,4 @@
+import '../refuge_dialogs.dart';
 import 'dart:async';
 // This SDK still ships the Cupertino widgets used throughout this module.
 // ignore: deprecated_member_use
@@ -246,44 +247,9 @@ Widget _screen(BuildContext c, String title, Widget body, {Widget? trailing}) =>
       ),
       child: SafeArea(child: body),
     );
-Future<void> _notice(BuildContext c, String text) => showCupertinoDialog<void>(
-  context: c,
-  builder: (d) => CupertinoAlertDialog(
-    content: Text(text),
-    actions: [
-      CupertinoDialogAction(
-        child: const Text('好'),
-        onPressed: () => Navigator.pop(d),
-      ),
-    ],
-  ),
-);
-Future<bool> _confirm(
-  BuildContext c,
-  String title,
-  String message,
-  String action, {
-  bool destructive = false,
-}) async =>
-    await showCupertinoDialog<bool>(
-      context: c,
-      builder: (d) => CupertinoAlertDialog(
-        title: Text(title),
-        content: Text(message),
-        actions: [
-          CupertinoDialogAction(
-            onPressed: () => Navigator.pop(d, false),
-            child: const Text('取消'),
-          ),
-          CupertinoDialogAction(
-            isDestructiveAction: destructive,
-            onPressed: () => Navigator.pop(d, true),
-            child: Text(action),
-          ),
-        ],
-      ),
-    ) ??
-    false;
+Future<void> _notice(BuildContext c, String text) =>
+    refugeNotice(c, '机库', text);
+const _confirm = refugeConfirm;
 Future<T?> _choose<T>(
   BuildContext c,
   String title,
@@ -529,329 +495,327 @@ class _HangarPageState extends State<HangarPage>
       onRefresh: _refresh,
       child: SafeArea(
         bottom: false,
-        child: Column(
-          children: [
-            RefugePageHeader(
-              title: '我的机库',
-              rootPage: true,
-              searchLabel: '搜索机库',
-              onQuery: (v) => setState(() => query = v),
-              leading: const RefugeAccountAvatar(),
-              actions: [
-                PageAction(
-                  label: '机库日志',
-                  icon: 'log',
-                  onPressed: () => _showHangarSheet(c, const _PledgeLogPage()),
-                ),
-              ],
-              moreLabel: '机库更多操作',
-              menu: [
-                PageMenuItem(
-                  label: '排序',
-                  icon: 'sort',
-                  children: [
-                    for (final (i, s) in _sortLabels.indexed)
+        child: CustomScrollView(
+          scrollCacheExtent: arrivalCacheExtent,
+          physics: const BouncingScrollPhysics(
+            parent: AlwaysScrollableScrollPhysics(),
+          ),
+          slivers: [
+            RefugePinnedHeader(
+              color: prism.Theme.of(c).scaffoldBackgroundColor,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  RefugePageHeader(
+                    title: '我的机库',
+                    rootPage: true,
+                    searchLabel: '搜索机库',
+                    onQuery: (v) => setState(() => query = v),
+                    leading: const RefugeAccountAvatar(),
+                    actions: [
+                      PageAction(
+                        label: '机库日志',
+                        icon: 'log',
+                        onPressed: () =>
+                            _showHangarSheet(c, const _PledgeLogPage()),
+                      ),
+                    ],
+                    moreLabel: '机库更多操作',
+                    menu: [
                       PageMenuItem(
-                        label: s,
-                        checked: sort == i,
-                        onPressed: () => setState(() => sort = i),
-                      ),
-                  ],
-                ),
-                PageMenuItem(
-                  label: '筛选',
-                  icon: 'filter',
-                  onPressed: () => _filters(c, groups),
-                ),
-                PageMenuItem(
-                  label: '导出机库',
-                  icon: 'save',
-                  children: [
-                    for (final e in {
-                      'FULL': '完整机库',
-                      'UPGRADES': 'CCU 清单',
-                      'SHIPS': '舰船清单',
-                    }.entries)
-                      PageMenuItem(
-                        label: e.value,
-                        onPressed: () => _export(e.key, e.value),
-                      ),
-                  ],
-                ),
-                PageMenuItem(
-                  label: '游戏日志',
-                  icon: 'log',
-                  onPressed: () => _push(c, const _GameLogs()),
-                ),
-                PageMenuItem(label: '刷新', icon: 'refresh', onPressed: _refresh),
-              ],
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(24, 0, 24, 12),
-              child: FractionallySizedBox(
-                widthFactor: .9,
-                child: HangarSections(
-                  value: tab,
-                  onChanged: (v) {
-                    if (v == tab) return;
-                    final firstVisit = visited.add(v);
-                    setState(() => tab = v);
-                    if (v == 1) unawaited(_load(1, force: true));
-                    if (v == 0 && loads[0] == null)
-                      unawaited(_load(0, force: true));
-                    if (v == 2 && !firstVisit)
-                      unawaited(planner.currentState?._catalog());
-                  },
-                ),
-              ),
-            ),
-            Expanded(
-              child: CustomScrollView(
-                scrollCacheExtent: arrivalCacheExtent,
-                physics: const BouncingScrollPhysics(
-                  parent: AlwaysScrollableScrollPhysics(),
-                ),
-                slivers: [
-                  CupertinoSliverRefreshControl(onRefresh: _refresh),
-                  if (failure != null)
-                    SliverToBoxAdapter(
-                      child: _tile(
-                        c,
-                        failure.message,
-                        subtitle: tab == 1 && buybacks.isNotEmpty
-                            ? '显示上次的回购清单'
-                            : groups.isNotEmpty && tab == 0
-                            ? '显示上次的机库数据'
-                            : null,
-                        trailing: failure.requiresLogin
-                            ? _pill(
-                                c,
-                                '重新验证',
-                                RefugePreferences.of(c).reauthenticate,
-                              )
-                            : _pill(c, '重试', _refresh),
-                      ),
-                    ),
-                  if (visited.contains(2))
-                    SliverVisibility(
-                      visible: tab == 2,
-                      maintainState: true,
-                      sliver: SliverPadding(
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
-                        sliver: SliverToBoxAdapter(
-                          child: _Planner(
-                            key: planner,
-                            groups: groups,
-                            account: inventory['account'],
-                            translate: translated,
-                            after: _refresh,
-                          ),
-                        ),
-                      ),
-                    ),
-                  if (tab != 2) ...[
-                    if (tab == 0 && heroes.isNotEmpty && query.isEmpty)
-                      SliverPadding(
-                        padding: const EdgeInsets.fromLTRB(24, 0, 24, 2),
-                        sliver: SliverToBoxAdapter(
-                          child: prism.LiquidGlassSource(
-                            child: _FleetStack(
-                              ships: heroes,
-                              open: (h) {
-                                for (final group in groups) {
-                                  for (final row in _rows(group['members'])) {
-                                    if (row['id'] == h['id']) {
-                                      _detail(row, group);
-                                      return;
-                                    }
-                                  }
-                                }
-                              },
+                        label: '排序',
+                        icon: 'sort',
+                        children: [
+                          for (final (i, s) in _sortLabels.indexed)
+                            PageMenuItem(
+                              label: s,
+                              checked: sort == i,
+                              onPressed: () => setState(() => sort = i),
                             ),
-                          ),
-                        ),
+                        ],
                       ),
-                    SliverPadding(
-                      padding: const EdgeInsets.symmetric(horizontal: 24),
-                      sliver: SliverToBoxAdapter(
-                        child: Padding(
-                          padding: const EdgeInsets.only(bottom: 7),
-                          child: Row(
-                            children: [
-                              Expanded(
-                                child: Semantics(
-                                  label: listTitle,
-                                  child: ExcludeSemantics(
-                                    child: Wrap(
-                                      spacing: 8,
-                                      crossAxisAlignment:
-                                          WrapCrossAlignment.center,
-                                      children: [
-                                        Text(
-                                          listName,
-                                          style: TextStyle(
-                                            fontSize: 15,
-                                            height: 20 / 15,
-                                            fontWeight: FontWeight.w700,
-                                            color: _text(c),
-                                          ),
-                                        ),
-                                        if (knownCounts.contains(tab))
-                                          Text(
-                                            listTitle.split(' · ').last,
-                                            style: TextStyle(
-                                              fontSize: 12,
-                                              height: 17 / 12,
-                                              fontWeight: FontWeight.w600,
-                                              color: _sub(c),
-                                            ),
-                                          ),
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                              ),
-                              if (tab == 0) ...[
-                                refugeCatalogTool(
-                                  c,
-                                  filters.isEmpty
-                                      ? '筛选'
-                                      : '筛选 ${filters.length}',
-                                  RefugeGlyphs.filter,
-                                  () => _filters(c, groups),
-                                ),
-                                const SizedBox(width: 8),
-                                refugeCatalogTool(
-                                  c,
-                                  '排序：${['最新', '最早', '高到低', '低到高'][sort]}',
-                                  sort.isEven
-                                      ? RefugeGlyphs.down
-                                      : RefugeGlyphs.up,
-                                  () async {
-                                    final v = await _choose(c, '机库排序', {
-                                      for (final entry in _sortLabels.indexed)
-                                        entry.$1.toString(): entry.$2,
-                                    }, sort.toString());
-                                    if (mounted && v != null)
-                                      setState(() => sort = int.parse(v));
-                                  },
-                                ),
-                              ],
-                            ],
-                          ),
-                        ),
+                      PageMenuItem(
+                        label: '筛选',
+                        icon: 'filter',
+                        onPressed: () => _filters(c, groups),
                       ),
-                    ),
-                    if (initial)
-                      const SliverToBoxAdapter(
-                        child: Center(child: CupertinoActivityIndicator()),
+                      PageMenuItem(
+                        label: '导出机库',
+                        icon: 'save',
+                        children: [
+                          for (final e in {
+                            'FULL': '完整机库',
+                            'UPGRADES': 'CCU 清单',
+                            'SHIPS': '舰船清单',
+                          }.entries)
+                            PageMenuItem(
+                              label: e.value,
+                              onPressed: () => _export(e.key, e.value),
+                            ),
+                        ],
                       ),
-                    if (!initial &&
-                        failure == null &&
-                        (tab == 0 ? shown : results).isEmpty)
-                      SliverToBoxAdapter(
-                        child: Padding(
-                          padding: const EdgeInsets.all(24),
-                          child: Text(
-                            query.isNotEmpty || filters.isNotEmpty
-                                ? '没有符合条件的物品'
-                                : tab == 0
-                                ? '机库中没有物品'
-                                : '暂无回购项目',
-                          ),
-                        ),
+                      PageMenuItem(
+                        label: '游戏日志',
+                        icon: 'log',
+                        onPressed: () => _push(c, const _GameLogs()),
                       ),
-                    SliverPadding(
-                      padding: const EdgeInsets.symmetric(horizontal: 24),
-                      sliver: DecoratedSliver(
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(16),
-                          color: _surface(c),
+                      if (failure?.requiresLogin == true)
+                        PageMenuItem(
+                          label: '重新验证',
+                          icon: 'account',
+                          onPressed: RefugePreferences.of(c).reauthenticate,
                         ),
-                        sliver: SliverList.builder(
-                          addRepaintBoundaries: false,
-                          findChildIndexCallback: (key) => positions[key],
-                          itemCount: tab == 0 ? shown.length : results.length,
-                          itemBuilder: (c, i) {
-                            if (tab == 1) {
-                              final r = results[i];
-                              return prism.LiquidGlassSource(
-                                key: keys[i],
-                                child: Column(
-                                  children: [
-                                    _PledgeRow(
-                                      item: r,
-                                      count: r['quantity'] as int? ?? 1,
-                                      expanded: false,
-                                      buyback: true,
-                                      open: () => _push(c, _BuybackDetail(r)),
-                                    ),
-                                    if (i < results.length - 1)
-                                      _line(c, inset: 112),
-                                  ],
-                                ),
-                              );
-                            }
-                            final g = shown[i],
-                                members = _rows(g['members']),
-                                r = members.first;
-                            final key = keys[i];
-                            final count = g['quantity'] as int;
-                            return prism.LiquidGlassSource(
-                              key: key,
-                              child: Column(
-                                children: [
-                                  _PledgeRow(
-                                    item: r,
-                                    count: count,
-                                    expanded: expanded.contains(key),
-                                    gift: members.any((m) => _canAct(m, 'gift'))
-                                        ? () => _quickAction(g, 'gift')
-                                        : null,
-                                    reclaim:
-                                        members.any(
-                                          (m) => _canAct(m, 'reclaim'),
-                                        )
-                                        ? () => _quickAction(g, 'reclaim')
-                                        : null,
-                                    open: () {
-                                      if (count == 1) {
-                                        _detail(r, g);
-                                      } else {
-                                        setState(() {
-                                          if (!expanded.remove(key))
-                                            expanded.add(key);
-                                        });
-                                      }
-                                    },
-                                  ),
-                                  if (expanded.contains(key))
-                                    _group(c, [
-                                      for (final m in members)
-                                        _tile(
-                                          c,
-                                          '#${m['id']}',
-                                          subtitle: _s(m['date']),
-                                          tap: () => _detail(m, g),
-                                        ),
-                                    ]),
-                                  if (i < shown.length - 1)
-                                    _line(c, inset: 112),
-                                ],
-                              ),
-                            );
-                          },
-                        ),
+                      PageMenuItem(
+                        label: '刷新',
+                        icon: 'refresh',
+                        onPressed: _refresh,
                       ),
-                    ),
-                  ],
-                  SliverToBoxAdapter(
-                    child: SizedBox(
-                      height: prism.NavigationDock.insetOf(c) + 20,
+                    ],
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(24, 0, 24, 12),
+                    child: FractionallySizedBox(
+                      widthFactor: .9,
+                      child: HangarSections(
+                        value: tab,
+                        onChanged: (v) {
+                          if (v == tab) return;
+                          final firstVisit = visited.add(v);
+                          setState(() => tab = v);
+                          if (v == 1) unawaited(_load(1, force: true));
+                          if (v == 0 && loads[0] == null)
+                            unawaited(_load(0, force: true));
+                          if (v == 2 && !firstVisit)
+                            unawaited(planner.currentState?._catalog());
+                        },
+                      ),
                     ),
                   ),
                 ],
               ),
+            ),
+            CupertinoSliverRefreshControl(onRefresh: _refresh),
+            if (failure != null &&
+                (tab == 1 ? buybacks.isEmpty : groups.isEmpty))
+              SliverToBoxAdapter(
+                child: _tile(
+                  c,
+                  failure.message,
+                  subtitle: tab == 1 && buybacks.isNotEmpty
+                      ? '显示上次的回购清单'
+                      : groups.isNotEmpty && tab == 0
+                      ? '显示上次的机库数据'
+                      : null,
+                  trailing: failure.requiresLogin
+                      ? _pill(c, '重新验证', RefugePreferences.of(c).reauthenticate)
+                      : _pill(c, '重试', _refresh),
+                ),
+              ),
+            if (visited.contains(2))
+              SliverVisibility(
+                visible: tab == 2,
+                maintainState: true,
+                sliver: SliverPadding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  sliver: SliverToBoxAdapter(
+                    child: _Planner(
+                      key: planner,
+                      groups: groups,
+                      account: inventory['account'],
+                      translate: translated,
+                      after: _refresh,
+                    ),
+                  ),
+                ),
+              ),
+            if (tab != 2) ...[
+              if (tab == 0 && heroes.isNotEmpty && query.isEmpty)
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(24, 0, 24, 2),
+                  sliver: SliverToBoxAdapter(
+                    child: prism.LiquidGlassSource(
+                      child: _FleetStack(
+                        ships: heroes,
+                        open: (h) {
+                          for (final group in groups) {
+                            for (final row in _rows(group['members'])) {
+                              if (row['id'] == h['id']) {
+                                _detail(row, group);
+                                return;
+                              }
+                            }
+                          }
+                        },
+                      ),
+                    ),
+                  ),
+                ),
+              SliverPadding(
+                padding: const EdgeInsets.symmetric(horizontal: 24),
+                sliver: SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.only(bottom: 7),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Semantics(
+                            label: listTitle,
+                            child: ExcludeSemantics(
+                              child: Wrap(
+                                spacing: 8,
+                                crossAxisAlignment: WrapCrossAlignment.center,
+                                children: [
+                                  Text(
+                                    listName,
+                                    style: TextStyle(
+                                      fontSize: 15,
+                                      height: 20 / 15,
+                                      fontWeight: FontWeight.w700,
+                                      color: _text(c),
+                                    ),
+                                  ),
+                                  if (knownCounts.contains(tab))
+                                    Text(
+                                      listTitle.split(' · ').last,
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        height: 17 / 12,
+                                        fontWeight: FontWeight.w600,
+                                        color: _sub(c),
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                        if (tab == 0) ...[
+                          refugeCatalogTool(
+                            c,
+                            filters.isEmpty ? '筛选' : '筛选 ${filters.length}',
+                            RefugeGlyphs.filter,
+                            () => _filters(c, groups),
+                          ),
+                          const SizedBox(width: 8),
+                          refugeCatalogTool(
+                            c,
+                            '排序：${['最新', '最早', '高到低', '低到高'][sort]}',
+                            sort.isEven ? RefugeGlyphs.down : RefugeGlyphs.up,
+                            () async {
+                              final v = await _choose(c, '机库排序', {
+                                for (final entry in _sortLabels.indexed)
+                                  entry.$1.toString(): entry.$2,
+                              }, sort.toString());
+                              if (mounted && v != null)
+                                setState(() => sort = int.parse(v));
+                            },
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              if (initial)
+                const SliverToBoxAdapter(
+                  child: Center(child: CupertinoActivityIndicator()),
+                ),
+              if (!initial &&
+                  failure == null &&
+                  (tab == 0 ? shown : results).isEmpty)
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Text(
+                      query.isNotEmpty || filters.isNotEmpty
+                          ? '没有符合条件的物品'
+                          : tab == 0
+                          ? '机库中没有物品'
+                          : '暂无回购项目',
+                    ),
+                  ),
+                ),
+              SliverPadding(
+                padding: const EdgeInsets.symmetric(horizontal: 24),
+                sliver: DecoratedSliver(
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(16),
+                    color: _surface(c),
+                  ),
+                  sliver: SliverList.builder(
+                    addRepaintBoundaries: false,
+                    findChildIndexCallback: (key) => positions[key],
+                    itemCount: tab == 0 ? shown.length : results.length,
+                    itemBuilder: (c, i) {
+                      if (tab == 1) {
+                        final r = results[i];
+                        return prism.LiquidGlassSource(
+                          key: keys[i],
+                          child: Column(
+                            children: [
+                              _PledgeRow(
+                                item: r,
+                                count: r['quantity'] as int? ?? 1,
+                                expanded: false,
+                                buyback: true,
+                                open: () => _push(c, _BuybackDetail(r)),
+                              ),
+                              if (i < results.length - 1) _line(c, inset: 112),
+                            ],
+                          ),
+                        );
+                      }
+                      final g = shown[i],
+                          members = _rows(g['members']),
+                          r = members.first;
+                      final key = keys[i];
+                      final count = g['quantity'] as int;
+                      return prism.LiquidGlassSource(
+                        key: key,
+                        child: Column(
+                          children: [
+                            _PledgeRow(
+                              item: r,
+                              count: count,
+                              expanded: expanded.contains(key),
+                              gift: members.any((m) => _canAct(m, 'gift'))
+                                  ? () => _quickAction(g, 'gift')
+                                  : null,
+                              reclaim: members.any((m) => _canAct(m, 'reclaim'))
+                                  ? () => _quickAction(g, 'reclaim')
+                                  : null,
+                              open: () {
+                                if (count == 1) {
+                                  _detail(r, g);
+                                } else {
+                                  setState(() {
+                                    if (!expanded.remove(key))
+                                      expanded.add(key);
+                                  });
+                                }
+                              },
+                            ),
+                            if (expanded.contains(key))
+                              _group(c, [
+                                for (final m in members)
+                                  _tile(
+                                    c,
+                                    '#${m['id']}',
+                                    subtitle: _s(m['date']),
+                                    tap: () => _detail(m, g),
+                                  ),
+                              ]),
+                            if (i < shown.length - 1) _line(c, inset: 112),
+                          ],
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              ),
+            ],
+            SliverToBoxAdapter(
+              child: SizedBox(height: prism.NavigationDock.insetOf(c) + 20),
             ),
           ],
         ),

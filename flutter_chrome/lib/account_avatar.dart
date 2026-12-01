@@ -1,5 +1,6 @@
 // ignore: deprecated_member_use
 import 'package:flutter/cupertino.dart';
+import 'refuge_dialogs.dart';
 import 'package:prism_ui/prism_ui.dart' as prism;
 import 'app_api.dart';
 import 'network_photo.dart';
@@ -102,19 +103,19 @@ class RefugeAccountAvatar extends StatelessWidget {
     'INVISIBLE': '隐身',
   };
   Future<void> choose(BuildContext context, RefugeAccountState state) async {
-    final selected = await showCupertinoModalPopup<String>(
+    final selected = await prism.showSheet<String>(
       context: context,
-      builder: (dialog) => CupertinoActionSheet(
+      builder: (dialog) => RefugeActionList(
         title: const Text('在线状态'),
         actions: [
           for (final e in labels.entries)
-            CupertinoActionSheetAction(
+            RefugeSheetAction(
               isDefaultAction: e.key == state.profile['presence'],
               onPressed: () => Navigator.pop(dialog, e.key),
               child: Text(e.value),
             ),
         ],
-        cancelButton: CupertinoActionSheetAction(
+        cancelButton: RefugeSheetAction(
           onPressed: () => Navigator.pop(dialog),
           child: const Text('取消'),
         ),
@@ -129,19 +130,7 @@ class RefugeAccountAvatar extends StatelessWidget {
       message = '无法更新在线状态，请稍后重试。';
     }
     if (!context.mounted) return;
-    await showCupertinoDialog<void>(
-      context: context,
-      builder: (c) => CupertinoAlertDialog(
-        title: const Text('在线状态'),
-        content: Text(message),
-        actions: [
-          CupertinoDialogAction(
-            onPressed: () => Navigator.pop(c),
-            child: const Text('好'),
-          ),
-        ],
-      ),
-    );
+    await refugeNotice(context, '在线状态', message);
   }
 
   @override

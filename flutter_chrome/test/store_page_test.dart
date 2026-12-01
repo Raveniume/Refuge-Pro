@@ -107,11 +107,13 @@ Future<dynamic> fixture(MethodCall m) async {
             'title': 'Arrow',
             'focus': 'fighter',
             'manufacturer': 'Anvil',
-            'msrp': 7500,
+            'msrp': 8000,
             'skus': [
               {
                 'id': 777,
-                'title': '标准版',
+                'title': '战争债券版',
+                'warbond': true,
+                'limitedTime': true,
                 'price': 7500,
                 'body': 'Test edition',
               },
@@ -182,6 +184,27 @@ void main() {
     () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(refugeApi, null),
   );
+  testWidgets(
+    'a rate-limited catalogue keeps its cached products without a banner',
+    (t) async {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(refugeApi, (call) async {
+            if (call.method == 'store.products' &&
+                call.arguments['mode'] == 'refresh') {
+              throw PlatformException(
+                code: 'rsi_store_throttled',
+                message: 'RSI 商店暂时限制请求，请稍后刷新',
+              );
+            }
+            return fixture(call);
+          });
+      await launch(t);
+      expect(find.text('Arrow'), findsOneWidget);
+      expect(find.textContaining('限制请求'), findsNothing);
+      expect(find.text('重试'), findsNothing);
+    },
+  );
+
   testWidgets(
     'Store filters categories, price and Warbond, sorts visible product rows',
     (t) async {
@@ -258,9 +281,21 @@ void main() {
       );
       await t.tapAt(t.getCenter(badge));
       await t.pumpAndSettle();
+      final titleBox = t.getRect(find.text('Arrow').last);
+      final tagBox = t.getRect(find.text('战争债券'));
+      expect(tagBox.left, greaterThan(titleBox.right));
+      expect(tagBox.center.dy, closeTo(titleBox.center.dy, 2));
+      final costBox = t.getRect(find.text(r'$75').last);
+      final savingsBox = t.getRect(find.text(r'节省 $5'));
+      expect(savingsBox.top, greaterThanOrEqualTo(costBox.bottom - 1));
+      expect(savingsBox.right, closeTo(costBox.right, 1));
+
       await tap(t, find.text('Arrow').last);
-      await tap(t, find.text('选择升级'));
-      await tap(t, find.text('标准版'));
+      expect(find.text('选择升级版本'), findsOneWidget);
+      expect(find.text('选择升级'), findsNothing);
+      expect(find.text('战争债券'), findsOneWidget);
+      expect(find.text('限时'), findsOneWidget);
+      await tap(t, find.text('战争债券版'));
       expect(find.text('Aurora LX'), findsOneWidget);
       expect(find.text('已拥有'), findsOneWidget);
       expect(calls.singleWhere((x) => x.method == 'store.sources').arguments, {
@@ -291,8 +326,11 @@ void main() {
       await launch(t);
       await tap(t, find.byTooltip('升级'));
       await tap(t, find.text('Arrow').last);
-      await tap(t, find.text('选择升级'));
-      await tap(t, find.text('标准版'));
+      expect(find.text('选择升级版本'), findsOneWidget);
+      expect(find.text('选择升级'), findsNothing);
+      expect(find.text('战争债券'), findsOneWidget);
+      expect(find.text('限时'), findsOneWidget);
+      await tap(t, find.text('战争债券版'));
       await tap(t, find.text('Aurora LX'));
       expect(find.text('官网购物车中已有 1 件'), findsOneWidget);
       expect(find.text('加入购物车并前往官网'), findsNothing);

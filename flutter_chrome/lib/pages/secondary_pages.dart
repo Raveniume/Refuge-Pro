@@ -811,7 +811,11 @@ class _RecordDetailPageState extends State<RecordDetailPage> {
     final title = field(data, 'title', widget.title),
         image = field(data, 'imageUrl');
     return SecondaryPage(
-      title: widget.kind == 'missions' ? '任务详情' : title,
+      title: widget.kind == 'missions'
+          ? '任务详情'
+          : widget.kind == 'blueprints'
+          ? '蓝图详情'
+          : title,
       back: true,
       refresh: () => load(refresh: true),
       slivers: [
@@ -836,7 +840,47 @@ class _RecordDetailPageState extends State<RecordDetailPage> {
           ),
         ],
         inset(RequestStatus(error: error, busy: busy, onRetry: load)),
-        if (image.isNotEmpty)
+        if (widget.kind == 'blueprints')
+          inset(
+            ClipRSuperellipse(
+              borderRadius: BorderRadius.circular(18),
+              child: ColoredBox(
+                color: prism.Theme.of(context).colorScheme.surfaceContainer,
+                child: Row(
+                  children: [
+                    if (image.isNotEmpty)
+                      networkPhoto(
+                        image,
+                        width: 92,
+                        height: 92,
+                        fit: BoxFit.cover,
+                        cacheWidth:
+                            (92 * MediaQuery.devicePixelRatioOf(context))
+                                .ceil(),
+                        errorBuilder: (_, _, _) => const SizedBox(
+                          width: 92,
+                          height: 92,
+                          child: Icon(CupertinoIcons.cube_box),
+                        ),
+                      ),
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.all(14),
+                        child: Text(
+                          title,
+                          style: const TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          )
+        else if (image.isNotEmpty)
           inset(
             ClipRSuperellipse(
               borderRadius: BorderRadius.circular(20),
@@ -883,6 +927,26 @@ class _RecordDetailPageState extends State<RecordDetailPage> {
                     context,
                     LoadoutPage(
                       initialShip: field(data, 'className', widget.id),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        if (widget.kind == 'terminal' &&
+            data['category'] != 'VEHICLES' &&
+            field(data, 'originalName').isNotEmpty)
+          inset(
+            DataGroup(
+              children: [
+                DataRowItem(
+                  '查询制造蓝图',
+                  onTap: () => openPage(
+                    context,
+                    TerminalPage(
+                      kind: 'blueprints',
+                      root: false,
+                      initialQuery: field(data, 'originalName'),
                     ),
                   ),
                 ),

@@ -187,19 +187,33 @@ class _PledgeLogPageState extends State<_PledgeLogPage> {
             child: Row(
               children: [
                 Expanded(child: _muted(c, '共 $total 条')),
-                _pill(c, _eventNames[kind] ?? kind ?? '事件类型', () async {
-                  final choice = await _choose<String>(c, '事件类型', {
-                    '': '全部',
-                    for (final t in types)
-                      t.toString(): _eventNames[t] ?? t.toString(),
-                  }, kind ?? '');
-                  if (mounted && choice != null) {
-                    kind = choice.isEmpty ? null : choice;
-                    _load();
-                  }
-                }),
+                refugeCatalogTool(
+                  c,
+                  _eventNames[kind] ?? kind ?? '事件类型',
+                  RefugeGlyphs.filter,
+                  () async {
+                    final choice = await _choose<String>(c, '事件类型', {
+                      '': '全部',
+                      for (final t in types)
+                        t.toString(): _eventNames[t] ?? t.toString(),
+                    }, kind ?? '');
+                    if (mounted && choice != null) {
+                      kind = choice.isEmpty ? null : choice;
+                      _load();
+                    }
+                  },
+                ),
                 const SizedBox(width: 6),
-                _pill(c, '刷新', loading ? null : () => _load(refresh: true)),
+                CupertinoButton(
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                  minimumSize: const Size(44, 44),
+                  onPressed: loading ? null : () => _load(refresh: true),
+                  child: const Icon(
+                    CupertinoIcons.refresh,
+                    size: 20,
+                    semanticLabel: '刷新',
+                  ),
+                ),
               ],
             ),
           ),

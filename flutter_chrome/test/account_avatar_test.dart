@@ -3,9 +3,11 @@ import 'dart:async';
 // ignore: deprecated_member_use
 import 'package:flutter/cupertino.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:prism_ui/prism_ui.dart' as prism;
 import 'package:refuge_chrome/account_avatar.dart';
 import 'package:refuge_chrome/app_api.dart';
+import 'package:refuge_chrome/strings.dart';
 
 void main() {
   testWidgets(
@@ -29,6 +31,19 @@ void main() {
       });
       addTearDown(() => messenger.setMockMethodCallHandler(refugeApi, null));
       Widget page(int generation) => CupertinoApp(
+        localizationsDelegates: const [
+          RefugeStringsDelegate(),
+          // ignore: deprecated_member_use
+          GlobalMaterialLocalizations.delegate,
+          // ignore: deprecated_member_use
+          GlobalCupertinoLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+        ],
+        builder: (c, child) => prism.ViewScope(
+          size: MediaQuery.sizeOf(c),
+          isMobile: true,
+          child: child!,
+        ),
         home: prism.Theme(
           data: prism.ThemeData(brightness: Brightness.light),
           child: RefugeAccountScope(
@@ -54,7 +69,7 @@ void main() {
       await t.tap(find.text('离开'));
       await t.pumpAndSettle();
       expect(find.text('状态已在本机保存，尚未同步到 RSI。'), findsOneWidget);
-      await t.tap(find.text('好'));
+      await t.tap(find.text('完成'));
       await t.pumpAndSettle();
       expect(writes, 1);
       expect(statuses('离开'), findsNWidgets(2));

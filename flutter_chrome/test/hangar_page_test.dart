@@ -277,9 +277,16 @@ void main() {
       initialRead.complete();
       await t.pumpAndSettle();
       expect(refreshFlags, [false, true]);
-      expect(find.text('显示上次的机库数据'), findsOneWidget);
+      expect(find.text('显示上次的机库数据'), findsNothing);
       expect(find.text('RSI Aurora'), findsOneWidget);
+      await t.tap(
+        find.byWidgetPredicate(
+          (w) => w is prism.IconButton && w.tooltip == '机库更多操作',
+        ),
+      );
+      await t.pumpAndSettle();
       await t.tap(find.text('重新验证'));
+      await t.pumpAndSettle();
       expect(loginRequests, 1);
     },
   );
@@ -537,7 +544,10 @@ void main() {
       final photo = find.byWidgetPredicate(
         (w) => w is SizedBox && w.width == 120 && w.height == 80,
       );
-      expect(photo, findsNWidgets(2)); // Illustrated route and the additional paint.
+      expect(
+        photo,
+        findsNWidgets(2),
+      ); // Illustrated route and the additional paint.
       final image = t.getRect(photo.first);
       expect(t.getRect(find.text('升级包含')).bottom, lessThanOrEqualTo(image.top));
       expect(t.getRect(photo.last).top, greaterThan(image.bottom));

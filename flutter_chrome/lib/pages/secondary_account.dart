@@ -1,3 +1,4 @@
+import '../refuge_dialogs.dart';
 import 'dart:async';
 
 // The Android module uses the Cupertino widgets shipped by the pinned SDK.
@@ -101,7 +102,12 @@ class _ProfilePageState extends State<ProfilePage> {
         account = a;
       });
     } catch (e) {
-      if (mounted) setState(() => error = errorText(e));
+      if (mounted &&
+          !(account.isNotEmpty &&
+              e is PlatformException &&
+              e.code == 'rsi_session_expired')) {
+        setState(() => error = errorText(e));
+      }
     } finally {
       if (mounted) setState(() => busy = false);
     }
@@ -311,7 +317,7 @@ class _ProfilePageState extends State<ProfilePage> {
               top: 16,
               horizontal: 24,
             ),
-          if (error != null || busy && account.isEmpty)
+          if (account.isEmpty && (error != null || busy))
             inset(
               RequestStatus(
                 error: error,
@@ -713,13 +719,13 @@ class _SettingsPageState extends State<SettingsPage> {
                 onTap: () => run('accent', () async {
                   final dark =
                       prism.Theme.of(context).brightness == Brightness.dark;
-                  final accent = await showCupertinoModalPopup<RefugeAccent>(
+                  final accent = await prism.showSheet<RefugeAccent>(
                     context: context,
-                    builder: (ctx) => CupertinoActionSheet(
+                    builder: (ctx) => RefugeActionList(
                       title: const Text('主题色'),
                       actions: [
                         for (final a in RefugeAccent.values)
-                          CupertinoActionSheetAction(
+                          RefugeSheetAction(
                             onPressed: () => Navigator.pop(ctx, a),
                             child: Row(
                               children: [
@@ -744,7 +750,7 @@ class _SettingsPageState extends State<SettingsPage> {
                             ),
                           ),
                       ],
-                      cancelButton: CupertinoActionSheetAction(
+                      cancelButton: RefugeSheetAction(
                         onPressed: () => Navigator.pop(ctx),
                         child: const Text('取消'),
                       ),

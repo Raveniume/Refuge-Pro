@@ -3,6 +3,7 @@ package com.refuge.next
 import android.os.SystemClock
 import android.util.Log
 import com.refuge.next.flutter.RefugeData
+import com.refuge.next.data.RsiStoreThrottled
 import com.refuge.next.data.RsiWebSessionExpired
 import com.refuge.next.flutter.RsiCheckoutViewFactory
 import io.flutter.embedding.android.FlutterFragmentActivity
@@ -65,7 +66,11 @@ class MainActivity : FlutterFragmentActivity() {
                     } catch (cancelled: CancellationException) {
                         throw cancelled
                     } catch (error: Exception) {
-                        val code = if (error is RsiWebSessionExpired) "rsi_session_expired" else "request_failed"
+                        val code = when (error) {
+                            is RsiWebSessionExpired -> "rsi_session_expired"
+                            is RsiStoreThrottled -> "rsi_store_throttled"
+                            else -> "request_failed"
+                        }
                         result.error(code, error.localizedMessage ?: "请求失败", null)
                     }
                 }

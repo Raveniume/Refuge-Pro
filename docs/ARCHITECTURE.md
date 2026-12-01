@@ -60,3 +60,8 @@ CCU 购买页先选目标舰与 SKU，再按 RSI 返回的来源集合选起点�
 ### 机库文件
 
 机库菜单的“导出机库”使用 Android 系统文档选择器，按当前账户库存生成完整机库、CCU 或舰船清单 XLSX。金额是数值单元格，舰船清单按包内单舰参考价和整包折扣分摊；缺少单舰价格时留空。Android 上从“游戏日志”选择 `LIVE/Game.log` 或备份日志。应用在后台流式读取文件，在当前窗口的临时 SQLite 索引上检索、筛选和分页，关闭窗口后删除索引。RSI 机库交易日志保留独立入口。
+
+
+### 配装数据来源（4.2）
+
+Flutter 的配置／性能分段共用同一份草稿。Kotlin 的 ErkulUiBridge 读取 Erkul 舰体、装备和能源矩阵，WikiLoadoutBridge 使用已有的 WikiTerminalRepository、TerminalPort 兼容性检查与性能计算。两个来源拥有独立的草稿命名空间。来源缺少的数值保留为空。武器百科按 UUID 或唯一 className 打开，蓝图检索保留武器原名，奖励任务通过 SCM 数据返回的任务 ID 打开。[Star Citizen Wiki API](https://github.com/StarCitizenWiki/API)

@@ -19,6 +19,8 @@ import java.util.WeakHashMap
 import kotlin.coroutines.resume
 
 internal class StoreUiBridge(private val data: RefugeData) {
+    private val timeLimited = Regex("""\b(limited[ -]time|time[ -]limited|limited period)\b""", RegexOption.IGNORE_CASE)
+    private val standaloneLimited = Regex("""\blimited\b""", RegexOption.IGNORE_CASE)
     private val offers = LinkedHashMap<String, CatalogCartOffer>()
     private val upgrades = LinkedHashMap<String, Pair<String, UpgradePriceQuote>>()
 
@@ -104,8 +106,16 @@ internal class StoreUiBridge(private val data: RefugeData) {
                 val variants = ship.optJSONArray("skus").objects().filter { sku ->
                     sku.optInt("id") > 0 && sku.optInt("price") > 0 && sku.optBoolean("available") &&
                         (sku.optBoolean("unlimitedStock") || sku.optInt("availableStock") > 0)
-                }.map { sku -> mapOf("id" to sku.getInt("id"), "price" to sku.getInt("price"),
-                    "title" to data.translation.translate(sku.optString("title")), "body" to storefrontText(sku.optString("body"))) }
+                }.map { sku ->
+                    val label = sku.optString("title")
+                    val body = storefrontText((sku.opt("body") as? String).orEmpty())
+                    val limitedTime = timeLimited.containsMatchIn("$label $body")
+                    mapOf("id" to sku.getInt("id"), "price" to sku.getInt("price"),
+                    "warbond" to sku.optString("title").contains("warbond", true),
+                    "limitedStock" to (!sku.optBoolean("unlimitedStock") && sku.optInt("availableStock") > 0),
+                    "limitedTime" to limitedTime,
+                    "limited" to (!limitedTime && standaloneLimited.containsMatchIn(label)),
+                    "title" to data.translation.translate(sku.optString("title")), "body" to body) }
                 mapOf("id" to id, "name" to original, "title" to title, "owned" to owned.any { it.matchesCatalogShip(id, original, title) },
                     "image" to usableHangarImage(ship.optJSONObject("medias")?.optString("productThumbMediumAndSmall")),
                     "msrp" to ship.optInt("msrp"), "focus" to data.translation.translate(ship.optString("focus")),

@@ -11,7 +11,7 @@ abstract final class AppCorner {
   static const double xxl = 28;
 
   /// UIAlertController's corner on iOS 27, rounder than a sheet's.
-  static const double alert = 34;
+  static const double alert = 38;
   static const double full = 1000;
 
   static double fit(double shortestSide) {

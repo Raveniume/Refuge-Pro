@@ -2,6 +2,7 @@
 // ignore: deprecated_member_use
 import 'package:flutter/cupertino.dart';
 import 'package:prism_ui/prism_ui.dart' as prism;
+import 'package:flutter/services.dart' show PlatformException;
 import '../app_api.dart';
 import '../network_photo.dart';
 import '../page_header.dart';
@@ -48,9 +49,11 @@ class LoadoutPage extends StatefulWidget {
 
 class _LoadoutPageState extends State<LoadoutPage> {
   String branch = 'LIVE';
+  bool wiki = false;
   late String? ship = widget.initialShip;
   int slot = 0, generation = 0;
   String partQuery = '';
+  bool performance = false, compareStock = false;
   bool busy = false, mutating = false;
   RecordMap data = {};
   String? error;
@@ -58,6 +61,7 @@ class _LoadoutPageState extends State<LoadoutPage> {
   final mountVisibility = <String, bool>{};
   RecordMap get args => {
     'branch': branch,
+    if (wiki) 'source': 'Wiki',
     if (ship != null) 'ship': ship,
     'slot': slot,
   };
@@ -71,6 +75,7 @@ class _LoadoutPageState extends State<LoadoutPage> {
     bool refresh = false,
     bool clear = false,
     bool revalidate = false,
+    bool quiet = false,
     String? nextShip,
     int? nextSlot,
   }) async {
@@ -95,12 +100,23 @@ class _LoadoutPageState extends State<LoadoutPage> {
           ship = field(data, 'ship').isNotEmpty ? field(data, 'ship') : ship;
         });
     } catch (e) {
-      if (mounted && serial == generation) setState(() => error = errorText(e));
+      if (mounted && serial == generation) {
+        if (!wiki &&
+            branch == 'LIVE' &&
+            data.isEmpty &&
+            e is PlatformException &&
+            errorText(e).contains('403')) {
+          setState(() => wiki = true);
+          await load(nextShip: nextShip);
+        } else if (!quiet || data.isEmpty) {
+          setState(() => error = errorText(e));
+        }
+      }
     } finally {
       if (mounted && serial == generation) setState(() => busy = false);
     }
     if (mounted && serial == generation && revalidate)
-      await load(refresh: true);
+      await load(refresh: true, quiet: true);
   }
 
   Future<void> change(String op, [RecordMap fields = const {}]) async {
@@ -168,7 +184,7 @@ class _LoadoutPageState extends State<LoadoutPage> {
     final action = await chooseItem(context, field(row, 'label'), [
       if (row['item'] != null) {'id': 'component', 'name': '组件详情'},
       {'id': 'equip', 'name': '更换组件'},
-      if (row['item'] != null && row['parentDisabled'] != true)
+      if (!wiki && row['item'] != null && row['parentDisabled'] != true)
         {'id': 'toggle', 'name': row['enabled'] == false ? '启用供电' : '关闭供电'},
       {'id': 'remove', 'name': '卸下组件'},
       {'id': 'restoreSlot', 'name': '恢复原厂组件'},
@@ -223,13 +239,14 @@ class _LoadoutPageState extends State<LoadoutPage> {
           label: '配装设置',
           icon: 'settings',
           children: [
-            for (final b in ['LIVE', 'PTU'])
+            for (final b in ['LIVE', 'PTU', 'Wiki'])
               PageMenuItem(
-                label: b,
-                checked: b == branch,
+                label: b == 'Wiki' ? 'Star Citizen Wiki' : 'Erkul · $b',
+                checked: wiki ? b == 'Wiki' : b == branch,
                 onPressed: enabled
                     ? () {
-                        branch = b;
+                        wiki = b == 'Wiki';
+                        branch = wiki ? 'LIVE' : b;
                         ship = null;
                         load(clear: true);
                       }
@@ -242,7 +259,7 @@ class _LoadoutPageState extends State<LoadoutPage> {
           icon: 'analytics',
           onPressed: !enabled || data.isEmpty
               ? null
-              : () => openPage(context, ErkulPerformancePage(data: data)),
+              : () => setState(() => performance = true),
         ),
         PageMenuItem(
           label: '保存方案',
@@ -319,7 +336,7 @@ class _LoadoutPageState extends State<LoadoutPage> {
                     vertical: 4,
                   ),
                   child: Text(
-                    branch,
+                    wiki ? 'Wiki' : branch,
                     style: const TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w700,
@@ -340,230 +357,224 @@ class _LoadoutPageState extends State<LoadoutPage> {
         ),
         if (data.isNotEmpty) ...[
           inset(
-            CupertinoSlidingSegmentedControl<String>(
-              groupValue: field(data, 'flightMode', 'SCM'),
-              children: const {'SCM': Text('SCM'), 'NAV': Text('NAV')},
-              onValueChanged: (value) {
-                if (enabled && value != null && value != data['flightMode'])
-                  change('flightMode', {'value': value});
+            CupertinoSlidingSegmentedControl<bool>(
+              groupValue: performance,
+              children: const {false: Text('配置'), true: Text('性能')},
+              onValueChanged: (v) {
+                if (v != null) setState(() => performance = v);
               },
             ),
           ),
-          inset(
-            DataGroup(
-              children: [
-                DataRowItem(
-                  '性能数据',
-                  value: data['flightMode'] == 'NAV'
-                      ? 'NAV · 武器待机'
-                      : records(data['sections'])
-                            .expand((s) => records(s['rows']))
-                            .where((r) => r['label'] == '爆发 DPS')
-                            .map((r) => '${r['value']} DPS')
-                            .firstOrNull,
-                  onTap: () =>
-                      openPage(context, ErkulPerformancePage(data: data)),
-                ),
-              ],
-            ),
-          ),
-          if (records(data['consumers']).isNotEmpty)
-            inset(
-              _PowerBank(
-                data: data,
-                enabled: enabled,
-                adjust: (path, value) =>
-                    change('consumer', {'path': path, 'value': value}),
-              ),
-            ),
-          inset(
-            CupertinoSearchTextField(
-              placeholder: '搜索组件或挂点',
-              onChanged: (text) => setState(() => partQuery = text),
-            ),
-          ),
-          if (groups.isEmpty && partQuery.isNotEmpty)
-            inset(const DataRowItem('没有匹配的组件')),
-          for (final group in {
-            ..._groups.keys,
-            ...groups.keys,
-          }.where(groups.containsKey)) ...[
-            inset(
-              CupertinoButton(
-                padding: EdgeInsets.zero,
-                onPressed: query.isNotEmpty
-                    ? null
-                    : () => setState(() {
-                        if (!collapsed.remove(group)) collapsed.add(group);
-                      }),
-                child: Row(
-                  children: [
-                    if (_groups[group] case final g?)
-                      _equipmentIcon(context, g.$2)!,
-                    SectionLabel(_groups[group]?.$1 ?? group),
-                    const Spacer(),
-                    Icon(
-                      query.isEmpty && collapsed.contains(group)
-                          ? CupertinoIcons.chevron_right
-                          : CupertinoIcons.chevron_down,
-                      size: 15,
-                    ),
-                  ],
+          if (performance) ...[
+            if (!wiki)
+              inset(
+                _PowerBank(
+                  data: data,
+                  enabled: enabled,
+                  onMode: (v) => change('flightMode', {'value': v}),
+                  adjust: (path, value) =>
+                      change('consumer', {'path': path, 'value': value}),
                 ),
               ),
+            ...performanceSections(
+              context,
+              data,
+              compareStock,
+              (v) => setState(() => compareStock = v),
             ),
-            if (query.isNotEmpty || !collapsed.contains(group))
+          ] else ...[
+            inset(
+              CupertinoSearchTextField(
+                placeholder: '搜索组件或挂点',
+                onChanged: (text) => setState(() => partQuery = text),
+              ),
+            ),
+            if (wiki && parts.isEmpty) inset(const DataRowItem('Wiki 暂无可替换挂点')),
+            if (groups.isEmpty && partQuery.isNotEmpty)
+              inset(const DataRowItem('没有匹配的组件')),
+            for (final group in {
+              ..._groups.keys,
+              ...groups.keys,
+            }.where(groups.containsKey)) ...[
+              inset(
+                CupertinoButton(
+                  padding: EdgeInsets.zero,
+                  onPressed: query.isNotEmpty
+                      ? null
+                      : () => setState(() {
+                          if (!collapsed.remove(group)) collapsed.add(group);
+                        }),
+                  child: Row(
+                    children: [
+                      if (_groups[group] case final g?)
+                        _equipmentIcon(context, g.$2)!,
+                      SectionLabel(_groups[group]?.$1 ?? group),
+                      const Spacer(),
+                      Icon(
+                        query.isEmpty && collapsed.contains(group)
+                            ? CupertinoIcons.chevron_right
+                            : CupertinoIcons.chevron_down,
+                        size: 15,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              if (query.isNotEmpty || !collapsed.contains(group))
+                inset(
+                  DataGroup(
+                    children: [
+                      for (final mount in groups[group]!.entries) ...[
+                        if (mount.value.length > 1 && query.isEmpty)
+                          DataRowItem(
+                            field(mount.value.first, 'label'),
+                            subtitle: '${mount.value.length} 个关联挂点',
+                            trailing: Icon(
+                              (mountVisibility['$branch/$ship/${mount.key}'] ??
+                                      mount.key == groups[group]!.keys.first)
+                                  ? CupertinoIcons.chevron_down
+                                  : CupertinoIcons.chevron_right,
+                              size: 15,
+                            ),
+                            onTap: () => setState(() {
+                              final key = '$branch/$ship/${mount.key}';
+                              mountVisibility[key] =
+                                  !(mountVisibility[key] ??
+                                      mount.key == groups[group]!.keys.first);
+                            }),
+                          ),
+                        if (query.isNotEmpty ||
+                            mount.value.length == 1 ||
+                            (mountVisibility['$branch/$ship/${mount.key}'] ??
+                                mount.key == groups[group]!.keys.first))
+                          for (final p in mount.value)
+                            Padding(
+                              padding: EdgeInsets.only(
+                                left:
+                                    (field(p, 'id').split('/').length - 1)
+                                        .clamp(0, 3) *
+                                    10.0,
+                              ),
+                              child: Row(
+                                children: [
+                                  Expanded(
+                                    child: DataRowItem(
+                                      field(p, 'value', '空挂点'),
+                                      leading: Container(
+                                        width: 34,
+                                        height: 34,
+                                        alignment: Alignment.center,
+                                        decoration: BoxDecoration(
+                                          color: prism.Theme.of(context)
+                                              .colorScheme
+                                              .primary
+                                              .withValues(alpha: .14),
+                                          borderRadius: BorderRadius.circular(
+                                            8,
+                                          ),
+                                        ),
+                                        child: p['size'] == null
+                                            ? _equipmentIcon(
+                                                context,
+                                                _groups[group]?.$2,
+                                              )
+                                            : Text(
+                                                'S${p['size']}',
+                                                style: TextStyle(
+                                                  color: prism.Theme.of(
+                                                    context,
+                                                  ).colorScheme.primary,
+                                                  fontWeight: FontWeight.w700,
+                                                ),
+                                              ),
+                                      ),
+                                      subtitle: [
+                                        field(p, 'label'),
+                                        if (field(p, 'location').isNotEmpty)
+                                          field(p, 'location'),
+                                        if (p['enabled'] == false) '已断电',
+                                      ].join(' · '),
+                                      onTap: enabled
+                                          ? () => pickComponent(p)
+                                          : null,
+                                    ),
+                                  ),
+                                  Semantics(
+                                    container: true,
+                                    button: true,
+                                    enabled: enabled,
+                                    label: '${field(p, 'label')}操作',
+                                    excludeSemantics: true,
+                                    onTap: enabled
+                                        ? () => slotActions(p)
+                                        : null,
+                                    child: CupertinoButton(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 12,
+                                      ),
+                                      onPressed: enabled
+                                          ? () => slotActions(p)
+                                          : null,
+                                      child: const Icon(
+                                        CupertinoIcons.ellipsis,
+                                        size: 20,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                      ],
+                    ],
+                  ),
+                ),
+            ],
+            if (records(data['flightOptions']).length > 1)
               inset(
                 DataGroup(
                   children: [
-                    for (final mount in groups[group]!.entries) ...[
-                      if (mount.value.length > 1 && query.isEmpty)
-                        DataRowItem(
-                          field(mount.value.first, 'label'),
-                          subtitle: '${mount.value.length} 个关联挂点',
-                          trailing: Icon(
-                            (mountVisibility['$branch/$ship/${mount.key}'] ??
-                                    mount.key == groups[group]!.keys.first)
-                                ? CupertinoIcons.chevron_down
-                                : CupertinoIcons.chevron_right,
-                            size: 15,
+                    if (records(data['flightOptions']).length > 1)
+                      DataRowItem(
+                        '飞控组件',
+                        value: field(
+                          records(data['flightOptions']).firstWhere(
+                            (r) => r['id'] == data['flightItem'],
+                            orElse: () => {},
                           ),
-                          onTap: () => setState(() {
-                            final key = '$branch/$ship/${mount.key}';
-                            mountVisibility[key] =
-                                !(mountVisibility[key] ??
-                                    mount.key == groups[group]!.keys.first);
-                          }),
+                          'name',
                         ),
-                      if (query.isNotEmpty ||
-                          mount.value.length == 1 ||
-                          (mountVisibility['$branch/$ship/${mount.key}'] ??
-                              mount.key == groups[group]!.keys.first))
-                        for (final p in mount.value)
-                          Padding(
-                            padding: EdgeInsets.only(
-                              left:
-                                  (field(p, 'id').split('/').length - 1).clamp(
-                                    0,
-                                    3,
-                                  ) *
-                                  10.0,
-                            ),
-                            child: Row(
-                              children: [
-                                Expanded(
-                                  child: DataRowItem(
-                                    field(p, 'value', '空挂点'),
-                                    leading: Container(
-                                      width: 34,
-                                      height: 34,
-                                      alignment: Alignment.center,
-                                      decoration: BoxDecoration(
-                                        color: prism.Theme.of(context)
-                                            .colorScheme
-                                            .primary
-                                            .withValues(alpha: .14),
-                                        borderRadius: BorderRadius.circular(8),
-                                      ),
-                                      child: p['size'] == null
-                                          ? _equipmentIcon(
-                                              context,
-                                              _groups[group]?.$2,
-                                            )
-                                          : Text(
-                                              'S${p['size']}',
-                                              style: TextStyle(
-                                                color: prism.Theme.of(
-                                                  context,
-                                                ).colorScheme.primary,
-                                                fontWeight: FontWeight.w700,
-                                              ),
-                                            ),
-                                    ),
-                                    subtitle: [
-                                      field(p, 'label'),
-                                      if (field(p, 'location').isNotEmpty)
-                                        field(p, 'location'),
-                                      if (p['enabled'] == false) '已断电',
-                                    ].join(' · '),
-                                    onTap: enabled
-                                        ? () => pickComponent(p)
-                                        : null,
-                                  ),
-                                ),
-                                Semantics(
-                                  container: true,
-                                  button: true,
-                                  enabled: enabled,
-                                  label: '${field(p, 'label')}操作',
-                                  excludeSemantics: true,
-                                  onTap: enabled ? () => slotActions(p) : null,
-                                  child: CupertinoButton(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 12,
-                                    ),
-                                    onPressed: enabled
-                                        ? () => slotActions(p)
-                                        : null,
-                                    child: const Icon(
-                                      CupertinoIcons.ellipsis,
-                                      size: 20,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                    ],
+                        onTap: enabled
+                            ? () async {
+                                final choice = await chooseItem(
+                                  context,
+                                  '飞控组件',
+                                  records(data['flightOptions']),
+                                  field(data, 'flightItem'),
+                                );
+                                if (mounted && choice != null)
+                                  await change('equip', {
+                                    'path': data['flightController'],
+                                    'item': choice,
+                                  });
+                              }
+                            : null,
+                      ),
                   ],
                 ),
               ),
-          ],
-          if (records(data['flightOptions']).length > 1)
-            inset(
-              DataGroup(
-                children: [
-                  if (records(data['flightOptions']).length > 1)
-                    DataRowItem(
-                      '飞控组件',
-                      value: field(
-                        records(data['flightOptions']).firstWhere(
-                          (r) => r['id'] == data['flightItem'],
-                          orElse: () => {},
-                        ),
-                        'name',
-                      ),
-                      onTap: enabled
-                          ? () async {
-                              final choice = await chooseItem(
-                                context,
-                                '飞控组件',
-                                records(data['flightOptions']),
-                                field(data, 'flightItem'),
-                              );
-                              if (mounted && choice != null)
-                                await change('equip', {
-                                  'path': data['flightController'],
-                                  'item': choice,
-                                });
-                            }
-                          : null,
-                    ),
-                ],
+            if (records(data['weapons']).isNotEmpty) ...[
+              inset(const SectionLabel('武器瞄准')),
+              inset(
+                CupertinoSlidingSegmentedControl<String>(
+                  groupValue: field(data, 'gimbalMode', 'LOCK'),
+                  children: const {'LOCK': Text('固定'), 'GIMBAL': Text('万向')},
+                  onValueChanged: (value) {
+                    if (enabled && value != null && value != data['gimbalMode'])
+                      change('gimbalMode', {'value': value});
+                  },
+                ),
               ),
-            ),
-          if (records(data['weapons']).isNotEmpty) ...[
-            inset(const SectionLabel('武器瞄准')),
-            inset(
-              CupertinoSlidingSegmentedControl<String>(
-                groupValue: field(data, 'gimbalMode', 'LOCK'),
-                children: const {'LOCK': Text('固定'), 'GIMBAL': Text('万向')},
-                onValueChanged: (value) {
-                  if (enabled && value != null && value != data['gimbalMode'])
-                    change('gimbalMode', {'value': value});
-                },
-              ),
-            ),
+            ],
           ],
         ],
       ],
@@ -576,8 +587,10 @@ class _PowerBank extends StatelessWidget {
     required this.data,
     required this.enabled,
     required this.adjust,
+    required this.onMode,
   });
   final RecordMap data;
+  final ValueChanged<String> onMode;
   final bool enabled;
   final Future<void> Function(String, int) adjust;
 
@@ -585,8 +598,13 @@ class _PowerBank extends StatelessWidget {
     final current = row['value'] as int;
     final limit = ((data['capacity'] as int) - (data['used'] as int) + current)
         .clamp(0, row['max'] as int);
+    final threshold = row['threshold'] as int;
     final next = requested.clamp(0, limit);
-    final value = next < (row['threshold'] as int) ? 0 : next;
+    final value = current == 0 && next > 0 && limit >= threshold
+        ? next.clamp(threshold, limit)
+        : next < threshold
+        ? 0
+        : next;
     if (enabled && current != value) adjust(field(row, 'id'), value);
   }
 
@@ -611,7 +629,22 @@ class _PowerBank extends StatelessWidget {
     );
     return DataGroup(
       children: [
-        DataRowItem('能源分配', value: "${data['used']} / ${data['capacity']} 格"),
+        DataRowItem(
+          '能源分配',
+          value: "${data['used']} / ${data['capacity']} 格",
+          subtitle: data['used'] == data['capacity'] ? '供电已满，点设备图标可断电' : null,
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+          child: CupertinoSlidingSegmentedControl<String>(
+            groupValue: field(data, 'flightMode', 'SCM'),
+            children: const {'SCM': Text('SCM'), 'NAV': Text('NAV')},
+            onValueChanged: (v) {
+              if (enabled && v != null && v != field(data, 'flightMode', 'SCM'))
+                onMode(v);
+            },
+          ),
+        ),
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           padding: const EdgeInsets.all(10),
@@ -696,14 +729,34 @@ class _PowerBank extends StatelessWidget {
                             ),
                           ),
                           const SizedBox(height: 6),
-                          if (_powerIcons[field(row, 'label')] case final icon?)
-                            _equipmentIcon(c, icon)!,
-                          Text(
-                            field(row, 'label'),
-                            style: TextStyle(
-                              color: colors.onSurface,
-                              fontSize: 13,
-                              fontWeight: FontWeight.w600,
+                          CupertinoButton(
+                            padding: EdgeInsets.zero,
+                            minimumSize: const Size(43, 44),
+                            onPressed: enabled
+                                ? () => allocate(
+                                    row,
+                                    row['value'] == 0
+                                        ? row['threshold'] as int
+                                        : 0,
+                                  )
+                                : null,
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                if (_powerIcons[field(row, 'label')]
+                                    case final icon?)
+                                  _equipmentIcon(c, icon)!,
+                                Text(
+                                  field(row, 'label'),
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w600,
+                                    color: row['value'] == 0
+                                        ? colors.onSurfaceVariant
+                                        : colors.primary,
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
                         ],

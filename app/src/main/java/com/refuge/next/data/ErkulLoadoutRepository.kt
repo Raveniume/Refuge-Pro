@@ -281,7 +281,10 @@ internal fun erkulPortLabel(slot: ErkulSlot): String {
     val type = mapOf(
         "PowerPlant" to "发电机", "Cooler" to "冷却器", "Shield" to "护盾",
         "QuantumDrive" to "量子引擎", "FlightController" to "飞行控制器",
-        "Radar" to "雷达", "WeaponGun" to "武器",
+        "Radar" to "雷达", "WeaponGun" to "武器", "WeaponMount" to "武器挂架",
+        "Turret" to "炮塔", "TurretBase" to "炮塔基座", "MissileLauncher" to "导弹架", "Missile" to "导弹",
+        "Bomb" to "炸弹", "BombLauncher" to "炸弹架", "JumpDrive" to "跃迁引擎",
+        "LifeSupportGenerator" to "维生装置", "ShieldController" to "护盾控制器",
     )[rawType] ?: slot.item?.obj("i18n")?.optString("displayType").orEmpty()
     return listOf(location, type.ifBlank { erkulSlotGroup(slot) }).filter { it.isNotBlank() }.joinToString(" / ")
 }

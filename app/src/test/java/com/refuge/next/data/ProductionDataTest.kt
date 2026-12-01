@@ -4,6 +4,12 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class ProductionDataTest {
+    @Test fun touringAndExplorerResolveToTheirOwnDirectoryPrices() {
+        val prices = mapOf(shipAlias("600i Touring") to 43500, shipAlias("600i Explorer") to 47500)
+        assertEquals(43500, prices[shipAlias("ORIGIN 600i Touring Module")])
+        assertEquals(47500, prices[shipAlias("600i Exploration Module")])
+    }
+
     @Test
     fun csrfMetaTokenIsExtractedWithoutExposingMarkup() {
         assertEquals(

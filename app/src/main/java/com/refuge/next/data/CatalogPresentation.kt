@@ -1,8 +1,11 @@
 package com.refuge.next.data
 
-private fun shipAlias(name: String): String = name.lowercase(java.util.Locale.US)
+internal fun formatHangarCents(value: Int): String = if (value % 100 == 0) "$${value / 100}" else String.format(java.util.Locale.US, "$%.2f", value / 100.0)
+
+internal fun shipAlias(name: String): String = name.lowercase(java.util.Locale.US)
         .replace(Regex("(?i)\\b(origin|rsi|aegis|anvil|drake|crusader|argo|banu|cnou|esperia)\\b"), "")
-        .replace("exploration module", "explorer")
+        .replace("600i exploration module", "600i explorer")
+        .replace("600i touring module", "600i touring")
         .replace(Regex("[^\\p{L}\\p{N}]+"), " ")
         .trim()
 

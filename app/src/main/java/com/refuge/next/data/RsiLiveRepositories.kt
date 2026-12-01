@@ -348,13 +348,13 @@ class RsiLiveHangarRepository(
     }
 
     private suspend fun enrichShipValues(items: List<HangarItem>): List<HangarItem> {
-        val values = shipValues ?: runCatching {
+        val values = runCatching {
             val ships = auth.shipUpgradeCatalog().optJSONObject("data")?.optJSONArray("ships") ?: error("升级舰船目录为空")
             shipImages = buildMap {
                 for (index in 0 until ships.length()) {
                     val ship = ships.optJSONObject(index) ?: continue
                     val image = usableHangarImage(ship.optJSONObject("medias")?.optString("productThumbMediumAndSmall"))
-                    if (image != null) put(normalizeShipName(ship.optString("name")), rsiAssetUrl(image))
+                    if (image != null) put(shipAlias(ship.optString("name")), rsiAssetUrl(image))
                 }
             }
             shipIds = buildMap {
@@ -362,7 +362,7 @@ class RsiLiveHangarRepository(
                     val ship = ships.optJSONObject(index) ?: continue
                     val id = ship.optInt("id")
                     val name = ship.optString("name")
-                    if (id > 0 && name.isNotBlank()) put(normalizeShipName(name), id)
+                    if (id > 0 && name.isNotBlank()) put(shipAlias(name), id)
                 }
             }
             buildMap {
@@ -370,45 +370,40 @@ class RsiLiveHangarRepository(
                     val ship = ships.optJSONObject(index) ?: continue
                     val name = ship.optString("name").trim()
                     val msrp = ship.optInt("msrp", 0)
-                    if (name.isNotBlank() && msrp > 0) put(normalizeShipName(name), msrp)
+                    if (name.isNotBlank() && msrp > 0) put(shipAlias(name), msrp)
                 }
             }
         }.onFailure { Log.w("RefugeHangarAudit", "ship MSRP refresh failed") }
-            .getOrDefault(emptyMap()).also { if (it.isNotEmpty()) shipValues = it }
+            .getOrNull()?.takeIf { it.isNotEmpty() }?.also { shipValues = it } ?: shipValues.orEmpty()
         if (values.isEmpty()) return items
         return items.map { item ->
-            val resolvedValue = item.resolvedFinalShip?.let { values[normalizeShipName(it)] }
-            val fromValue = item.upgradeFrom?.let { values[normalizeShipName(it)] }
-            val toValue = item.upgradeTo?.let { values[normalizeShipName(it)] }
+            val resolvedValue = item.resolvedFinalShip?.let { values[shipAlias(it)] }
+            val fromValue = item.upgradeFrom?.let { values[shipAlias(it)] }
+            val toValue = item.upgradeTo?.let { values[shipAlias(it)] }
             val marketCents = when {
                 item.isUpgrade && fromValue != null && toValue != null -> (toValue - fromValue).coerceAtLeast(0)
                 !item.isUpgrade && resolvedValue != null -> resolvedValue
                 else -> null
             }
-            val market = marketCents?.let(::formatCents) ?: item.currentValue
+            val market = marketCents?.let(::formatHangarCents) ?: item.currentValue
             item.copy(
-                shipId = item.resolvedFinalShip?.let { shipIds[normalizeShipName(it)] } ?: item.shipId,
+                shipId = item.resolvedFinalShip?.let { shipIds[shipAlias(it)] } ?: item.shipId,
                 imageUrl = if (item.isUpgrade) item.displayImageUrl
-                    ?: item.upgradeTo?.let { shipImages[normalizeShipName(it)] } else item.imageUrl,
+                    ?: item.upgradeTo?.let { shipImages[shipAlias(it)] } else item.imageUrl,
                 currentValue = market,
                 savings = usdDifference(market, item.price),
-                upgradeFromPrice = fromValue?.let(::formatCents),
-                upgradeToPrice = toValue?.let(::formatCents),
+                upgradeFromPrice = fromValue?.let(::formatHangarCents) ?: item.upgradeFromPrice,
+                upgradeToPrice = toValue?.let(::formatHangarCents) ?: item.upgradeToPrice,
                 includedEntries = item.includedEntries.map { entry ->
-                    val childValue = if (entry.kind.equals("ship", true) || entry.kind == "舰船") values[normalizeShipName(entry.title)] else null
-                    if (childValue == null) entry else entry.copy(value = formatCents(childValue),
-                        shipId = shipIds[normalizeShipName(entry.title)])
+                    val childValue = if (entry.kind.equals("ship", true) || entry.kind == "舰船") values[shipAlias(entry.title)] else null
+                    if (childValue == null) entry else entry.copy(value = formatHangarCents(childValue),
+                        shipId = shipIds[shipAlias(entry.title)])
                 },
             )
         }
     }
 
-    private fun normalizeShipName(value: String): String = value.lowercase(Locale.US)
-        .replace(Regex("(?i)\\b(origin|rsi|aegis|anvil|drake|crusader|argo|banu|cnou|esperia)\\b"), "")
-        .replace("exploration module", "explorer")
-        .replace(Regex("\\s+"), " ").trim()
 
-    private fun formatCents(value: Int): String = if (value % 100 == 0) "$${value / 100}" else String.format(Locale.US, "$%.2f", value / 100.0)
 
     private fun usdDifference(current: String, paid: String): String {
         fun amount(value: String) = Regex("[0-9]+(?:\\.[0-9]+)?").find(value.replace(",", ""))?.value?.toDoubleOrNull()
@@ -441,7 +436,13 @@ class RsiLiveHangarRepository(
                 }
             }
             check(rows.all { it.id > 0 } && rows.distinctBy { it.id }.size == rows.size) { "机库编号缺失或重复" }
-            val enriched = enrichShipValues(rows)
+            val previous = snapshots.await(account).orEmpty().associateBy { it.id }
+            val enriched = enrichShipValues(rows.map { row ->
+                val old = previous[row.id]
+                if (!row.isUpgrade || old == null || old.upgradeFrom != row.upgradeFrom || old.upgradeTo != row.upgradeTo) row
+                else row.copy(upgradeFromPrice = old.upgradeFromPrice, upgradeToPrice = old.upgradeToPrice,
+                    currentValue = old.currentValue, savings = old.savings)
+            })
             synchronized(inventoryEpoch) {
                 check(auth.session()?.generation == session.generation && auth.currentAccountSnapshotKey() == account &&
                     inventoryEpoch.get() == epoch) { "机库已变更，请重新刷新" }
@@ -845,9 +846,10 @@ class RsiLiveProfileRepository(
         val session = auth.session() ?: error("请先登录 RSI")
         val fallbackProfile = profileFallback(accountKey, snapshots.get(accountKey), fallback.awaitCachedProfile())
         val account = auth.accountGraphql().optJSONObject("data")?.optJSONObject("account")
+        if (account?.opt("isAnonymous") == true) throw RsiWebSessionExpired()
         check(account != null && !account.optBoolean("isAnonymous") &&
             listOf("nickname", "username").any { account.optString(it).isNotBlank() }) {
-            if (account?.optBoolean("isAnonymous") == true) "请重新登录 RSI 以更新账户资料" else "暂时无法读取 RSI 账户资料"
+            "暂时无法读取 RSI 账户资料"
         }
         val organizationGraphql = account.optJSONObject("badgeIcons")
             ?.optJSONObject("organization")

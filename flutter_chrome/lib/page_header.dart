@@ -38,12 +38,13 @@ class RefugePageHeader extends StatefulWidget {
     this.rootPage = false,
     this.leading,
     this.searchLabel,
+    this.initialQuery = '',
     this.onQuery,
     this.actions = const [],
     this.menu = const [],
     this.moreLabel = '更多操作',
   });
-  final String title, moreLabel;
+  final String title, moreLabel, initialQuery;
   final bool rootPage;
   final String? searchLabel;
   final Widget? leading;
@@ -56,8 +57,8 @@ class RefugePageHeader extends StatefulWidget {
 
 class _PageHeaderState extends State<RefugePageHeader> {
   final _bar = GlobalKey<RefugeBarState>();
-  bool _expanded = false;
-  String _query = '';
+  late bool _expanded = widget.initialQuery.isNotEmpty;
+  late String _query = widget.initialQuery;
 
   @override
   Widget build(BuildContext context) {
@@ -200,4 +201,34 @@ class _PageHeaderState extends State<RefugePageHeader> {
       ),
     );
   }
+}
+
+/// The viewport lays this header out at its intrinsic height, including wrapped titles.
+/// Scrolled content paints behind the gradient and the interactive material above it.
+class RefugePinnedHeader extends StatelessWidget {
+  const RefugePinnedHeader({
+    super.key,
+    required this.color,
+    required this.child,
+  });
+  final Color color;
+  final Widget child;
+  @override
+  Widget build(BuildContext context) => PinnedHeaderSliver(
+    child: DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            color,
+            color.withValues(alpha: .86),
+            color.withValues(alpha: 0),
+          ],
+          stops: const [0, .48, 1],
+        ),
+      ),
+      child: child,
+    ),
+  );
 }
