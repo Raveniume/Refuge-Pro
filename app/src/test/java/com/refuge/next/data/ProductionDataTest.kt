@@ -4,6 +4,19 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class ProductionDataTest {
+    @Test fun onlyTheIncludedUpgradeForThisRouteIsFoldedIntoTheIllustration() {
+        val item = HangarItem("Upgrade - Marauder to Prospector Standard Edition", "$5", "", 0,
+            isUpgrade = true, upgradeFrom = "Marauder", upgradeTo = "Prospector")
+        assertEquals(true, item.isUpgradeRouteEntry("Upgrade - Marauder To Prospector"))
+        assertEquals(false, item.isUpgradeRouteEntry("Upgrade - Marauder To Prospector Paint"))
+        assertEquals(false, item.isUpgradeRouteEntry("Upgrade - Aurora To Prospector"))
+        assertEquals(false, item.copy(isUpgrade = false).isUpgradeRouteEntry("Upgrade - Marauder To Prospector"))
+        val module = item.copy(upgradeFrom = "Prowler", upgradeTo = "600i Explorer")
+        assertEquals(true, module.isUpgradeRouteEntry("Upgrade – Prowler to 600i Exploration Module"))
+        for (extra in listOf("600i Name Reservation", "120 Month Insurance", "600i - Best in Show Paint"))
+            assertEquals(false, module.isUpgradeRouteEntry(extra))
+    }
+
     @Test fun touringAndExplorerResolveToTheirOwnDirectoryPrices() {
         val prices = mapOf(shipAlias("600i Touring") to 43500, shipAlias("600i Explorer") to 47500)
         assertEquals(43500, prices[shipAlias("ORIGIN 600i Touring Module")])

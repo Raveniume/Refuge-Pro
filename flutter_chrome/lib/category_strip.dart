@@ -2,6 +2,8 @@
 import 'package:flutter/cupertino.dart';
 import 'package:prism_ui/prism_ui.dart' as prism;
 
+import 'catalog_controls.dart';
+
 class RefugeCategoryStrip extends StatefulWidget {
   const RefugeCategoryStrip({
     super.key,
@@ -89,74 +91,62 @@ class _RefugeCategoryStripState extends State<RefugeCategoryStrip> {
                   curve: Curves.easeOutCubic,
                   width: width * (touching ? 1 : .70),
                   height: height,
-                  decoration: BoxDecoration(
-                    color: cs.surfaceContainerHigh,
-                    borderRadius: BorderRadius.circular(height),
-                  ),
-                  clipBehavior: Clip.antiAlias,
-                  child: OverflowBox(
-                    minWidth: width,
-                    maxWidth: width,
-                    child: Stack(
-                      alignment: Alignment.center,
-                      children: [
-                        SizedBox(
-                          width: cell,
-                          height: height - 8,
-                          child: DecoratedBox(
-                            decoration: BoxDecoration(
-                              color:
-                                  prism.Theme.of(c).brightness ==
-                                      Brightness.dark
-                                  ? const Color(0xff454753)
-                                  : const Color(0xffdcdee2),
-                              borderRadius: BorderRadius.circular(height),
-                            ),
-                            child: prism.LiquidGlassScope.of(c) && touching
-                                ? prism.LiquidGlass(
-                                    style: prism.LiquidGlassStyle.lens(cs),
-                                    borderRadius: BorderRadius.circular(height),
-                                    child: const SizedBox.expand(),
-                                  )
-                                : null,
-                          ),
-                        ),
-                        PageView.builder(
-                          controller: controller,
-                          itemCount: widget.items.length,
-                          onPageChanged: (i) {
-                            if (widget.items[i] != widget.selected)
-                              widget.onSelect(widget.items[i]);
-                          },
-                          itemBuilder: (c, i) {
-                            final label = widget.items[i],
-                                active = label == widget.selected;
-                            return Semantics(
-                              button: true,
-                              selected: active,
-                              child: CupertinoButton(
-                                padding: EdgeInsets.zero,
-                                minimumSize: Size.zero,
-                                onPressed: () => select(c, i),
-                                child: Text(
-                                  label,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  textAlign: TextAlign.center,
-                                  style: TextStyle(
-                                    fontSize: 14,
-                                    height: 20 / 14,
-                                    fontWeight: FontWeight.w600,
-                                    color: active
-                                        ? cs.primary
-                                        : cs.onSurfaceVariant,
-                                  ),
-                                ),
+                  child: RefugeSegmentSurface.track(
+                    radius: height,
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(height),
+                      child: OverflowBox(
+                        minWidth: width,
+                        maxWidth: width,
+                        child: Stack(
+                          alignment: Alignment.center,
+                          children: [
+                            SizedBox(
+                              width: cell,
+                              height: height - 8,
+                              child: RefugeSegmentSurface.lens(
+                                radius: height,
+                                pressed: touching,
                               ),
-                            );
-                          },
+                            ),
+                            PageView.builder(
+                              controller: controller,
+                              itemCount: widget.items.length,
+                              onPageChanged: (i) {
+                                if (widget.items[i] != widget.selected)
+                                  widget.onSelect(widget.items[i]);
+                              },
+                              itemBuilder: (c, i) {
+                                final label = widget.items[i],
+                                    active = label == widget.selected;
+                                return Semantics(
+                                  button: true,
+                                  selected: active,
+                                  child: CupertinoButton(
+                                    padding: EdgeInsets.zero,
+                                    minimumSize: Size.zero,
+                                    onPressed: () => select(c, i),
+                                    child: Text(
+                                      label,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      textAlign: TextAlign.center,
+                                      style: TextStyle(
+                                        fontSize: 14,
+                                        height: 20 / 14,
+                                        fontWeight: FontWeight.w600,
+                                        color: active
+                                            ? cs.primary
+                                            : cs.onSurfaceVariant,
+                                      ),
+                                    ),
+                                  ),
+                                );
+                              },
+                            ),
+                          ],
                         ),
-                      ],
+                      ),
                     ),
                   ),
                 ),

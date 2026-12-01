@@ -9,6 +9,18 @@ internal fun shipAlias(name: String): String = name.lowercase(java.util.Locale.U
         .replace(Regex("[^\\p{L}\\p{N}]+"), " ")
         .trim()
 
+private val upgradeRouteTitle = Regex(
+    """^(?:Upgrade|升级)\s*[-–—:]\s*(.+?)\s+(?:to|到)\s+(.+)$""",
+    RegexOption.IGNORE_CASE,
+)
+
+internal fun HangarItem.isUpgradeRouteEntry(title: String): Boolean {
+    if (!isUpgrade || upgradeFrom.isNullOrBlank() || upgradeTo.isNullOrBlank()) return false
+    val match = upgradeRouteTitle.matchEntire(title.trim()) ?: return false
+    val (from, to) = match.destructured
+    return shipAlias(from) == shipAlias(upgradeFrom) && shipAlias(to) == shipAlias(upgradeTo)
+}
+
 internal fun CcuShip.normalizedAlias(): String = shipAlias(name)
 
 internal fun OwnedShip.matchesCatalogShip(id: Int, originalName: String, translatedName: String): Boolean {

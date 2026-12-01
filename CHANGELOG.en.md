@@ -1,5 +1,11 @@
 # Changelog
 
+## 4.2.1 · 2026-12-02
+
+- Fixed duplicate upgrade entries in CCU details. The illustrated row shows the starting ship, target ship and prices once. Paints, insurance, naming rights and other extras stay in the contents list.
+- The Hangar, Store and Terminal selectors use glass tracks and lenses. The search field and close button share a narrowing glass neck as they separate and reconnect on dismissal.
+- The live blueprint catalogue check stopped during the SCM TLS handshake. Erkul was not reached in that check.
+
 ## 4.2.0 · 2026-12-01
 
 - Avatar and Profile share an anchored presence menu. Read the Spectrum preference, sync changes silently, and retain unconfirmed selections per account.

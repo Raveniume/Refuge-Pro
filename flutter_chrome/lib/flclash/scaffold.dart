@@ -1,4 +1,4 @@
-// Android host adapter for FlClash's unmodified scaffold_search.dart.
+// Android host adapter for FlClash's adapted scaffold_search.dart.
 import 'dart:math' as math;
 import 'dart:ui' show ImageFilter, lerpDouble;
 

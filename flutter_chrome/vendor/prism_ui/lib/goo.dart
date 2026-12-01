@@ -25,9 +25,11 @@ class GooSurface extends StatelessWidget {
     this.glass,
     required this.color,
     this.shadows = const [],
+    this.blend = _restBlend,
     required this.child,
   });
 
+  final double blend;
   final LiquidGlassStyle? glass;
   final Color color;
 
@@ -52,6 +54,7 @@ class GooSurface extends StatelessWidget {
         glass: glass,
         color: color,
         shadows: shadows,
+        blend: blend,
         child: child,
       ),
     );
@@ -113,16 +116,18 @@ class _GooSurfaceBox extends SingleChildRenderObjectWidget {
     required this.glass,
     required this.color,
     required this.shadows,
+    required this.blend,
     super.child,
   });
 
+  final double blend;
   final LiquidGlassStyle? glass;
   final Color color;
   final List<BoxShadow> shadows;
 
   @override
   _RenderGooSurface createRenderObject(BuildContext context) =>
-      _RenderGooSurface(glass: glass, color: color, shadows: shadows);
+      _RenderGooSurface(glass: glass, color: color, shadows: shadows, blend: blend);
 
   @override
   void updateRenderObject(
@@ -130,6 +135,7 @@ class _GooSurfaceBox extends SingleChildRenderObjectWidget {
     _RenderGooSurface renderObject,
   ) {
     renderObject
+      ..blend = blend
       ..glass = glass
       ..color = color
       ..shadows = shadows;
@@ -143,8 +149,10 @@ class _RenderGooSurface extends RenderProxyBox {
     required LiquidGlassStyle? glass,
     required Color color,
     required List<BoxShadow> shadows,
+    required double blend,
   }) : _glass = glass,
        _color = color,
+       _blend = blend,
        _shadows = shadows;
 
   final _panes = <_RenderGooPane>{};
@@ -161,6 +169,13 @@ class _RenderGooSurface extends RenderProxyBox {
       markNeedsCompositingBitsUpdate();
     }
     _glass = value;
+    markNeedsPaint();
+  }
+
+  double _blend;
+  set blend(double value) {
+    if (value == _blend) return;
+    _blend = value;
     markNeedsPaint();
   }
 
@@ -220,7 +235,7 @@ class _RenderGooSurface extends RenderProxyBox {
     final blends = [
       for (var index = 1; index < panes.length; index++)
         _inRow(panes[index - 1].rect, panes[index].rect)
-            ? _restBlend +
+            ? _blend +
                   _pressBlend *
                       math.max(panes[index - 1].lift, panes[index].lift)
             : 0.0,

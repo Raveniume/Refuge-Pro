@@ -76,9 +76,11 @@ class _DetailState extends State<_Detail> {
     final upgrade = r['upgrade'] == true;
     final entries = _rows(r['entries']);
     final module = upgrade
-        ? entries.where((e) => e['upgradeModule'] == true).firstOrNull
+        ? entries
+              .where((e) => e['upgradeModule'] == true && e['image'] != null)
+              .firstOrNull
         : null;
-    final extras = entries.where((e) => !identical(e, module));
+    final extras = entries.where((e) => !upgrade || e['upgradeModule'] != true);
     Widget button(String label, Glyph icon, VoidCallback? tap) => Expanded(
       child: Semantics(
         button: true,

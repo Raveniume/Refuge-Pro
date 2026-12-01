@@ -59,6 +59,7 @@ Widget _blurredIn(double opacity, Widget? child) {
 class _SearchFrame {
   const _SearchFrame({
     required this.fieldGrowth,
+    required this.cancelSeparation,
     required this.slotCollapse,
     required this.fieldOpacity,
     required this.titleOpacity,
@@ -80,6 +81,7 @@ class _SearchFrame {
 
   static const closed = _SearchFrame(
     fieldGrowth: 0,
+    cancelSeparation: 0,
     slotCollapse: 0,
     fieldOpacity: 0,
     titleOpacity: 1,
@@ -101,6 +103,7 @@ class _SearchFrame {
 
   static const open = _SearchFrame(
     fieldGrowth: 1,
+    cancelSeparation: 1,
     slotCollapse: 1,
     fieldOpacity: 1,
     titleOpacity: 0,
@@ -121,6 +124,7 @@ class _SearchFrame {
   );
 
   final double fieldGrowth;
+  final double cancelSeparation;
   final double slotCollapse;
   final double fieldOpacity;
   final double titleOpacity;
@@ -178,7 +182,7 @@ class _SearchMove {
   bool isDoneAt(double time) =>
       time >=
           (opens
-              ? 0.29
+              ? 0.42
               : switch (returns) {
                   _SearchReturn.group => 0.55,
                   _SearchReturn.morph => 0.75,
@@ -207,11 +211,18 @@ class _SearchMove {
       final actionsOpacity = to(from.actionsOpacity, 0, 0.02, 0.08);
       return _SearchFrame(
         fieldGrowth: growthAt(time),
+        cancelSeparation: to(
+          from.cancelSeparation,
+          1,
+          0.12,
+          0.42,
+          Curves.easeInOut,
+        ),
         slotCollapse: to(from.slotCollapse, 1, 0, 0.08, Curves.easeOut),
         fieldOpacity: to(from.fieldOpacity, 1, 0, 0.05),
         titleOpacity: to(from.titleOpacity, 0, 0, 0.08),
         actionsOpacity: actionsOpacity,
-        flankOpacity: to(from.flankOpacity, 1, 0.08, 0.2),
+        flankOpacity: to(from.flankOpacity, 1, 0.035, 0.14),
         contentOpacity: to(from.contentOpacity, 1, 0.07, 0.22),
         glyphOpacity: to(from.glyphOpacity, 0, 0, 0.03),
         groupSwell: to(from.groupSwell, 0, 0, 0.1),
@@ -250,19 +261,18 @@ class _SearchMove {
               (morphs ? 0.8 * riseAndFall(time - 0.25, 0.26, 18) : 0);
     final droplet = _droplet.x(time);
     return _SearchFrame(
+      cancelSeparation: to(from.cancelSeparation, 0, 0, 0.13, Curves.easeInOut),
       fieldGrowth: growthAt(time),
       slotCollapse: to(from.slotCollapse, 0, 0.17, 0.33, Curves.easeInOut),
       fieldOpacity: switch (returns) {
         _SearchReturn.group ||
         _SearchReturn.pinch => to(from.fieldOpacity, 0, 0.19, 0.29),
         _SearchReturn.morph => to(from.fieldOpacity, 0, 0.62, 0.7),
-        _SearchReturn.droplet => to(from.fieldOpacity, 0, 0.02, 0.12),
+        _SearchReturn.droplet => to(from.fieldOpacity, 0, 0.12, 0.22),
       },
       titleOpacity: to(from.titleOpacity, 1, 0.08, 0.19),
       actionsOpacity: actionsOpacity,
-      flankOpacity: drips || pinches
-          ? to(from.flankOpacity, 0, 0, 0.03)
-          : to(from.flankOpacity, 0, 0.11, 0.2),
+      flankOpacity: to(from.flankOpacity, 0, 0.10, 0.19),
       contentOpacity: to(from.contentOpacity, 0, 0, 0.04),
       glyphOpacity: switch (returns) {
         _SearchReturn.group => to(from.glyphOpacity, 1, 0.3, 0.46),
@@ -708,9 +718,9 @@ class _BarSearch extends StatelessWidget {
                 }) {
                   final facesRight = leads != rtl;
                   final reach = lerpDouble(
-                    height / 2,
+                    leads ? height / 2 : height * .22,
                     -_searchFieldGap,
-                    grown,
+                    leads ? grown : frame.cancelSeparation,
                   )!;
                   final anchor = facesRight
                       ? fieldRect.left + reach
@@ -801,6 +811,7 @@ class _BarSearch extends StatelessWidget {
             return LiquidGlassFade(
               opacity: opacity,
               child: GooSurface(
+                blend: 18,
                 glass: glass,
                 color: color,
                 child: TonalButtonTheme(glass: glass != null, child: search),

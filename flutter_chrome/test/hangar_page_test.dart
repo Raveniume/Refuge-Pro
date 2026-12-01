@@ -517,6 +517,16 @@ void main() {
         ...fixture,
         'id': 106,
         'name': '银河升级',
+        'entries': [
+          {'title': '升级 - 银河 To 600i Touring', 'upgradeModule': true},
+          {
+            'title': '升级 - 银河 To 600i Touring',
+            'upgradeModule': true,
+            'image': 'module-fixture',
+          },
+          ...(fixture['entries'] as List),
+        ],
+        'contains': ['120月保险'],
         'upgrade': true,
         'from': '银河',
         'to': '600i 旅行版',
@@ -548,6 +558,9 @@ void main() {
         photo,
         findsNWidgets(2),
       ); // Illustrated route and the additional paint.
+      expect(find.text('升级 - 银河 To 600i Touring'), findsNothing);
+      expect(find.text('测试涂装'), findsOneWidget);
+      expect(find.text('120月保险'), findsOneWidget);
       final image = t.getRect(photo.first);
       expect(t.getRect(find.text('升级包含')).bottom, lessThanOrEqualTo(image.top));
       expect(t.getRect(photo.last).top, greaterThan(image.bottom));

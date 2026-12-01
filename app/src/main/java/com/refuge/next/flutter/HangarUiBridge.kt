@@ -143,9 +143,9 @@ internal class HangarUiBridge(private val data: RefugeData) {
             "from" to item.upgradeFrom?.let(translate), "to" to item.upgradeTo?.let(translate),
             "rawFrom" to item.upgradeFrom, "rawTo" to item.upgradeTo,
             "fromPrice" to item.upgradeFromPrice, "toPrice" to item.upgradeToPrice,
-            "contains" to item.includedItems.filterNot { it in illustratedTitles || (item.isUpgrade && isModule(it)) }.map(translate),
+            "contains" to item.includedItems.filterNot { it in illustratedTitles || item.isUpgradeRouteEntry(it) }.map(translate),
             "entries" to item.includedEntries.map { mapOf("title" to translate(it.title), "kind" to translate(it.kind),
-                "upgradeModule" to (item.isUpgrade && isModule(it.title)), "subtitle" to translate(it.subtitle), "value" to it.value, "image" to it.imageUrl) })
+                "upgradeModule" to item.isUpgradeRouteEntry(it.title), "subtitle" to translate(it.subtitle), "value" to it.value, "image" to it.imageUrl) })
     }
 
     private suspend fun fillMissingEndpointPrices(items: List<HangarItem>): List<HangarItem> {
@@ -162,11 +162,6 @@ internal class HangarUiBridge(private val data: RefugeData) {
                 savings = if (value != null && paid != null) formatHangarCents(value - paid) else row.savings)
 
         }
-    }
-
-    private fun isModule(title: String): Boolean {
-        val name = title.trim()
-        return name.startsWith("Upgrade", ignoreCase = true) && name.endsWith(" Module", ignoreCase = true)
     }
 
     private fun cents(value: String) = value.replace("$", "").replace(",", "").trim().toBigDecimalOrNull()?.movePointRight(2)?.toInt()

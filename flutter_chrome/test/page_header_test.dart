@@ -3,6 +3,9 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:prism_ui/prism_ui.dart' as prism;
 import 'package:refuge_chrome/app_api.dart';
+import 'package:refuge_chrome/flclash/scaffold.dart';
+import 'package:prism_ui/goo.dart';
+import 'package:refuge_chrome/catalog_controls.dart';
 import 'package:refuge_chrome/refuge_shell.dart';
 
 void main() {
@@ -40,6 +43,13 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text('Aurora'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(HangarSections),
+          matching: find.byType(prism.LiquidGlass),
+        ),
+        findsNWidgets(2),
+      );
       Finder button(String label) => find.byWidgetPredicate(
         (w) => w is prism.IconButton && w.tooltip == label,
       );
@@ -49,6 +59,30 @@ void main() {
       await tester.pump(const Duration(milliseconds: 55));
       await gesture.up();
       await tester.pump();
+      final bar = tester.state<RefugeBarState>(find.byType(RefugeBar).first);
+      final surface = tester
+          .widgetList<GooSurface>(find.byType(GooSurface))
+          .firstWhere((s) => s.blend == 18);
+      double gap() {
+        final panes = bar.interactiveBounds.toList();
+        return panes.last.left - panes.first.right;
+      }
+
+      bool joined() {
+        final panes = bar.interactiveBounds.toList();
+        final midpoint = Offset(
+          (panes.first.right + panes.last.left) / 2,
+          panes.first.center.dy,
+        );
+        return gooOutline(panes, [surface.blend]).contains(midpoint);
+      }
+
+      await tester.pump(const Duration(milliseconds: 150));
+      expect(gap(), lessThan(0));
+      expect(joined(), isTrue);
+      await tester.pump(const Duration(milliseconds: 140));
+      expect(gap(), greaterThan(0));
+      expect(joined(), isTrue);
       tester.view.viewInsets = const FakeViewPadding(bottom: 711);
       await tester.pumpAndSettle();
       expect(
@@ -59,7 +93,17 @@ void main() {
         isTrue,
       );
       expect(button('关闭搜索'), findsOneWidget);
+      expect(gap(), closeTo(12, .1));
+      expect(joined(), isFalse);
       await tester.tap(button('关闭搜索'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 90));
+      final returning = bar.glassBounds.toList();
+      expect(returning.length, greaterThanOrEqualTo(2));
+      expect(
+        returning.last.left,
+        lessThan(returning[returning.length - 2].right),
+      );
       tester.view.viewInsets = FakeViewPadding.zero;
       await tester.pumpAndSettle();
       expect(find.byType(EditableText), findsNothing);
@@ -87,6 +131,13 @@ void main() {
       Finder control(String label) => find.byWidgetPredicate(
         (w) => w is prism.IconButton && w.tooltip == label,
       );
+      expect(
+        find.descendant(
+          of: find.byType(HangarSections),
+          matching: find.byType(prism.LiquidGlass),
+        ),
+        findsNothing,
+      );
       final search = tester.getRect(control('搜索机库'));
       final log = tester.getRect(control('机库日志'));
       final menu = tester.getRect(control('机库更多操作'));
@@ -110,6 +161,38 @@ void main() {
       await tester.tap(find.text('导出机库'));
       await tester.pumpAndSettle();
       expect(find.text('完整机库'), findsOneWidget);
+    },
+  );
+  testWidgets(
+    'reduced motion places the search controls at their resting gap immediately',
+    (tester) async {
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(
+        refugeApi,
+        (_) async => <String, dynamic>{},
+      );
+      addTearDown(() => messenger.setMockMethodCallHandler(refugeApi, null));
+      await tester.pumpWidget(
+        const RefugeShell(initial: {'authenticated': true, 'motion': false}),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.byWidgetPredicate(
+          (w) => w is prism.IconButton && w.tooltip == '搜索机库',
+        ),
+      );
+      await tester.pump();
+      final bar = tester.state<RefugeBarState>(find.byType(RefugeBar).first);
+      final panes = bar.interactiveBounds.toList();
+      expect(panes.last.left - panes.first.right, closeTo(12, .1));
+      await tester.tap(
+        find.byWidgetPredicate(
+          (w) => w is prism.IconButton && w.tooltip == '关闭搜索',
+        ),
+      );
+      await tester.pump();
+      expect(find.byType(EditableText), findsNothing);
     },
   );
   testWidgets('narrow root retains the complete title alongside its toolbar', (
