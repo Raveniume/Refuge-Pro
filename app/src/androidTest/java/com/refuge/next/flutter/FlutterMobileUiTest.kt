@@ -13,6 +13,8 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.refuge.next.MainActivity
 import com.refuge.next.data.PreferencesSettingsRepository
 import com.refuge.next.data.RsiAuthDataSource
+import com.refuge.next.data.accountSnapshotFile
+import com.refuge.next.data.currentAccountSnapshotKey
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Test
@@ -70,7 +72,7 @@ class FlutterMobileUiTest {
     /** The visible bounds of actual data, or the explicit completed empty/error message. */
     private fun contentAreas(route: String): List<Rect> {
         val screen = context.resources.displayMetrics
-        val hangarCount = Regex("""(?:机库|舰船)清单\s*·\s*[1-9]\d*\s*(?:件|项)""")
+        val hangarCount = Regex("""(?:机库|舰船)清单\s+[1-9]\d*\s*(?:件|项)""")
         val storeCount = Regex("""[1-9]\d*\s*项""")
         val price = Regex("""(?:[$€£¥]\s*\d|\d[\d,.]*\s*(?:USD|EUR|CNY))""")
         var areas = emptyList<Rect>()
@@ -312,7 +314,7 @@ class FlutterMobileUiTest {
                 while (net.getNetworkCapabilities(net.activeNetwork)?.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_VALIDATED) != true &&
                     SystemClock.uptimeMillis() < connectedBy) SystemClock.sleep(250)
             } finally { ui.dropShellPermissionIdentity() }
-            val snapshot = File(context.filesDir, "store_products_usd_v2.json")
+            val snapshot = accountSnapshotFile(context.filesDir, "store_products_usd_v3", requireNotNull(RsiAuthDataSource(context).currentAccountSnapshotKey()))
             val previousWrite = snapshot.lastModified()
             val display = context.resources.displayMetrics
             val swipeX = display.widthPixels / 2

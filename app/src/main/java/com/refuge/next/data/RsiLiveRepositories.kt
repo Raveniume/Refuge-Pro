@@ -118,20 +118,13 @@ class RsiLiveCcuRepository(
         listOf(CcuChainStep(from.ifBlank { "—" }, to.ifBlank { "—" }, owned.purchasePrice))
     }
 
-    private fun parseUsdCents(value: String): Int = Regex("[0-9]+(?:\\.[0-9]+)?")
-        .find(value.replace(",", ""))?.value?.toBigDecimalOrNull()
-        ?.movePointRight(2)?.toInt() ?: 0
-
-    private fun ownedFrom(items: List<HangarItem>): List<OwnedCcu> = items.filter { it.isUpgrade }.map { item ->
-        OwnedCcu(
-            id = item.id.toString(),
-            title = item.title,
-            purchasePrice = parseUsdCents(item.price),
-            appliedTo = item.upgradeTo ?: "—",
-            fromShip = item.upgradeFrom ?: item.title.substringBefore(" → ").substringBefore(" to ").trim(),
-            toShip = item.upgradeTo ?: "—",
-        )
-    }
+    internal fun ownedFrom(items: List<HangarItem>): List<OwnedCcu> = items.filter { it.isUpgrade && it.canUpgrade }.flatMap { item ->
+        val paid = parseUpgradeUsdCents(item.price)
+        item.idList.ifEmpty { listOf(item.id) }.filter { it > 0 }.map { id ->
+            OwnedCcu(id = id.toString(), title = item.title, purchasePrice = paid ?: 0, priceKnown = paid != null,
+                appliedTo = item.upgradeTo ?: "—", fromShip = item.upgradeFrom.orEmpty(), toShip = item.upgradeTo.orEmpty())
+        }
+    }.distinctBy { it.id }
 
     private fun readShipSnapshot(): List<CcuShip> = runCatching {
         if (!shipSnapshotFile.isFile) return@runCatching emptyList()
@@ -194,9 +187,10 @@ class RsiLiveCcuPurchaseRepository(
     override suspend fun catalog(): JSONObject {
         val owner = activeAccount()
         return catalogRefresh.await(owner) {
-            val dictionary = auth.shipUpgradeCatalog()
-            checkAccount(owner)
-            val response = currentUpgradeCatalog(dictionary, auth.filterShipUpgrades())
+            val response = coroutineScope {
+                val liveOffers = async { auth.filterShipUpgrades() }
+                currentUpgradeCatalog(auth.shipUpgradeCatalog(), liveOffers.await())
+            }
             check(hasShips(response)) { "RSI 升级目录为空" }
             checkAccount(owner)
             snapshots.file(owner).replaceReferenceSnapshot(response.toString())
@@ -543,7 +537,7 @@ class RsiLiveHangarRepository(
             if (memoryOnly) snapshots.peek(accountKey) else snapshots.get(accountKey)
         }
 
-    private suspend fun awaitCurrentAccountInventory(): List<HangarItem>? =
+    internal suspend fun awaitCurrentAccountInventory(): List<HangarItem>? =
         auth.currentAccountSnapshotKey()?.let { accountKey ->
             snapshots.await(accountKey).takeIf { auth.currentAccountSnapshotKey() == accountKey }
         }
@@ -846,7 +840,6 @@ class RsiLiveProfileRepository(
         val session = auth.session() ?: error("请先登录 RSI")
         val fallbackProfile = profileFallback(accountKey, snapshots.get(accountKey), fallback.awaitCachedProfile())
         val account = auth.accountGraphql().optJSONObject("data")?.optJSONObject("account")
-        if (account?.opt("isAnonymous") == true) throw RsiWebSessionExpired()
         check(account != null && !account.optBoolean("isAnonymous") &&
             listOf("nickname", "username").any { account.optString(it).isNotBlank() }) {
             "暂时无法读取 RSI 账户资料"
@@ -1106,6 +1099,11 @@ class RsiLiveBuybackRepository(
         return snapshots.await(accountKey)
             ?.takeIf { auth.currentAccountSnapshotKey() == accountKey && it.isNotEmpty() }
             ?: fallback.awaitCachedItems()
+    }
+
+    suspend fun plannerItems(): List<BuybackItem>? {
+        val owner = auth.currentAccountSnapshotKey() ?: return emptyList()
+        return snapshots.await(owner)?.takeIf { auth.currentAccountSnapshotKey() == owner }
     }
 
     override suspend fun items(): List<BuybackItem> =
@@ -1518,7 +1516,7 @@ class WikiTerminalRepository(
         refresh.await(TERMINAL_REFRESH_KEY, force = true) { loadRemoteItems() }
 
     override suspend fun detail(item: TerminalItem): TerminalItem = withContext(Dispatchers.IO) {
-        val wiki = fetchStarCitizenToolsDetails(item)
+        val wiki = if (item.category == TerminalCategory.VEHICLES) fetchStarCitizenToolsDetails(item) else StarCitizenToolsDetails()
         val dataset = datasets.firstOrNull { it.category == item.category }
         val apiEnriched = if (dataset == null || !item.id.matches(Regex("[A-Za-z0-9-]+"))) item else runCatching {
             val request = Request.Builder()
@@ -1544,7 +1542,7 @@ class WikiTerminalRepository(
                 )
             }
         }.getOrElse { item }
-        val enriched = mergeWikiDetails(apiEnriched, wiki)
+        val enriched = mergeWikiDetails(apiEnriched, wiki).withComponentArtwork()
         if (enriched != item) {
             val current = lastSuccessful
             if (current.any { it.id == enriched.id }) {
@@ -1856,10 +1854,14 @@ class WikiTerminalRepository(
             ).distinct().take(3),
             value = maximumPurchasePrice(entry),
             usd = msrp,
+            englishDescription = listOf("description", "game_description").firstNotNullOfOrNull { key ->
+                val descriptions = entry.optJSONObject(key)
+                listOf("en_EN", "en_US", "en").firstNotNullOfOrNull { descriptions?.opt(it) as? String }?.takeIf(String::isNotBlank)
+            },
             description = localized(entry.opt("description")).ifBlank { localized(entry.opt("game_description")) },
             imageUrl = terminalImage(entry),
             details = terminalDetails(entry, category),
-        ), entry.terminalMap(), fullPorts = fullPorts)
+        ), entry.terminalMap(), fullPorts = fullPorts).withComponentArtwork()
     }
 
 
@@ -2102,6 +2104,7 @@ class WikiTerminalRepository(
                         value = row.optString("value", "—"),
                         usd = row.optString("usd", "—"),
                         description = row.optString("description"),
+                        englishDescription = row.opt("englishDescription") as? String,
                         imageUrl = normalizeImageUrl(row.optString("imageUrl")),
                         details = row.optJSONArray("details")?.let { values ->
                             buildList {
@@ -2114,7 +2117,7 @@ class WikiTerminalRepository(
                         row.optJSONObject("loadoutData")?.let {
                             TerminalWikiParser.enrich(item, it.terminalMap(), fullPorts = true)
                         } ?: item
-                    },
+                    }.withComponentArtwork(),
                 )
             }
         }
@@ -2135,6 +2138,7 @@ class WikiTerminalRepository(
                         .put("value", item.value)
                         .put("usd", item.usd)
                         .put("description", item.description)
+                        .put("englishDescription", item.englishDescription)
                         .put("imageUrl", item.imageUrl ?: "")
                         .put("loadoutData", JSONObject(TerminalWikiParser.snapshot(item)))
                         .put("details", JSONArray().apply {
@@ -2173,36 +2177,36 @@ class RsiLiveStoreRepository(
     private val translation: TranslationRepository,
     private val clock: Clock = Clock.systemUTC(),
 ) : StoreRepository {
-    @Volatile private var lastSuccessful: List<StoreProduct> = emptyList()
-    private val snapshotFile = File(context.filesDir, "store_products_usd_v2.json")
-    private val snapshotDateFile = File(context.filesDir, "store_products_usd_v2.beijing-date")
-    @Volatile private var snapshotBeijingDate: LocalDate? = null
-    private val snapshotLoad = CoroutineScope(SupervisorJob() + Dispatchers.IO).async {
-        snapshotBeijingDate = readStoreSnapshotDate()
-        readStoreSnapshot().distinctBy { it.id }.also { if (it.isNotEmpty()) lastSuccessful = it }
-    }
+    private val files = context.filesDir
+    private val snapshots = AccountSnapshotCache(files, "store_products_usd_v3", ::readStoreSnapshot)
     private val refresh = RepositoryRefresh<List<StoreProduct>>()
+    private fun owner() = auth.currentAccountSnapshotKey() ?: "public"
 
-    override fun cachedProducts(): List<StoreProduct> = lastSuccessful.ifEmpty { fallback.cachedProducts() }
+    override fun cachedProducts(): List<StoreProduct> =
+        snapshots.peek(owner()).orEmpty().ifEmpty { fallback.cachedProducts() }
+
     override suspend fun awaitCachedProducts(): List<StoreProduct> {
-        snapshotLoad.await()
-        return lastSuccessful.ifEmpty { fallback.awaitCachedProducts() }
+        val key = owner()
+        val products = snapshots.await(key).orEmpty().ifEmpty { fallback.awaitCachedProducts() }
+        return products.takeIf { owner() == key }.orEmpty()
     }
 
     override suspend fun products(): List<StoreProduct> {
-        snapshotLoad.await()
-        val cached = lastSuccessful
-        if (cached.isNotEmpty() && !shouldForceStoreRefresh(snapshotBeijingDate, clock.instant())) return cached
-        return refresh.await("store", force = true) { loadRemoteProducts() }
+        val key = owner()
+        val cached = snapshots.await(key)
+        val modified = snapshots.file(key).lastModified()
+        if (owner() == key && !cached.isNullOrEmpty() && modified > 0 &&
+            !shouldForceStoreRefresh(storeSnapshotDate(java.time.Instant.ofEpochMilli(modified)), clock.instant())) return cached
+        return refreshProducts()
     }
 
-    override suspend fun refreshProducts(): List<StoreProduct> =
-        refresh.await("store", force = true) { loadRemoteProducts() }
+    override suspend fun refreshProducts(): List<StoreProduct> {
+        val key = owner()
+        return refresh.await(key, force = true) { loadRemoteProducts(key) }
+            .also { check(owner() == key) { "账户已变更，请刷新商店" } }
+    }
 
-    /** Runs independently of a route composition, so switching tabs cannot cancel
-     * the catalog refresh before its snapshot is written. */
-    private suspend fun loadRemoteProducts(): List<StoreProduct> = withContext(Dispatchers.IO) { runCatching {
-        snapshotLoad.await()
+    private suspend fun loadRemoteProducts(key: String): List<StoreProduct> = withContext(Dispatchers.IO) { runCatching {
         val sources = listOf(
             StoreCategory.SHIPS to listOf("72"),
             StoreCategory.PAINTS to listOf("268"),
@@ -2217,7 +2221,7 @@ class RsiLiveStoreRepository(
                 async(Dispatchers.IO) {
                     val rows = buildList {
                         for (page in 1..51) {
-                            val root = permits.withPermit { auth.storeCatalogPage(page, ids) }
+                            val root = permits.withPermit { auth.storeCatalogPage(page, ids, key) }
                             root.optJSONArray("errors")?.takeIf { it.length() > 0 }?.let { error(it.toString()) }
                             val resources = root.optJSONObject("data")?.optJSONObject("store")
                                 ?.optJSONObject("listing")?.optJSONArray("resources")
@@ -2249,6 +2253,7 @@ class RsiLiveStoreRepository(
                     "vehicle" in type || "载具" in title -> StoreCategory.VEHICLES
                     else -> requestedCategory
                 }
+                val stock = item.optJSONObject("stock")
                 val amount = nativeStorePriceCents(item)
                 val image = item.optJSONObject("media")?.optJSONObject("thumbnail")?.optString("storeSmall").orEmpty()
                     .takeIf { it.isNotBlank() }
@@ -2264,6 +2269,8 @@ class RsiLiveStoreRepository(
                     priceCents = amount,
                     imageUrl = image,
                     description = item.optString("body").ifBlank { item.optString("subtitle") },
+                    stockLimited = stock?.opt("unlimited") == false,
+                    available = stock?.optBoolean("available") == true,
                     isWarbond = item.optBoolean("isWarbond", false),
                     isPackage = item.optBoolean("isPackage", false),
                 ))
@@ -2272,8 +2279,9 @@ class RsiLiveStoreRepository(
         }
         .distinctBy { it.id }
         if (remote.isEmpty()) error("RSI 商店目录没有返回商品")
-        lastSuccessful = remote
-        writeStoreSnapshot(remote)
+        check(owner() == key) { "账户已变更，请刷新商店" }
+        writeStoreSnapshot(snapshots.file(key), remote)
+        snapshots.put(key, remote)
         Log.i("RefugeStoreAudit", "repository=${remote.size}")
         remote
     }.getOrElse { error ->
@@ -2281,7 +2289,7 @@ class RsiLiveStoreRepository(
         throw error
     } }
 
-    private fun readStoreSnapshot(): List<StoreProduct> = runCatching {
+    private fun readStoreSnapshot(snapshotFile: File): List<StoreProduct> = runCatching {
         if (!snapshotFile.isFile) return@runCatching emptyList()
         val rows = JSONArray(snapshotFile.readText())
         buildList {
@@ -2296,6 +2304,8 @@ class RsiLiveStoreRepository(
                         priceCents = row.optInt("priceCents"),
                         imageUrl = row.optString("imageUrl"),
                         description = row.optString("description"),
+                        stockLimited = row.optBoolean("stockLimited"),
+                        available = row.optBoolean("available"),
                         isWarbond = row.optBoolean("isWarbond"),
                         isPackage = row.optBoolean("isPackage"),
                     ),
@@ -2304,7 +2314,7 @@ class RsiLiveStoreRepository(
         }
     }.onFailure { Log.w("RefugeStoreAudit", "store snapshot read failed", it) }.getOrDefault(emptyList())
 
-    private fun writeStoreSnapshot(items: List<StoreProduct>) {
+    private fun writeStoreSnapshot(snapshotFile: File, items: List<StoreProduct>) {
         runCatching {
             val rows = JSONArray()
             items.forEach { item ->
@@ -2318,20 +2328,16 @@ class RsiLiveStoreRepository(
                         .put("imageUrl", item.imageUrl)
                         .put("description", item.description)
                         .put("isWarbond", item.isWarbond)
+                        .put("stockLimited", item.stockLimited)
+                        .put("available", item.available)
                         .put("isPackage", item.isPackage),
                 )
             }
-            snapshotFile.writeText(rows.toString())
-            storeSnapshotDate(clock.instant()).also { refreshedDate ->
-                snapshotDateFile.writeText(refreshedDate.toString())
-                snapshotBeijingDate = refreshedDate
-            }
+            snapshotFile.replaceReferenceSnapshot(rows.toString())
         }.onFailure { Log.w("RefugeStoreAudit", "store snapshot write failed", it) }
     }
 
-    private fun readStoreSnapshotDate(): LocalDate? = runCatching {
-        snapshotDateFile.takeIf(File::isFile)?.readText()?.trim()?.let(LocalDate::parse)
-    }.onFailure { Log.w("RefugeStoreAudit", "store snapshot date read failed", it) }.getOrNull()
+
 }
 
 private fun rsiAssetUrl(value: String): String = when {
@@ -2464,7 +2470,7 @@ class RsiLiveUtilityRepository(
                 "邀请人代码" to account.optString("referrerReferralCode").ifBlank { "—" },
                 "已转化邀请" to recruits.toString(),
                 "待转化邀请" to prospects.toString(),
-            ) + people.take(10).mapIndexed { index, person -> "邀请成员 ${index + 1}" to "${person.first} · ${person.second}" },
+            ) + people.take(10).mapIndexed { index, person -> "邀请成员 ${index + 1}" to "${person.first}  ${person.second}" },
             externalUrl = "https://robertsspaceindustries.com/referral-program",
         )
     }.getOrElse { fallback.detail("referrals") }
@@ -2482,7 +2488,7 @@ class RsiLiveUtilityRepository(
                 if (presence.equals("playing", true) || presence.equals("in_game", true)) playing++
                 if (presence.isNotBlank() && !presence.equals("offline", true)) online++
                 val name = friend.optString("nickname").ifBlank { friend.optString("displayname") }
-                add("好友 ${size + 1}" to "$name · ${presence.ifBlank { "离线" }}")
+                add("好友 ${size + 1}" to "$name  ${presence.ifBlank { "离线" }}")
             }
         }
         ToolDetail(

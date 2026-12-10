@@ -33,3 +33,11 @@
 具体设备测试结果见 `CURRENT_AUDIT.md`。需额外检查开关纵向手势、双层开关持久化、搜索清除、面板拉回/关闭和两种主题；不得以研究上游或编译通过替代设备验证。
 
 顶部省略号通过 prism_ui 的锚点弹窗及子菜单连接实际业务动作，Flutter 负责按钮按压、主菜单和子级的进退过渡。Android 宿主负责外部触摸分发与返回入口，菜单打开时暂时从无障碍树隐藏被遮挡的原生页面。[prism_ui 弹窗源码](https://github.com/chen08209/prism_ui/blob/6c47901cc80b5325bdb9650579ca2e000a60b39e/lib/popup.dart)
+
+
+## 4.3 源码核对
+
+- FlClash 的 SelectionSheet 给同组选项分配首尾位置，选中行在右侧显示 SelectionCheck，分组左右各留 16 dp。Refuge 把这些选择行为放入与机库详情相同的标题和关闭栏，使用同源 prism_ui 的 SnapSheetRoute 支持拖动。机库筛选的二级舰船选项沿用 NestedPagedSheet 与 PagedSheetRoute，在原面板内推进和返回。[选择页源码](https://github.com/chen08209/FlClash/blob/afe7136002271fd64f098b154e7fff40be721eb8/lib/features/form/selection_sheet.dart) [嵌套面板源码](https://github.com/chen08209/FlClash/blob/afe7136002271fd64f098b154e7fff40be721eb8/lib/ui/nested_sheet.dart)
+- 主题色沿用 FlClash 色板的 44 dp 触控区、32 dp 色点、2.5 dp 选择环和 200 ms 勾选动画。导航按钮的材质参考 Kyant 的 vibrancy、2 dp 模糊和 12/24 dp 透镜参数，由 Flutter 的 prism_ui 着色器绘制。[色板源码](https://github.com/chen08209/FlClash/blob/afe7136002271fd64f098b154e7fff40be721eb8/lib/views/theme.dart) [按钮源码](https://github.com/Kyant0/AndroidLiquidGlass/blob/eb4a0ea2e17542ea28c2e71088f7dd9acf77aad5/app/src/commonMain/kotlin/com/kyant/backdrop/catalog/components/LiquidButton.kt)
+- RefugeNext 的购买升级页由同一控制器管理起始舰船、目标舰船和目标 SKU。两处选择入口保存各自的搜索、已选 ID 和列表位置。Refuge 的两个槽位在首次打开时均可编辑。先选起点会按 RSI 返回的目标 SKU 过滤目录，先选目标会按该版本筛选起点。只有一个可售版本时直接进入下一步，提交前重查两艘船与 SKU 的差价。星河避难所的规划服务按来源归集候选报价，并分别记录回购与商店库存。[购买升级源码](https://github.com/summerkirakira/RefugeNext/blob/main/lib/src/widgets/shop/upgrade_shop/upgrade_page.dart) [选船面板源码](https://github.com/summerkirakira/RefugeNext/blob/main/lib/src/widgets/shop/upgrade_shop/ship_select_bottomsheet.dart) [规划服务源码](https://github.com/summerkirakira/RefugeNext/blob/main/lib/src/services/ccu_planning_service.dart)
+- 2026-12-11 实查 Erkul Finder 部署代码。其价格表按组件 ref 查找购买地及报价，通过 className 打开对应详情。CCUGame 的创建链页面使用起点投入与逐步累计的回收价值。网站部署包文件名可随版本变化。[Finder 报价读取](https://erkul.games/chunk-NZKJ3AJ5.js) [Finder 详情入口](https://erkul.games/chunk-72W52UKF.js) [CCUGame 创建链前端](https://ccugame.app/chunk-DHEOJ2HK.js)

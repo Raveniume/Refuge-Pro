@@ -151,6 +151,13 @@ void main() {
             return {
               'name': 'CF Laser',
               'description': 'A laser repeater',
+              'finderUrl': 'https://erkul.games/finder?item=laser',
+              'canReplace': true,
+              'shopSections': [
+                {'title':'购买地点  LIVE', 'rows': [
+                  {'label': 'Stanton  Area18', 'value': '198,000 aUEC'},
+                ]},
+              ],
               'blueprint': true,
               'sections': [
                 {
@@ -186,13 +193,21 @@ void main() {
     expect(find.text('电容弹量'), findsOneWidget);
     expect(find.text('47'), findsOneWidget);
     expect(find.text('查看制造蓝图与获取任务'), findsOneWidget);
+    expect(find.text('更换组件'), findsOneWidget);
+    await t.tap(find.text('购买地点'));
+    await t.pumpAndSettle();
+    expect(find.text('198,000 aUEC'), findsOneWidget);
+    expect(find.text('电容弹量'), findsNothing);
+    await t.tap(find.text('参数'));
+    await t.pumpAndSettle();
+    expect(find.text('电容弹量'), findsOneWidget);
     await t.tap(find.bySemanticsLabel('返回').last);
     await t.pumpAndSettle();
     await t.tap(find.text('性能'));
     await t.pumpAndSettle();
-    expect(find.text('驾驶员 · 1 门'), findsOneWidget);
+    expect(find.text('驾驶员  1 门'), findsOneWidget);
     expect(find.text('原厂火力与防护'), findsNothing);
-    await t.tap(find.byType(CupertinoSwitch));
+    await t.tap(find.byType(prism.Switch));
     await t.pumpAndSettle();
     await t.scrollUntilVisible(
       find.text('原厂火力与防护'),

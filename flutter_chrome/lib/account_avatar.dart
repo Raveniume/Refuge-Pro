@@ -1,3 +1,4 @@
+import 'interface_language.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/cupertino.dart';
 import 'dart:async';
@@ -60,24 +61,36 @@ class RefugeAccountState extends ChangeNotifier {
     }
   }
 
-  Future<bool> setPresence(String value) async {
-    if (_disposed || _changingPresence) throw StateError('在线状态正在更新');
-    final previous = profile['presence'];
+  String? _pendingPresence;
+  Future<bool>? _writingPresence;
+  Future<bool> setPresence(String value) {
+    if (_disposed) return Future.value(false);
+    _pendingPresence = value;
     _changingPresence = true;
     profile = {...profile, 'presence': value};
     notifyListeners();
+    return _writingPresence ??= _flushPresence();
+  }
+
+  Future<bool> _flushPresence() async {
+    var synced = false;
     try {
-      final response = await appMap('profile.presence', {'value': value});
-      if (!_disposed) {
-        _presenceRevision =
-            response['presenceRevision'] as int? ?? (_presenceRevision + 1);
-        profile = {...profile, 'presence': response['presence'] ?? value};
+      while (!_disposed && _pendingPresence != null) {
+        final value = _pendingPresence!;
+        _pendingPresence = null;
+        try {
+          final response = await appMap('profile.presence', {'value': value});
+          if (_disposed) break;
+          _presenceRevision =
+              response['presenceRevision'] as int? ?? _presenceRevision + 1;
+          synced = response['synced'] == true;
+        } on Exception {
+          synced = false;
+        }
       }
-      return response['synced'] == true;
-    } on Exception {
-      if (!_disposed) profile = {...profile, 'presence': previous};
-      return false;
+      return synced;
     } finally {
+      _writingPresence = null;
       _changingPresence = false;
       if (!_disposed) notifyListeners();
     }
@@ -138,7 +151,7 @@ class RefugePresenceMenu extends StatelessWidget {
   Widget build(BuildContext context) => prism.PopupAnchor(
     placement: prism.PopupPlacement.overAnchorStart,
     bare: true,
-    targetBuilder: (open) => builder(state.changingPresence ? null : open),
+    targetBuilder: (open) => builder(open),
     popupBuilder: (_) => _PresenceChoices(state),
   );
 }
@@ -164,11 +177,9 @@ class _PresenceChoicesState extends State<_PresenceChoices> {
       items: [
         for (final entry in RefugePresenceMenu.labels.entries)
           prism.PopupMenuItem(
-            label: entry.value,
+            label: interfaceLabel(context, entry.value),
             checked: entry.key == widget.account.profile['presence'],
-            onPressed: widget.account.changingPresence
-                ? null
-                : () => unawaited(widget.account.setPresence(entry.key)),
+            onPressed: () => unawaited(widget.account.setPresence(entry.key)),
           ),
       ],
     ),
@@ -206,8 +217,8 @@ class RefugeAccountAvatar extends StatelessWidget {
     return RefugePresenceMenu(
       state: state,
       builder: (open) => Semantics(
-        label: '在线状态',
-        value: RefugePresenceMenu.labels[profile['presence']],
+        label: interfaceLabel(c, '在线状态'),
+        value: interfaceLabel(c, RefugePresenceMenu.labels[profile['presence']] ?? ''),
         button: true,
         child: CupertinoButton(
           padding: EdgeInsets.zero,

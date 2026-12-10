@@ -12,7 +12,7 @@ import java.util.concurrent.TimeUnit
 internal fun storefrontText(raw: String): String {
     // Decode escaped markup before stripping tags. Anchor labels remain readable.
     val decoded = org.jsoup.parser.Parser.unescapeEntities(raw, false)
-    return Jsoup.parse(decoded).text().trim()
+    return Jsoup.parse(decoded).text().trim().takeUnless { it.equals("null", ignoreCase = true) }.orEmpty()
 }
 
 internal data class ShipReference(val name: String, val manufacturer: String, val description: String,

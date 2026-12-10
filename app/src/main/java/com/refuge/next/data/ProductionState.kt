@@ -18,7 +18,7 @@ data class ProductionCacheManifest(
     val refreshedAt: String,
 ) {
     val label: String
-        get() = "$version · $refreshedAt"
+        get() = "$version  $refreshedAt"
 }
 
 val productionCacheManifest = ProductionCacheManifest(
@@ -34,6 +34,8 @@ data class AppSettings(
     val motionEnabled: Boolean = true,
     val opticalGlass: Boolean = true,
     val accent: String = "blue",
+    val english: Boolean = false,
+    val followSystem: Boolean = false,
 )
 
 internal data class AppSettingsMigration(
@@ -47,6 +49,8 @@ internal fun migrateAppSettings(values: Map<String, *>): AppSettingsMigration = 
         translationEnabled = values[KEY_TRANSLATION_ENABLED] as? Boolean ?: true,
         doubleLayerGlass = values[KEY_DOUBLE_LAYER_GLASS] as? Boolean ?: false,
         motionEnabled = values[KEY_MOTION_ENABLED] as? Boolean ?: true,
+        english = values["english_interface"] == true,
+        followSystem = values["appearance_system"] == true,
         accent = values["theme_accent"] as? String ?: "blue",
         opticalGlass = values[KEY_OPTICAL_GLASS] as? Boolean ?: true,
     ),
@@ -77,6 +81,8 @@ class PreferencesSettingsRepository(context: Context) : SettingsRepository {
     override fun save(settings: AppSettings) {
         preferences.edit()
             .putString("theme_accent", settings.accent)
+            .putBoolean("english_interface", settings.english)
+            .putBoolean("appearance_system", settings.followSystem)
             .putBoolean(KEY_DARK_THEME, settings.darkTheme)
             .putBoolean(KEY_TRANSLATION_ENABLED, settings.translationEnabled)
             .putBoolean(KEY_DOUBLE_LAYER_GLASS, settings.doubleLayerGlass)

@@ -25,7 +25,54 @@ internal fun JSONObject.itemName(): String = obj("i18n").optString("displayName"
 internal data class ErkulCatalog(
     val branch: String, val version: String, val manifest: JSONObject, val ships: List<JSONObject>,
     val components: Map<String, JSONObject>, val manufacturers: Map<String, String>, val offline: Boolean = false,
-)
+) {
+    fun manufacturerOf(part: JSONObject): String? {
+        val maker = part.optJSONObject("manufacturer")
+        return if (maker == null) manufacturers[part.optString("manufacturer")]
+            else manufacturers[maker.optString("className")] ?: manufacturers[maker.optString("uuid")]
+    }
+
+    val byRef by lazy { components.values.filter { it.optString("ref").isNotBlank() }
+        .associateBy { it.getString("ref").lowercase() } }
+    fun part(id: String, className: String?): JSONObject? {
+        val byId = byRef[id.lowercase()]
+        val byClass = className?.let { components[it.lowercase()] }
+        if (byId != null && byClass != null && byId !== byClass) return null
+        return byId ?: byClass?.takeUnless {
+            id.matches(erkulUuid) && it.optString("ref").matches(erkulUuid) && !it.optString("ref").equals(id, true)
+        }
+    }
+}
+
+private val erkulUuid = Regex("[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}")
+
+internal fun erkulEquipmentCategory(part: JSONObject): TerminalCategory? = when (part.optString("type")) {
+    "Shield" -> TerminalCategory.SHIELDS
+    "Cooler" -> TerminalCategory.COOLERS
+    "PowerPlant" -> TerminalCategory.POWER_PLANTS
+    "QuantumDrive" -> TerminalCategory.QUANTUM_DRIVES
+    "WeaponGun", "Turret", "Missile", "MissileLauncher", "Radar", "JumpDrive",
+    "MiningLaser", "MiningArm", "TractorBeam", "SalvageHead", "EMP", "QuantumInterdictionGenerator" -> TerminalCategory.SHIP_COMPONENTS
+    else -> null
+}
+
+internal fun additionalErkulEquipment(wiki: List<TerminalItem>, catalog: ErkulCatalog): List<TerminalItem> {
+    val ids = wiki.mapTo(mutableSetOf()) { it.id.lowercase() }
+    val classes = wiki.mapNotNullTo(mutableSetOf()) { it.className?.lowercase() }
+    return buildList {
+        for ((key, part) in catalog.components) {
+            val ref = part.optString("ref")
+            val category = erkulEquipmentCategory(part) ?: continue
+            if (ref.isBlank() || key in classes || !ids.add(ref.lowercase())) continue
+            add(TerminalItem(id = ref, name = part.itemName(), className = part.getString("className"),
+                manufacturer = catalog.manufacturerOf(part) ?: "—",
+                category = category, tags = listOfNotNull(part.optString("type").takeIf(String::isNotBlank)),
+                description = part.obj("i18n").optString("description"), value = "—", usd = "—",
+                size = part.number("size")?.toInt(), sourceType = part.optString("type"), sourceVersion = catalog.version))
+        }
+    }
+}
+
 
 /** Read-only public catalogue. Filenames and versions always come from the live manifest. */
 internal class ErkulLoadoutRepository(private val context: Context) {
@@ -51,6 +98,37 @@ internal class ErkulLoadoutRepository(private val context: Context) {
         return try { catalog(branch, checkRemote = false) }
         catch (cancelled: CancellationException) { throw cancelled }
         catch (_: Exception) { null }
+    }
+
+    private val catalogChecks = RepositoryRefresh<ErkulCatalog?>(60_000)
+    suspend fun equipmentCatalog(branch: String, refresh: Boolean): ErkulCatalog? =
+        if (!refresh) restoreCatalog(branch) else catalogChecks.await(branch) {
+            try { catalog(branch) }
+            catch (cancelled: CancellationException) { throw cancelled }
+            catch (_: Exception) { restoreCatalog(branch) }
+        }
+
+    private val priceChecks = RepositoryRefresh<JSONObject?>(60_000)
+    @Volatile private var priceSnapshot: JSONObject? = null
+    suspend fun prices(refresh: Boolean): JSONObject? = withContext(Dispatchers.IO) {
+        val file = File(dir, "finder-prices-v2.json")
+        fun disk() = priceSnapshot ?: runCatching { JSONObject(file.readText()) }.getOrNull()?.also { priceSnapshot = it }
+        if (!refresh) return@withContext disk()
+        priceChecks.await("finder") {
+            try {
+                val request = Request.Builder().url("https://cdn.erkul.games/prices.bin").build()
+                val value = client.newCall(request).execute().use {
+                    check(it.isSuccessful) { "Erkul Finder HTTP ${it.code}" }
+                    JSONObject(decode(it.body!!.bytes()))
+                }
+                check(value.optInt("schemaVersion") == 2 && value.has("catalog") &&
+                    value.has("items") && value.has("terminals") && value.optString("generatedAt").isNotBlank())
+                file.replaceReferenceSnapshot(value.toString())
+                priceSnapshot = value
+                value
+            } catch (cancelled: CancellationException) { throw cancelled }
+            catch (_: Exception) { disk() }
+        }
     }
 
     suspend fun preload(branch: String) {
@@ -117,8 +195,12 @@ internal class ErkulLoadoutRepository(private val context: Context) {
                     JSONArray(read(branch, family.getString("path"))).objects()
                 } }.awaitAll().flatten() }
             }
-            val manufacturers = components.filter { it.optString("category") == "Manufacturer" || it.has("code") }
-                .associate { it.optString("className") to it.itemName() }
+            val manufacturers = buildMap {
+                for (maker in components.filter { it.optString("category") == "Manufacturer" }) {
+                    for (key in listOf("className", "ref", "code")) maker.optString(key).takeIf(String::isNotBlank)
+                        ?.let { put(it, maker.itemName()) }
+                }
+            }
             if (!offline) File(dir, "$branch/catalog.bin").replaceReferenceSnapshot(manifest.toString())
             ErkulCatalog(branch, version, manifest, summaries,
                 components.filter { it.has("className") }.associateBy { it.getString("className").lowercase() }, manufacturers, offline)

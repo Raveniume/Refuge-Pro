@@ -1,0 +1,50 @@
+// ignore: deprecated_member_use
+import 'package:flutter/cupertino.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:prism_ui/prism_ui.dart' as prism;
+import 'package:refuge_chrome/refuge_preferences.dart';
+import 'package:refuge_chrome/session_notice.dart';
+
+void main() {
+  testWidgets(
+    'confirmed expiry gives one temporary sign-in action per episode',
+    (tester) async {
+      var opens = 0;
+      final source = GlobalKey();
+      await tester.pumpWidget(
+        CupertinoApp(
+          home: prism.Theme(
+            data: prism.ThemeData(brightness: Brightness.light),
+            child: RefugePreferences(
+              values: const {},
+              change: (_, _) async {},
+              logout: () async {},
+              reauthenticate: () async {
+                opens++;
+              },
+              child: SessionNoticeHost(child: SizedBox(key: source)),
+            ),
+          ),
+        ),
+      );
+      void report(bool expired) =>
+          SessionReadStatus(expired: expired).dispatch(source.currentContext);
+      final hint = find.text('Session expired. Sign in');
+      report(true);
+      await tester.pump();
+      expect(hint, findsOneWidget);
+      await tester.pump(const Duration(seconds: 7));
+      expect(hint, findsNothing);
+      report(true);
+      await tester.pump();
+      expect(hint, findsNothing);
+      report(false);
+      report(true);
+      await tester.pump();
+      await tester.tap(hint);
+      await tester.pump();
+      expect(opens, 1);
+      expect(hint, findsNothing);
+    },
+  );
+}

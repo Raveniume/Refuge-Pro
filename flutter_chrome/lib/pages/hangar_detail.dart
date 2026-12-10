@@ -5,10 +5,10 @@ Widget _value(BuildContext c, String label, dynamic value) => Padding(
   child: Row(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      Text(label, style: TextStyle(color: _sub(c))),
+      RefugeText(label, style: TextStyle(color: _sub(c))),
       const SizedBox(width: 10),
       Expanded(
-        child: Text(
+        child: RefugeText(
           _s(value),
           textAlign: TextAlign.end,
           style: TextStyle(color: _text(c)),
@@ -84,7 +84,7 @@ class _DetailState extends State<_Detail> {
     Widget button(String label, Glyph icon, VoidCallback? tap) => Expanded(
       child: Semantics(
         button: true,
-        label: label,
+        label: interfaceLabel(c, label),
         enabled: tap != null,
         onTap: tap,
         child: ExcludeSemantics(
@@ -167,7 +167,7 @@ class _DetailState extends State<_Detail> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(
+                              RefugeText(
                                 _s(r['name']),
                                 style: TextStyle(
                                   color: _text(c),
@@ -214,7 +214,7 @@ class _DetailState extends State<_Detail> {
                             Expanded(
                               child: Column(
                                 children: [
-                                  Text(
+                                  RefugeText(
                                     _s(m.$2),
                                     textAlign: TextAlign.center,
                                     style: TextStyle(
@@ -225,7 +225,7 @@ class _DetailState extends State<_Detail> {
                                     ),
                                   ),
                                   const SizedBox(height: 4),
-                                  Text(
+                                  RefugeText(
                                     m.$1,
                                     textAlign: TextAlign.center,
                                     style: TextStyle(
@@ -270,7 +270,7 @@ class _DetailState extends State<_Detail> {
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Text(
+                                    RefugeText(
                                       _s(entry['title']),
                                       style: const TextStyle(
                                         fontSize: 16,
@@ -296,7 +296,7 @@ class _DetailState extends State<_Detail> {
                                                   _s(v, '').isNotEmpty &&
                                                   v != '—',
                                             )
-                                            .join(' · '),
+                                            .join('  '),
                                       ),
                                   ],
                                 ),
@@ -308,7 +308,7 @@ class _DetailState extends State<_Detail> {
                       for (final name in r['contains'] as List? ?? [])
                         Padding(
                           padding: const EdgeInsets.symmetric(vertical: 6),
-                          child: Text(_s(name)),
+                          child: RefugeText(_s(name)),
                         ),
                     ],
                     const SizedBox(height: 18),
@@ -425,9 +425,9 @@ class _UpgradeIllustration extends StatelessWidget {
       children: [
         _muted(c, label),
         const SizedBox(width: 8),
-        Expanded(child: Text(_s(name))),
+        Expanded(child: RefugeText(_s(name))),
         const SizedBox(width: 6),
-        Text(_s(price), style: TextStyle(color: _sub(c))),
+        RefugeText(_s(price), style: TextStyle(color: _sub(c))),
       ],
     );
     return Padding(
@@ -488,7 +488,7 @@ class _BuybackDetail extends StatelessWidget {
             c,
             'https://robertsspaceindustries.com/account/buy-back-pledges',
           ),
-          child: const Text('前往 RSI 回购'),
+          child: const RefugeText('前往 RSI 回购'),
         ),
       ],
     ),
@@ -584,7 +584,7 @@ class _PledgeFormState extends State<_PledgeForm> {
     final reviewed = action == 'reclaim' ? ids.take(count).toList() : <int>[];
     final message = switch (action) {
       'gift' =>
-        '${widget.r['name']} · #$id\n${name.text.trim()} · ${email.text.trim()}',
+        '${widget.r['name']}  #$id\n${name.text.trim()}  ${email.text.trim()}',
       'reclaim' =>
         '共 $count 件，编号 ${reviewed.join('、')}。回收后物品将从机库移除，价值转为商店信用点，无法撤销。',
       'apply' =>
@@ -693,7 +693,7 @@ class _PledgeFormState extends State<_PledgeForm> {
           if (error.isNotEmpty)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 12),
-              child: Text(
+              child: RefugeText(
                 error,
                 style: TextStyle(color: prism.Theme.of(c).colorScheme.error),
               ),
@@ -701,7 +701,7 @@ class _PledgeFormState extends State<_PledgeForm> {
           const SizedBox(height: 16),
           CupertinoButton.filled(
             onPressed: busy || completed || loading ? null : _submit,
-            child: Text(busy ? '正在提交…' : '核对$title信息'),
+            child: RefugeText(busy ? '正在提交…' : '核对$title信息'),
           ),
         ],
       ),

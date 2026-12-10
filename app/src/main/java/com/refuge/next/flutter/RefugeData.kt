@@ -19,7 +19,7 @@ internal class RefugeData(val activity: FlutterFragmentActivity) {
     val auth = RsiAuthDataSource(context)
     val settings = PreferencesSettingsRepository(context)
     private val cache by lazy { ProductionCacheDataSource(context) }
-    val translation by lazy { ProductionTranslationRepository(context) }
+    val translation by lazy { ProductionTranslationRepository(context).also { it.checkForUpdates() } }
     private val placeholder = R.drawable.ship_placeholder
     private val hero = R.drawable.m80_hero
     val hangar by lazy { RsiLiveHangarRepository(context, auth, ProductionHangarRepository(placeholder, hero, cache), placeholder, hero, translation) }
@@ -77,24 +77,40 @@ internal class RefugeData(val activity: FlutterFragmentActivity) {
         return mapOf("authenticated" to (auth.session()?.isAuthenticated == true),
             "localFontDirectory" to context.filesDir.resolve("typefaces").absolutePath,
             "accent" to s.accent, "dark" to s.darkTheme, "glass" to s.opticalGlass, "doubleGlass" to s.doubleLayerGlass,
-            "motion" to s.motionEnabled, "translation" to s.translationEnabled, "emailDraft" to auth.loginEmailDraft())
+            "followSystem" to s.followSystem, "english" to s.english, "motion" to s.motionEnabled, "translation" to s.translationEnabled, "emailDraft" to auth.loginEmailDraft())
     }
 
     private fun updateSettings(a: Map<String, Any?>): Map<String, Any?> = synchronized(settings) {
         val s = settings.load()
         if (a.isNotEmpty()) settings.save(s.copy(
-            accent = a["accent"] as? String ?: s.accent, darkTheme = a["dark"] as? Boolean ?: s.darkTheme, opticalGlass = a["glass"] as? Boolean ?: s.opticalGlass,
+            followSystem = a["followSystem"] as? Boolean ?: s.followSystem,
+            english = a["english"] as? Boolean ?: s.english, accent = a["accent"] as? String ?: s.accent, darkTheme = a["dark"] as? Boolean ?: s.darkTheme, opticalGlass = a["glass"] as? Boolean ?: s.opticalGlass,
             doubleLayerGlass = a["doubleGlass"] as? Boolean ?: s.doubleLayerGlass, motionEnabled = a["motion"] as? Boolean ?: s.motionEnabled,
             translationEnabled = a["translation"] as? Boolean ?: s.translationEnabled))
         initial()
     }
 
-    suspend fun call(method: String, a: Map<String, Any?>): Any? = when (method) {
+    suspend fun call(method: String, a: Map<String, Any?>): Any? {
+        if (method in setOf("hangar.list", "store.products", "terminal.list", "profile.get")) translation.checkForUpdates()
+        return dispatch(method, a)
+    }
+
+    private suspend fun dispatch(method: String, a: Map<String, Any?>): Any? = when (method) {
         "app.settings", "settings.update" -> updateSettings(a)
-        "settings.info" -> mapOf("version" to BuildConfig.VERSION_NAME)
+        "settings.info" -> mapOf("version" to BuildConfig.VERSION_NAME, "fontInstalled" to context.filesDir.resolve("typefaces/active").isFile)
         "settings.licenses" -> mapOf("licenses" to context.assets.list("licenses").orEmpty().sorted().map { file ->
             mapOf("name" to file.removeSuffix(".txt"), "text" to context.assets.open("licenses/"+file).bufferedReader().use { it.readText() })
         })
+        "settings.importTypefaces" -> {
+            val choice = launch(Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+                .setType("*/*").putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true))
+            val picked = choice.data
+            val files = if (choice.resultCode != Activity.RESULT_OK || picked == null) emptyList()
+                else picked.clipData?.let { clips -> (0 until clips.itemCount).map { clips.getItemAt(it).uri } }
+                    ?: listOfNotNull(picked.data)
+            if (files.isNotEmpty()) withContext(Dispatchers.IO) { com.refuge.next.ImportedTypefaces.install(context, files) }
+            files.isNotEmpty()
+        }
         "settings.clearCache" -> { settings.clearLocalCache(); true }
         "app.logout" -> { auth.logout(); cart; true }
         "app.login", "app.verify" -> {

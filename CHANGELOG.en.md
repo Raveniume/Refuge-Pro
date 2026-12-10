@@ -1,5 +1,16 @@
 # Changelog
 
+## 4.3.0 (2026-12-11)
+
+- Change presence again while Spectrum syncs. The last choice wins. Hangar reads try to recover rotated website credentials and show a brief sign-in prompt on confirmed expiry.
+- Store listings and cached catalogues follow the current account. Limited ships have a standard-edition stock and quote flow leading to official checkout.
+- Edit either CCU endpoint and skip the edition picker for a single eligible SKU. Plans carry forward the selected ship’s cost and distinguish hangar, store, buyback and missing links.
+- Choose a Chinese or English interface, item-name translations, system or manual appearance, and an accent swatch. Search accepts both names and checks RefugeNext for updated translations.
+- Find all tools in the directory above Settings. Refined navigation, selectors, filters, sorting and detail pages. Component artwork follows the game UUID, including the Citadel shield.
+- Store filters and sorting share the hangar detail sheet with drag dismissal and selection feedback. Import personal PingFang font files in Settings.
+- Equipment records and loadouts match Erkul parameters and Finder shops by game identity to avoid duplicate components.
+- Live checks: the Erkul catalogue and pricing CDN returned HTTP 403 on the test network, and the SCM blueprint TLS connection closed. Limited-stock flow was checked up to quote confirmation and official checkout entry; no live order was placed.
+
 ## 4.2.1 · 2026-12-02
 
 - Fixed duplicate upgrade entries in CCU details. The illustrated row shows the starting ship, target ship and prices once. Paints, insurance, naming rights and other extras stay in the contents list.

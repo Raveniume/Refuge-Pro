@@ -12,6 +12,7 @@ data class OwnedShip(
     val shipId: Int? = null,
     val standalone: Boolean = false,
     val entryIndex: Int = 0,
+    val singleShipPledge: Boolean = standalone,
 )
 
 data class HangarItem(
@@ -90,6 +91,7 @@ internal fun HangarItem.ownedShips(m80Image: Int = imageRes, fallbackImage: Int 
             shipId = child.shipId ?: shipId.takeIf { isPrimary },
             standalone = standalone,
             entryIndex = index,
+            singleShipPledge = standalone || typed.size == 1,
         )
     }
 }

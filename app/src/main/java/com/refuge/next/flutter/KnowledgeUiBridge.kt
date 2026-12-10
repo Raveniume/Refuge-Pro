@@ -8,7 +8,7 @@ import java.util.Locale
 internal class KnowledgeUiBridge(private val data: RefugeData) {
     private val repo = TerminalKnowledgeRepository.shared(data.context)
     suspend fun call(method: String, a: Args): Any {
-        val zh = a["chinese"] as? Boolean ?: data.settings.load().translationEnabled
+        val zh = a["chinese"] as? Boolean ?: data.settings.load().let { it.translationEnabled && !it.english }
         val filters = a["filters"] as? Map<*, *>
         val query = a.string("query").trim()
         val refresh = a["refresh"] == true
@@ -42,11 +42,11 @@ internal class KnowledgeUiBridge(private val data: RefugeData) {
             val all = cat.missions
             val rows = all.filter { m -> (filters?.get("system").let { it == null || it == "" || it in m.strings("availableSystems") }) &&
                 filters?.get("type").let { it == null || it == "" || it == m.optString("missionType") } &&
-                (query.isEmpty() || listOf(cat.text(m,"title",zh),m.optString("title"),cat.text(m,"description",zh),m.optString("contractorName")).any { it.contains(query,true) }) }
+                (query.isEmpty() || listOf(cat.text(m,"title",true),m.optString("title"),cat.text(m,"description",true),m.optString("description"),cat.text(m,"contractorName",true),m.optString("contractorName")).any { it.contains(query,true) }) }
                 .let { if (filters?.get("rewardSort") == true) it.sortedByDescending { m -> m.optDouble("rewardUEC",0.0) } else it }
             return mapOf("rows" to rows.page(a).map { m -> mapOf("id" to m.optString("id"), "name" to cat.text(m,"title",zh),
                 "titleMarkup" to cat.markedText(m,"title",zh), "reward" to m.number("rewardUEC")?.let { String.format(Locale.US, "%,.0f aUEC", it) },
-                "subtitle" to listOf(cat.text(m,"contractorName",zh),m.strings("availableSystems").joinToString("/")).filter(String::isNotBlank).joinToString(" · ")) },
+                "subtitle" to listOf(cat.text(m,"contractorName",zh),m.strings("availableSystems").joinToString("/")).filter(String::isNotBlank).joinToString("  ")) },
                 "total" to rows.size, "source" to "SCMDB", "version" to cat.version, "hasChinese" to (cat.language != null),
                 "facets" to listOf(facet("system","星系",all.flatMap { it.strings("availableSystems") }),
                     facet("type","类型",all.map { it.optString("missionType") })))

@@ -63,4 +63,6 @@ python scripts/store_frames.py compare inventory-final inventory-tuned
 
 ## 本机苹方字库
 
+手机上使用「我的 → 设置 → 导入苹方字体」，在系统文件选择器中选择自己的苹方 SC 或 TC TTF/OTF 字体。可多选常规、中等及粗体。导入成功后重新启动应用。文件在应用私有目录中持久保存，后续覆盖更新继续使用。Android 与 iOS 系统选择器、官网结算等系统或网页内容由宿主决定字体。
+
 安装应用后运行 `python scripts/install-local-typefaces.py "<简体、繁体 TTF 所在的目录>"`。脚本用 Python fontTools 校正本地工作副本的字重，使用 ADB 写入应用私有目录。应用逐个校验 SHA-256 后原子切换字体包。应用下次启动生效。覆盖安装 APK 保留字体；清除应用数据或卸载后需重新安装。物理设备可传入 `--serial <设备序列号>`。字体文件由设备持有人提供；仓库和 APK 仅包含加载逻辑。未安装字体时使用系统回退字体。

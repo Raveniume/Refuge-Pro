@@ -41,6 +41,7 @@ class _PlannerState extends State<_Planner> {
       error = '';
       calculating = false;
     });
+    unawaited(_refreshSources(stamp));
     void accept(_Row data) {
       setState(() {
         starts = _rows(data['starts']);
@@ -59,6 +60,7 @@ class _PlannerState extends State<_Planner> {
                   (start == null || s['price'] > start!['price']),
             )
             .firstOrNull;
+        if (start == null || target == null) plan = null;
         loading = starts.isEmpty;
       });
     }
@@ -86,6 +88,19 @@ class _PlannerState extends State<_Planner> {
       if (mounted && stamp == epoch) setState(() => error = _error(e));
     } finally {
       if (mounted && stamp == epoch) setState(() => loading = false);
+    }
+  }
+
+  Future<void> _refreshSources(int stamp) async {
+    try {
+      final response = await appMap('hangar.plannerSources');
+      if (response['updated'] == true &&
+          mounted &&
+          stamp == epoch &&
+          plan != null)
+        await _calculate();
+    } on Exception {
+      // The planner still has the last account-scoped market snapshot.
     }
   }
 
@@ -155,7 +170,7 @@ class _PlannerState extends State<_Planner> {
         Row(
           children: [
             const Expanded(
-              child: Text(
+              child: RefugeText(
                 '升级规划',
                 style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600),
               ),
@@ -185,7 +200,7 @@ class _PlannerState extends State<_Planner> {
                       '已省 ${_usd((start!['price'] as int) - (start!['paid'] as int))}'
                     else
                       '按舰船标价估算',
-                  ].join(' · '),
+                  ].join('  '),
             trailing: _selection(c, start),
             tap: calculating || starts.isEmpty ? null : () => _pick(true),
           ),
@@ -229,60 +244,98 @@ class _PlannerState extends State<_Planner> {
           onPressed: loading || calculating || start == null || target == null
               ? null
               : _calculate,
-          child: Text(calculating ? '正在计算…' : '计算升级路线'),
+          child: RefugeText(calculating ? '正在计算…' : '计算升级路线'),
         ),
         if (route != null) ...[
           _title('升级路线'),
           _group(c, [
+            if (start != null)
+              _tile(
+                c,
+                _s(start!['name']),
+                leading: _image(c, start!['image'], side: 44),
+                subtitle: start!['owned'] == true ? '机库已有' : '起始舰船',
+                trailing: RefugeText(
+                  _usd(start!['paid'] ?? start!['price']),
+                  style: const TextStyle(fontWeight: FontWeight.w700),
+                ),
+              ),
             for (final step in _rows(route['steps']))
               Padding(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 14,
                   vertical: 10,
                 ),
-                child: Row(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Icon(
-                      CupertinoIcons.arrow_down_circle,
-                      size: 23,
-                      color: _stepColor(c, step),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            _s(step['from']),
-                            style: TextStyle(fontSize: 14, color: _sub(c)),
-                          ),
-                          Text(
-                            _s(step['to']),
+                    Row(
+                      children: [
+                        Icon(
+                          CupertinoIcons.arrow_right_circle,
+                          size: 21,
+                          color: _stepColor(c, step),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: RefugeText(
+                            "${step['from']} → ${step['to']}",
                             style: const TextStyle(
-                              fontSize: 17,
+                              fontSize: 16,
                               fontWeight: FontWeight.w600,
                             ),
                           ),
-                        ],
-                      ),
-                    ),
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        Text(
-                          _usd(step['price']),
-                          style: const TextStyle(fontWeight: FontWeight.w700),
                         ),
-                        Text(
-                          step['owned'] == true ? '机库已有' : '待购买',
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
-                            color: _stepColor(c, step),
-                          ),
+                        const SizedBox(width: 8),
+                        RefugeText(
+                          "${step['estimated'] == true ? '≈' : ''}${_usd(step['price'])}",
+                          style: const TextStyle(fontWeight: FontWeight.w700),
                         ),
                       ],
                     ),
+                    const SizedBox(height: 6),
+                    Wrap(
+                      spacing: 12,
+                      runSpacing: 3,
+                      children: [
+                        RefugeText(
+                          _originLabel(step),
+                          style: TextStyle(
+                            color: _stepColor(c, step),
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        if ((step['hangarCopies'] ?? 0) > 0)
+                          _muted(
+                            c,
+                            "${interfaceLabel(c, '机库')} ×${step['hangarCopies']}",
+                          ),
+                        if ((step['buybackCopies'] ?? 0) > 0)
+                          _muted(
+                            c,
+                            "${interfaceLabel(c, '回购')} ×${step['buybackCopies']}",
+                          ),
+                      ],
+                    ),
+                    if (step['msrp'] != null)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 6),
+                        child: Wrap(
+                          spacing: 12,
+                          runSpacing: 3,
+                          children: [
+                            _muted(c, "MSRP ${_usd(step['msrp'])}"),
+                            _muted(
+                              c,
+                              "${interfaceLabel(c, '累计成本')} ${_usd(step['melt'])}",
+                            ),
+                            _muted(
+                              c,
+                              "${interfaceLabel(c, '累计优惠')} ${_usd(step['savings'])}${_percentage(step['savings'], step['msrp'])}",
+                            ),
+                          ],
+                        ),
+                      ),
                   ],
                 ),
               ),
@@ -327,14 +380,29 @@ class _PlannerState extends State<_Planner> {
     );
   }
 
-  Color _stepColor(BuildContext c, _Row step) =>
-      prism.Theme.of(c).brightness == Brightness.dark
-      ? (step['owned'] == true
-            ? const Color(0xff56dc91)
-            : const Color(0xffffce58))
-      : (step['owned'] == true
-            ? const Color(0xff16703d)
-            : const Color(0xff865900));
+  String _percentage(dynamic savings, dynamic msrp) =>
+      savings is num && msrp is num && msrp > 0
+      ? ' (${(100 * savings / msrp).toStringAsFixed(1)}%)'
+      : '';
+
+  String _originLabel(_Row step) => switch (step['origin']) {
+    'STORE' => '商店在售',
+    'BUYBACK' => '可回购',
+    'MISSING' => '缺少',
+    'UNKNOWN' => '库存待确认',
+    _ => step['owned'] == true ? '机库已有' : '待购买',
+  };
+
+  Color _stepColor(BuildContext c, _Row step) => switch (step['origin']) {
+    'STORE' => _accent(c),
+    'BUYBACK' => CupertinoColors.systemOrange.resolveFrom(c),
+    'MISSING' => CupertinoColors.systemRed.resolveFrom(c),
+    'UNKNOWN' => _sub(c),
+    _ =>
+      step['owned'] == true
+          ? CupertinoColors.systemGreen.resolveFrom(c)
+          : _sub(c),
+  };
 
   Widget _selection(BuildContext c, _Row? ship) => ConstrainedBox(
     constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(c).width * .47),
@@ -342,7 +410,7 @@ class _PlannerState extends State<_Planner> {
       mainAxisSize: MainAxisSize.min,
       children: [
         Flexible(
-          child: Text(
+          child: RefugeText(
             _s(ship?['name'], '选择'),
             textAlign: TextAlign.right,
             style: TextStyle(fontSize: 15, color: _sub(c)),
@@ -378,6 +446,7 @@ class _ShipPickerState extends State<_ShipPicker>
       (s) => [
         s['name'],
         s['original'],
+        s['alias'],
       ].any((v) => _s(v, '').toLowerCase().contains(q)),
     );
     final rows = <dynamic>[];
@@ -393,13 +462,13 @@ class _ShipPickerState extends State<_ShipPicker>
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
             child: CupertinoSearchTextField(
-              placeholder: '搜索舰船',
+              placeholder: interfaceLabel(c, '搜索舰船'),
               onChanged: (v) => setState(() => query = v),
             ),
           ),
           Expanded(
             child: rows.isEmpty
-                ? const Center(child: Text('没有符合条件的舰船'))
+                ? const Center(child: RefugeText('没有符合条件的舰船'))
                 : ListView.builder(
                     scrollCacheExtent: arrivalCacheExtent,
                     padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -419,7 +488,7 @@ class _ShipPickerState extends State<_ShipPicker>
                             leading: _image(c, r['image'], side: 52),
                             subtitle: r['owned'] == true
                                 ? (r['paid'] is num
-                                      ? '回收 ${_usd(r['paid'])}'
+                                      ? '回收 ${_usd(r['paid'])}${r['inventoryKey'] == null ? '' : "  #${r['inventoryKey'].toString().split('/').first}"}'
                                       : '参考标价')
                                 : null,
                             selected: chosen,
@@ -476,6 +545,7 @@ class _OwnedUpgradesState extends State<_OwnedUpgrades> {
               [
                 'name',
                 'original',
+                'alias',
                 'from',
                 'to',
                 'rawFrom',
@@ -498,7 +568,7 @@ class _OwnedUpgradesState extends State<_OwnedUpgrades> {
           Padding(
             padding: const EdgeInsets.all(12),
             child: CupertinoSearchTextField(
-              placeholder: '搜索 CCU',
+              placeholder: interfaceLabel(c, '搜索 CCU'),
               onChanged: (v) => setState(() => query = v),
             ),
           ),
@@ -526,7 +596,7 @@ class _OwnedUpgradesState extends State<_OwnedUpgrades> {
           ),
           Expanded(
             child: rows.isEmpty
-                ? const Center(child: Text('没有匹配的 CCU'))
+                ? const Center(child: RefugeText('没有匹配的 CCU'))
                 : ListView.builder(
                     itemCount: rows.length,
                     itemBuilder: (c, i) {
@@ -534,7 +604,7 @@ class _OwnedUpgradesState extends State<_OwnedUpgrades> {
                       return _tile(
                         c,
                         '${_s(r['from'])} → ${_s(r['to'])}',
-                        subtitle: '#${r['id']} · 回收 ${r['price']}',
+                        subtitle: '#${r['id']}  回收 ${r['price']}',
                         tap: () => _showHangarSheet(
                           c,
                           _Detail(

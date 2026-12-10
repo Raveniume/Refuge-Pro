@@ -1,7 +1,9 @@
+import 'interface_language.dart';
 import 'package:flutter/widgets.dart';
 import 'package:prism_ui/prism_ui.dart'
     show pageToolbarHeight, TonalButtonSize, barButtonGap, appBarActionInset;
 import 'flclash/scaffold.dart';
+import 'package:prism_ui/prism_ui.dart' as prism;
 import 'header_model.dart';
 
 class PageAction {
@@ -67,7 +69,7 @@ class _PageHeaderState extends State<RefugePageHeader> {
       callbacks[id] = item.onPressed;
       return {
         'id': id,
-        'label': item.label,
+        'label': interfaceLabel(context, item.label),
         'icon': item.icon,
         'checked': item.checked,
         'children': [
@@ -82,7 +84,7 @@ class _PageHeaderState extends State<RefugePageHeader> {
       callbacks['a$i'] = item.onPressed;
       actions.add({
         'id': 'a$i',
-        'label': item.label,
+        'label': interfaceLabel(context, item.label),
         'icon': item.icon,
         'enabled': item.onPressed != null,
         'badge': item.badge,
@@ -92,8 +94,8 @@ class _PageHeaderState extends State<RefugePageHeader> {
       'id': widget.title,
       'expanded': _expanded,
       'query': _query,
-      'searchLabel': widget.searchLabel,
-      'moreLabel': widget.moreLabel,
+      'searchLabel': widget.searchLabel == null ? null : interfaceLabel(context, widget.searchLabel!),
+      'moreLabel': interfaceLabel(context, widget.moreLabel),
       'actions': actions,
       'menu': [
         for (var i = 0; i < widget.menu.length; i++)
@@ -126,7 +128,7 @@ class _PageHeaderState extends State<RefugePageHeader> {
         widget.rootPage &&
         TextPainter.computeWidth(
               text: TextSpan(
-                text: widget.title,
+                text: interfaceLabel(context, widget.title),
                 style: DefaultTextStyle.of(context).style.merge(titleStyle),
               ),
               textDirection: Directionality.of(context),
@@ -137,11 +139,34 @@ class _PageHeaderState extends State<RefugePageHeader> {
       children: [
         SizedBox(width: compact ? 10 : 16),
         if (widget.leading != null) ...[
-          widget.leading!,
+          if (widget.rootPage)
+            widget.leading!
+          else
+            SizedBox.square(
+              dimension: 44,
+              child: prism.LiquidGlassScope.of(context)
+                  ? prism.LiquidGlass(
+                      style: prism.LiquidGlassStyle.toolbarButton(
+                        prism.Theme.of(context).colorScheme,
+                      ),
+                      borderRadius: BorderRadius.circular(22),
+                      child: widget.leading,
+                    )
+                  : DecoratedBox(
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: prism.Theme.of(
+                          context,
+                        ).colorScheme.surfaceContainer,
+                      ),
+                      child: widget.leading,
+                    ),
+            ),
+
           SizedBox(width: widget.rootPage && !compact ? 16 : 8),
         ],
         Flexible(
-          child: Text(
+          child: RefugeText(
             widget.title,
             maxLines: separateRows ? null : 1,
             overflow: TextOverflow.ellipsis,

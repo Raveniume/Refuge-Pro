@@ -11,6 +11,24 @@ class RsiSessionRotationTest {
     private val initial = RsiSession("fixture@example.invalid", "device-a", "token-a", generation = 5)
     private fun issued(vararg cookies: String) = cookies.map { Cookie.parse(url, it)!! }
 
+    @Test fun checkoutRecoveryOnlyUsesAnUnambiguousLauncherPairAtTheRsiRoot() {
+        val root = url.resolve("/")!!
+        val header = "_rsi_device=d; Rsi-Token=t; Rsi-Account-Auth=site; unrelated=q"
+        assertEquals(mapOf("Rsi-Token" to "t", "_rsi_device" to "d"),
+            checkoutLauncherPair(root, header).associate { it.name to it.value })
+        assertTrue(checkoutLauncherPair(root, "$header; Rsi-Token=stale").isEmpty())
+        assertTrue(checkoutLauncherPair(root, "Rsi-Token=t").isEmpty())
+        assertTrue(checkoutLauncherPair(url, header).isEmpty())
+        assertTrue(checkoutLauncherPair("https://example.org/".toHttpUrl(), header).isEmpty())
+    }
+
+    @Test fun partialGraphqlResponsesDoNotConfirmExpiry() {
+        val response = JSONObject().put("data", JSONObject().put("account", JSONObject().put("isAnonymous", true)))
+        assertTrue(response.confirmsAnonymousAccount())
+        assertFalse(response.put("errors", org.json.JSONArray().put("temporary failure")).confirmsAnonymousAccount())
+        assertFalse(JSONObject().confirmsAnonymousAccount())
+    }
+
     @Test fun verifiedRotationFeedsFreshClientsAndPreservesCookieScope() {
         val rotated = mergeIssuedRsiCredentials(initial, initial, url, issued(
             "Rsi-Token=token-b; Path=/; Secure", "_rsi_device=device-b; Path=/; Secure",

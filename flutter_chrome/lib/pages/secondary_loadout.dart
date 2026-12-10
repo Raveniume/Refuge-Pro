@@ -1,3 +1,4 @@
+import '../interface_language.dart';
 // The Android module uses the Cupertino widgets shipped by the pinned SDK.
 // ignore: deprecated_member_use
 import 'package:flutter/cupertino.dart';
@@ -5,6 +6,7 @@ import 'package:prism_ui/prism_ui.dart' as prism;
 import 'package:flutter/services.dart' show PlatformException;
 import '../app_api.dart';
 import '../network_photo.dart';
+import '../catalog_controls.dart';
 import '../page_header.dart';
 import 'secondary_components.dart';
 import 'secondary_data.dart';
@@ -191,10 +193,11 @@ class _LoadoutPageState extends State<LoadoutPage> {
     ], null);
     if (!mounted || action == null) return;
     if (action == 'component') {
-      await openPage(
+      final replace = await openPage<bool>(
         context,
         ErkulPartPage(args: {...args, 'path': row['id']}),
       );
+      if (replace == true && mounted) await pickComponent(row);
       return;
     }
     if (action == 'equip') {
@@ -241,7 +244,7 @@ class _LoadoutPageState extends State<LoadoutPage> {
           children: [
             for (final b in ['LIVE', 'PTU', 'Wiki'])
               PageMenuItem(
-                label: b == 'Wiki' ? 'Star Citizen Wiki' : 'Erkul · $b',
+                label: b == 'Wiki' ? 'Star Citizen Wiki' : 'Erkul  $b',
                 checked: wiki ? b == 'Wiki' : b == branch,
                 onPressed: enabled
                     ? () {
@@ -335,7 +338,7 @@ class _LoadoutPageState extends State<LoadoutPage> {
                     horizontal: 8,
                     vertical: 4,
                   ),
-                  child: Text(
+                  child: RefugeText(
                     wiki ? 'Wiki' : branch,
                     style: const TextStyle(
                       fontSize: 12,
@@ -357,12 +360,10 @@ class _LoadoutPageState extends State<LoadoutPage> {
         ),
         if (data.isNotEmpty) ...[
           inset(
-            CupertinoSlidingSegmentedControl<bool>(
-              groupValue: performance,
-              children: const {false: Text('配置'), true: Text('性能')},
-              onValueChanged: (v) {
-                if (v != null) setState(() => performance = v);
-              },
+            RefugeSegments(
+              labels: const ['配置', '性能'],
+              value: performance ? 1 : 0,
+              onChanged: (i) => setState(() => performance = i == 1),
             ),
           ),
           if (performance) ...[
@@ -385,7 +386,7 @@ class _LoadoutPageState extends State<LoadoutPage> {
           ] else ...[
             inset(
               CupertinoSearchTextField(
-                placeholder: '搜索组件或挂点',
+                placeholder: interfaceLabel(context, '搜索组件或挂点'),
                 onChanged: (text) => setState(() => partQuery = text),
               ),
             ),
@@ -478,7 +479,7 @@ class _LoadoutPageState extends State<LoadoutPage> {
                                                 context,
                                                 _groups[group]?.$2,
                                               )
-                                            : Text(
+                                            : RefugeText(
                                                 'S${p['size']}',
                                                 style: TextStyle(
                                                   color: prism.Theme.of(
@@ -493,7 +494,7 @@ class _LoadoutPageState extends State<LoadoutPage> {
                                         if (field(p, 'location').isNotEmpty)
                                           field(p, 'location'),
                                         if (p['enabled'] == false) '已断电',
-                                      ].join(' · '),
+                                      ].join('  '),
                                       onTap: enabled
                                           ? () => pickComponent(p)
                                           : null,
@@ -565,12 +566,14 @@ class _LoadoutPageState extends State<LoadoutPage> {
             if (records(data['weapons']).isNotEmpty) ...[
               inset(const SectionLabel('武器瞄准')),
               inset(
-                CupertinoSlidingSegmentedControl<String>(
-                  groupValue: field(data, 'gimbalMode', 'LOCK'),
-                  children: const {'LOCK': Text('固定'), 'GIMBAL': Text('万向')},
-                  onValueChanged: (value) {
-                    if (enabled && value != null && value != data['gimbalMode'])
-                      change('gimbalMode', {'value': value});
+                RefugeSegments(
+                  labels: const ['固定', '万向'],
+                  value: field(data, 'gimbalMode') == 'GIMBAL' ? 1 : 0,
+                  onChanged: (i) {
+                    if (enabled)
+                      change('gimbalMode', {
+                        'value': i == 0 ? 'LOCK' : 'GIMBAL',
+                      });
                   },
                 ),
               ),
@@ -636,12 +639,11 @@ class _PowerBank extends StatelessWidget {
         ),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-          child: CupertinoSlidingSegmentedControl<String>(
-            groupValue: field(data, 'flightMode', 'SCM'),
-            children: const {'SCM': Text('SCM'), 'NAV': Text('NAV')},
-            onValueChanged: (v) {
-              if (enabled && v != null && v != field(data, 'flightMode', 'SCM'))
-                onMode(v);
+          child: RefugeSegments(
+            labels: const ['SCM', 'NAV'],
+            value: field(data, 'flightMode') == 'NAV' ? 1 : 0,
+            onChanged: (i) {
+              if (enabled) onMode(i == 0 ? 'SCM' : 'NAV');
             },
           ),
         ),
@@ -674,7 +676,7 @@ class _PowerBank extends StatelessWidget {
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Text(
+                          RefugeText(
                             "${row['value']}",
                             style: TextStyle(
                               color: colors.onSurface,
@@ -746,7 +748,7 @@ class _PowerBank extends StatelessWidget {
                                 if (_powerIcons[field(row, 'label')]
                                     case final icon?)
                                   _equipmentIcon(c, icon)!,
-                                Text(
+                                RefugeText(
                                   field(row, 'label'),
                                   style: TextStyle(
                                     fontSize: 13,
@@ -786,7 +788,7 @@ class _PlanNameState extends State<_PlanName> {
     hasFields: true,
     child: CupertinoTextField(
       autofocus: true,
-      placeholder: '方案名称',
+      placeholder: interfaceLabel(context, '方案名称'),
       maxLength: 80,
       onChanged: (v) => setState(() => name = v),
       onSubmitted: (v) {
@@ -796,13 +798,13 @@ class _PlanNameState extends State<_PlanName> {
     actions: [
       prism.TextButton(
         onPressed: () => Navigator.pop(context),
-        child: const Text('取消'),
+        child: const RefugeText('取消'),
       ),
       prism.TextButton(
         onPressed: name.trim().isEmpty
             ? null
             : () => Navigator.pop(context, name),
-        child: const Text('保存'),
+        child: const RefugeText('保存'),
       ),
     ],
   );

@@ -1,3 +1,4 @@
+import 'session_notice.dart';
 // The Android module uses the Cupertino widgets shipped by the pinned SDK.
 // ignore: deprecated_member_use
 import 'package:flutter/cupertino.dart';
@@ -19,6 +20,7 @@ import 'pages/store_page.dart';
 import 'refuge_preferences.dart';
 import 'root_tab_actions.dart';
 import 'strings.dart';
+import 'interface_language.dart';
 import 'local_typefaces.dart';
 
 const refugeDestinations = [
@@ -65,10 +67,21 @@ class _RefugeShellState extends State<RefugeShell> {
   int accountGeneration = 0;
   late bool authenticated = widget.initial['authenticated'] == true;
   late Map<String, bool> prefs = {
-    for (final key in ['dark', 'glass', 'doubleGlass', 'motion', 'translation'])
+    for (final key in [
+      'dark',
+      'glass',
+      'doubleGlass',
+      'motion',
+      'translation',
+      'english',
+      'followSystem',
+    ])
       key:
           widget.initial[key] as bool? ??
-          (key != 'dark' && key != 'doubleGlass'),
+          (key != 'dark' &&
+              key != 'doubleGlass' &&
+              key != 'english' &&
+              key != 'followSystem'),
   };
   static prism.ThemeData theme(bool dark, RefugeAccent accent) {
     final brightness = dark ? Brightness.dark : Brightness.light;
@@ -155,8 +168,9 @@ class _RefugeShellState extends State<RefugeShell> {
   }
 
   Future<void> change(String key, bool value) async {
-    await appCall('app.settings', {key: value});
-    if (mounted) setState(() => prefs = {...prefs, key: value});
+    final changes = {key: value, if (key == 'dark') 'followSystem': false};
+    await appCall('app.settings', changes);
+    if (mounted) setState(() => prefs = {...prefs, ...changes});
   }
 
   Future<void> logout() async {
@@ -191,7 +205,9 @@ class _RefugeShellState extends State<RefugeShell> {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = prefs['dark']!;
+    final isDark = prefs['followSystem']!
+        ? MediaQuery.platformBrightnessOf(context) == Brightness.dark
+        : prefs['dark']!;
     final colors = (isDark ? dark : light).colorScheme;
     return prism.PrismApp(
       navigatorKey: navigator,
@@ -200,8 +216,8 @@ class _RefugeShellState extends State<RefugeShell> {
       theme: light,
       darkTheme: dark,
       themeMode: isDark ? prism.ThemeMode.dark : prism.ThemeMode.light,
-      locale: const Locale('zh', 'CN'),
-      supportedLocales: const [Locale('zh', 'CN')],
+      locale: prefs['english']! ? const Locale('en') : const Locale('zh', 'CN'),
+      supportedLocales: const [Locale('zh', 'CN'), Locale('en')],
       localizationsDelegates: const [
         RefugeStringsDelegate(), GlobalWidgetsLocalizations.delegate,
         // ignore: deprecated_member_use
@@ -261,7 +277,10 @@ class _RefugeShellState extends State<RefugeShell> {
               fontWeight: FontWeight.w500,
             ),
             child: RefugePreferences(
-              values: prefs,
+              values: {
+                ...prefs,
+                'translation': !prefs['english']! && prefs['translation']!,
+              },
               accent: accent,
               setAccent: setAccent,
               checkForUpdates: updates.check,
@@ -418,7 +437,16 @@ class _RootTabsState extends State<_RootTabs>
             Align(
               alignment: Alignment.bottomCenter,
               child: prism.NavigationDock(
-                destinations: refugeDestinations,
+                destinations: [
+                  for (final d in refugeDestinations)
+                    prism.NavigationDockDestination(
+                      label: interfaceLabel(context, d.label),
+                      glyph: d.glyph,
+                      iconSize: d.iconSize,
+                      selectedIconSize: d.selectedIconSize,
+                      fillWhenSelected: d.fillWhenSelected,
+                    ),
+                ],
                 selectedIndex: current,
                 onSelected: navigate,
                 onReselected: (i) =>
@@ -435,7 +463,7 @@ class _RootTabsState extends State<_RootTabs>
       color: const Color(0xff000000),
       child: AnimatedBuilder(
         animation: cover,
-        child: RefugeAccountScope(child: content),
+        child: RefugeAccountScope(child: SessionNoticeHost(child: content)),
         builder: (context, child) {
           final t = cover.value.clamp(0.0, 1.0);
           return Transform.scale(

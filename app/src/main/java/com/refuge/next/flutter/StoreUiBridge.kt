@@ -30,13 +30,15 @@ internal class StoreUiBridge(private val data: RefugeData) {
     }
     private fun account() = data.auth.catalogCartAccount() ?: error("请在我的页面登录 RSI")
     private fun product(id: String) = data.store.cachedProducts().firstOrNull { it.id == id } ?: error("商品目录已更新，请重新选择商品")
-    private fun productRow(p: StoreProduct, ships: ShipReferenceIndex? = null) = mapOf(
-        "id" to p.id, "title" to data.translation.translate(p.title), "name" to p.title,
-        "category" to p.category.label, "metadata" to data.translation.translate(p.metadata),
-        "manufacturer" to ships?.manufacturer(p)?.let(data.translation::translate),
+    private fun productRow(p: StoreProduct, ships: ShipReferenceIndex? = null, localized: Boolean = preferTranslated()) = mapOf(
+        "id" to p.id, "title" to if (localized) data.translation.translate(p.title) else p.title, "alias" to data.translation.translate(p.title), "name" to p.title,
+        "category" to p.category.label, "translatedMetadata" to data.translation.translate(p.metadata), "originalMetadata" to p.metadata, "metadata" to if (localized) data.translation.translate(p.metadata) else p.metadata,
+        "manufacturer" to ships?.manufacturer(p)?.let { if (localized) data.translation.translate(it) else it },
         "description" to storefrontText(p.description), "price" to p.priceCents,
         "image" to p.imageUrl, "warbond" to p.isWarbond, "package" to p.isPackage,
+        "stockLimited" to p.stockLimited, "available" to p.available,
     )
+    private fun preferTranslated() = data.settings.load().let { it.translationEnabled && !it.english }
     private fun result(r: UpgradeActionResult) = mapOf("status" to r.status.name, "message" to r.message)
     private suspend fun cart(args: Map<String, Any?>): Map<String, Any?> {
         val cart = data.cart
@@ -59,26 +61,29 @@ internal class StoreUiBridge(private val data: RefugeData) {
                 else -> data.store.products()
             }
             val ships = if (products.isEmpty()) null else ShipReferenceCatalog.shared(data.context).cached()
-            mapOf("products" to products.map { productRow(it, ships) }, "categories" to StoreCategory.entries.map { it.label })
+            val localized = preferTranslated()
+            mapOf("products" to products.map { productRow(it, ships, localized) }, "categories" to StoreCategory.entries.map { it.label })
         }
         "store.productPrice" -> {
-            val item = data.store.refreshProducts().firstOrNull { it.id == args["id"] }
-                ?: error("商品已不在目录中")
-            productRow(item, ShipReferenceCatalog.shared(data.context).cached())
+            val item = product(args["id"].toString())
+            val offer = data.auth.catalogCartOffer(account(), item.id)
+            productRow(item.copy(priceCents = offer.unitUsdCents), ShipReferenceCatalog.shared(data.context).cached())
         }
         "store.details" -> {
             val item = product(args["id"].toString())
             val reference = if (item.category in setOf(StoreCategory.SHIPS, StoreCategory.PACKAGES, StoreCategory.VEHICLES)) {
                 ShipReferenceCatalog.shared(data.context).prepare().find(item.title)
             } else null
-            mapOf("description" to data.translation.translate(reference?.description?.ifBlank { null } ?: storefrontText(item.description)),
-                "manufacturer" to reference?.manufacturer, "details" to reference?.details?.associate { it.first to data.translation.translate(it.second) },
+            val localize: (String) -> String = if (preferTranslated()) data.translation::translate else { value -> value }
+            mapOf("description" to localize(reference?.description?.ifBlank { null } ?: storefrontText(item.description)),
+                "manufacturer" to reference?.manufacturer, "details" to reference?.details?.associate { it.first to localize(it.second) },
                 "images" to reference?.images.orEmpty())
         }
         "store.cart" -> cart(args)
         "store.discountCount" -> mapOf("count" to (data.purchases.catalog()?.let(::countCurrentCcuDiscountShips) ?: 0))
         "store.offer" -> {
             val offer = data.auth.catalogCartOffer(account(), args["id"].toString())
+            if (args["creditWave"] == true) check(offer.stockLimited && !offer.isWarbond) { "该版本不属于普通版限量舰船" }
             mapOf("ticket" to rememberOffer(offers, offer), "title" to offer.title, "sku" to offer.sku,
                 "price" to offer.unitUsdCents, "min" to offer.minimum, "max" to offer.maximumToAdd,
                 "inCart" to offer.inCart, "pending" to offer.needsCartReview)
@@ -99,6 +104,9 @@ internal class StoreUiBridge(private val data: RefugeData) {
             val catalog = if (args["mode"] == "cache") data.purchases.awaitCachedCatalog() else data.purchases.catalog()
             val terms = catalog?.let(::upgradePriceTerms)
             val owned = data.hangar.awaitCachedOwnedShips()
+            val ownedIds = owned.mapNotNull { it.shipId }.toHashSet()
+            val ownedNames = owned.filter { it.shipId == null }.map { shipAlias(it.name) }.filter(String::isNotEmpty).toHashSet()
+            val localized = preferTranslated()
             val rows = catalog?.optJSONObject("data")?.optJSONArray("ships").objects().map { ship ->
                 val original = ship.optString("name")
                 val id = ship.getInt("id")
@@ -115,16 +123,31 @@ internal class StoreUiBridge(private val data: RefugeData) {
                     "limitedStock" to (!sku.optBoolean("unlimitedStock") && sku.optInt("availableStock") > 0),
                     "limitedTime" to limitedTime,
                     "limited" to (!limitedTime && standaloneLimited.containsMatchIn(label)),
-                    "title" to data.translation.translate(sku.optString("title")), "body" to body) }
-                mapOf("id" to id, "name" to original, "title" to title, "owned" to owned.any { it.matchesCatalogShip(id, original, title) },
+                    "title" to if (localized) data.translation.translate(label) else label, "body" to body) }
+                mapOf("id" to id, "name" to original, "title" to if (localized) title else original, "alias" to title, "owned" to (id in ownedIds || shipAlias(original) in ownedNames || shipAlias(title) in ownedNames),
                     "image" to usableHangarImage(ship.optJSONObject("medias")?.optString("productThumbMediumAndSmall")),
-                    "msrp" to ship.optInt("msrp"), "focus" to data.translation.translate(ship.optString("focus")),
+                    "msrp" to ship.optInt("msrp"), "focus" to if (localized) data.translation.translate(ship.optString("focus")) else ship.optString("focus"),
                     "manufacturer" to ship.optJSONObject("manufacturer")?.optString("name"), "skus" to variants)
             }
-            mapOf("ships" to rows, "currency" to terms?.currencyCode,
+            mapOf("ships" to rows, "fromIds" to catalog?.optJSONArray("fromIds")?.let { ids -> (0 until ids.length()).map(ids::getInt) }, "currency" to terms?.currencyCode,
                 "discountCount" to (catalog?.let(::countCurrentCcuDiscountShips) ?: 0))
         }
-        "store.sources" -> mapOf("ids" to data.purchases.sourceIds((args["sku"] as Number).toInt()).toList())
+        "store.targets" -> {
+            val owner = account()
+            val filtered = data.auth.filterShipUpgrades(fromId = args.int("source"))
+            check(owner == account()) { "账户已变更，请重新选择舰船" }
+            val targets = filtered.getJSONObject("data").getJSONObject("to").getJSONArray("ships").objects()
+            mapOf("targets" to targets.map { ship -> mapOf("id" to ship.getInt("id"),
+                "skus" to ship.optJSONArray("skus").objects().filter { sku ->
+                    sku.optBoolean("available") && sku.optInt("upgradePrice") > 0 &&
+                        (sku.optBoolean("unlimitedStock") || sku.optInt("availableStock") > 0)
+                }.map { mapOf("id" to it.getInt("id"), "upgradePrice" to it.getInt("upgradePrice")) }) })
+        }
+        "store.sources" -> {
+            val sku = (args["sku"] as Number).toInt()
+            val ids = if (args["mode"] == "cache") data.purchases.cachedSourceIds(sku) else data.purchases.sourceIds(sku)
+            mapOf("ids" to ids.toList())
+        }
         "store.upgradeQuote" -> {
             val owner = account()
             val quote = data.purchases.quote((args["source"] as Number).toInt(), (args["target"] as Number).toInt(),
@@ -149,6 +172,7 @@ internal class StoreUiBridge(private val data: RefugeData) {
         }
         "store.checkout" -> {
             val owner = account()
+            val active = data.auth.session() ?: error("请登录 RSI")
             val cookies = data.auth.checkoutCookies(owner)
             withContext(Dispatchers.Main.immediate) {
                 val manager = CookieManager.getInstance()
@@ -162,6 +186,8 @@ internal class StoreUiBridge(private val data: RefugeData) {
                     check(ok) { "无法建立官网会话" }
                 }
                 check(data.auth.catalogCartAccount() == owner) { "账户已变更" }
+                check(data.auth.session()?.generation == active.generation) { "账户已变更" }
+                data.auth.markCheckoutSeeded(active)
                 checkoutGrants[data] = owner
                 true
             }

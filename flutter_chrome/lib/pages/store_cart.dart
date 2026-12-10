@@ -103,7 +103,7 @@ class _CartPageState extends State<_CartPage> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(
+                              RefugeText(
                                 line['product']['title'],
                                 style: const TextStyle(
                                   fontWeight: FontWeight.w600,
@@ -153,8 +153,8 @@ class _CartPageState extends State<_CartPage> {
                       c,
                       Row(
                         children: [
-                          const Expanded(child: Text('合计')),
-                          Text(
+                          const Expanded(child: RefugeText('合计')),
+                          RefugeText(
                             storeMoney(total),
                             style: const TextStyle(
                               fontSize: 20,
@@ -199,8 +199,92 @@ class _CartPageState extends State<_CartPage> {
   }
 }
 
+class _LimitedShipPage extends StatelessWidget {
+  const _LimitedShipPage({required this.store});
+  final StoreController store;
+
+  @override
+  Widget build(BuildContext c) => VisiblePageRefresh(
+    onRefresh: () => store.load(refresh: true),
+    child: ListenableBuilder(
+      listenable: store,
+      builder: (c, _) {
+        final ships =
+            store.products
+                .where(
+                  (p) =>
+                      p['category'] == '舰船' &&
+                      p['stockLimited'] == true &&
+                      p['warbond'] != true,
+                )
+                .toList()
+              ..sort((a, b) {
+                final stock =
+                    (b['available'] == true ? 1 : 0) -
+                    (a['available'] == true ? 1 : 0);
+                return stock != 0
+                    ? stock
+                    : (a['price'] as int).compareTo(b['price'] as int);
+              });
+        return _page(
+          c,
+          '限量舰船',
+          ListView(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 40),
+            children: [
+              _tag('普通版可在官网使用信用点', c),
+              const SizedBox(height: 12),
+              if (ships.isEmpty)
+                _info(
+                  store.error ?? '暂无普通版限量舰船',
+                  c,
+                ),
+              for (final (i, ship) in ships.indexed)
+                _groupRow(
+                  c,
+                  index: i,
+                  count: ships.length,
+                  child: CupertinoListTile(
+                    leading: _photo(c, ship['image'], 44, 44),
+                    title: RefugeText(ship['title']),
+                    subtitle: RefugeText(ship['available'] == true ? '有货' : '已售罄'),
+                    additionalInfo: RefugeText(storeMoney(ship['price'])),
+                    trailing: const Icon(
+                      CupertinoIcons.chevron_forward,
+                      size: 15,
+                    ),
+                    onTap: () => _open<void>(
+                      c,
+                      _CatalogOfferPage(product: ship, quantity: 1, wave: true),
+                    ),
+                  ),
+                ),
+              const SizedBox(height: 12),
+              _action(
+                '刷新库存',
+                store.loading ? null : () => store.load(refresh: true),
+                icon: CupertinoIcons.refresh,
+              ),
+              _action(
+                '打开 RSI 官网购物车',
+                () => _checkout(c),
+                icon: CupertinoIcons.cart,
+              ),
+            ],
+          ),
+        );
+      },
+    ),
+  );
+}
+
 class _CatalogOfferPage extends StatefulWidget {
-  const _CatalogOfferPage({required this.product, required this.quantity});
+  const _CatalogOfferPage({
+    required this.product,
+    required this.quantity,
+    this.wave = false,
+  });
+  final bool wave;
   final StoreRow product;
   final int quantity;
   @override
@@ -226,7 +310,10 @@ class _CatalogOfferState extends State<_CatalogOfferPage> {
       status = null;
     });
     try {
-      final next = await appMap('store.offer', {'id': widget.product['id']});
+      final next = await appMap('store.offer', {
+        'id': widget.product['id'],
+        if (widget.wave) 'creditWave': true,
+      });
       if (mounted)
         setState(() {
           offer = next;
@@ -257,6 +344,8 @@ class _CatalogOfferState extends State<_CatalogOfferPage> {
           status = r['status'];
           error = status == 'CONFIRMED' ? null : r['message'];
         });
+      if (mounted && widget.wave && status == 'CONFIRMED')
+        await _checkout(context);
     } catch (e) {
       if (mounted)
         setState(() {
@@ -309,7 +398,7 @@ class _CatalogOfferState extends State<_CatalogOfferPage> {
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
+                    RefugeText(
                       o?['title'] ?? widget.product['title'],
                       style: const TextStyle(
                         fontSize: 22,
@@ -320,8 +409,8 @@ class _CatalogOfferState extends State<_CatalogOfferPage> {
                     _tag('SKU ${widget.product['id']}', c),
                     if (o != null) ...[
                       const SizedBox(height: 12),
-                      Text(
-                        '美元单价 ${storeMoney(o['price'])}',
+                      RefugeText(
+                        storeMoney(o['price']),
                         style: const TextStyle(
                           fontSize: 17,
                           fontWeight: FontWeight.w600,
@@ -338,7 +427,11 @@ class _CatalogOfferState extends State<_CatalogOfferPage> {
                 const Center(child: CupertinoActivityIndicator()),
               if (o != null && status == null && o['pending'] != true)
                 if (o['max'] < o['min'])
-                  _info('当前可添加数量不足', c)
+                  _info(
+                    o['inCart'] > 0 ? '已在官网购物车' : '暂无库存',
+                    c,
+                    retry: busy ? null : load,
+                  )
                 else
                   _group(
                     c,
@@ -346,14 +439,14 @@ class _CatalogOfferState extends State<_CatalogOfferPage> {
                       children: [
                         Row(
                           children: [
-                            const Expanded(child: Text('加入数量')),
+                            const Expanded(child: RefugeText('加入数量')),
                             _action(
                               '减少',
                               !busy && qty > o['min']
                                   ? () => setState(() => qty--)
                                   : null,
                             ),
-                            Text('$qty'),
+                            RefugeText('$qty'),
                             _action(
                               '增加',
                               !busy && qty < o['max']
@@ -362,10 +455,10 @@ class _CatalogOfferState extends State<_CatalogOfferPage> {
                             ),
                           ],
                         ),
-                        _tag('税费与最终金额请在 RSI 官网结算时核对。', c),
+                        if (widget.wave) _tag('订单完成后锁定库存', c),
                         const SizedBox(height: 8),
                         _action(
-                          '确认加入 $qty 件',
+                          widget.wave ? '加购并前往结账' : '确认加入 $qty 件',
                           busy ? null : submit,
                           primary: true,
                         ),

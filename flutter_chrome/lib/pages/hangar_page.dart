@@ -1,3 +1,5 @@
+import '../session_notice.dart';
+import '../interface_language.dart';
 import '../refuge_dialogs.dart';
 import 'dart:async';
 // This SDK still ships the Cupertino widgets used throughout this module.
@@ -42,13 +44,13 @@ Color _sub(BuildContext c) => prism.Theme.of(c).colorScheme.onSurfaceVariant;
 Color _accent(BuildContext c) => prism.Theme.of(c).colorScheme.primary;
 Widget _title(String value) => Padding(
   padding: const EdgeInsets.fromLTRB(2, 16, 2, 7),
-  child: Text(
+  child: RefugeText(
     value,
     style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600),
   ),
 );
 Widget _muted(BuildContext c, String value) =>
-    Text(value, style: TextStyle(color: _sub(c), fontSize: 14));
+    RefugeText(value, style: TextStyle(color: _sub(c), fontSize: 14));
 Widget _group(BuildContext c, List<Widget> rows) => ClipRRect(
   borderRadius: BorderRadius.circular(16),
   child: ColoredBox(
@@ -118,7 +120,7 @@ Widget _tile(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
+              RefugeText(
                 title,
                 style: TextStyle(
                   fontSize: 16,
@@ -170,7 +172,7 @@ Widget _pill(
         Icon(icon, size: 18, color: _accent(c)),
         const SizedBox(width: 5),
       ],
-      Text(
+      RefugeText(
         title,
         style: TextStyle(
           color: _accent(c),
@@ -196,56 +198,37 @@ Future<T?> _showHangarSheet<T>(BuildContext c, Widget page) =>
     );
 
 Widget _panel(BuildContext c, String title, Widget body, {Widget? trailing}) =>
-    SafeArea(
-      top: false,
-      child: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    title,
-                    style: TextStyle(
-                      fontSize: 22,
-                      fontWeight: FontWeight.w700,
-                      color: _text(c),
-                    ),
-                  ),
-                ),
-                Semantics(
-                  container: true,
-                  child:
-                      trailing ??
-                      CupertinoButton(
-                        padding: EdgeInsets.zero,
-                        onPressed: () => Navigator.pop(c),
-                        child: const Icon(
-                          CupertinoIcons.xmark_circle_fill,
-                          semanticLabel: '关闭',
-                          size: 27,
-                        ),
-                      ),
-                ),
-              ],
-            ),
-          ),
-          Expanded(child: body),
-        ],
-      ),
-    );
+    RefugeSheetPanel(title: title, body: body, trailing: trailing);
 
 Future<T?> _push<T>(BuildContext c, Widget page) =>
     Navigator.of(c).push<T>(prism.CardPageRoute<T>(builder: (_) => page));
 Widget _screen(BuildContext c, String title, Widget body, {Widget? trailing}) =>
     CupertinoPageScaffold(
-      navigationBar: CupertinoNavigationBar(
-        middle: Text(title),
-        trailing: trailing,
-        previousPageTitle: '返回',
+      child: SafeArea(
+        child: Column(
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: RefugePageHeader(
+                    title: title,
+                    leading: CupertinoButton(
+                      padding: EdgeInsets.zero,
+                      child: const Icon(
+                        CupertinoIcons.chevron_back,
+                        semanticLabel: '返回',
+                      ),
+                      onPressed: () => Navigator.maybePop(c),
+                    ),
+                  ),
+                ),
+                if (trailing != null) trailing,
+              ],
+            ),
+            Expanded(child: body),
+          ],
+        ),
       ),
-      child: SafeArea(child: body),
     );
 Future<void> _notice(BuildContext c, String text) =>
     refugeNotice(c, '机库', text);
@@ -255,29 +238,7 @@ Future<T?> _choose<T>(
   String title,
   Map<T, String> options,
   T? selected,
-) => prism.showSheet<T>(
-  context: c,
-  builder: (d) => SafeArea(
-    child: Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: ListView(
-        shrinkWrap: true,
-        children: [
-          _title(title),
-          _group(d, [
-            for (final e in options.entries)
-              _tile(
-                d,
-                e.value,
-                selected: selected == e.key,
-                tap: () => Navigator.pop(d, e.key),
-              ),
-          ]),
-        ],
-      ),
-    ),
-  ),
-);
+) => refugeChoice(c, title, options, selected);
 
 class HangarPage extends StatefulWidget {
   const HangarPage({super.key, this.refreshOnOpen = false});
@@ -393,6 +354,8 @@ class _HangarPageState extends State<HangarPage>
         'translate': translated,
       });
       if (!mounted) return;
+      if (section == 0)
+        const SessionReadStatus(expired: false).dispatch(context);
       final empty = _rows(value[section == 1 ? 'items' : 'groups']).isEmpty;
       if (revision == languageRevision || empty) {
         cacheRequests[section] = (cacheRequests[section] ?? 0) + 1;
@@ -408,6 +371,11 @@ class _HangarPageState extends State<HangarPage>
           failures.remove(section);
         });
     } catch (e) {
+      if (mounted &&
+          e is PlatformException &&
+          e.code == 'rsi_session_expired') {
+        const SessionReadStatus(expired: true).dispatch(context);
+      }
       if (mounted)
         setState(() {
           ready.add(section);
@@ -479,7 +447,7 @@ class _HangarPageState extends State<HangarPage>
         : const <_Row>[];
     final listName = tab == 1 ? '回购清单' : '机库清单';
     final listTitle = knownCounts.contains(tab)
-        ? '$listName · ${(tab == 1 ? results : shown).fold<int>(0, (sum, row) => sum + (row['quantity'] as int))} 件'
+        ? '$listName  ${(tab == 1 ? results : shown).fold<int>(0, (sum, row) => sum + (row['quantity'] as int))} 件'
         : listName;
     final keys = tab == 0
         ? shown.map((r) => r['listKey'] as Key).toList()
@@ -655,62 +623,68 @@ class _HangarPageState extends State<HangarPage>
                 sliver: SliverToBoxAdapter(
                   child: Padding(
                     padding: const EdgeInsets.only(bottom: 7),
-                    child: Row(
+                    child: OverflowBar(
+                      alignment: MainAxisAlignment.spaceBetween,
+                      overflowAlignment: OverflowBarAlignment.end,
                       children: [
-                        Expanded(
-                          child: Semantics(
-                            label: listTitle,
-                            child: ExcludeSemantics(
-                              child: Wrap(
-                                spacing: 8,
-                                crossAxisAlignment: WrapCrossAlignment.center,
-                                children: [
-                                  Text(
-                                    listName,
+                        Semantics(
+                          label: listTitle,
+                          child: ExcludeSemantics(
+                            child: Wrap(
+                              spacing: 8,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              children: [
+                                RefugeText(
+                                  listName,
+                                  style: TextStyle(
+                                    fontSize: 15,
+                                    height: 20 / 15,
+                                    fontWeight: FontWeight.w700,
+                                    color: _text(c),
+                                  ),
+                                ),
+                                if (knownCounts.contains(tab))
+                                  RefugeText(
+                                    listTitle.split('  ').last,
                                     style: TextStyle(
-                                      fontSize: 15,
-                                      height: 20 / 15,
-                                      fontWeight: FontWeight.w700,
-                                      color: _text(c),
+                                      fontSize: 12,
+                                      height: 17 / 12,
+                                      fontWeight: FontWeight.w600,
+                                      color: _sub(c),
                                     ),
                                   ),
-                                  if (knownCounts.contains(tab))
-                                    Text(
-                                      listTitle.split(' · ').last,
-                                      style: TextStyle(
-                                        fontSize: 12,
-                                        height: 17 / 12,
-                                        fontWeight: FontWeight.w600,
-                                        color: _sub(c),
-                                      ),
-                                    ),
-                                ],
-                              ),
+                              ],
                             ),
                           ),
                         ),
-                        if (tab == 0) ...[
-                          refugeCatalogTool(
-                            c,
-                            filters.isEmpty ? '筛选' : '筛选 ${filters.length}',
-                            RefugeGlyphs.filter,
-                            () => _filters(c, groups),
+
+                        if (tab == 0)
+                          Wrap(
+                            spacing: 8,
+                            children: [
+                              refugeCatalogTool(
+                                c,
+                                filters.isEmpty ? '筛选' : '筛选 ${filters.length}',
+                                RefugeGlyphs.filter,
+                                () => _filters(c, groups),
+                              ),
+                              refugeCatalogTool(
+                                c,
+                                '排序：${['最新', '最早', '高到低', '低到高'][sort]}',
+                                sort.isEven
+                                    ? RefugeGlyphs.down
+                                    : RefugeGlyphs.up,
+                                () async {
+                                  final v = await _choose(c, '机库排序', {
+                                    for (final entry in _sortLabels.indexed)
+                                      entry.$1.toString(): entry.$2,
+                                  }, sort.toString());
+                                  if (mounted && v != null)
+                                    setState(() => sort = int.parse(v));
+                                },
+                              ),
+                            ],
                           ),
-                          const SizedBox(width: 8),
-                          refugeCatalogTool(
-                            c,
-                            '排序：${['最新', '最早', '高到低', '低到高'][sort]}',
-                            sort.isEven ? RefugeGlyphs.down : RefugeGlyphs.up,
-                            () async {
-                              final v = await _choose(c, '机库排序', {
-                                for (final entry in _sortLabels.indexed)
-                                  entry.$1.toString(): entry.$2,
-                              }, sort.toString());
-                              if (mounted && v != null)
-                                setState(() => sort = int.parse(v));
-                            },
-                          ),
-                        ],
                       ],
                     ),
                   ),
@@ -726,7 +700,7 @@ class _HangarPageState extends State<HangarPage>
                 SliverToBoxAdapter(
                   child: Padding(
                     padding: const EdgeInsets.all(24),
-                    child: Text(
+                    child: RefugeText(
                       query.isNotEmpty || filters.isNotEmpty
                           ? '没有符合条件的物品'
                           : tab == 0
@@ -837,7 +811,7 @@ class _HangarPageState extends State<HangarPage>
     if (_rows(group['members']).length > 1) {
       final id = await _choose(context, '选择物品', {
         for (final r in eligible)
-          r['id'].toString(): '#${r['id']}  ·  ${_listDate(r['date'])}',
+          r['id'].toString(): '#${r['id']}  ${_listDate(r['date'])}',
       }, null);
       if (!mounted || id == null) return;
       selected = eligible.firstWhere((r) => r['id'].toString() == id);
@@ -889,7 +863,7 @@ class _HangarPageState extends State<HangarPage>
 
   bool _query(_Row r) =>
       query.trim().isEmpty ||
-      ['name', 'original', 'from', 'to', 'rawFrom', 'rawTo', 'id'].any(
+      ['name', 'alias', 'original', 'from', 'to', 'rawFrom', 'rawTo', 'id'].any(
         (k) => _s(r[k], '').toLowerCase().contains(query.trim().toLowerCase()),
       );
   bool _matches(_Row r) {
@@ -949,9 +923,21 @@ class _HangarPageState extends State<HangarPage>
       for (final g in groups)
         for (final r in _rows(g['members'])) ..._tags(r),
     };
-    final chosen = await _showHangarSheet<Set<String>>(
-      c,
-      _FilterPage(choices, filters),
+    final aliases = <String, String>{
+      for (final g in groups)
+        for (final r in _rows(g['members'])) ...{
+          if (r['from'] != null)
+            "起始舰船/${r['from']}": "${r['rawFrom']} ${r['aliasFrom']}",
+          if (r['to'] != null)
+            "目标舰船/${r['to']}": "${r['rawTo']} ${r['aliasTo']}",
+        },
+    };
+    final chosen = await prism.showSheet<Set<String>>(
+      context: c,
+      props: const prism.SheetProps(detents: [.86, 1]),
+      builder: (_) => prism.NestedPagedSheet(
+        builder: (_) => _FilterPage(choices, filters, aliases),
+      ),
     );
     if (chosen != null && mounted)
       setState(() {
@@ -974,7 +960,8 @@ class _HangarPageState extends State<HangarPage>
 }
 
 class _FilterPage extends StatefulWidget {
-  const _FilterPage(this.options, this.initial);
+  const _FilterPage(this.options, this.initial, this.aliases);
+  final Map<String, String> aliases;
   final Set<String> options, initial;
   @override
   State<_FilterPage> createState() => _FilterPageState();
@@ -994,9 +981,15 @@ class _FilterPageState extends State<_FilterPage> {
 
   Future<void> chooseShips(String group) async {
     final items = groups[group]!;
-    final next = await _showHangarSheet<Set<String>>(
-      context,
-      _ShipFacet(group, items, chosen.intersection(items.toSet())),
+    final next = await Navigator.of(context).push(
+      prism.PagedSheetRoute<Set<String>>(
+        builder: (_) => _ShipFacet(
+          group,
+          items,
+          chosen.intersection(items.toSet()),
+          widget.aliases,
+        ),
+      ),
     );
     if (next != null && mounted)
       setState(() {
@@ -1015,7 +1008,7 @@ class _FilterPageState extends State<_FilterPage> {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(
+            RefugeText(
               '已选 ${chosen.length} 项',
               style: TextStyle(color: _sub(c), fontSize: 14),
             ),
@@ -1024,7 +1017,7 @@ class _FilterPageState extends State<_FilterPage> {
               child: CupertinoButton(
                 padding: EdgeInsets.zero,
                 onPressed: chosen.isEmpty ? null : () => setState(chosen.clear),
-                child: const Text('重置'),
+                child: const RefugeText('重置'),
               ),
             ),
           ],
@@ -1043,29 +1036,21 @@ class _FilterPageState extends State<_FilterPage> {
                   child: CupertinoButton(
                     padding: EdgeInsets.zero,
                     onPressed: () => toggle(key),
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(14),
-                        color: chosen.contains(key)
-                            ? _accent(c).withValues(alpha: .15)
-                            : _surface(c),
-                        border: Border.all(
-                          color: chosen.contains(key)
-                              ? _accent(c)
-                              : CupertinoColors.separator.resolveFrom(c),
-                        ),
-                      ),
+                    child: RefugeControlCapsule(
+                      active: chosen.contains(key),
                       child: Padding(
                         padding: const EdgeInsets.symmetric(
                           horizontal: 14,
                           vertical: 8,
                         ),
-                        child: Text(
+                        child: RefugeText(
                           key.substring(group.key.length + 1),
                           style: TextStyle(
                             fontSize: 15,
                             fontWeight: FontWeight.w600,
-                            color: chosen.contains(key) ? _accent(c) : _text(c),
+                            color: chosen.contains(key)
+                                ? CupertinoColors.white
+                                : _text(c),
                           ),
                         ),
                       ),
@@ -1099,13 +1084,14 @@ class _FilterPageState extends State<_FilterPage> {
     trailing: CupertinoButton(
       padding: EdgeInsets.zero,
       onPressed: () => Navigator.pop(c, chosen),
-      child: const Text('完成'),
+      child: const RefugeText('完成'),
     ),
   );
 }
 
 class _ShipFacet extends StatefulWidget {
-  const _ShipFacet(this.group, this.options, this.initial);
+  const _ShipFacet(this.group, this.options, this.initial, this.aliases);
+  final Map<String, String> aliases;
   final String group;
   final List<String> options;
   final Set<String> initial;
@@ -1120,10 +1106,10 @@ class _ShipFacetState extends State<_ShipFacet> {
   Widget build(BuildContext c) {
     final matches = widget.options
         .where(
-          (k) => k
-              .substring(widget.group.length + 1)
-              .toLowerCase()
-              .contains(query.trim().toLowerCase()),
+          (k) =>
+              "${k.substring(widget.group.length + 1)} ${widget.aliases[k] ?? ''}"
+                  .toLowerCase()
+                  .contains(query.trim().toLowerCase()),
         )
         .toList();
     return _panel(
@@ -1134,13 +1120,13 @@ class _ShipFacetState extends State<_ShipFacet> {
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: CupertinoSearchTextField(
-              placeholder: '搜索舰船',
+              placeholder: interfaceLabel(c, '搜索舰船'),
               onChanged: (v) => setState(() => query = v),
             ),
           ),
           Expanded(
             child: matches.isEmpty
-                ? const Center(child: Text('没有匹配的舰船'))
+                ? const Center(child: RefugeText('没有匹配的舰船'))
                 : ListView.builder(
                     padding: const EdgeInsets.all(16),
                     itemCount: matches.length,
@@ -1162,7 +1148,7 @@ class _ShipFacetState extends State<_ShipFacet> {
       trailing: CupertinoButton(
         padding: EdgeInsets.zero,
         onPressed: () => Navigator.pop(c, selected),
-        child: const Text('完成'),
+        child: const RefugeText('完成'),
       ),
     );
   }

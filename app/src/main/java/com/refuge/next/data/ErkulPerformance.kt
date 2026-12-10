@@ -50,7 +50,7 @@ internal fun weaponAlphaMax(item: JSONObject): Double? {
     return totalDamage * (fire.number("pelletCount") ?: 1.0) * (fire.number("damageMultiplier") ?: 1.0) * charge
 }
 
-private fun fireRateHz(fire: JSONObject): Double = when (fire.optString("kind")) {
+internal fun fireRateHz(fire: JSONObject): Double = when (fire.optString("kind")) {
     "single", "rapid" -> (fire.number("fireRate") ?: 0.0) / 60.0
     "burst" -> {
         val count = fire.number("shotCount") ?: 0.0

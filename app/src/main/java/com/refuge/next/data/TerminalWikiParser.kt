@@ -191,3 +191,12 @@ private fun Map<*, *>.strings(key: String): List<String> = when (val value = thi
     is String -> listOf(value).filter { it.isNotBlank() && it != "null" }
     else -> emptyList()
 }
+
+private val itemUuid = Regex("[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}")
+
+/** Name-based Wiki art can refer to unrelated gear. Component renders are keyed by game UUID. */
+internal fun TerminalItem.withComponentArtwork(): TerminalItem {
+    if (category == TerminalCategory.VEHICLES || !itemUuid.matches(id)) return this
+    val render = "https://cstone.space/uifimages/${id.lowercase(java.util.Locale.ROOT)}.png"
+    return copy(imageUrl = render, imageUrls = listOf(render))
+}

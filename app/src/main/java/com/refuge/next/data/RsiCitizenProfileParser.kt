@@ -274,7 +274,7 @@ internal fun retainRsiProfileRefresh(
 )
 
 private fun String?.takeKnownFleetPlaceholder(): String? = this?.takeUnless { value ->
-    isKnownProfilePlaceholder(value) || Regex("^舰队\\s*\\d+\\s*艘(?:\\s*·.*)?$").matches(value)
+    isKnownProfilePlaceholder(value) || Regex("^舰队\\s*\\d+\\s*艘(?:\\s*\u00b7.*)?$").matches(value)
 }
 
 private fun isKnownProfilePlaceholder(value: String): Boolean = value.trim() in setOf(

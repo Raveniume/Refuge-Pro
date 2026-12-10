@@ -73,7 +73,7 @@ Refuge Pro 是一款采用 Flutter 界面、Kotlin 账户与数据服务的《St
 
 ## 本地构建
 
-当前正式版为 **4.2.1（30）**，修复了部分 CCU 详情重复显示升级条目的问题，并更新了顶部切换条材质和搜索关闭按钮的分离动效。4.2 系列含配置／性能切换、Wiki 配装、机库价格修复、Spectrum 在线状态同步及登录后更新提醒。正式 APK 由 GitHub Releases 提供。参与开发前请阅读 [全局规则](AGENTS.md)、[文件管理](docs/FILE_MANAGEMENT.md)、[构建与验收](docs/BUILD.md) 和 [当前审查](docs/CURRENT_AUDIT.md)。
+当前正式版为 **4.3.0（31）**。支持中英文界面、独立的物品译名和双语搜索。商店按账号显示目录，升级规划区分机库、商店和回购来源；工具统一收录在「我的 → 工具目录」。正式 APK 由 GitHub Releases 提供。参与开发前请阅读 [全局规则](AGENTS.md)、[文件管理](docs/FILE_MANAGEMENT.md)、[构建与验收](docs/BUILD.md) 和 [当前审查](docs/CURRENT_AUDIT.md)。
 
 外观以 iOS 26 为准。「设置 → 主题色」可更改导航和控件强调色。机库详情、日志、筛选以弹层打开；蓝图的材料品质可逐项调整。
 
@@ -179,7 +179,7 @@ Download the latest APK from [GitHub Releases](https://github.com/Raveniume/Refu
 
 ## Build from source
 
-The **4.2.1 (30)** release fixes duplicate CCU rows and updates the glass selectors and search button transition. The 4.2 series adds configuration and performance views, Wiki loadouts, hangar pricing fixes, Spectrum presence sync, and update prompts after sign-in. Published builds are available in GitHub Releases. See the [English changelog](CHANGELOG.en.md), [build instructions](docs/BUILD.md), and [current acceptance status](docs/CURRENT_AUDIT.md).
+**4.3.0 (31)** adds Chinese and English interfaces, bilingual item search, account-specific listings and inventory-aware CCU planning. Profile now contains a single tools directory above Settings. Published builds are available in GitHub Releases. See the [English changelog](CHANGELOG.en.md), [build instructions](docs/BUILD.md), and [current acceptance status](docs/CURRENT_AUDIT.md).
 
 The hangar log groups events by day and loads older entries as you scroll. Read-only pages show saved data on entry, revalidate during use and catch up on missed clock hours when resumed.
 

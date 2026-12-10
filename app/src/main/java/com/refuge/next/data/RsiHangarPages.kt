@@ -4,6 +4,8 @@ import org.jsoup.Jsoup
 import org.jsoup.nodes.Element
 
 internal class RsiHangarRestricted : IllegalStateException("RSI 暂未允许读取机库")
+internal class RsiWebGrantRejected : IllegalStateException("RSI 未接受会话续期")
+
 internal class RsiWebSessionExpired : IllegalStateException("RSI 登录已失效")
 
 internal suspend fun readHangarIndex(

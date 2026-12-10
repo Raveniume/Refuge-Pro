@@ -1,3 +1,4 @@
+import '../interface_language.dart';
 // ignore_for_file: deprecated_member_use
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/services.dart';
@@ -170,7 +171,7 @@ class _LoginPageState extends State<LoginPage> with WidgetsBindingObserver {
           child: ListView(
             padding: const EdgeInsets.fromLTRB(22, 60, 22, 32),
             children: [
-              Text(
+              RefugeText(
                 _verifying ? '双重认证' : '登录 RSI',
                 style: const TextStyle(
                   fontSize: 32,
@@ -203,11 +204,11 @@ class _LoginPageState extends State<LoginPage> with WidgetsBindingObserver {
                 CupertinoButton(
                   onPressed: _busy ? null : _loadCaptcha,
                   child: _image == null
-                      ? const Text('重新获取图形验证码')
+                      ? const RefugeText('重新获取图形验证码')
                       : Image.memory(
                           _image!,
                           height: 52,
-                          semanticLabel: '更换图形验证码',
+                          semanticLabel: interfaceLabel(context, '更换图形验证码'),
                         ),
                 ),
                 editor(key: 'captcha', credentials: false),
@@ -215,7 +216,7 @@ class _LoginPageState extends State<LoginPage> with WidgetsBindingObserver {
               if (_message.isNotEmpty)
                 Padding(
                   padding: const EdgeInsets.only(top: 10),
-                  child: Text(
+                  child: RefugeText(
                     _message,
                     style: const TextStyle(color: CupertinoColors.systemRed),
                   ),
@@ -226,12 +227,12 @@ class _LoginPageState extends State<LoginPage> with WidgetsBindingObserver {
                 disabledColor: CupertinoTheme.of(context).primaryColor.withValues(alpha: .72),
                 child: _busy
                     ? const CupertinoActivityIndicator(color: CupertinoColors.white)
-                    : Text(_verifying ? '验证' : '登录'),
+                    : RefugeText(_verifying ? '验证' : '登录'),
               ),
               if (widget.onCancel != null)
                 CupertinoButton(
                   onPressed: _busy ? null : widget.onCancel,
-                  child: const Text('取消'),
+                  child: const RefugeText('取消'),
                 ),
               if (_verifying)
                 CupertinoButton(
@@ -242,7 +243,7 @@ class _LoginPageState extends State<LoginPage> with WidgetsBindingObserver {
                           _code = '';
                           _message = '';
                         }),
-                  child: const Text('返回登录'),
+                  child: const RefugeText('返回登录'),
                 ),
             ],
           ),

@@ -6,6 +6,8 @@ import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
 import androidx.core.content.FileProvider
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -90,30 +92,47 @@ internal class SecondaryUiBridge(private val data: RefugeData) {
     }
 
     private suspend fun terminal(method: String, a: Args): Map<String, Any?> {
-        val chinese = a["chinese"] as? Boolean ?: data.settings.load().translationEnabled
-        val rows = when {
-            a["refresh"] == true -> data.terminal.refreshItems()
-            else -> data.terminal.awaitCachedItems().ifEmpty { data.terminal.items() }
+        val chinese = a["chinese"] as? Boolean ?: data.settings.load().let { it.translationEnabled && !it.english }
+        val detail = method == "terminal.detail"
+        val refresh = a["refresh"] == true
+        val cat = TerminalCategory.entries.firstOrNull { it.name == a.string("category") || it.label == a.string("category") }
+        val equipment = cat !in setOf(TerminalCategory.VEHICLES, TerminalCategory.PERSONAL, TerminalCategory.ATTACHMENTS)
+        val repo = ErkulLoadoutRepository.shared(data.context)
+        val (wiki, catalog) = coroutineScope {
+            val erkulIndex = async { if (equipment) repo.equipmentCatalog("LIVE", refresh) else null }
+            val wikiRows = if (refresh && !detail) data.terminal.refreshItems()
+                else data.terminal.awaitCachedItems().ifEmpty { data.terminal.items() }
+            wikiRows to erkulIndex.await()
         }
-        if (method == "terminal.detail") {
+        val rows = if (catalog == null) wiki else wiki + additionalErkulEquipment(wiki, catalog)
+        if (detail) {
             val key = a.string("id")
             val source = rows.firstOrNull { it.id == key } ?: rows.singleOrNull { it.className?.equals(key, true) == true }
                 ?: error("百科暂无此组件")
-            val item = data.terminal.detail(source)
-                .localizedNames(chinese, data.translation)
-            return mapOf("id" to item.id, "originalName" to source.name, "title" to item.name, "description" to item.description, "imageUrl" to item.imageUrl,
+            val part = catalog?.part(source.id, source.className)
+            val canHaveShops = source.category !in setOf(TerminalCategory.VEHICLES, TerminalCategory.PERSONAL, TerminalCategory.ATTACHMENTS)
+            val (record, shops) = coroutineScope {
+                val snapshot = async { if (canHaveShops) repo.prices(refresh) else null }
+                val record = if (a["cacheOnly"] == true || wiki.none { it.id == source.id }) source else data.terminal.detail(source)
+                record to snapshot.await()
+            }
+            val item = record.localizedNames(chinese, data.translation)
+            val parameters = if (part == null) emptyList() else listOf(section("Erkul  ${catalog.version}", erkulComponentRows(part)))
+            return mapOf("id" to item.id, "originalName" to source.name, "title" to item.name, "description" to if (data.settings.load().english) item.englishDescription ?: item.description else item.description, "imageUrl" to item.imageUrl,
                 "category" to item.category.name, "images" to item.imageUrls, "className" to item.className, "version" to item.sourceVersion,
+                "finderUrl" to if (canHaveShops) erkulFinderUrl(part?.optString("className") ?: item.className) else null,
                 "sections" to listOf(section("资料", listOf("厂商" to item.manufacturer, "类型" to item.category.label,
-                    "价格" to item.usd, "游戏内价格" to item.value))) + item.terminalSpecificationSections().map { section(it.title,it.rows) })
+                    "价格" to item.usd, "游戏内价格" to item.value))) + parameters +
+                    erkulPurchaseSections(shops, part?.optString("ref") ?: source.id, "LIVE", catalog?.version) +
+                    item.terminalSpecificationSections().map { section(it.title,it.rows) })
         }
-        val cat = TerminalCategory.entries.firstOrNull { it.name == a.string("category") || it.label == a.string("category") }
         val subset = rows.filter { cat == null || it.category == cat }
         val keys = cat?.let(::terminalFacetKeys).orEmpty()
         val filters = a["filters"] as? Map<*, *>
         val q = a.string("query").trim()
         val visible = subset.filter { item ->
             keys.all { k -> filters?.get(k).let { it == null || it == "" || item.facetValue(k) == it } } &&
-                (item.matchesTerminalQuery(q) || (chinese && item.localizedNames(true, data.translation).matchesTerminalQuery(q)))
+                (item.matchesTerminalQuery(q) || item.localizedNames(true, data.translation).matchesTerminalQuery(q))
         }.sortedWith(if (a["descending"] == true) compareByDescending { it.name } else compareBy { it.name })
         return mapOf("rows" to visible.page(a).map { it.localizedNames(chinese, data.translation) }.map { mapOf("id" to it.id, "name" to it.name, "manufacturer" to it.manufacturer,
             "imageUrl" to it.imageUrl, "className" to it.className, "tags" to it.tags, "value" to it.value, "usd" to it.usd) }, "total" to visible.size,

@@ -17,7 +17,9 @@ internal class ErkulUiBridge(private val data: RefugeData) {
         if (a["source"] == "Wiki") return wiki.call(method,a)
         val branch = a.string("branch").ifEmpty { "LIVE" }
         require(branch in listOf("LIVE","PTU"))
-        val cat = if (a["refresh"] == true) repo.catalog(branch, refresh = true).also { check(!it.offline) { "无法连接 Erkul" } }
+        val cat = if (method == "erkul.component") repo.equipmentCatalog(branch, a["refresh"] == true)
+            ?: error("无法读取 Erkul 组件目录")
+            else if (a["refresh"] == true) repo.catalog(branch, refresh = true).also { check(!it.offline) { "无法连接 Erkul" } }
             else repo.cachedCatalog(branch) ?: repo.restoreCatalog(branch) ?: repo.catalog(branch)
         val shipId = a.string("ship")
         val summary = (if (shipId.isEmpty()) cat.ships.firstOrNull() else cat.ships.firstOrNull {
@@ -26,8 +28,11 @@ internal class ErkulUiBridge(private val data: RefugeData) {
         val id = summary.getString("className")
         val ship = repo.ship(cat,summary)
         val shipReference = references.cached().find(summary.itemName())
-        val chinese = data.settings.load().translationEnabled
+        val chinese = data.settings.load().let { it.translationEnabled && !it.english }
         fun name(item: JSONObject) = displayName(item.itemName(), chinese, data.translation, gameItem = true, className = item.optString("className"))
+        fun selection(i: JSONObject) = option(i.getString("className"),name(i)) + mapOf("originalName" to i.itemName(),
+            "alias" to displayName(i.itemName(), true,data.translation,true,i.optString("className")))
+        val finderPrices = if (method == "erkul.component") repo.prices(refresh = a["cacheOnly"] != true) else null
         // Read the remote manifest and ship before locking the editable draft.
         return draftLock.withLock {
             val build = a.int("slot").coerceIn(0,3)
@@ -41,13 +46,18 @@ internal class ErkulUiBridge(private val data: RefugeData) {
                     "name" to name(part), "originalName" to part.itemName(), "className" to part.optString("className"),
                     "description" to part.obj("i18n").optString("description"),
                     "blueprint" to (part.has("craftingBlueprint") && !part.isNull("craftingBlueprint")),
-                    "sections" to listOf(section("组件参数", erkulComponentRows(part))),
+                    "finderUrl" to erkulFinderUrl(part.optString("className")),
+                    "canReplace" to (target.port.obj("flags").optBoolean("editable") && !target.port.obj("flags").optBoolean("uneditable")),
+                    "size" to part.number("size")?.toInt(), "grade" to part.optString("grade"),
+                    "maker" to cat.manufacturerOf(part),
+                    "shopSections" to erkulPurchaseSections(finderPrices, part.optString("ref"), branch, cat.version),
+                    "sections" to listOf(section("Erkul  ${cat.version}", erkulComponentRows(part))),
                 )
             }
             if (method == "erkul.options") {
                 requireNotNull(target) { "挂点已变更" }
                 return@withLock mapOf("rows" to cat.components.values.filter { erkulSlotAccepts(target,it) }.sortedBy { it.itemName() }.map {
-                    option(it.getString("className"), name(it))
+                    selection(it)
                 })
             }
             if (method == "erkul.change") {
@@ -124,7 +134,7 @@ internal class ErkulUiBridge(private val data: RefugeData) {
             val flightParams = controller?.item?.obj("params") ?: JSONObject()
             val availableFlight = controller?.let { slot -> cat.components.values.filter {
                 it.optString("type") == "FlightController" && erkulSlotAccepts(slot,it)
-            }.sortedBy { it.itemName() }.map { option(it.getString("className"),name(it)) } }.orEmpty()
+            }.sortedBy { it.itemName() }.map { selection(it) } }.orEmpty()
             mapOf("version" to cat.version,"branch" to branch,"ship" to id, "name" to summary.itemName(), "slot" to build,
                 "photo" to shipReference?.images?.firstOrNull(), "manufacturer" to shipReference?.manufacturer?.let { if (chinese) data.translation.translate(it) else it },
                 "specs" to shipReference?.details?.filter { it.first in setOf("定位", "长 × 宽 × 高", "乘员") }?.map { (label, value) ->
@@ -140,9 +150,9 @@ internal class ErkulUiBridge(private val data: RefugeData) {
                         "max" to member.maximum, "threshold" to member.minimum,
                         "value" to power.supplied(member.path))
                 },
-                "ships" to cat.ships.map { option(it.getString("className"),name(it)) },
+                "ships" to cat.ships.map { selection(it) },
                 "slots" to slots.filter { it.item != null || it.port.objects("accepts").isNotEmpty() }.map { s ->
-                    mapOf("id" to s.path,"label" to erkulPortLabel(s), "value" to (s.item?.let(::name) ?: "未安装"),
+                    mapOf("id" to s.path,"label" to erkulPortLabel(s), "originalName" to s.item?.itemName(), "alias" to s.item?.let { displayName(it.itemName(), true,data.translation,true,it.optString("className")) }, "value" to (s.item?.let(::name) ?: "未安装"),
                         "item" to s.item?.optString("className"), "size" to s.item?.number("size")?.toInt(),
                         "type" to (s.item?.optString("type") ?: s.port.objects("accepts").firstOrNull()?.optString("type")),
                         "location" to if (s.item?.optString("type") == "WeaponGun") locations[erkulWeaponLocation(s)] else null,
@@ -181,7 +191,7 @@ internal class ErkulUiBridge(private val data: RefugeData) {
                     section("船体",buildList {
                         add("总耐久 (HP)" to metric(hp.number("total")))
                         for ((key,name) in listOf("vital" to "关键部件","secondary" to "次要部件","breakable" to "可破坏部件","subpart" to "子部件")) {
-                            hp.number(key)?.let { add(name to "${hullCounts[key] ?: 0} 件 · ${metric(it)} HP") }
+                            hp.number(key)?.let { add(name to "${hullCounts[key] ?: 0} 件  ${metric(it)} HP") }
                         }
                     }),
                     section("飞行",listOf("SCM 速度 (m/s)" to metric(flightParams.number("scmSpeed") ?: flight.number("scmSpeed")),
@@ -253,23 +263,56 @@ private fun defensiveSections(ship: JSONObject, active: List<ErkulSlot>, power: 
     if (ordnance.isNotEmpty()) add(section("弹药与对抗",ordnance))
 }
 
-private fun erkulComponentRows(item: JSONObject): List<Pair<String, String>> = buildList {
+internal fun erkulFinderUrl(className: String?): String? = className?.takeIf { it.isNotBlank() }?.let {
+    "https://erkul.games/finder?item=" + java.net.URLEncoder.encode(it, "UTF-8")
+}
+
+internal fun erkulPurchaseSections(prices: JSONObject?, ref: String, branch: String, version: String?): List<Map<String,Any>> {
+    if (prices == null || ref.isBlank()) return emptyList()
+    val priceVersion = prices.obj("catalog").optString(branch)
+    if (priceVersion.isBlank() || (version != null && version != priceVersion)) return emptyList()
+    val vendors = prices.obj("terminals")
+    val rows = prices.obj("items").objects(ref)
+        .mapNotNull { listing ->
+            val buy = listing.number("buy")?.takeIf { it > 0 } ?: return@mapNotNull null
+            val terminal = vendors.optJSONObject(listing.optInt("terminal").toString()) ?: return@mapNotNull null
+            val path = listOf("system", "planet", "moon", "city", "station", "outpost", "name")
+                .mapNotNull { key -> (terminal.opt(key) as? String)?.takeIf { it.isNotBlank() } }.distinct()
+            if (path.isEmpty()) null else path.joinToString("  ") to buy
+        }.distinct().sortedBy { it.second }
+    if (rows.isEmpty()) return emptyList()
+    return listOf(section("购买地点  $priceVersion", rows.map { it.first to it.second.display(" aUEC") } +
+        listOf("更新日期" to prices.optString("generatedAt").substringBefore('T'))))
+}
+
+internal fun erkulComponentRows(item: JSONObject): List<Pair<String, String>> = buildList {
     fun value(label: String, obj: JSONObject, key: String, unit: String = "", scale: Double = 1.0) {
         obj.number(key)?.let { add(label to (it * scale).display(unit)) }
     }
-    add("规格" to "S${item.optInt("size")} · ${item.optString("grade")} · ${item.obj("i18n").optString("class")}")
+    add("规格" to listOfNotNull(item.number("size")?.let { "S${it.toInt()}" },
+        (item.opt("grade") as? String)?.takeIf { it.isNotBlank() },
+        (item.obj("i18n").opt("class") as? String)?.takeIf { it.isNotBlank() }).joinToString("  "))
+    item.optString("className").takeIf(String::isNotBlank)?.let { add("ClassName" to it) }
+    item.optString("ref").takeIf(String::isNotBlank)?.let { add("UUID" to it) }
     value("质量", item, "mass", " kg")
     value("组件生命值", item.obj("health"), "hp", " HP")
     if (item.has("weapon")) {
         val weapon = item.obj("weapon"); val ammo = weapon.obj("ammo")
-        add("单发伤害" to ammo.obj("damage").sumValues().display())
+        add("单发伤害" to weaponAlphaMax(item)?.display().orEmpty())
+        val fire = weapon.objects("fireActions").firstOrNull()
+        for ((key, label) in listOf("physical" to "物理伤害", "energy" to "能量伤害", "distortion" to "畸变伤害"))
+            value(label, ammo.obj("damage"), key)
+        fire?.obj("spread")?.number("max")?.let { add("散布" to it.display("°")) }
+        val pool = weapon.obj("regen").number("maxAmmoLoad")
+        val rate = fire?.let(::fireRateHz)
+        if (pool != null && rate != null && rate > 0) add("持续射击" to (pool / rate).display(" s"))
         add("爆发 DPS" to weaponBurst(item).display())
         add("持续 DPS（额定）" to weaponSustained(item, 1.0).display())
         value("射速", weapon.objects("fireActions").firstOrNull() ?: JSONObject(), "fireRate", " RPM")
         value("弹速", ammo, "speed", " m/s")
         val speed = ammo.number("speed"); val life = ammo.number("lifetime")
         if (speed != null && life != null) add("射程" to (speed * life).display(" m"))
-        value("穿透", ammo.obj("penetration"), "base")
+        ammo.obj("penetration").number("base")?.let { add("穿透" to "${it} m") }
         value("弹量", ammo, "maxAmmoCount")
         value("电容弹量", weapon.obj("regen"), "maxAmmoLoad")
     }

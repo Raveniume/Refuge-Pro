@@ -39,6 +39,18 @@ class ShipIdentityTest {
         assertTrue(pack.copy(isUpgrade = true).ownedShips(0, 0).isEmpty())
     }
 
+    @Test fun namedPledgeWithOneVerifiedShipCanUseItsMeltPrice() {
+        val pledge = HangarItem("M80 Fleet Week Edition", "$140", "", 0, containedShip = "M80",
+            includedEntries = listOf(HangarIncludedItem("M80", kind = "Ship", value = "$300"),
+                HangarIncludedItem("Fleet Week", kind = "Paint")))
+        val ship = pledge.ownedShips().single()
+        assertTrue(ship.singleShipPledge)
+        assertEquals("$140", ship.pledgeValue)
+        assertFalse(pledge.copy(includedEntries = emptyList()).ownedShips().single().singleShipPledge)
+        assertTrue(pledge.copy(includedEntries = pledge.includedEntries + HangarIncludedItem("A", kind = "Ship"))
+            .ownedShips().none { it.singleShipPledge })
+    }
+
     @Test fun standaloneAndLegacySnapshotsNeverInferMsrpFromPledgeValue() {
         val item = HangarItem("Standalone Ship - A", "$0", "", 0, containedShip = "A")
         val freePledge = item.ownedShips(0, 0).single()

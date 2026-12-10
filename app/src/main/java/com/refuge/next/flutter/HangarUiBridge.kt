@@ -2,6 +2,8 @@ package com.refuge.next.flutter
 
 import android.net.Uri
 import com.refuge.next.data.*
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.sync.Mutex
@@ -58,7 +60,7 @@ internal class HangarUiBridge(private val data: RefugeData) {
                 verifyOwner()
                 mapOf("items" to entries.map {
                     val raw = sourceName(it.title, it.originalName)
-                    mapOf("id" to it.id, "ids" to it.idList, "name" to translate(raw), "original" to raw,
+                    mapOf("id" to it.id, "ids" to it.idList, "name" to translate(raw), "original" to raw, "alias" to data.translation.translate(raw),
                         "date" to it.date, "price" to it.price, "quantity" to it.quantity, "upgrade" to it.isUpgrade,
                         "image" to it.imageUrl, "contains" to it.contains.map(translate))
                 })
@@ -72,7 +74,7 @@ internal class HangarUiBridge(private val data: RefugeData) {
                 val scoped = entries.filter { id == null || it.belongsTo(id) }
                 val found = scoped.filter { entry -> (kind == null || entry.type == kind) &&
                     (needle.isEmpty() || listOfNotNull(entry.name, entry.rawContent, entry.reason, entry.target,
-                        entry.order, entry.operator).any { it.contains(needle, true) }) }
+                        entry.order, entry.operator).any { it.contains(needle, true) || data.translation.translate(it).contains(needle, true) }) }
                 verifyOwner()
                 mapOf("total" to found.size, "types" to scoped.map { it.type }.distinct(),
                     "items" to found.asSequence().drop(offset).take(40).map {
@@ -92,33 +94,46 @@ internal class HangarUiBridge(private val data: RefugeData) {
                 checkNotNull(data.context.contentResolver.openOutputStream(uri, "wt")).use { writeHangarReport(it, report, items, translate) }
                 true
             }
+            "hangar.plannerSources" -> coroutineScope {
+                val store = async { runCatching { data.purchases.catalog() }.isSuccess }
+                val buyback = async { runCatching { data.buyback.items() }.isSuccess }
+                val results = listOf(store.await(), buyback.await())
+                verifyOwner()
+                mapOf("updated" to results.any { it })
+            }
             "hangar.catalog", "hangar.plan" -> {
                 val catalog = if (cache || method == "hangar.plan") data.ccu.awaitCachedShips() else data.ccu.ships()
-                val owned = data.hangar.awaitCachedOwnedShips().mapNotNull { ownedShip ->
+                val inventory = data.hangar.awaitCurrentAccountInventory().orEmpty()
+                val owned = inventory.flatMap { it.ownedShips() }.mapNotNull { ownedShip ->
                     val match = catalog.firstOrNull { row ->
                         ownedShip.matchesCatalogShip(row.id.toIntOrNull() ?: -1, row.name, row.name)
                     }
-                    val market = cents(ownedShip.currentValue)?.takeIf { it > 0 } ?: match?.purchasePrice ?: return@mapNotNull null
+                    val market = match?.purchasePrice ?: cents(ownedShip.currentValue)?.takeIf { it > 0 } ?: return@mapNotNull null
                     CcuShip(match?.id ?: ownedShip.shipId?.toString() ?: "hangar:${ownedShip.sourceItemId}:${ownedShip.name}",
                         ownedShip.name, market, ownedShip.imageRes, owned = true, imageUrl = ownedShip.imageUrl ?: match?.imageUrl,
                         inventoryKey = "${ownedShip.sourceItemId}/${ownedShip.entryIndex}",
-                        paidPrice = ownedShip.pledgeValue.takeIf { ownedShip.standalone }?.let(::cents))
+                        paidPrice = ownedShip.pledgeValue.takeIf { ownedShip.singleShipPledge }?.let(::cents))
                 }
                 val ships = owned + distinctPlannerShips(catalog).filter { row -> owned.none { it.sameIdentityAs(row) } }
                 verifyOwner()
                 if (method == "hangar.catalog") {
                     mapOf("starts" to ships.map { ship(it, translate) }, "targets" to distinctPlannerShips(catalog).map { ship(it, translate) })
                 } else {
-                    val start = ships.firstOrNull { it.id == args["start"] && (args["inventoryKey"] == null || it.inventoryKey == args["inventoryKey"]) } ?: error("起始舰船已变更")
+                    val start = ships.firstOrNull { it.id == args["start"] && it.inventoryKey == args["inventoryKey"] } ?: error("起始舰船已变更")
                     val target = catalog.firstOrNull { it.id == args["target"] } ?: error("目标舰船已变更")
                     val optimization = if (args["objective"] == 1) CcuOptimization.NEW_SPEND else CcuOptimization.TOTAL_COST
-                    val plan = planCcuRoute(start, target, ships, data.ccu.cachedOwned(), optimization) ?: error("没有可用的升级路线")
+                    val market = plannerMarket(data.purchases.awaitCachedCatalog(), data.buyback.plannerItems())
+                    val plan = planCcuRoute(start, target, ships, data.ccu.ownedFrom(inventory), optimization, market) ?: error("没有可用的升级路线")
                     verifyOwner()
-                    mapOf("total" to plan.shipValue, "estimatedTotal" to (start.owned && start.paidPrice == null),
+                    var melt = start.paidPrice ?: start.purchasePrice
+                    mapOf("total" to plan.shipValue, "estimatedTotal" to (start.owned && start.paidPrice == null || plan.steps.any { it.owned?.priceKnown == false }),
                         "owned" to plan.ownedPurchasePrice, "remaining" to plan.remainingPayment,
                         "standard" to plan.standardPayment, "savings" to plan.maximumSavings, "steps" to plan.steps.map {
+                            melt += it.purchasePrice
                             mapOf("from" to translate(it.from.name), "to" to translate(it.to.name),
-                                "price" to it.purchasePrice, "owned" to (it.owned != null))
+                                "price" to it.purchasePrice, "owned" to (it.owned != null), "origin" to it.origin.name,
+                                "hangarCopies" to it.hangarCopies, "buybackCopies" to it.buybackCopies,
+                                "estimated" to (it.owned?.priceKnown != true), "msrp" to it.to.purchasePrice, "melt" to melt, "savings" to it.to.purchasePrice - melt)
                         })
                 }
             }
@@ -136,11 +151,12 @@ internal class HangarUiBridge(private val data: RefugeData) {
     private fun row(item: HangarItem, translate: (String) -> String): Map<String, Any?> {
         val raw = sourceName(item.title, item.originalName)
         val illustratedTitles = item.includedEntries.mapTo(hashSetOf()) { it.title }
-        return mapOf("id" to item.id, "name" to translate(raw), "original" to raw, "date" to item.date,
+        return mapOf("id" to item.id, "name" to translate(raw), "original" to raw, "alias" to data.translation.translate(raw), "date" to item.date,
             "type" to item.typeLabel, "price" to item.price, "current" to item.currentValue, "savings" to item.savings,
             "insurance" to item.insurance, "status" to item.status, "gift" to item.isGiftable, "reclaim" to item.isReclaimable,
             "upgrade" to item.isUpgrade, "canApply" to item.canUpgrade, "page" to item.page, "image" to item.displayImageUrl,
             "from" to item.upgradeFrom?.let(translate), "to" to item.upgradeTo?.let(translate),
+            "aliasFrom" to item.upgradeFrom?.let(data.translation::translate), "aliasTo" to item.upgradeTo?.let(data.translation::translate),
             "rawFrom" to item.upgradeFrom, "rawTo" to item.upgradeTo,
             "fromPrice" to item.upgradeFromPrice, "toPrice" to item.upgradeToPrice,
             "contains" to item.includedItems.filterNot { it in illustratedTitles || item.isUpgradeRouteEntry(it) }.map(translate),
@@ -166,7 +182,7 @@ internal class HangarUiBridge(private val data: RefugeData) {
 
     private fun cents(value: String) = value.replace("$", "").replace(",", "").trim().toBigDecimalOrNull()?.movePointRight(2)?.toInt()
     private fun ship(item: CcuShip, translate: (String) -> String) = mapOf("id" to item.id, "name" to translate(item.name),
-        "original" to item.name, "image" to item.imageUrl, "price" to item.purchasePrice, "paid" to item.paidPrice, "owned" to item.owned, "inventoryKey" to item.inventoryKey)
+        "original" to item.name, "alias" to data.translation.translate(item.name), "image" to item.imageUrl, "price" to item.purchasePrice, "paid" to item.paidPrice, "owned" to item.owned, "inventoryKey" to item.inventoryKey)
 
     private suspend fun submit(args: Map<String, Any?>, owner: String?): Map<String, Any?> {
         require(owner != null && args["account"] == owner) { "账户已切换，请重新选择物品" }

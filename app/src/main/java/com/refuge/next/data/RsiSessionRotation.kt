@@ -92,3 +92,21 @@ internal fun authenticatedRsiPage(path: String, html: String): Boolean {
     return if (path == "/account/pledges") doc.selectFirst(".list-items") != null
         else doc.selectFirst("article.pledge") != null
 }
+
+/** Only root cookies visible at the official site root may seed launcher recovery. */
+internal fun checkoutLauncherPair(origin: HttpUrl, header: String?): List<Cookie> {
+    if (!isRsiOrigin(origin) || origin.encodedPath != "/" || header.isNullOrBlank()) return emptyList()
+    val values = mutableMapOf<String, String>()
+    for (part in header.split(';')) {
+        val name = part.substringBefore('=').trim()
+        if (name != "Rsi-Token" && name != "_rsi_device") continue
+        val value = part.substringAfter('=', "").trim()
+        if (value.isEmpty() || (values.put(name, value)?.let { it != value } == true)) return emptyList()
+    }
+    if (values.size != 2) return emptyList()
+    return values.mapNotNull { (k, v) -> Cookie.parse(origin, "$k=$v; Secure; Path=/") }
+}
+
+internal fun JSONObject.confirmsAnonymousAccount(): Boolean =
+    (optJSONArray("errors")?.length() ?: 0) == 0 &&
+        optJSONObject("data")?.optJSONObject("account")?.opt("isAnonymous") == true

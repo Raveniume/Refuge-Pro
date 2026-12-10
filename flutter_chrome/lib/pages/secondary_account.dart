@@ -1,4 +1,6 @@
-import '../refuge_dialogs.dart';
+import '../session_notice.dart';
+import '../interface_language.dart';
+import '../catalog_controls.dart';
 import 'dart:async';
 
 // The Android module uses the Cupertino widgets shipped by the pinned SDK.
@@ -26,7 +28,7 @@ class FlexibleAccountValue extends StatelessWidget {
     constraints: BoxConstraints(
       maxWidth: MediaQuery.sizeOf(context).width * .45,
     ),
-    child: Text(
+    child: RefugeText(
       value,
       textAlign: TextAlign.end,
       style: TextStyle(
@@ -50,7 +52,6 @@ class _ProfilePageState extends State<ProfilePage> {
   String? error;
   late RefugeAccountState shared;
   bool started = false;
-  List<RecordMap> tools = [];
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -58,16 +59,6 @@ class _ProfilePageState extends State<ProfilePage> {
     if (!started) {
       started = true;
       load(false);
-      loadTools();
-    }
-  }
-
-  Future<void> loadTools() async {
-    try {
-      final result = await appMap('tools.groups');
-      if (mounted) setState(() => tools = records(result['groups']));
-    } catch (_) {
-      // The searchable tools directory has its own retry action.
     }
   }
 
@@ -90,11 +81,17 @@ class _ProfilePageState extends State<ProfilePage> {
       unawaited(shared.refreshPresence());
       final a = await appMap('profile.get', {'refresh': true});
       if (!mounted) return;
+      const SessionReadStatus(expired: false).dispatch(context);
       shared.acceptProfile(a);
       setState(() {
         account = a;
       });
     } catch (e) {
+      if (mounted &&
+          e is PlatformException &&
+          e.code == 'rsi_session_expired') {
+        const SessionReadStatus(expired: true).dispatch(context);
+      }
       if (mounted &&
           !(account.isNotEmpty &&
               e is PlatformException &&
@@ -125,7 +122,7 @@ class _ProfilePageState extends State<ProfilePage> {
     final org = [
       field(account, 'organizationName'),
       field(account, 'organizationRank'),
-    ].where((v) => v.isNotEmpty).join(' · ');
+    ].where((v) => v.isNotEmpty).join('  ');
     final reputation = int.tryParse(field(account, 'level'));
     return RootTabActions(
       onRefresh: () => load(true),
@@ -158,7 +155,7 @@ class _ProfilePageState extends State<ProfilePage> {
                             color: cs.primaryContainer,
                             child: avatar.isEmpty
                                 ? Center(
-                                    child: Text(
+                                    child: RefugeText(
                                       name.characters.first,
                                       style: TextStyle(
                                         color: cs.onPrimaryContainer,
@@ -177,7 +174,7 @@ class _ProfilePageState extends State<ProfilePage> {
                                                 ))
                                             .round(),
                                     errorBuilder: (_, _, _) => Center(
-                                      child: Text(name.characters.first),
+                                      child: RefugeText(name.characters.first),
                                     ),
                                   ),
                           ),
@@ -188,7 +185,7 @@ class _ProfilePageState extends State<ProfilePage> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(
+                            RefugeText(
                               name,
                               style: const TextStyle(
                                 fontSize: 19,
@@ -196,13 +193,20 @@ class _ProfilePageState extends State<ProfilePage> {
                                 fontWeight: FontWeight.w700,
                               ),
                             ),
-                            if (org.isNotEmpty) Text(org, style: secondary),
+                            if (org.isNotEmpty)
+                              RefugeText(org, style: secondary),
                             if (field(account, 'handle').isNotEmpty &&
                                 field(account, 'handle') != name)
-                              Text(field(account, 'handle'), style: secondary),
+                              RefugeText(
+                                field(account, 'handle'),
+                                style: secondary,
+                              ),
                             if (reputation != null && reputation > 0)
                               Semantics(
-                                label: '账户等级 $reputation',
+                                label: interfaceLabel(
+                                  context,
+                                  '账户等级 $reputation',
+                                ),
                                 child: Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
@@ -226,14 +230,14 @@ class _ProfilePageState extends State<ProfilePage> {
                               RefugePresenceMenu(
                                 state: shared,
                                 builder: (open) => Semantics(
-                                  label: '在线状态',
+                                  label: interfaceLabel(context, '在线状态'),
                                   button: true,
                                   child: CupertinoButton(
                                     padding: EdgeInsets.zero,
                                     minimumSize: const Size(44, 32),
                                     alignment: Alignment.centerLeft,
                                     onPressed: open,
-                                    child: Text(
+                                    child: RefugeText(
                                       online,
                                       style: TextStyle(
                                         fontSize: 13,
@@ -278,7 +282,7 @@ class _ProfilePageState extends State<ProfilePage> {
                           Expanded(
                             child: Column(
                               children: [
-                                Text(
+                                RefugeText(
                                   field(account, item.$1, '—'),
                                   textAlign: TextAlign.center,
                                   style: const TextStyle(
@@ -287,7 +291,7 @@ class _ProfilePageState extends State<ProfilePage> {
                                   ),
                                 ),
                                 const SizedBox(height: 4),
-                                Text(item.$2, style: secondary),
+                                RefugeText(item.$2, style: secondary),
                               ],
                             ),
                           ),
@@ -332,66 +336,20 @@ class _ProfilePageState extends State<ProfilePage> {
             ),
             horizontal: 24,
           ),
-          inset(const SectionLabel('实用工具'), horizontal: 24),
-          for (final group in tools) ...[
-            inset(
-              Text(field(group, 'title'), style: secondary),
-              horizontal: 24,
-            ),
-            for (final pair in _pairs(records(group['items'])))
-              inset(
-                Row(
-                  children: [
-                    for (final (index, item) in pair.indexed) ...[
-                      if (index > 0) const SizedBox(width: 8),
-                      Expanded(
-                        child: DataGroup(
-                          children: [
-                            CupertinoButton(
-                              minimumSize: const Size.fromHeight(68),
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 12,
-                              ),
-                              onPressed: () => _openTool(context, item),
-                              child: Row(
-                                children: [
-                                  Icon(
-                                    _accountIcon(field(item, 'id')),
-                                    size: 20,
-                                    color: cs.primary,
-                                  ),
-                                  const SizedBox(width: 10),
-                                  Expanded(
-                                    child: Text(
-                                      field(item, 'title'),
-                                      style: TextStyle(
-                                        fontSize: 14,
-                                        color: cs.onSurface,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                    if (pair.length == 1) const Spacer(),
-                  ],
-                ),
-                horizontal: 24,
-              ),
-          ],
           inset(
             DataGroup(
               children: [
                 DataRowItem(
                   '工具目录',
+                  leading: Icon(
+                    CupertinoIcons.square_grid_2x2,
+                    color: cs.primary,
+                  ),
                   onTap: () => openPage(context, const ToolsPage()),
                 ),
                 DataRowItem(
                   '设置',
+                  leading: Icon(CupertinoIcons.settings, color: cs.primary),
                   onTap: () => openPage(context, const SettingsPage()),
                 ),
               ],
@@ -400,12 +358,6 @@ class _ProfilePageState extends State<ProfilePage> {
         ],
       ),
     );
-  }
-}
-
-Iterable<List<RecordMap>> _pairs(List<RecordMap> items) sync* {
-  for (var i = 0; i < items.length; i += 2) {
-    yield [items[i], if (i + 1 < items.length) items[i + 1]];
   }
 }
 
@@ -492,6 +444,8 @@ class _ToolsPageState extends State<ToolsPage> {
                 (r) => [
                   field(r, 'title'),
                   field(r, 'subtitle'),
+                  englishLabel(field(r, 'title')),
+                  englishLabel(field(r, 'subtitle')),
                 ].join(' ').toLowerCase().contains(query.toLowerCase()),
               )
               .toList(),
@@ -521,6 +475,10 @@ class _ToolsPageState extends State<ToolsPage> {
                   DataRowItem(
                     field(r, 'title'),
                     subtitle: field(r, 'subtitle'),
+                    leading: Icon(
+                      _accountIcon(field(r, 'id')),
+                      color: prism.Theme.of(context).colorScheme.primary,
+                    ),
                     onTap: () => _openTool(context, r),
                   ),
               ],
@@ -589,7 +547,7 @@ class _ToolDetailState extends State<_ToolDetail> {
                 padding: const EdgeInsets.all(12),
                 child: CupertinoTextField(
                   controller: input,
-                  placeholder: '输入公民 Handle',
+                  placeholder: interfaceLabel(context, '输入公民 Handle'),
                   textInputAction: TextInputAction.search,
                   onSubmitted: (q) {
                     if (q.trim().isNotEmpty) load(query: q.trim());
@@ -610,7 +568,7 @@ class _ToolDetailState extends State<_ToolDetail> {
         ),
       inset(RequestStatus(busy: busy, error: error, onRetry: load)),
       if (field(data, 'description').isNotEmpty)
-        inset(Text(field(data, 'description'))),
+        inset(RefugeText(field(data, 'description'))),
       ...detailSections(data),
       if (records(data['sections']).isEmpty && records(data['rows']).isNotEmpty)
         inset(
@@ -695,70 +653,169 @@ class _SettingsPageState extends State<SettingsPage> {
         inset(
           DataGroup(
             children: [
-              DataRowItem(
-                '主题色',
-                value: p.accent.label,
-                onTap: () => run('accent', () async {
-                  final dark =
-                      prism.Theme.of(context).brightness == Brightness.dark;
-                  final accent = await prism.showSheet<RefugeAccent>(
-                    context: context,
-                    builder: (ctx) => RefugeActionList(
-                      title: const Text('主题色'),
-                      actions: [
-                        for (final a in RefugeAccent.values)
-                          RefugeSheetAction(
-                            onPressed: () => Navigator.pop(ctx, a),
-                            child: Row(
-                              children: [
-                                Icon(
-                                  CupertinoIcons.circle_fill,
-                                  color: Color(dark ? a.dark : a.light),
-                                  size: 20,
-                                ),
-                                const SizedBox(width: 14),
-                                Expanded(
-                                  child: Text(
-                                    a.label,
-                                    textAlign: TextAlign.start,
+              Padding(
+                padding: const EdgeInsets.all(12),
+                child: RefugeSegments(
+                  labels: const ['自动', '浅色', '深色'],
+                  value: p.values['followSystem'] == true
+                      ? 0
+                      : p.values['dark']!
+                      ? 2
+                      : 1,
+                  onChanged: (i) => run(
+                    'dark',
+                    () => i == 0
+                        ? p.change('followSystem', true)
+                        : p.change('dark', i == 2),
+                  ),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 10,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const RefugeText(
+                      '主题色',
+                      style: TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                    Wrap(
+                      spacing: 8,
+                      children: [
+                        for (final accent in RefugeAccent.values)
+                          Semantics(
+                            label: interfaceLabel(context, accent.label),
+                            selected: p.accent == accent,
+                            button: true,
+                            child: Builder(
+                              builder: (ctx) {
+                                final fill = Color(
+                                  prism.Theme.of(ctx).brightness ==
+                                          Brightness.dark
+                                      ? accent.dark
+                                      : accent.light,
+                                );
+                                final selected = p.accent == accent;
+                                final duration =
+                                    MediaQuery.disableAnimationsOf(ctx)
+                                    ? Duration.zero
+                                    : const Duration(milliseconds: 200);
+                                return CupertinoButton(
+                                  padding: EdgeInsets.zero,
+                                  onPressed: () => run('accent', () async {
+                                    await p.setAccent?.call(accent);
+                                  }),
+                                  child: SizedBox.square(
+                                    dimension: 44,
+                                    child: Stack(
+                                      alignment: Alignment.center,
+                                      children: [
+                                        AnimatedOpacity(
+                                          opacity: selected ? 1 : 0,
+                                          duration: duration,
+                                          child: Container(
+                                            decoration: BoxDecoration(
+                                              shape: BoxShape.circle,
+                                              border: Border.all(
+                                                color: fill,
+                                                width: 2.5,
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                        Container(
+                                          width: 32,
+                                          height: 32,
+                                          decoration: BoxDecoration(
+                                            shape: BoxShape.circle,
+                                            color: fill,
+                                          ),
+                                        ),
+                                        AnimatedScale(
+                                          scale: selected ? 1 : 0,
+                                          duration: duration,
+                                          curve: Curves.easeOutBack,
+                                          child: Icon(
+                                            CupertinoIcons.check_mark,
+                                            size: 18,
+                                            color: fill.computeLuminance() > .35
+                                                ? CupertinoColors.black
+                                                : CupertinoColors.white,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
                                   ),
-                                ),
-                                if (p.accent == a)
-                                  const Icon(
-                                    CupertinoIcons.check_mark,
-                                    size: 20,
-                                  ),
-                              ],
+                                );
+                              },
                             ),
                           ),
                       ],
-                      cancelButton: RefugeSheetAction(
-                        onPressed: () => Navigator.pop(ctx),
-                        child: const Text('取消'),
-                      ),
                     ),
+                  ],
+                ),
+              ),
+              DataRowItem(
+                '导入苹方字体',
+                subtitle: info['fontInstalled'] == true
+                    ? '已导入'
+                    : '选择苹方 TTF 或 OTF 文件',
+                onTap: () => run('font', () async {
+                  final applied = await appCall<bool>(
+                    'settings.importTypefaces',
                   );
-                  if (accent != null) await p.setAccent?.call(accent);
+                  if (applied && mounted)
+                    setState(() => status = '字体已导入，下次启动生效');
                 }),
               ),
               for (final (key, label) in const [
-                ('dark', '深色主题'),
                 ('glass', '液态玻璃'),
                 ('doubleGlass', '双层液态玻璃'),
                 ('motion', '弹性页面动画'),
-                ('translation', '使用汉化后的名字'),
               ])
                 if (key != 'doubleGlass' || p.values['glass'] == true)
                   DataRowItem(
                     label,
                     trailing: prism.Switch(
                       value: p.values[key]!,
-                      semanticLabel: label,
+                      semanticLabel: interfaceLabel(context, label),
                       onChanged: pending.contains(key)
                           ? null
                           : (v) => run(key, () => p.change(key, v)),
                     ),
                   ),
+            ],
+          ),
+        ),
+        inset(const SectionLabel('语言')),
+        inset(
+          DataGroup(
+            children: [
+              if (p.values['english'] != true)
+                DataRowItem(
+                  '物品译名',
+                  trailing: prism.Switch(
+                    value: p.values['translation']!,
+                    semanticLabel: '物品译名',
+                    onChanged: (v) =>
+                        run('translation', () => p.change('translation', v)),
+                  ),
+                ),
+              for (final (enabled, label) in const [
+                (false, '简体中文'),
+                (true, 'English'),
+              ])
+                DataRowItem(
+                  label,
+                  trailing: p.values['english'] == enabled
+                      ? const Icon(CupertinoIcons.check_mark)
+                      : null,
+                  onTap: () =>
+                      run('english', () => p.change('english', enabled)),
+                ),
             ],
           ),
         ),
@@ -809,7 +866,9 @@ class _SettingsPageState extends State<SettingsPage> {
           ),
         ),
         if (error != null || status != null)
-          inset(Semantics(liveRegion: true, child: Text(error ?? status!))),
+          inset(
+            Semantics(liveRegion: true, child: RefugeText(error ?? status!)),
+          ),
         inset(
           DataGroup(
             children: [
@@ -858,7 +917,7 @@ class _LicensesState extends State<_Licenses> {
     }
     await for (final e in LicenseRegistry.licenses) {
       result.add((
-        name: e.packages.join(' · '),
+        name: e.packages.join('  '),
         text: e.paragraphs.map((p) => p.text).join('\n\n'),
       ));
     }
@@ -891,7 +950,7 @@ class _LicensesState extends State<_Licenses> {
                   back: true,
                   slivers: [
                     inset(
-                      Text(
+                      RefugeText(
                         list[i].text,
                         style: const TextStyle(fontSize: 14, height: 1.4),
                       ),

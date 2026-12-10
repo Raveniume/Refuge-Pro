@@ -1,3 +1,4 @@
+import 'interface_language.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/cupertino.dart';
 import 'package:prism_ui/prism_ui.dart' as prism;
@@ -13,17 +14,17 @@ Future<bool> refugeConfirm(
       context: c,
       child: Builder(
         builder: (d) => prism.AlertDialog(
-          title: title,
+          title: interfaceLabel(c, title),
           destructive: destructive,
-          child: Text(message),
+          child: RefugeText(message),
           actions: [
             prism.TextButton(
               onPressed: () => Navigator.pop(d, false),
-              child: const Text('取消'),
+              child: const RefugeText('取消'),
             ),
             prism.TextButton(
               onPressed: () => Navigator.pop(d, true),
-              child: Text(action),
+              child: RefugeText(action),
             ),
           ],
         ),
@@ -36,66 +37,186 @@ Future<void> refugeNotice(BuildContext c, String title, String message) =>
       context: c,
       child: Builder(
         builder: (d) => prism.AlertDialog(
-          title: title,
-          child: Text(message),
+          title: interfaceLabel(c, title),
+          child: RefugeText(message),
           actions: [
             prism.TextButton(
               onPressed: () => Navigator.pop(d),
-              child: const Text('完成'),
+              child: const RefugeText('完成'),
             ),
           ],
         ),
       ),
     );
 
-class RefugeActionList extends StatelessWidget {
-  const RefugeActionList({
+/// The same header, dismissal target and safe-area treatment used by hangar details.
+class RefugeSheetPanel extends StatelessWidget {
+  const RefugeSheetPanel({
     super.key,
     required this.title,
-    required this.actions,
-    required this.cancelButton,
+    required this.body,
+    this.trailing,
+    this.footer,
   });
-  final Widget title, cancelButton;
-  final List<Widget> actions;
+  final String title;
+  final Widget body;
+  final Widget? trailing, footer;
   @override
   Widget build(BuildContext context) => SafeArea(
     top: false,
-    child: ListView(
-      shrinkWrap: true,
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+    child: Column(
       children: [
-        Center(child: title),
-        const SizedBox(height: 8),
-        ...actions,
-        const SizedBox(height: 8),
-        cancelButton,
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+          child: Row(
+            children: [
+              Expanded(
+                child: RefugeText(
+                  title,
+                  style: TextStyle(
+                    fontSize: 22,
+                    fontWeight: FontWeight.w700,
+                    color: prism.Theme.of(context).colorScheme.onSurface,
+                  ),
+                ),
+              ),
+              Semantics(
+                container: true,
+                child:
+                    trailing ??
+                    CupertinoButton(
+                      padding: EdgeInsets.zero,
+                      onPressed: () => Navigator.pop(context),
+                      child: Icon(
+                        CupertinoIcons.xmark_circle_fill,
+                        semanticLabel: interfaceLabel(context, '关闭'),
+                        size: 27,
+                      ),
+                    ),
+              ),
+            ],
+          ),
+        ),
+        Expanded(child: body),
+        if (footer != null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+            child: Semantics(
+              container: true,
+              explicitChildNodes: true,
+              child: footer,
+            ),
+          ),
       ],
     ),
   );
 }
 
-class RefugeSheetAction extends StatelessWidget {
-  const RefugeSheetAction({
+Future<T?> refugeOptionsSheet<T>(
+  BuildContext context,
+  WidgetBuilder builder, {
+  double height = .56,
+}) => prism.showSheet<T>(
+  context: context,
+  props: prism.SheetProps(
+    detents: [height, .9],
+    backgroundColor: prism.Theme.of(context).brightness == Brightness.dark
+        ? const Color(0xff2c2c2e)
+        : null,
+  ),
+  builder: (sc) =>
+      SizedBox(height: MediaQuery.sizeOf(sc).height, child: builder(sc)),
+);
+
+class RefugeChoiceGroup extends StatelessWidget {
+  const RefugeChoiceGroup({super.key, required this.children});
+  final List<Widget> children;
+  @override
+  Widget build(BuildContext context) {
+    final cs = prism.Theme.of(context).colorScheme;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: cs.surface,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14),
+        child: Column(
+          children: [
+            for (final (i, row) in children.indexed) ...[
+              if (i > 0)
+                SizedBox(
+                  height: 1 / MediaQuery.devicePixelRatioOf(context),
+                  child: ColoredBox(color: cs.outlineVariant),
+                ),
+              row,
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class RefugeChoiceRow extends StatelessWidget {
+  const RefugeChoiceRow({
     super.key,
-    required this.onPressed,
-    required this.child,
-    this.isDefaultAction = false,
+    required this.label,
+    required this.selected,
+    required this.onTap,
   });
-  final VoidCallback onPressed;
-  final Widget child;
-  final bool isDefaultAction;
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
   @override
   Widget build(BuildContext context) => Semantics(
-    selected: isDefaultAction,
+    selected: selected,
     child: CupertinoButton(
-      minimumSize: const Size.fromHeight(48),
-      onPressed: onPressed,
-      child: DefaultTextStyle.merge(
-        style: TextStyle(
-          fontWeight: isDefaultAction ? FontWeight.w700 : FontWeight.w600,
-        ),
-        child: child,
+      padding: const EdgeInsets.symmetric(horizontal: 4),
+      onPressed: onTap,
+      child: Row(
+        children: [
+          Expanded(
+            child: RefugeText(
+              label,
+              style: TextStyle(
+                color: prism.Theme.of(context).colorScheme.onSurface,
+                fontSize: 16,
+              ),
+            ),
+          ),
+          if (selected) const Icon(CupertinoIcons.check_mark, size: 18),
+        ],
       ),
     ),
   );
 }
+
+Future<T?> refugeChoice<T>(
+  BuildContext context,
+  String title,
+  Map<T, String> choices,
+  T? selected, {
+  double height = .56,
+}) => refugeOptionsSheet<T>(
+  context,
+  (sc) => RefugeSheetPanel(
+    title: title,
+    body: ListView(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+      children: [
+        RefugeChoiceGroup(
+          children: [
+            for (final entry in choices.entries)
+              RefugeChoiceRow(
+                label: entry.value,
+                selected: entry.key == selected,
+                onTap: () => Navigator.pop(sc, entry.key),
+              ),
+          ],
+        ),
+      ],
+    ),
+  ),
+  height: height,
+);

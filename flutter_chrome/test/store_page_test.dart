@@ -19,6 +19,8 @@ const products = [
     'price': 7500,
     'category': '舰船',
     'warbond': false,
+    'stockLimited': true,
+    'available': true,
     'image': '',
   },
   {
@@ -121,6 +123,17 @@ Future<dynamic> fixture(MethodCall m) async {
           },
         ],
         'currency': 'USD',
+      };
+    case 'store.targets':
+      return {
+        'targets': [
+          {
+            'id': 2,
+            'skus': [
+              {'id': 777, 'upgradePrice': 4000},
+            ],
+          },
+        ],
       };
     case 'store.sources':
       return {
@@ -228,17 +241,17 @@ void main() {
         lessThan(t.getTopLeft(find.text('Arrow')).dy),
       );
       await tap(t, find.text('筛选'));
-      await tap(t, find.text('500+'));
-      await tap(t, find.byType(CupertinoSwitch));
-      await tap(t, find.text('应用筛选'));
+      await tap(t, find.text(r'$500+'));
+      await tap(t, find.byType(prism.Switch));
+      await tap(t, find.text('完成'));
       expect(find.text('Polaris'), findsOneWidget);
       expect(find.text('Arrow'), findsNothing);
       await tap(t, find.text('涂装'));
       expect(find.text('没有符合条件的商品'), findsOneWidget);
       await tap(t, find.text('已筛选'));
       await tap(t, find.text('全部'));
-      await tap(t, find.byType(CupertinoSwitch));
-      await tap(t, find.text('应用筛选'));
+      await tap(t, find.byType(prism.Switch));
+      await tap(t, find.text('完成'));
       expect(find.text('Livery'), findsOneWidget);
     },
   );
@@ -250,7 +263,7 @@ void main() {
       await tap(t, find.text('存入本地清单'));
       expect(inLocal, 1);
       await tap(t, find.text('官网加购'));
-      expect(find.text('美元单价 \$70'), findsOneWidget);
+      expect(find.text(r'$70'), findsOneWidget);
       await tap(t, find.text('增加'));
       expect(find.text('确认加入 2 件'), findsOneWidget);
       expect(calls.where((x) => x.method == 'store.add'), isEmpty);
@@ -265,6 +278,22 @@ void main() {
       expect(inLocal, 1);
     },
   );
+  testWidgets('limited standard ship opens a live offer before checkout', (
+    t,
+  ) async {
+    await launch(t);
+    await tap(t, find.text('限量舰船'));
+    expect(find.text('Arrow'), findsOneWidget);
+    expect(find.text('Polaris'), findsNothing);
+    await tap(t, find.text('Arrow'));
+    expect(calls.singleWhere((m) => m.method == 'store.offer').arguments, {
+      'id': '101',
+      'creditWave': true,
+    });
+    expect(calls.where((m) => m.method == 'store.add'), isEmpty);
+    await tap(t, find.text('加购并前往结账'));
+    expect(calls.where((m) => m.method == 'store.checkout'), hasLength(1));
+  });
   testWidgets(
     'CCU filters valid sources by edition SKU and sends only the confirmed quote',
     (t) async {
@@ -291,16 +320,19 @@ void main() {
       expect(savingsBox.right, closeTo(costBox.right, 1));
 
       await tap(t, find.text('Arrow').last);
-      expect(find.text('选择升级版本'), findsOneWidget);
-      expect(find.text('选择升级'), findsNothing);
-      expect(find.text('战争债券'), findsOneWidget);
-      expect(find.text('限时'), findsOneWidget);
-      await tap(t, find.text('战争债券版'));
+      expect(find.text('选择升级版本'), findsNothing);
       expect(find.text('Aurora LX'), findsOneWidget);
       expect(find.text('已拥有'), findsOneWidget);
-      expect(calls.singleWhere((x) => x.method == 'store.sources').arguments, {
-        'sku': 777,
-      });
+      expect(
+        calls
+            .singleWhere(
+              (x) =>
+                  x.method == 'store.sources' &&
+                  !(x.arguments as Map).containsKey('mode'),
+            )
+            .arguments,
+        {'sku': 777},
+      );
       await tap(t, find.text('Aurora LX'));
       expect(find.text('USD 40（税前）'), findsOneWidget);
       expect(
@@ -320,17 +352,35 @@ void main() {
     },
   );
   testWidgets(
+    'both endpoints open immediately and RSI filters editions after picking a source first',
+    (t) async {
+      await launch(t);
+      await tap(t, find.byTooltip('升级'));
+      expect(find.text('起始舰船'), findsOneWidget);
+      expect(find.text('目标舰船'), findsOneWidget);
+      await tap(t, find.text('起始舰船'));
+      await tap(t, find.text('Aurora LX'));
+      expect(calls.singleWhere((m) => m.method == 'store.targets').arguments, {
+        'source': 1,
+      });
+      expect(find.text(r'$40'), findsOneWidget);
+      await tap(t, find.text('Arrow').last);
+      expect(find.text('选择升级版本'), findsNothing);
+      expect(find.text('USD 40（税前）'), findsOneWidget);
+      expect(calls.where((m) => m.method == 'store.addUpgrade'), isEmpty);
+      await tap(t, find.text('目标舰船'));
+      expect(find.text('Aurora LX'), findsOneWidget);
+      expect(find.text('选择目标舰船'), findsOneWidget);
+    },
+  );
+  testWidgets(
     'existing CCU opens the official checkout without adding another',
     (t) async {
       upgradedInCart = 1;
       await launch(t);
       await tap(t, find.byTooltip('升级'));
       await tap(t, find.text('Arrow').last);
-      expect(find.text('选择升级版本'), findsOneWidget);
-      expect(find.text('选择升级'), findsNothing);
-      expect(find.text('战争债券'), findsOneWidget);
-      expect(find.text('限时'), findsOneWidget);
-      await tap(t, find.text('战争债券版'));
+      expect(find.text('选择升级版本'), findsNothing);
       await tap(t, find.text('Aurora LX'));
       expect(find.text('官网购物车中已有 1 件'), findsOneWidget);
       expect(find.text('加入购物车并前往官网'), findsNothing);

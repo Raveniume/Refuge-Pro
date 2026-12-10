@@ -17,12 +17,19 @@ Future<void> loadLocalTypefaces(String? directory, Locale locale) async {
       locale.languageCode == 'zh' &&
       (locale.scriptCode == 'Hant' ||
           {'HK', 'MO', 'TW'}.contains(locale.countryCode));
-  final region = traditional ? 'TC' : 'SC';
-  final weights = traditional ? [500, 600] : [500, 600, 700];
-  final loader = FontLoader(refugeFontFamily);
-  for (final weight in weights) {
-    final file = File('$directory/$version/$region-$weight.ttf');
-    loader.addFont(file.readAsBytes().then(ByteData.sublistView));
+  for (final region in traditional ? ['TC', 'SC'] : ['SC', 'TC']) {
+    final loader = FontLoader(refugeFontFamily);
+    var count = 0;
+    for (final weight in [100, 200, 300, 400, 500, 600, 700]) {
+      final file = File('$directory/$version/$region-$weight.ttf');
+      if (await file.exists()) {
+        loader.addFont(file.readAsBytes().then(ByteData.sublistView));
+        count++;
+      }
+    }
+    if (count > 0) {
+      await loader.load();
+      return;
+    }
   }
-  await loader.load();
 }

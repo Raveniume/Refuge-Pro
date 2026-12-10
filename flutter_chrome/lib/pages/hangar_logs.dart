@@ -175,7 +175,7 @@ class _PledgeLogPageState extends State<_PledgeLogPage> {
           Padding(
             padding: const EdgeInsets.fromLTRB(14, 0, 14, 4),
             child: CupertinoSearchTextField(
-              placeholder: '搜索机库日志',
+              placeholder: interfaceLabel(c, '搜索机库日志'),
               onChanged: (value) {
                 query = value;
                 _load();
@@ -223,7 +223,7 @@ class _PledgeLogPageState extends State<_PledgeLogPage> {
                 ? Center(
                     child: loading
                         ? const CupertinoActivityIndicator()
-                        : const Text('没有符合条件的记录'),
+                        : const RefugeText('没有符合条件的记录'),
                   )
                 : _LogList(
                     listKey: ValueKey((kind, query)),
@@ -245,7 +245,7 @@ class _PledgeLogPageState extends State<_PledgeLogPage> {
                                 top: 12,
                                 bottom: 9,
                               ),
-                              child: Text(
+                              child: RefugeText(
                                 day(row),
                                 style: TextStyle(
                                   fontSize: 13,
@@ -377,7 +377,7 @@ class _TimelineEvent extends StatelessWidget {
                             Row(
                               children: [
                                 Expanded(
-                                  child: Text(
+                                  child: RefugeText(
                                     _eventNames[type] ?? _s(type),
                                     style: const TextStyle(
                                       fontSize: 15,
@@ -385,7 +385,7 @@ class _TimelineEvent extends StatelessWidget {
                                     ),
                                   ),
                                 ),
-                                Text(
+                                RefugeText(
                                   time,
                                   style: TextStyle(
                                     color: _sub(c),
@@ -403,12 +403,12 @@ class _TimelineEvent extends StatelessWidget {
                               ],
                             ),
                             const SizedBox(height: 5),
-                            Text(
+                            RefugeText(
                               _s(row['name']),
                               style: const TextStyle(fontSize: 14),
                             ),
                             if (summary.isNotEmpty)
-                              Text(
+                              RefugeText(
                                 summary,
                                 style: TextStyle(fontSize: 13, color: _sub(c)),
                               ),
@@ -418,7 +418,7 @@ class _TimelineEvent extends StatelessWidget {
                                 spacing: 10,
                                 children: [
                                   if (row['price'] != null)
-                                    Text(
+                                    RefugeText(
                                       '$amountLabel ${_usd(row['price']).replaceFirst(RegExp(r'\.00$'), '')}',
                                       style: TextStyle(
                                         color: color,
@@ -427,7 +427,7 @@ class _TimelineEvent extends StatelessWidget {
                                       ),
                                     ),
                                   if (global && row['target'] != null)
-                                    Text(
+                                    RefugeText(
                                       '#${row['target']}',
                                       style: TextStyle(
                                         color: _sub(c),
@@ -461,7 +461,7 @@ class _TimelineEvent extends StatelessWidget {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(
+                              RefugeText(
                                 field.key,
                                 style: TextStyle(fontSize: 11, color: _sub(c)),
                               ),
@@ -599,7 +599,7 @@ class _GameLogsState extends State<_GameLogs> {
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 12),
               child: CupertinoSearchTextField(
-                placeholder: '搜索日志',
+                placeholder: interfaceLabel(c, '搜索日志'),
                 onChanged: (s) {
                   query = s;
                   _page();
@@ -676,7 +676,7 @@ class _GameLogsState extends State<_GameLogs> {
                       if (expanded == i)
                         Padding(
                           padding: const EdgeInsets.all(12),
-                          child: Text(_s(r['text'])),
+                          child: RefugeText(_s(r['text'])),
                         ),
                       _line(c),
                     ],

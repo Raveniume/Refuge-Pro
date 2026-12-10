@@ -4,6 +4,38 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class ProductionDataTest {
+    @Test fun savedBuybackAmountIsUsedOncePerPledgeAndIncompleteStockStaysUnknown() {
+        val from = CcuShip("1", "A", 2000, 0)
+        val to = CcuShip("2", "B", 5000, 0)
+        val row = BuybackItem("Upgrade - A to B", "$12", "", 0, isUpgrade = true,
+            id = 7, idList = listOf(7, 8), quantity = 2, fromShipId = 1, toShipId = 2)
+        val market = plannerMarket(null, listOf(row, row.copy(id = 8, idList = listOf(8))))
+        val buyback = planCcuRoute(from, to, listOf(from, to), emptyList(), market = market)!!.steps.single()
+        assertEquals(CcuOrigin.BUYBACK, buyback.origin)
+        assertEquals(1200, buyback.purchasePrice)
+        assertEquals(2, buyback.buybackCopies)
+        val uncertain = PlannerMarket(storePrices = emptyMap(), unverifiedTargets = setOf(to.id))
+        assertEquals(CcuOrigin.UNKNOWN, planCcuRoute(from, to, listOf(from, to), emptyList(), market = uncertain)!!.steps.single().origin)
+    }
+
+    @Test fun plannerCarriesInitialPledgeThroughOwnedSaleBuybackAndMissingSteps() {
+        val ships = listOf(30000, 37500, 40000, 43500, 44000, 60000, 65000).mapIndexed { i, msrp ->
+            CcuShip(i.toString(), "Ship$i", msrp, 0)
+        }
+        val seed = ships.first().copy(owned = true, paidPrice = 14000, inventoryKey = "fixture/0")
+        fun upgrade(i: Int, cost: Int, id: String) =
+            OwnedCcu(id, "", cost, "", ships[i].name, ships[i + 1].name)
+        val owned = listOf(upgrade(0, 1500, "a"), upgrade(1, 500, "b"), upgrade(1, 500, "c"), upgrade(4, 1000, "d"))
+        val market = PlannerMarket(mapOf("3" to listOf(41000)), mapOf(("3" to "4") to 2))
+        val route = planCcuRoute(seed, ships.last(), ships, owned, market = market)!!
+        assertEquals(listOf(CcuOrigin.HANGAR, CcuOrigin.HANGAR, CcuOrigin.STORE, CcuOrigin.BUYBACK, CcuOrigin.HANGAR, CcuOrigin.MISSING),
+            route.steps.map { it.origin })
+        assertEquals(2, route.steps[1].hangarCopies)
+        assertEquals(2, route.steps[3].buybackCopies)
+        assertEquals(23500, route.shipValue)
+        assertEquals(6500, route.remainingPayment)
+    }
+
     @Test fun onlyTheIncludedUpgradeForThisRouteIsFoldedIntoTheIllustration() {
         val item = HangarItem("Upgrade - Marauder to Prospector Standard Edition", "$5", "", 0,
             isUpgrade = true, upgradeFrom = "Marauder", upgradeTo = "Prospector")

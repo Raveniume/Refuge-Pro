@@ -1,3 +1,4 @@
+import '../interface_language.dart';
 import '../refuge_dialogs.dart';
 import 'dart:async';
 // Cupertino components are bundled with the Flutter SDK targeted by this module.
@@ -7,6 +8,7 @@ import 'package:flutter/services.dart';
 import 'package:prism_ui/prism_ui.dart' as prism;
 import '../refuge_glyphs.dart';
 import '../app_api.dart';
+import '../refuge_preferences.dart';
 import '../account_avatar.dart';
 import '../catalog_controls.dart';
 import '../category_strip.dart';
@@ -31,40 +33,52 @@ Future<T?> _open<T>(BuildContext c, Widget page) =>
 const _confirm = refugeConfirm;
 const _notice = refugeNotice;
 
-Widget _back(BuildContext c) => CupertinoNavigationBarBackButton(
-  previousPageTitle: '',
-  onPressed: () => Navigator.maybePop(c),
+Widget _back(BuildContext c, [VoidCallback? onPressed]) => CupertinoButton(
+  padding: EdgeInsets.zero,
+  minimumSize: const Size.square(44),
+  onPressed: onPressed ?? () => Navigator.maybePop(c),
+  child: Icon(
+    CupertinoIcons.back,
+    size: 23,
+    semanticLabel: CupertinoLocalizations.of(c).backButtonLabel,
+  ),
 );
 Widget _tag(String label, BuildContext c) =>
-    Text(label, style: TextStyle(fontSize: 13, color: _muted(c)));
+    RefugeText(label, style: TextStyle(fontSize: 13, color: _muted(c)));
 Widget _action(
   String label,
   VoidCallback? onTap, {
   IconData? icon,
   bool primary = false,
+  bool stretch = false,
 }) {
   final child = Row(
-    mainAxisSize: MainAxisSize.min,
+    mainAxisSize: stretch ? MainAxisSize.max : MainAxisSize.min,
     mainAxisAlignment: MainAxisAlignment.center,
     children: [
       if (icon != null) ...[Icon(icon, size: 17), const SizedBox(width: 6)],
-      Flexible(child: Text(label, textAlign: TextAlign.center, maxLines: 2)),
+      Flexible(
+        child: RefugeText(label, textAlign: TextAlign.center, maxLines: 2),
+      ),
     ],
   );
-  return primary
-      ? CupertinoButton.filled(
-          minimumSize: const Size(48, 48),
-          borderRadius: BorderRadius.circular(14),
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-          onPressed: onTap,
+  return CupertinoButton(
+    padding: EdgeInsets.zero,
+    minimumSize: const Size(48, 48),
+    onPressed: onTap,
+    child: RefugeControlCapsule(
+      active: primary && onTap != null,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+        child: DefaultTextStyle.merge(
+          style: TextStyle(
+            color: primary && onTap != null ? CupertinoColors.white : null,
+          ),
           child: child,
-        )
-      : CupertinoButton(
-          minimumSize: const Size(48, 48),
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-          onPressed: onTap,
-          child: child,
-        );
+        ),
+      ),
+    ),
+  );
 }
 
 const _radius = Radius.circular(16);
@@ -118,7 +132,7 @@ Widget _info(String text, BuildContext c, {VoidCallback? retry}) => Padding(
   child: Column(
     mainAxisSize: MainAxisSize.min,
     children: [
-      Text(
+      RefugeText(
         text,
         textAlign: TextAlign.center,
         style: TextStyle(color: _muted(c), fontSize: 15),
@@ -146,7 +160,7 @@ Widget _photo(
     excludeFromSemantics: true,
   );
   return ClipRSuperellipse(
-    borderRadius: BorderRadius.circular(hero ? 20 : 12),
+    borderRadius: BorderRadius.circular(hero ? 0 : 12),
     child: SizedBox(
       width: width,
       height: height,
@@ -201,6 +215,22 @@ class StorePage extends StatefulWidget {
 
 class _StorePageState extends State<StorePage> {
   final vm = StoreController();
+  bool? lastTranslation;
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final translated =
+        context
+            .dependOnInheritedWidgetOfExactType<RefugePreferences>()
+            ?.values['translation'] ??
+        true;
+    if (lastTranslation != null && lastTranslation != translated) {
+      vm.useItemNames(translated);
+      unawaited(vm.load());
+    }
+    lastTranslation = translated;
+  }
+
   @override
   void initState() {
     super.initState();
@@ -220,29 +250,13 @@ class _StorePageState extends State<StorePage> {
     String selected,
     ValueChanged<String> change,
   ) async {
-    final chosen = await prism.showSheet<String>(
-      context: context,
-      builder: (sc) => SafeArea(
-        child: ListView(
-          shrinkWrap: true,
-          padding: const EdgeInsets.all(18),
-          children: [
-            Text(
-              title,
-              style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w600),
-            ),
-            for (final s in choices)
-              CupertinoListTile(
-                title: Text(s),
-                trailing: s == selected
-                    ? const Icon(CupertinoIcons.check_mark)
-                    : null,
-                onTap: () => Navigator.pop(sc, s),
-              ),
-          ],
-        ),
-      ),
-      props: const prism.SheetProps(detents: [.43]),
+    final chosen = await refugeChoice(
+      context,
+      title,
+      {for (final s in choices) s: s},
+      selected,
+      height: ((choices.length * 48 + 110) / MediaQuery.sizeOf(context).height)
+          .clamp(.32, .8),
     );
     if (chosen != null && mounted) change(chosen);
   }
@@ -250,40 +264,59 @@ class _StorePageState extends State<StorePage> {
   Future<void> _filter() async {
     var band = vm.band;
     var warbond = vm.warbondOnly;
-    final applied = await prism.showSheet<bool>(
-      context: context,
-      props: const prism.SheetProps(detents: [.62]),
-      builder: (sc) => StatefulBuilder(
-        builder: (sc, setSheet) => SafeArea(
-          child: ListView(
-            padding: const EdgeInsets.all(20),
+    final applied = await refugeOptionsSheet<bool>(
+      context,
+      (sc) => StatefulBuilder(
+        builder: (sc, setSheet) => RefugeSheetPanel(
+          title: '筛选商品',
+          body: ListView(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
             children: [
-              const Text(
-                '筛选商品',
-                style: TextStyle(fontSize: 23, fontWeight: FontWeight.w600),
+              RefugeChoiceGroup(
+                children: [
+                  for (final s in ['全部', '0–100', '100–500', '500+'])
+                    RefugeChoiceRow(
+                      label: s == '全部' ? s : '\$$s',
+                      selected: band == s,
+                      onTap: () => setSheet(() => band = s),
+                    ),
+                ],
               ),
-              const SizedBox(height: 10),
-              _tag('价格区间 · 美元', sc),
-              for (final s in ['全部', '0–100', '100–500', '500+'])
-                CupertinoListTile(
-                  title: Text(s),
-                  trailing: s == band
-                      ? const Icon(CupertinoIcons.check_mark)
-                      : null,
-                  onTap: () => setSheet(() => band = s),
-                ),
-              CupertinoListTile(
-                title: const Text('仅显示战争债券'),
-                trailing: CupertinoSwitch(
-                  value: warbond,
-                  onChanged: (v) => setSheet(() => warbond = v),
-                ),
+              const SizedBox(height: 12),
+              RefugeChoiceGroup(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 6),
+                    child: Row(
+                      children: [
+                        const Expanded(child: RefugeText('仅显示战争债券')),
+                        prism.Switch(
+                          value: warbond,
+                          semanticLabel: interfaceLabel(sc, '仅显示战争债券'),
+                          onChanged: (v) => setSheet(() => warbond = v),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
-              _action('应用筛选', () => Navigator.pop(sc, true), primary: true),
             ],
+          ),
+          footer: SizedBox(
+            width: double.infinity,
+            child: _action(
+              '完成',
+              () => Navigator.pop(sc, true),
+              primary: true,
+              stretch: true,
+            ),
           ),
         ),
       ),
+      height:
+          ((MediaQuery.textScalerOf(context).scale(16) * 5 + 340) /
+                  MediaQuery.sizeOf(context).height)
+              .clamp(.48, .85),
     );
     if (applied == true && mounted) vm.filter(band: band, warbond: warbond);
   }
@@ -389,6 +422,21 @@ class _StorePageState extends State<StorePage> {
               CupertinoSliverRefreshControl(
                 onRefresh: () => vm.load(refresh: true),
               ),
+              if (vm.category == '舰船' && vm.search.isEmpty)
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: _insets,
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: refugeCatalogTool(
+                        c,
+                        '限量舰船',
+                        RefugeGlyphs.featured,
+                        () => _open<void>(c, _LimitedShipPage(store: vm)),
+                      ),
+                    ),
+                  ),
+                ),
               if (vm.error != null && vm.products.isEmpty && !vm.throttled)
                 SliverToBoxAdapter(
                   child: _info(
@@ -493,7 +541,7 @@ class _ProductRow extends StatelessWidget {
                         Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(
+                            RefugeText(
                               product['title'],
                               style: TextStyle(
                                 fontSize: 15,
@@ -506,7 +554,7 @@ class _ProductRow extends StatelessWidget {
                                 metadata != product['title'])
                               Padding(
                                 padding: const EdgeInsets.only(top: 4),
-                                child: Text(
+                                child: RefugeText(
                                   metadata,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
@@ -531,7 +579,7 @@ class _ProductRow extends StatelessWidget {
                                       horizontal: 7,
                                       vertical: 2,
                                     ),
-                                    child: Text(
+                                    child: RefugeText(
                                       'Warbond',
                                       style: TextStyle(
                                         color: offerColor,
@@ -550,7 +598,7 @@ class _ProductRow extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.end,
                           children: [
                             Expanded(
-                              child: Text(
+                              child: RefugeText(
                                 product['category'] ?? '',
                                 style: TextStyle(
                                   fontSize: 12,
@@ -560,7 +608,7 @@ class _ProductRow extends StatelessWidget {
                                 ),
                               ),
                             ),
-                            Text(
+                            RefugeText(
                               storeMoney(product['price']),
                               style: TextStyle(
                                 fontSize: 15,
@@ -644,32 +692,78 @@ class _ProductPageState extends State<_ProductPage> {
                 child: ListView(
                   padding: const EdgeInsets.all(16),
                   children: [
-                    _photo(c, p['image'], double.infinity, 195, hero: true),
-                    const SizedBox(height: 17),
-                    _group(
-                      c,
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          _tag(p['category'], c),
-                          const SizedBox(height: 4),
-                          Text(
-                            p['title'],
-                            style: const TextStyle(
-                              fontSize: 24,
-                              fontWeight: FontWeight.w700,
+                    ClipRSuperellipse(
+                      borderRadius: BorderRadius.circular(22),
+                      child: ColoredBox(
+                        color: _surface(c),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            AspectRatio(
+                              aspectRatio: 16 / 9,
+                              child: _photo(
+                                c,
+                                p['image'],
+                                double.infinity,
+                                double.infinity,
+                                hero: true,
+                              ),
                             ),
-                          ),
-                          Text(
-                            storeMoney(p['price']),
-                            style: TextStyle(
-                              fontSize: 21,
-                              fontWeight: FontWeight.w500,
-                              color: CupertinoColors.label.resolveFrom(c),
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(
+                                16,
+                                14,
+                                16,
+                                16,
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    children: [
+                                      Expanded(child: _tag(p['category'], c)),
+                                      if (p['warbond'] == true) _tag('战争债券', c),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 5),
+                                  Row(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Expanded(
+                                        child: RefugeText(
+                                          p['title'],
+                                          style: const TextStyle(
+                                            fontSize: 20,
+                                            height: 1.24,
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 12),
+                                      RefugeText(
+                                        storeMoney(p['price']),
+                                        style: TextStyle(
+                                          fontSize: 19,
+                                          fontWeight: FontWeight.w600,
+                                          color: prism.Theme.of(
+                                            c,
+                                          ).colorScheme.primary,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  if (p['name'] != p['title'] &&
+                                      (p['name'] ?? '').toString().isNotEmpty)
+                                    Padding(
+                                      padding: const EdgeInsets.only(top: 5),
+                                      child: _tag(p['name'], c),
+                                    ),
+                                ],
+                              ),
                             ),
-                          ),
-                          if (p['warbond'] == true) _tag('战争债券', c),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
                     if (p['category'] == '舰船')
@@ -701,14 +795,14 @@ class _ProductPageState extends State<_ProductPage> {
                               if ((d['manufacturer'] ?? '')
                                   .toString()
                                   .isNotEmpty)
-                                Text(
+                                RefugeText(
                                   d['manufacturer'],
                                   style: const TextStyle(
                                     fontWeight: FontWeight.w600,
                                   ),
                                 ),
                               if (description.toString().isNotEmpty)
-                                Text(
+                                RefugeText(
                                   description,
                                   style: const TextStyle(
                                     fontSize: 15,
@@ -717,8 +811,10 @@ class _ProductPageState extends State<_ProductPage> {
                                 ),
                               for (final entry in specs.entries)
                                 CupertinoListTile(
-                                  title: Text(entry.key),
-                                  additionalInfo: Text(entry.value.toString()),
+                                  title: RefugeText(entry.key),
+                                  additionalInfo: RefugeText(
+                                    entry.value.toString(),
+                                  ),
                                 ),
                             ],
                           ),

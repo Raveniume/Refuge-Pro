@@ -64,6 +64,7 @@ void main() {
         .setMockMethodCallHandler(refugeApi, (call) async {
           calls.add(call);
           return switch (call.method) {
+            'hangar.plannerSources' => {'updated': true},
             'app.settings' => {'translation': true},
             'profile.get' => {'presence': 'ONLINE'},
             'hangar.list' => {
@@ -204,20 +205,20 @@ void main() {
       await open(t, settle: false);
       await t.pump();
       expect(find.text('机库清单'), findsOneWidget);
-      expect(find.bySemanticsLabel('机库清单 · 0 件'), findsNothing);
+      expect(find.bySemanticsLabel('机库清单  0 件'), findsNothing);
       await t.tap(find.text('回购'));
       await t.pump();
       expect(find.text('回购清单'), findsOneWidget);
-      expect(find.bySemanticsLabel('回购清单 · 0 件'), findsNothing);
+      expect(find.bySemanticsLabel('回购清单  0 件'), findsNothing);
       buybackRead.complete();
       hangarRead.complete();
       await t.pumpAndSettle();
-      expect(find.bySemanticsLabel('回购清单 · 0 件'), findsOneWidget);
+      expect(find.bySemanticsLabel('回购清单  0 件'), findsOneWidget);
       await t.tap(find.text('机库'));
       await t.pumpAndSettle();
       expect(find.text('无法读取机库'), findsOneWidget);
       expect(find.text('机库清单'), findsOneWidget);
-      expect(find.bySemanticsLabel('机库清单 · 0 件'), findsNothing);
+      expect(find.bySemanticsLabel('机库清单  0 件'), findsNothing);
     },
   );
 
@@ -504,7 +505,7 @@ void main() {
       await t.tap(find.bySemanticsLabel('赠送').last);
       await t.pumpAndSettle();
       expect(find.text('选择物品'), findsOneWidget);
-      await t.tap(find.text('#105  ·  2026-11-09'));
+      await t.tap(find.text('#105  2026-11-09'));
       await t.pumpAndSettle();
       expect(find.text('#105'), findsOneWidget);
       expect(find.text('收件人邮箱'), findsOneWidget);

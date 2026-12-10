@@ -1,3 +1,4 @@
+import 'interface_language.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:prism_ui/prism_ui.dart' as prism;
@@ -45,22 +46,22 @@ class AppUpdateChecker {
         child: Builder(
           builder: (dialog) => prism.AlertDialog(
             title: '发现新版本',
-            child: Text('Refuge Pro $version'),
+            child: RefugeText('Refuge Pro $version'),
             actions: [
               prism.TextButton(
                 onPressed: () => Navigator.pop(dialog),
-                child: const Text('稍后'),
+                child: const RefugeText('稍后'),
               ),
               if (!automatic || !hasApk)
                 prism.TextButton(
                   onPressed: () =>
                       Navigator.pop(dialog, _UpdateAction.releasePage),
-                  child: const Text('查看更新'),
+                  child: const RefugeText('查看更新'),
                 ),
               if (hasApk)
                 prism.TextButton(
                   onPressed: () => Navigator.pop(dialog, _UpdateAction.install),
-                  child: const Text('更新'),
+                  child: const RefugeText('更新'),
                 ),
             ],
           ),

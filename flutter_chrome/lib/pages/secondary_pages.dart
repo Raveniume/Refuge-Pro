@@ -1,3 +1,4 @@
+import '../interface_language.dart';
 import 'dart:async';
 
 // The Android module uses the Cupertino widgets shipped by the pinned SDK.
@@ -186,7 +187,7 @@ class _TerminalPageState extends State<TerminalPage> {
       final source = [
         field(catalog.metadata, 'source'),
         field(catalog.metadata, 'version'),
-      ].where((s) => s.isNotEmpty).join(' · ');
+      ].where((s) => s.isNotEmpty).join('  ');
       final page = SecondaryPage(
         title: _titles[widget.kind]!,
         root: widget.root,
@@ -245,7 +246,7 @@ class _TerminalPageState extends State<TerminalPage> {
                                   ).colorScheme.primary,
                                 ),
                                 const SizedBox(height: 8),
-                                Text(
+                                RefugeText(
                                   box.$1,
                                   textAlign: TextAlign.center,
                                   style: const TextStyle(fontSize: 13),
@@ -283,7 +284,7 @@ class _TerminalPageState extends State<TerminalPage> {
                   alignment: WrapAlignment.spaceBetween,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    Text(
+                    RefugeText(
                       '${_categories[category]}资料',
                       style: const TextStyle(
                         fontSize: 16,
@@ -331,7 +332,7 @@ class _TerminalPageState extends State<TerminalPage> {
                   if (catalog.total > 0) '${catalog.total} 条任务',
                   if (missionChinese && catalog.metadata['hasChinese'] == false)
                     '中文包未载入',
-                ].join(' · '),
+                ].join('  '),
                 chinese: missionChinese,
                 onChanged: setMissionLanguage,
               ),
@@ -351,8 +352,8 @@ class _TerminalPageState extends State<TerminalPage> {
                   field(r, 'manufacturer'),
                   field(r, 'subtitle'),
                   if (r['tags'] is List)
-                    (r['tags'] as List).take(3).join(' · '),
-                ].where((s) => s.isNotEmpty).join(' · ');
+                    (r['tags'] as List).take(3).join('  '),
+                ].where((s) => s.isNotEmpty).join('  ');
                 final image = field(r, 'imageUrl');
                 void openRecord() => openPage(
                   context,
@@ -385,7 +386,7 @@ class _TerminalPageState extends State<TerminalPage> {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       if (reward.isNotEmpty && textScale < 1.4)
-                        Text(
+                        RefugeText(
                           reward,
                           style: TextStyle(
                             fontSize: 12,
@@ -447,11 +448,11 @@ class _TerminalPageState extends State<TerminalPage> {
                                     ),
                                   ),
                                   const SizedBox(height: 3),
-                                  Text(
+                                  RefugeText(
                                     [
                                       metadata,
                                       if (textScale >= 1.4) reward,
-                                    ].where((s) => s.isNotEmpty).join(' · '),
+                                    ].where((s) => s.isNotEmpty).join('  '),
                                     style: TextStyle(
                                       fontSize: 12,
                                       height: 1.15,
@@ -507,7 +508,7 @@ class _TerminalPageState extends State<TerminalPage> {
             inset(
               CupertinoButton(
                 onPressed: catalog.busy ? null : catalog.next,
-                child: Text('加载更多（${catalog.rows.length} / ${catalog.total}）'),
+                child: RefugeText('加载更多（${catalog.rows.length} / ${catalog.total}）'),
               ),
             ),
         ],
@@ -590,7 +591,7 @@ class _TerminalCatalogRow extends StatelessWidget {
                             Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text(
+                                RefugeText(
                                   field(record, 'name'),
                                   style: TextStyle(
                                     fontSize: 16,
@@ -600,7 +601,7 @@ class _TerminalCatalogRow extends StatelessWidget {
                                   ),
                                 ),
                                 if (manufacturer.isNotEmpty)
-                                  Text(
+                                  RefugeText(
                                     manufacturer,
                                     style: TextStyle(
                                       fontSize: 13,
@@ -608,7 +609,7 @@ class _TerminalCatalogRow extends StatelessWidget {
                                     ),
                                   ),
                                 if (tags.isNotEmpty)
-                                  Text(
+                                  RefugeText(
                                     tags,
                                     style: TextStyle(
                                       fontSize: 13,
@@ -620,7 +621,7 @@ class _TerminalCatalogRow extends StatelessWidget {
                             Row(
                               children: [
                                 Expanded(
-                                  child: Text(
+                                  child: RefugeText(
                                     field(record, 'value'),
                                     style: TextStyle(
                                       fontSize: 14,
@@ -628,7 +629,7 @@ class _TerminalCatalogRow extends StatelessWidget {
                                     ),
                                   ),
                                 ),
-                                Text(
+                                RefugeText(
                                   field(record, 'usd'),
                                   style: TextStyle(
                                     fontSize: 15,
@@ -672,7 +673,7 @@ class _MissionLanguageBar extends StatelessWidget {
   Widget build(BuildContext context) => Row(
     children: [
       Expanded(
-        child: Text(
+        child: RefugeText(
           caption,
           style: TextStyle(
             fontSize: 13,
@@ -680,12 +681,13 @@ class _MissionLanguageBar extends StatelessWidget {
           ),
         ),
       ),
-      CupertinoSlidingSegmentedControl<bool>(
-        groupValue: chinese,
-        children: const {true: Text('中文'), false: Text('EN')},
-        onValueChanged: (value) {
-          if (value != null && value != chinese) onChanged(value);
-        },
+      SizedBox(
+        width: 128,
+        child: RefugeSegments(
+          labels: const ['中文', 'EN'],
+          value: chinese ? 0 : 1,
+          onChanged: (i) => onChanged(i == 0),
+        ),
       ),
     ],
   );
@@ -787,6 +789,8 @@ class _RecordDetailPageState extends State<RecordDetailPage> {
         widget.kind == 'terminal' ? 'terminal.detail' : 'knowledge.detail',
         {
           'id': widget.id,
+          if (widget.kind == 'terminal' && revalidate) 'cacheOnly': true,
+          if (widget.kind == 'terminal') 'category': data['category'],
           'kind': widget.kind,
           'refresh': refresh,
           'chinese': widget.kind == 'missions'
@@ -815,6 +819,8 @@ class _RecordDetailPageState extends State<RecordDetailPage> {
           ? '任务详情'
           : widget.kind == 'blueprints'
           ? '蓝图详情'
+          : widget.kind == 'terminal'
+          ? '物品详情'
           : title,
       back: true,
       refresh: () => load(refresh: true),
@@ -840,7 +846,7 @@ class _RecordDetailPageState extends State<RecordDetailPage> {
           ),
         ],
         inset(RequestStatus(error: error, busy: busy, onRetry: load)),
-        if (widget.kind == 'blueprints')
+        if (widget.kind == 'blueprints' || widget.kind == 'terminal')
           inset(
             ClipRSuperellipse(
               borderRadius: BorderRadius.circular(18),
@@ -866,12 +872,28 @@ class _RecordDetailPageState extends State<RecordDetailPage> {
                     Expanded(
                       child: Padding(
                         padding: const EdgeInsets.all(14),
-                        child: Text(
-                          title,
-                          style: const TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.w700,
-                          ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            RefugeText(
+                              title,
+                              style: const TextStyle(
+                                fontSize: 20,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            if (field(data, 'originalName').isNotEmpty &&
+                                field(data, 'originalName') != title)
+                              RefugeText(
+                                field(data, 'originalName'),
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  color: prism.Theme.of(
+                                    context,
+                                  ).colorScheme.onSurfaceVariant,
+                                ),
+                              ),
+                          ],
                         ),
                       ),
                     ),
@@ -910,7 +932,7 @@ class _RecordDetailPageState extends State<RecordDetailPage> {
                       ),
                       style: const TextStyle(fontSize: 16, height: 1.40),
                     )
-                  : Text(
+                  : RefugeText(
                       field(data, 'description'),
                       style: const TextStyle(height: 1.45),
                     ),
@@ -954,6 +976,16 @@ class _RecordDetailPageState extends State<RecordDetailPage> {
             ),
           ),
         ...detailSections(data),
+        if (field(data, 'finderUrl').isNotEmpty)
+          inset(DataGroup(children: [
+            DataRowItem('Erkul Finder', onTap: () async {
+              try {
+                await appCall('app.openUrl', {'url': data['finderUrl']});
+              } catch (e) {
+                if (context.mounted) await notice(context, '无法打开链接', errorText(e));
+              }
+            }),
+          ])),
         for (final slot in records(data['materials']))
           inset(
             MaterialChoice(

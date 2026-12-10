@@ -1,7 +1,14 @@
 package com.refuge.next.data
 
 import android.content.Context
+import android.util.AtomicFile
 import android.util.Log
+import java.io.File
+import java.util.UUID
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.RequestBody.Companion.toRequestBody
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -60,22 +67,75 @@ class ProductionTranslationRepository(context: Context) : TranslationRepository 
         }.onFailure { Log.w("RefugeTranslation", "Failed to load game localization additions", it) }
             .getOrDefault(emptyMap<String, String>() to emptyMap())
     }
-    private val translator by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
-        LegacyNameTranslator(translations, gameNames.first, gameNames.second) {
+    private val cache = AtomicFile(File(appContext.filesDir, "refuge-dictionary.json"))
+    private val preferences = appContext.getSharedPreferences("refuge_dictionary", Context.MODE_PRIVATE)
+    private val client = OkHttpClient()
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private var checkedHour = -1L
+    private var checking = false
+    private data class Dictionary(val version: Int, val translator: LegacyNameTranslator)
+    @Volatile private var downloaded: Dictionary? = null
+    private fun dictionary(version: Int, entries: Map<String, String>) = Dictionary(version,
+        LegacyNameTranslator(translations + entries, gameNames.first, gameNames.second) {
             loadMap(appContext, "data/item_names.json")
+        })
+    private fun readDictionary(root: JSONObject): Dictionary {
+        val rows = root.getJSONObject("entries")
+        require(rows.length() > 0)
+        return dictionary(root.getInt("version"), rows.keys().asSequence().associateWith { rows.getString(it) })
+    }
+    private val saved by lazy {
+        runCatching { readDictionary(JSONObject(cache.openRead().bufferedReader().use { it.readText() })) }
+            .getOrElse { dictionary(0, emptyMap()) }
+    }
+
+    /** Revalidate on foreground reads, keeping the active table usable during transfer. */
+    @Synchronized fun checkForUpdates() {
+        val hour = System.currentTimeMillis() / 3_600_000
+        if (checking || checkedHour == hour) return
+        checkedHour = hour
+        checking = true
+        scope.launch {
+            try {
+                val current = downloaded ?: saved
+                val clientId = preferences.getString("client", null) ?: UUID.randomUUID().toString().also {
+                    preferences.edit().putString("client", it).apply()
+                }
+                val payload = JSONObject().put("version", com.refuge.next.BuildConfig.VERSION_NAME)
+                    .put("androidVersion", android.os.Build.VERSION.SDK_INT.toString()).put("systemModel", "Android")
+                val manifest = Request.Builder().url("https://biaoju.site:6188/v2/version")
+                    .header("cirno-token", clientId).post(payload.toString().toRequestBody("application/json".toMediaType())).build()
+                val info = jsonResponse(manifest)
+                val version = info.getInt("translationVersionCode")
+                if (version <= current.version) return@launch
+                val request = Request.Builder().url(info.getString("translationUrl")).build()
+                require(request.url.isHttps)
+                val snapshot = JSONObject().put("version", version).put("entries", jsonResponse(request))
+                val next = readDictionary(snapshot)
+                val out = cache.startWrite()
+                try {
+                    out.write(snapshot.toString().toByteArray(Charsets.UTF_8))
+                    cache.finishWrite(out)
+                } catch (e: Exception) {
+                    cache.failWrite(out)
+                    throw e
+                }
+                downloaded = next
+            } catch (e: Exception) {
+                Log.w("RefugeTranslation", "Dictionary update unavailable", e)
+            } finally {
+                synchronized(this@ProductionTranslationRepository) { checking = false }
+            }
         }
     }
-    private val warmScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
-    init {
-        // The larger game-item dictionary is only needed for component lookups.
-        warmScope.launch {
-            translator
-        }
+    private fun jsonResponse(request: Request): JSONObject = client.newCall(request).execute().use {
+        check(it.isSuccessful)
+        JSONObject(requireNotNull(it.body).string())
     }
 
-    override fun translate(value: String): String = translator.translate(value)
-    override fun translateGameItem(value: String): String = translator.translateGameItem(value)
+    override fun translate(value: String): String = (downloaded ?: saved).translator.translate(value)
+    override fun translateGameItem(value: String): String = (downloaded ?: saved).translator.translateGameItem(value)
 
     private fun loadMap(context: Context, path: String): Map<String, String> = runCatching {
         val json = JSONObject(context.assets.open(path).bufferedReader().use { it.readText() })
@@ -111,7 +171,7 @@ internal class LegacyNameTranslator(
         gameShipNames[compactIdentifier(normalized)]?.let { return it }
         val translated = normalized.split(" - ").joinToString(" - ") { part ->
             if (part.contains(" to ", true) && part.contains("Edition", true)) translateUpgradePart(part)
-            else part.split(" · ").joinToString(" · ") { segment ->
+            else part.split(" \u00b7 ").joinToString("  ") { segment ->
                 corrections[segment] ?: translations[segment] ?: segment.split(" / ").joinToString(" / ") { term ->
                     corrections[term] ?: translations[term] ?: term
                 }

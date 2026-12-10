@@ -32,6 +32,46 @@ internal fun currentUpgradeCatalog(dictionary: JSONObject, filtered: JSONObject)
     val saleTerms = upgradePriceTerms(filtered)
     check(catalogTerms != null && catalogTerms == saleTerms) { "RSI 目录计价方式未确认，请刷新" }
     data.put("app", filtered.getJSONObject("data").getJSONObject("app"))
-    return JSONObject().put("data", data)
+    val sources = filtered.getJSONObject("data").optJSONObject("from")?.optJSONArray("ships")
+    return JSONObject().put("data", data).apply { if (sources != null) put("fromIds", JSONArray(sources.objects().map { it.getInt("id") })) }
         .put("currentSaleSchema", 1).put("fetchedAt", System.currentTimeMillis())
+}
+
+/** Sale prices and stock are a dated, account-scoped estimate, never a checkout quote. */
+internal fun plannerMarket(catalog: JSONObject?, buybacks: List<BuybackItem>?): PlannerMarket {
+    val terms = catalog?.let(::upgradePriceTerms)
+    val rows = catalog?.takeIf { it.optInt("currentSaleSchema") == 1 && terms?.currencyCode == "USD" && !terms.isTaxInclusive }
+        ?.optJSONObject("data")?.optJSONArray("ships")
+    val unverifiedTargets = mutableSetOf<String>()
+    val prices = rows?.let {
+        buildMap<String, List<Int>> {
+            for (i in 0 until rows.length()) {
+                val ship = rows.getJSONObject(i)
+                val skus = ship.optJSONArray("skus") ?: continue
+                put(ship.getInt("id").toString(), buildList {
+                    for (j in 0 until skus.length()) {
+                        val sku = skus.getJSONObject(j)
+                        val id = ship.getInt("id").toString()
+                        val price = sku.optInt("price")
+                        val stock = sku.opt("availableStock") as? Number
+                        if (sku.opt("available") == false ||
+                            (sku.opt("unlimitedStock") == false && stock != null && stock.toInt() <= 0)) continue
+                        if (price > 0 && sku.opt("available") == true &&
+                            (sku.opt("unlimitedStock") == true || (stock?.toInt() ?: 0) > 0)) add(price)
+                        else unverifiedTargets += id
+                    }
+                })
+            }
+        }
+    }
+    val byPair = buybacks.orEmpty().filter { it.isUpgrade && it.fromShipId > 0 && it.toShipId > 0 }
+        .groupBy { it.fromShipId.toString() to it.toShipId.toString() }
+    val copies = byPair.mapValues { (_, rows) ->
+        rows.flatMap { row -> row.idList.ifEmpty { listOf(row.id) } }.filter { it > 0 }.distinct().size
+    }
+    val buybackPrices = byPair.mapNotNull { (pair, entries) ->
+        // Even a saved buyback amount is indicative until RSI issues a fresh quote.
+        entries.mapNotNull { parseUpgradeUsdCents(it.price) }.filter { it > 0 }.minOrNull()?.let { pair to it }
+    }.toMap()
+    return PlannerMarket(prices, copies, buybacks != null, buybackPrices, unverifiedTargets)
 }

@@ -1,3 +1,5 @@
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:refuge_chrome/strings.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -28,6 +30,15 @@ void main() {
     for (final scale in [1.0, 2.8]) {
       await tester.pumpWidget(
         prism.PrismApp(
+          locale: const Locale('zh', 'CN'),
+          supportedLocales: const [Locale('zh', 'CN')],
+          localizationsDelegates: const [
+            RefugeStringsDelegate(), GlobalWidgetsLocalizations.delegate,
+            // ignore: deprecated_member_use
+            GlobalCupertinoLocalizations.delegate,
+            // ignore: deprecated_member_use
+            GlobalMaterialLocalizations.delegate,
+          ],
           textScale: scale,
           home: CustomScrollView(slivers: detailSections(data)),
         ),

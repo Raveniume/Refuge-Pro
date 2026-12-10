@@ -40,6 +40,7 @@ class StoreController extends ChangeNotifier {
           (q.isEmpty ||
               [
                 p['name'],
+                p['alias'],
                 p['title'],
                 p['metadata'],
                 p['manufacturer'] ?? '',
@@ -64,6 +65,20 @@ class StoreController extends ChangeNotifier {
       for (var i = 0; i < visible.length; i++) visible[i]['id'] as String: i,
     };
     notifyListeners();
+  }
+
+  void useItemNames(bool translated) {
+    products = [
+      for (final product in products)
+        {
+          ...product,
+          'title': product[translated ? 'alias' : 'name'] ?? product['title'],
+          'metadata':
+              product[translated ? 'translatedMetadata' : 'originalMetadata'] ??
+              product['metadata'],
+        },
+    ];
+    filter();
   }
 
   Future<void> load({bool refresh = false}) async {

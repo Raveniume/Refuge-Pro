@@ -29,6 +29,7 @@ data class TerminalItem(
     /** Source identifier for the legacy item_names lookup; name remains the English display name. */
     val className: String? = null,
     val filterAttributes: Map<String, String> = emptyMap(),
+    val englishDescription: String? = null,
 )
 
 /** A read-only, local loadout assembled from the terminal snapshot. */
@@ -335,6 +336,7 @@ data class OwnedCcu(
     val appliedTo: String,
     val fromShip: String = title.substringBefore(" → ").substringBefore(" to ").trim(),
     val toShip: String = appliedTo,
+    val priceKnown: Boolean = true,
 )
 
 data class CcuChainStep(
@@ -392,11 +394,24 @@ private val productionToolDetails: Map<String, ToolDetail> = mapOf(
 fun eligibleTargetShips(seed: CcuShip, ships: Iterable<CcuShip>): List<CcuShip> =
     ships.filter { it.purchasePrice > seed.purchasePrice }
 
+enum class CcuOrigin { HANGAR, STORE, BUYBACK, MISSING, UNKNOWN }
+
+data class PlannerMarket(
+    val storePrices: Map<String, List<Int>>? = null,
+    val buybackCopies: Map<Pair<String, String>, Int> = emptyMap(),
+    val buybackKnown: Boolean = true,
+    val buybackPrices: Map<Pair<String, String>, Int> = emptyMap(),
+    val unverifiedTargets: Set<String> = emptySet(),
+)
+
 data class CcuRouteStep(
     val from: CcuShip,
     val to: CcuShip,
     val purchasePrice: Int,
     val owned: OwnedCcu? = null,
+    val origin: CcuOrigin = if (owned != null) CcuOrigin.HANGAR else CcuOrigin.UNKNOWN,
+    val hangarCopies: Int = 0,
+    val buybackCopies: Int = 0,
 )
 
 data class CcuRoutePlan(
@@ -407,7 +422,7 @@ data class CcuRoutePlan(
     val selectedOwned: List<OwnedCcu>
         get() = steps.mapNotNull { it.owned }
     val ownedPurchasePrice: Int
-        get() = selectedOwned.sumOf { it.purchasePrice }
+        get() = steps.filter { it.owned != null }.sumOf { it.purchasePrice }
     val remainingPayment: Int
         get() = steps.filter { it.owned == null }.sumOf { it.purchasePrice }
     val standardPayment: Int
@@ -415,7 +430,7 @@ data class CcuRoutePlan(
     val maximumSavings: Int
         get() = (standardPayment - remainingPayment).coerceAtLeast(0)
     val shipValue: Int
-        get() = calculateShipValue(seed.paidPrice ?: seed.purchasePrice, selectedOwned.map { it.purchasePrice }, remainingPayment)
+        get() = (seed.paidPrice ?: seed.purchasePrice) + ownedPurchasePrice + remainingPayment
 }
 
 private data class PlannerEdge(
@@ -424,14 +439,15 @@ private data class PlannerEdge(
     val purchasePrice: Int,
     val remainingSpend: Int,
     val owned: OwnedCcu? = null,
+    val origin: CcuOrigin = if (owned != null) CcuOrigin.HANGAR else CcuOrigin.UNKNOWN,
 )
 
-private data class PlannerScore(val remainingSpend: Int, val purchaseCost: Int, val steps: Int)
+private data class PlannerScore(val remainingSpend: Int, val purchaseCost: Int, val steps: Int, val missingCost: Int = 0)
 
 private data class PlannerQueueEntry(val shipId: String, val score: PlannerScore)
 
 private fun comparePlannerScore(left: PlannerScore, right: PlannerScore): Int =
-    compareValuesBy(left, right, PlannerScore::remainingSpend, PlannerScore::purchaseCost, PlannerScore::steps)
+    compareValuesBy(left, right, PlannerScore::missingCost, PlannerScore::remainingSpend, PlannerScore::purchaseCost, PlannerScore::steps)
 
 /**
  * Offline remaining-spend planner. Normal upgrades cost the MSRP delta while
@@ -446,22 +462,23 @@ fun planCcuRoute(
     ships: Iterable<CcuShip>,
     owned: Iterable<OwnedCcu>,
     optimization: CcuOptimization = CcuOptimization.NEW_SPEND,
+    market: PlannerMarket = PlannerMarket(),
 ): CcuRoutePlan? {
     if (target.purchasePrice <= seed.purchasePrice) return null
     fun compare(left: PlannerScore, right: PlannerScore): Int = if (optimization == CcuOptimization.TOTAL_COST)
-        compareValuesBy(left, right, PlannerScore::purchaseCost, PlannerScore::remainingSpend, PlannerScore::steps)
+        compareValuesBy(left, right, PlannerScore::missingCost, PlannerScore::purchaseCost, PlannerScore::remainingSpend, PlannerScore::steps)
     else comparePlannerScore(left, right)
     val orderedShips = (ships + listOf(seed, target))
         .distinctBy { it.id }
         .filter { it.purchasePrice > 0 }
         .sortedWith(compareBy<CcuShip> { it.purchasePrice }.thenBy { it.id })
     val shipById = orderedShips.associateBy { it.id }
-    val shipByName = orderedShips.associateBy { shipAlias(it.name) }
-    val ownedEdges = owned.mapNotNull { ccu ->
+    val shipByName = orderedShips.groupBy { shipAlias(it.name) }.mapValues { (_, models) -> models.singleOrNull() }
+    val ownedEdges = owned.distinctBy { it.id }.mapNotNull { ccu ->
         val from = shipByName[shipAlias(ccu.fromShip)] ?: return@mapNotNull null
         val to = shipByName[shipAlias(ccu.toShip)] ?: return@mapNotNull null
         if (to.purchasePrice <= from.purchasePrice) return@mapNotNull null
-        PlannerEdge(from, to, ccu.purchasePrice.coerceAtLeast(0), 0, ccu)
+        PlannerEdge(from, to, if (ccu.priceKnown) ccu.purchasePrice.coerceAtLeast(0) else to.purchasePrice - from.purchasePrice, 0, ccu)
     }.groupBy { it.from.id }
 
     val startScore = PlannerScore(0, 0, 0)
@@ -480,7 +497,18 @@ fun planCcuRoute(
             .filter { it.purchasePrice > from.purchasePrice && it.purchasePrice <= target.purchasePrice }
             .map { to ->
                 val delta = to.purchasePrice - from.purchasePrice
-                PlannerEdge(from, to, delta, delta)
+                val store = market.storePrices?.get(to.id)?.filter { it > from.purchasePrice }?.minOrNull()
+                val pair = from.id to to.id
+                val buyback = if ((market.buybackCopies[pair] ?: 0) > 0) market.buybackPrices[pair] ?: delta else null
+                val origin = when {
+                    store != null && (buyback == null || store - from.purchasePrice <= buyback) -> CcuOrigin.STORE
+                    buyback != null -> CcuOrigin.BUYBACK
+                    to.id in market.unverifiedTargets -> CcuOrigin.UNKNOWN
+                    market.storePrices != null && market.buybackKnown -> CcuOrigin.MISSING
+                    else -> CcuOrigin.UNKNOWN
+                }
+                val cost = if (origin == CcuOrigin.STORE) store!! - from.purchasePrice else buyback ?: delta
+                PlannerEdge(from, to, cost, cost, origin = origin)
             }
         val candidates = normalEdges + ownedEdges[from.id].orEmpty().asSequence()
             .filter { it.to.purchasePrice <= target.purchasePrice }
@@ -489,6 +517,7 @@ fun planCcuRoute(
                 remainingSpend = accepted.remainingSpend + edge.remainingSpend,
                 purchaseCost = accepted.purchaseCost + edge.purchasePrice,
                 steps = accepted.steps + 1,
+                missingCost = accepted.missingCost + if (edge.origin == CcuOrigin.MISSING) edge.remainingSpend else 0,
             )
             val existing = scores[edge.to.id]
             if (existing == null || compare(next, existing) < 0) {
@@ -504,7 +533,9 @@ fun planCcuRoute(
     var cursor = target.id
     while (cursor != seed.id) {
         val edge = previous[cursor] ?: return null
-        steps += CcuRouteStep(edge.from, edge.to, edge.purchasePrice, edge.owned)
+        steps += CcuRouteStep(edge.from, edge.to, edge.purchasePrice, edge.owned, edge.origin,
+            ownedEdges[edge.from.id].orEmpty().count { it.to.id == edge.to.id },
+            market.buybackCopies[edge.from.id to edge.to.id] ?: 0)
         cursor = edge.from.id
     }
     return CcuRoutePlan(seed, target, steps.asReversed())

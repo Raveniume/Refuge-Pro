@@ -1,3 +1,4 @@
+import '../interface_language.dart';
 // Android host adapter for FlClash's adapted scaffold_search.dart.
 import 'dart:math' as math;
 import 'dart:ui' show ImageFilter, lerpDouble;
@@ -250,11 +251,7 @@ class RefugeBarState extends State<RefugeBar>
             ),
           ),
     ];
-    final glass =
-        LiquidGlassScope.of(context) &&
-        !(model.actions.length == 1 &&
-            model.actions.first.icon == 'profile' &&
-            label == null);
+    final glass = LiquidGlassScope.of(context);
     final colors = context.colorScheme;
     // Same exterior shadow as RefugeGlassStyle.controlShadow in the four-tab build.
     const shadows = [
@@ -398,7 +395,7 @@ class RefugeBarState extends State<RefugeBar>
                   child: AppBarActionButton(
                     data: IconButtonData(
                       glyph: Glyphs.close,
-                      tooltip: '关闭搜索',
+                      tooltip: interfaceLabel(context, '关闭搜索'),
                       onPressed: closeSearch,
                     ),
                   ),

@@ -6,6 +6,15 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class TerminalWikiParserTest {
+    @Test fun shieldArtworkUsesGameIdentityInExistingSnapshots() {
+        val id = "a7dd60d3-10bf-473d-9de5-747071885573"
+        val item = TerminalItem(id, "Citadel", "Basilisk", TerminalCategory.SHIELDS, emptyList(), "—", "—", "",
+            imageUrl = "https://media.starcitizen.tools/a/a0/Citadel_armor_set.jpg")
+        val corrected = item.withComponentArtwork()
+        assertEquals("https://cstone.space/uifimages/$id.png", corrected.imageUrl)
+        assertEquals(listOf(corrected.imageUrl), corrected.imageUrls)
+    }
+
     @Test
     fun imageParserUsesAllSourceVariantsAndRejectsJsonNull() {
         val images = TerminalWikiParser.imageUrls(

@@ -1,3 +1,4 @@
+import '../interface_language.dart';
 // The Android module uses the Cupertino widgets shipped by the pinned SDK.
 // ignore: deprecated_member_use
 import 'package:flutter/cupertino.dart';
@@ -118,7 +119,7 @@ class SectionLabel extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.fromLTRB(8, 10, 4, 6),
-    child: Text(
+    child: RefugeText(
       text,
       style: TextStyle(
         color: prism.Theme.of(context).colorScheme.onSurfaceVariant,
@@ -178,11 +179,11 @@ class DataRowItem extends StatelessWidget {
     final content = prism.ListRow(
       minHeight: 52,
       leading: leading,
-      title: Text(
+      title: RefugeText(
         title,
         style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
       ),
-      subtitle: subtitle?.isNotEmpty == true ? Text(subtitle!) : null,
+      subtitle: subtitle?.isNotEmpty == true ? RefugeText(subtitle!) : null,
       trailing:
           trailing ??
           (value?.isNotEmpty == true
@@ -190,7 +191,7 @@ class DataRowItem extends StatelessWidget {
                   constraints: BoxConstraints(
                     maxWidth: MediaQuery.sizeOf(context).width * .46,
                   ),
-                  child: Text(
+                  child: RefugeText(
                     value!,
                     textAlign: TextAlign.end,
                     style: TextStyle(color: cs.onSurfaceVariant),
@@ -241,7 +242,7 @@ class RequestStatus extends StatelessWidget {
         child: Row(
           children: [
             Expanded(
-              child: Text(
+              child: RefugeText(
                 error ?? '没有符合条件的结果',
                 style: TextStyle(
                   color: prism.Theme.of(context).colorScheme.onSurfaceVariant,
@@ -250,7 +251,10 @@ class RequestStatus extends StatelessWidget {
               ),
             ),
             if (error != null && onRetry != null)
-              CupertinoButton(onPressed: onRetry, child: const Text('重试')),
+              CupertinoButton(
+                onPressed: onRetry,
+                child: const RefugeText('重试'),
+              ),
           ],
         ),
       ),
@@ -277,7 +281,7 @@ List<Widget> detailSections(RecordMap data) => [
         [
           field(data, 'source'),
           field(data, 'version'),
-        ].where((s) => s.isNotEmpty).join(' · '),
+        ].where((s) => s.isNotEmpty).join('  '),
       ),
     ),
 ];
@@ -296,9 +300,9 @@ class _DetailField extends StatelessWidget {
       overflowSpacing: 4,
       overflowAlignment: OverflowBarAlignment.start,
       children: [
-        Text(label),
+        RefugeText(label),
         if (value.isNotEmpty)
-          Text(
+          RefugeText(
             value,
             style: prism.AppTextStyle.subheadline
                 .of(context)
@@ -342,11 +346,11 @@ class _PickerState extends State<_Picker> {
   Widget build(BuildContext context) {
     final rows = widget.items
         .where(
-          (x) => field(
-            x,
-            'name',
-            field(x, 'label'),
-          ).toLowerCase().contains(query.toLowerCase()),
+          (x) => [
+            for (final key in ['name', 'label', 'alias', 'originalName', 'id'])
+              field(x, key),
+            englishLabel(field(x, 'name')),
+          ].any((v) => v.toLowerCase().contains(query.trim().toLowerCase())),
         )
         .toList();
     return SizedBox(

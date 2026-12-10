@@ -1,3 +1,5 @@
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:refuge_chrome/strings.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -65,7 +67,21 @@ void main() {
         t.view.physicalSize = Size(width, 1100);
         addTearDown(t.view.reset);
         Future<void> show(Widget page) async {
-          await t.pumpWidget(prism.PrismApp(textScale: scale, home: page));
+          await t.pumpWidget(
+            prism.PrismApp(
+              locale: const Locale('zh', 'CN'),
+              supportedLocales: const [Locale('zh', 'CN')],
+              localizationsDelegates: const [
+                RefugeStringsDelegate(), GlobalWidgetsLocalizations.delegate,
+                // ignore: deprecated_member_use
+                GlobalCupertinoLocalizations.delegate,
+                // ignore: deprecated_member_use
+                GlobalMaterialLocalizations.delegate,
+              ],
+              textScale: scale,
+              home: page,
+            ),
+          );
           await t.pumpAndSettle();
         }
 
@@ -116,7 +132,10 @@ void main() {
           expect(when.center.dy, closeTo(price.center.dy, 0.5));
           // Long untruncated titles can extend the row below the thumbnail.
           final referenceY = image.bottom - 18;
-          expect(price.center.dy, closeTo(referenceY.clamp(headline.bottom + 26, double.infinity), 2));
+          expect(
+            price.center.dy,
+            closeTo(referenceY.clamp(headline.bottom + 26, double.infinity), 2),
+          );
         }
         final giftBox = t.getRect(find.bySemanticsLabel(gift).last);
         final reclaimBox = t.getRect(find.bySemanticsLabel('回收').last);

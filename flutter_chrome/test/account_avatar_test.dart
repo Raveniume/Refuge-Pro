@@ -11,6 +11,33 @@ import 'package:refuge_chrome/strings.dart';
 
 void main() {
   testWidgets(
+    'a slow presence write keeps the newest selection and skips superseded writes',
+    (tester) async {
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      final firstReply = Completer<void>();
+      final writes = <String>[];
+      messenger.setMockMethodCallHandler(refugeApi, (call) async {
+        if (call.method != 'profile.presence') return <String, dynamic>{};
+        writes.add(call.arguments['value'] as String);
+        if (writes.length == 1) await firstReply.future;
+        return {'synced': true, 'presenceRevision': writes.length};
+      });
+      addTearDown(() => messenger.setMockMethodCallHandler(refugeApi, null));
+      final account = RefugeAccountState();
+      addTearDown(account.dispose);
+      await account.cachedProfile;
+      final done = account.setPresence('AWAY');
+      unawaited(account.setPresence('ONLINE'));
+      unawaited(account.setPresence('INVISIBLE'));
+      expect(account.profile['presence'], 'INVISIBLE');
+      firstReply.complete();
+      await done;
+      expect(writes, ['AWAY', 'INVISIBLE']);
+      expect(account.profile['presence'], 'INVISIBLE');
+    },
+  );
+  testWidgets(
     'later website changes replace a prior local selection; older replies do not',
     (t) async {
       final messenger =
@@ -58,6 +85,8 @@ void main() {
       });
       addTearDown(() => messenger.setMockMethodCallHandler(refugeApi, null));
       Widget page(int generation) => CupertinoApp(
+        locale: const Locale('zh', 'CN'),
+        supportedLocales: const [Locale('zh', 'CN')],
         localizationsDelegates: const [
           RefugeStringsDelegate(),
           // ignore: deprecated_member_use

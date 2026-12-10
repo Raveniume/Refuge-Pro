@@ -1,3 +1,4 @@
+import 'interface_language.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/cupertino.dart';
 import 'package:prism_ui/prism_ui.dart' as prism;
@@ -126,7 +127,7 @@ class _RefugeCategoryStripState extends State<RefugeCategoryStrip> {
                                     padding: EdgeInsets.zero,
                                     minimumSize: Size.zero,
                                     onPressed: () => select(c, i),
-                                    child: Text(
+                                    child: RefugeText(
                                       label,
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,

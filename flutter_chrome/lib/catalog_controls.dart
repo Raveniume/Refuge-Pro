@@ -1,3 +1,4 @@
+import 'interface_language.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/physics.dart';
@@ -19,7 +20,7 @@ Widget refugeCatalogTool(
       children: [
         GlyphIcon(icon, size: 15, color: cs.onSurfaceVariant),
         const SizedBox(width: 6),
-        Text(
+        RefugeText(
           title,
           style: TextStyle(
             fontSize: 12,
@@ -50,6 +51,38 @@ Widget refugeCatalogTool(
             child: label,
           ),
   );
+}
+
+class RefugeControlCapsule extends StatelessWidget {
+  const RefugeControlCapsule({
+    super.key,
+    required this.child,
+    this.active = false,
+  });
+  final Widget child;
+  final bool active;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = prism.Theme.of(context).colorScheme;
+    final shape = BorderRadius.circular(28);
+    if (prism.LiquidGlassScope.of(context)) {
+      return prism.LiquidGlass(
+        style: active
+            ? prism.LiquidGlassStyle.tinted(colors, colors.primary)
+            : prism.LiquidGlassStyle.toolbarButton(colors),
+        borderRadius: shape,
+        child: child,
+      );
+    }
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: active ? colors.primary : colors.surfaceContainerHigh,
+        borderRadius: shape,
+      ),
+      child: child,
+    );
+  }
 }
 
 class RefugeSegmentSurface extends StatelessWidget {
@@ -107,21 +140,31 @@ class RefugeSegmentSurface extends StatelessWidget {
   }
 }
 
-class HangarSections extends StatefulWidget {
+class HangarSections extends RefugeSegments {
   const HangarSections({
+    super.key,
+    required super.value,
+    required super.onChanged,
+  }) : super(labels: const ['机库', '回购', '升级']);
+}
+
+class RefugeSegments extends StatefulWidget {
+  const RefugeSegments({
+    required this.labels,
     super.key,
     required this.value,
     required this.onChanged,
   });
+  final List<String> labels;
   final int value;
   final ValueChanged<int> onChanged;
   @override
-  State<HangarSections> createState() => _SectionsState();
+  State<RefugeSegments> createState() => _SectionsState();
 }
 
-class _SectionsState extends State<HangarSections>
+class _SectionsState extends State<RefugeSegments>
     with SingleTickerProviderStateMixin {
-  static const labels = ['机库', '回购', '升级'];
+  List<String> get labels => widget.labels;
   static final spring = SpringDescription.withDurationAndBounce(
     duration: const Duration(milliseconds: 400),
     bounce: .15,
@@ -134,7 +177,7 @@ class _SectionsState extends State<HangarSections>
   int? pointer;
   bool pressed = false;
   @override
-  void didUpdateWidget(HangarSections old) {
+  void didUpdateWidget(RefugeSegments old) {
     super.didUpdateWidget(old);
     if (widget.value != old.value && !dragging) settle(widget.value);
   }
@@ -171,10 +214,14 @@ class _SectionsState extends State<HangarSections>
           child: LayoutBuilder(
             builder: (c, box) {
               final cell = box.maxWidth / labels.length;
-              double at(double x) => (x / cell - .5).clamp(0.0, 2.0);
+              double at(double x) =>
+                  (x / cell - .5).clamp(0.0, (labels.length - 1).toDouble());
               void finish() {
                 dragging = false;
-                final index = position.value.round().clamp(0, 2);
+                final index = position.value.round().clamp(
+                  0,
+                  labels.length - 1,
+                );
                 settle(index);
                 widget.onChanged(index);
               }
@@ -225,7 +272,12 @@ class _SectionsState extends State<HangarSections>
                         builder: (c, child) => Positioned(
                           top: 0,
                           bottom: 0,
-                          left: cell * position.value.clamp(0.0, 2.0),
+                          left:
+                              cell *
+                              position.value.clamp(
+                                0.0,
+                                (labels.length - 1).toDouble(),
+                              ),
                           width: cell,
                           child: AnimatedScale(
                             scale: pressed && !MediaQuery.disableAnimationsOf(c)
@@ -253,7 +305,7 @@ class _SectionsState extends State<HangarSections>
                                     padding: EdgeInsets.zero,
                                     minimumSize: Size.zero,
                                     onPressed: () => widget.onChanged(i),
-                                    child: Text(
+                                    child: RefugeText(
                                       label,
                                       style: TextStyle(
                                         fontSize: 14,

@@ -44,7 +44,7 @@ class _PledgeRow extends StatelessWidget {
     Widget action(String title, Glyph glyph, VoidCallback? tap, double x) =>
         Semantics(
           button: true,
-          label: title,
+          label: interfaceLabel(c, title),
           enabled: tap != null,
           onTap: tap,
           child: ExcludeSemantics(
@@ -63,7 +63,7 @@ class _PledgeRow extends StatelessWidget {
             ),
           ),
         );
-    final money = Text(
+    final money = RefugeText(
       amount,
       textDirection: TextDirection.ltr,
       style: TextStyle(
@@ -73,7 +73,7 @@ class _PledgeRow extends StatelessWidget {
         color: buyback ? colors.primary : colors.onSurface,
       ),
     );
-    final stamp = Text(
+    final stamp = RefugeText(
       date,
       textDirection: TextDirection.ltr,
       style: TextStyle(
@@ -151,7 +151,7 @@ class _PledgeRow extends StatelessWidget {
                           horizontal: 5,
                           vertical: 2,
                         ),
-                        child: Text(
+                        child: RefugeText(
                           '×$count',
                           style: const TextStyle(
                             color: Color(0xffffffff),
@@ -174,7 +174,7 @@ class _PledgeRow extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text(
+                    RefugeText(
                       name,
                       style: TextStyle(
                         fontSize: 15,
@@ -419,7 +419,7 @@ class _FleetCard extends StatelessWidget {
                     mainAxisAlignment: MainAxisAlignment.center,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
+                      RefugeText(
                         _s(ship['name']),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
@@ -430,7 +430,7 @@ class _FleetCard extends StatelessWidget {
                           color: _text(c),
                         ),
                       ),
-                      Text(
+                      RefugeText(
                         _s(ship['package']),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -454,7 +454,7 @@ class _FleetCard extends StatelessWidget {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Text(
+                                  RefugeText(
                                     m.$1,
                                     maxLines: 1,
                                     style: TextStyle(
@@ -464,7 +464,7 @@ class _FleetCard extends StatelessWidget {
                                       color: _sub(c),
                                     ),
                                   ),
-                                  Text(
+                                  RefugeText(
                                     _s(m.$2),
                                     maxLines: 2,
                                     overflow: TextOverflow.ellipsis,

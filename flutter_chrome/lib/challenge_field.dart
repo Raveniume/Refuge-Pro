@@ -1,3 +1,4 @@
+import 'interface_language.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/cupertino.dart';
 import 'package:prism_ui/icons/icons.dart' show GlyphIcon, Glyphs;
@@ -173,7 +174,7 @@ class ChallengeFieldState extends State<ChallengeField> {
                 child: Align(
                   alignment: AlignmentDirectional.centerStart,
                   child: ExcludeSemantics(
-                    child: Text(
+                    child: RefugeText(
                       leading,
                       maxLines: 1,
                       style: style.copyWith(fontWeight: FontWeight.w500),
@@ -200,7 +201,7 @@ class ChallengeFieldState extends State<ChallengeField> {
                               ),
                               child: Align(
                                 alignment: AlignmentDirectional.centerStart,
-                                child: Text(
+                                child: RefugeText(
                                   placeholder,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
@@ -212,8 +213,8 @@ class ChallengeFieldState extends State<ChallengeField> {
                         ),
                 ),
                 Semantics(
-                  label: label,
-                  hint: placeholder,
+                  label: interfaceLabel(context, label),
+                  hint: interfaceLabel(context, placeholder),
                   child: CupertinoTextField(
                     key: ValueKey('$event-$_editorVersion'),
                     controller: controller,
@@ -264,7 +265,7 @@ class ChallengeFieldState extends State<ChallengeField> {
           ),
           if (secret)
             Semantics(
-              label: _showPassword ? '隐藏密码' : '显示密码',
+              label: interfaceLabel(context, _showPassword ? '隐藏密码' : '显示密码'),
               button: true,
               child: CupertinoButton(
                 padding: EdgeInsets.zero,

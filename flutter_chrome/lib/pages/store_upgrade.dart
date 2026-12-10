@@ -9,6 +9,20 @@ class _UpgradeStorePage extends StatefulWidget {
 class _UpgradeStoreState extends State<_UpgradeStorePage> {
   List<StoreRow> ships = [];
   Set<int> eligible = {};
+  Set<int>? allSources;
+  bool choosingSource = false;
+  final offersBySource = <int, Map<int, Map<int, int>>>{};
+  List<StoreRow> editionsFor(StoreRow ship) {
+    final variants = storeRows(ship['skus']);
+    if (source == null) return variants;
+    final costs = offersBySource[source!['id']]?[ship['id']] ?? {};
+    return [
+      for (final sku in variants)
+        if (costs.containsKey(sku['id']))
+          {...sku, 'upgradePrice': costs[sku['id']]},
+    ];
+  }
+
   StoreRow? target, edition, source, quote;
   bool loading = true, submitting = false;
   String? error, outcome;
@@ -18,7 +32,9 @@ class _UpgradeStoreState extends State<_UpgradeStorePage> {
   static const sorts = ['价格从低到高', '价格从高到低', '折扣优先', '按名称'];
   String currency = '';
   int generation = 0;
-  int get step => target == null
+  int get step => choosingSource
+      ? 2
+      : target == null
       ? 0
       : edition == null
       ? 1
@@ -34,6 +50,7 @@ class _UpgradeStoreState extends State<_UpgradeStorePage> {
   bool current(int version) => mounted && generation == version;
   void receive(StoreRow d) {
     ships = storeRows(d['ships']);
+    allSources = (d['fromIds'] as List?)?.cast<int>().toSet();
     currency = d['currency'] ?? '';
   }
 
@@ -65,9 +82,50 @@ class _UpgradeStoreState extends State<_UpgradeStorePage> {
       error = null;
     });
     try {
-      final d = await appMap('store.sources', {'sku': edition!['id']});
+      final sku = edition!['id'];
+      if (eligible.isEmpty) {
+        final cached = await appMap('store.sources', {
+          'sku': sku,
+          'mode': 'cache',
+        });
+        if (!current(version)) return;
+        setState(() => eligible = (cached['ids'] as List).cast<int>().toSet());
+      }
+      final d = await appMap('store.sources', {'sku': sku});
       if (current(version))
         setState(() => eligible = (d['ids'] as List).cast<int>().toSet());
+    } catch (e) {
+      if (current(version)) setState(() => error = storeError(e));
+    } finally {
+      if (current(version)) setState(() => loading = false);
+    }
+  }
+
+  Future<void> loadTargets() async {
+    final version = ++generation;
+    final id = source!['id'] as int;
+    setState(() {
+      loading = true;
+      error = null;
+    });
+    try {
+      final response = await appMap('store.targets', {'source': id});
+      if (!current(version)) return;
+      setState(() {
+        offersBySource[id] = {
+          for (final ship in storeRows(response['targets']))
+            ship['id'] as int: {
+              for (final sku in storeRows(ship['skus']))
+                sku['id'] as int: sku['upgradePrice'] as int,
+            },
+        };
+        if (target != null) {
+          final available = editionsFor(target!);
+          if (available.isEmpty) target = null;
+          edition = available.length == 1 ? available.single : null;
+        }
+      });
+      if (step == 3) await loadQuote();
     } catch (e) {
       if (current(version)) setState(() => error = storeError(e));
     } finally {
@@ -113,20 +171,32 @@ class _UpgradeStoreState extends State<_UpgradeStorePage> {
       quote = null;
       outcome = null;
       loading = false;
-      if (index < 3) source = null;
+      choosingSource = index == 2;
+      if (index == 2) source = null;
       if (index < 2) edition = null;
-      if (index < 1) target = null;
+      if (index == 0) target = null;
     });
-    if (index == 2) unawaited(loadSources());
+    if (ships.isEmpty) {
+      unawaited(loadShips());
+      return;
+    }
+    if (index == 2 && edition != null) unawaited(loadSources());
+    if (index == 0 && source != null) unawaited(loadTargets());
   }
 
   void back() {
     if (submitting) return;
     if (step == 0) {
       Navigator.maybePop(context);
-      return;
+    } else if (step == 3) {
+      resetTo(2);
+    } else if (step == 2 &&
+        target != null &&
+        storeRows(target!['skus']).length > 1) {
+      resetTo(1);
+    } else {
+      resetTo(0);
     }
-    resetTo(step - 1);
   }
 
   Future<void> submit() async {
@@ -137,7 +207,7 @@ class _UpgradeStoreState extends State<_UpgradeStorePage> {
       final ok = await _confirm(
         context,
         '确认舰船升级',
-        '${source!['title']} → ${target!['title']}\n${edition!['title']} · ${q['price']}\n数量 1',
+        '${source!['title']} → ${target!['title']}\n${edition!['title']}  ${q['price']}\n数量 1',
         '确认加入 RSI 购物车',
       );
       if (!ok || !mounted) return;
@@ -161,9 +231,16 @@ class _UpgradeStoreState extends State<_UpgradeStorePage> {
 
   String price(int value) =>
       currency.isEmpty ? '币种待核验' : storeMoney(value, currency);
-  int lowest(StoreRow ship) => storeRows(ship['skus'])
-      .map((s) => s['price'] as int)
-      .fold(ship['msrp'] as int, (a, b) => a < b ? a : b);
+  int facePrice(StoreRow ship) =>
+      (ship['msrp'] as int) - (source?['msrp'] as int? ?? 0);
+  int lowest(StoreRow ship) {
+    final editions = editionsFor(ship);
+    if (editions.isEmpty) return facePrice(ship);
+    return editions
+        .map((s) => (s['upgradePrice'] ?? s['price']) as int)
+        .reduce((a, b) => a < b ? a : b);
+  }
+
   bool owned(StoreRow ship) => ship['owned'] == true;
 
   Widget option(
@@ -201,7 +278,7 @@ class _UpgradeStoreState extends State<_UpgradeStorePage> {
                       spacing: 5,
                       runSpacing: 3,
                       children: [
-                        Text(
+                        RefugeText(
                           row['title'],
                           style: const TextStyle(
                             fontSize: 17,
@@ -216,10 +293,11 @@ class _UpgradeStoreState extends State<_UpgradeStorePage> {
                             ('limited', '限定', CupertinoColors.systemIndigo),
                             ('limitedStock', '限量', CupertinoColors.systemTeal),
                           ])
-                            if (row[key] == true ||
-                                storeRows(
-                                  row['skus'],
-                                ).any((v) => v[key] == true))
+                            if (!(step == 1 && key == 'warbond') &&
+                                (row[key] == true ||
+                                    storeRows(
+                                      row['skus'],
+                                    ).any((v) => v[key] == true)))
                               Container(
                                 padding: const EdgeInsets.symmetric(
                                   horizontal: 6,
@@ -231,7 +309,7 @@ class _UpgradeStoreState extends State<_UpgradeStorePage> {
                                       .withValues(alpha: .16),
                                   borderRadius: BorderRadius.circular(5),
                                 ),
-                                child: Text(
+                                child: RefugeText(
                                   label,
                                   style: TextStyle(
                                     fontSize: 12,
@@ -263,7 +341,7 @@ class _UpgradeStoreState extends State<_UpgradeStorePage> {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
-                    Text(
+                    RefugeText(
                       cost,
                       textAlign: TextAlign.end,
                       style: const TextStyle(
@@ -272,7 +350,7 @@ class _UpgradeStoreState extends State<_UpgradeStorePage> {
                       ),
                     ),
                     if (savings != null)
-                      Text(
+                      RefugeText(
                         '节省 $savings',
                         textAlign: TextAlign.end,
                         style: TextStyle(
@@ -304,25 +382,36 @@ class _UpgradeStoreState extends State<_UpgradeStorePage> {
   @override
   Widget build(BuildContext c) {
     final stage = step;
-    final matches = (stage == 1 ? storeRows(target!['skus']) : ships).where((
-      s,
-    ) {
-      if (stage == 0 && storeRows(s['skus']).isEmpty) return false;
-      if (stage == 2 &&
-          (!eligible.contains(s['id']) ||
-              s['id'] == target!['id'] ||
-              s['msrp'] >= target!['msrp']))
+    final matches = (stage == 1 ? editionsFor(target!) : ships).where((s) {
+      if (stage == 0 &&
+          (editionsFor(s).isEmpty ||
+              source != null &&
+                  (s['id'] == source!['id'] || s['msrp'] <= source!['msrp'])))
         return false;
-      return [s['title'], s['name'], s['focus'], s['manufacturer']].any(
+      if (stage == 2 &&
+          ((edition != null && !eligible.contains(s['id'])) ||
+              (edition == null &&
+                  allSources != null &&
+                  !allSources!.contains(s['id'])) ||
+              (target != null &&
+                  (s['id'] == target!['id'] || s['msrp'] >= target!['msrp']))))
+        return false;
+      return [
+        s['title'],
+        s['alias'],
+        s['name'],
+        s['focus'],
+        s['manufacturer'],
+      ].any(
         (v) => v.toString().toLowerCase().contains(query.trim().toLowerCase()),
       );
     }).toList();
     int amount(StoreRow s) => stage == 0
         ? lowest(s)
         : stage == 1
-        ? s['price']
+        ? s['upgradePrice'] ?? s['price']
         : s['msrp'];
-    int saving(StoreRow s) => stage == 0 ? (s['msrp'] as int) - lowest(s) : 0;
+    int saving(StoreRow s) => stage == 0 ? facePrice(s) - lowest(s) : 0;
     matches.sort((a, b) {
       final names = a['title'].toString().compareTo(b['title'].toString());
       final cmp = switch (sort) {
@@ -335,17 +424,19 @@ class _UpgradeStoreState extends State<_UpgradeStorePage> {
     });
     final stageTitle = ['选择目标舰船', '选择升级版本', '选择起始舰船', '确认升级与价格'][stage];
     final retry = stage == 0
-        ? loadShips
+        ? (source == null ? loadShips : loadTargets)
         : stage == 2
-        ? loadSources
+        ? (edition == null ? loadShips : loadSources)
         : loadQuote;
     return VisiblePageRefresh(
       onRefresh: () async {
         if (submitting || loading || outcome != null) return;
         if (step == 3) {
           await loadQuote();
-        } else if (step == 2) {
+        } else if (step == 2 && edition != null) {
           await loadSources();
+        } else if (step == 0 && source != null) {
+          await loadTargets();
         } else {
           await loadShips();
         }
@@ -363,10 +454,7 @@ class _UpgradeStoreState extends State<_UpgradeStorePage> {
                 RefugePageHeader(
                   key: ValueKey(stage),
                   title: '购买舰船升级',
-                  leading: CupertinoNavigationBarBackButton(
-                    previousPageTitle: '',
-                    onPressed: back,
-                  ),
+                  leading: _back(c, back),
                   searchLabel: stage == 0 || stage == 2 ? '搜索舰船' : null,
                   initialQuery: query,
                   onQuery: (q) => setState(() => queries[stage] = q),
@@ -401,6 +489,33 @@ class _UpgradeStoreState extends State<_UpgradeStorePage> {
                       ),
                   ],
                 ),
+                if (stage < 3)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+                    child: _group(
+                      c,
+                      Column(
+                        children: [
+                          for (final (label, ship, editStep) in [
+                            ('起始舰船', source, 2),
+                            ('目标舰船', target, 0),
+                          ])
+                            CupertinoListTile(
+                              leading: ship == null
+                                  ? const Icon(CupertinoIcons.airplane)
+                                  : _photo(c, ship['image'], 36, 36),
+                              title: RefugeText(ship?['title'] ?? label),
+                              subtitle: ship == null ? null : RefugeText(label),
+                              trailing: const Icon(
+                                CupertinoIcons.chevron_forward,
+                                size: 15,
+                              ),
+                              onTap: () => resetTo(editStep),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
                 Padding(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 18,
@@ -408,7 +523,7 @@ class _UpgradeStoreState extends State<_UpgradeStorePage> {
                   ),
                   child: Align(
                     alignment: Alignment.centerLeft,
-                    child: Text(
+                    child: RefugeText(
                       stageTitle,
                       style: const TextStyle(
                         fontWeight: FontWeight.w700,
@@ -417,8 +532,10 @@ class _UpgradeStoreState extends State<_UpgradeStorePage> {
                     ),
                   ),
                 ),
-                if (loading) const CupertinoActivityIndicator(),
-                if (error != null && (stage >= 2 || ships.isEmpty))
+                if (loading && stage < 3 && matches.isEmpty)
+                  const CupertinoActivityIndicator(),
+                if (error != null &&
+                    (stage >= 2 || source != null || ships.isEmpty))
                   _info(
                     error!,
                     c,
@@ -442,14 +559,18 @@ class _UpgradeStoreState extends State<_UpgradeStorePage> {
                           return option(
                             s,
                             storefrontVariant(s),
-                            price(s['price']),
+                            price(s['upgradePrice'] ?? s['price']),
                             () {
                               setState(() {
                                 edition = s;
                                 eligible = {};
                                 queries.remove(2);
                               });
-                              unawaited(loadSources());
+                              if (source == null) {
+                                unawaited(loadSources());
+                              } else {
+                                unawaited(loadQuote());
+                              }
                             },
                             index: i,
                             count: matches.length,
@@ -457,8 +578,8 @@ class _UpgradeStoreState extends State<_UpgradeStorePage> {
                         final sub = [s['manufacturer'], s['focus']]
                             .whereType<String>()
                             .where((v) => v.isNotEmpty)
-                            .join(' · ');
-                        final difference = (s['msrp'] as int) - lowest(s);
+                            .join('  ');
+                        final difference = facePrice(s) - lowest(s);
                         return option(
                           s,
                           sub,
@@ -466,10 +587,32 @@ class _UpgradeStoreState extends State<_UpgradeStorePage> {
                           () {
                             FocusManager.instance.primaryFocus?.unfocus();
                             if (stage == 0) {
-                              setState(() => target = s);
+                              final editions = editionsFor(s);
+                              setState(() {
+                                target = s;
+                                edition = editions.length == 1
+                                    ? editions.single
+                                    : null;
+                                eligible = {};
+                                queries.remove(2);
+                              });
+                              if (edition != null) {
+                                if (source == null) {
+                                  unawaited(loadSources());
+                                } else {
+                                  unawaited(loadQuote());
+                                }
+                              }
                             } else {
-                              setState(() => source = s);
-                              unawaited(loadQuote());
+                              setState(() {
+                                source = s;
+                                choosingSource = false;
+                              });
+                              if (edition == null) {
+                                unawaited(loadTargets());
+                              } else {
+                                unawaited(loadQuote());
+                              }
                             }
                           },
                           index: i,
@@ -496,8 +639,11 @@ class _UpgradeStoreState extends State<_UpgradeStorePage> {
                                 ('起始舰船', source!),
                                 ('目标舰船', target!),
                               ])
-                                Padding(
+                                CupertinoButton(
                                   padding: const EdgeInsets.only(bottom: 12),
+                                  onPressed: submitting
+                                      ? null
+                                      : () => resetTo(ship == target ? 0 : 2),
                                   child: Row(
                                     children: [
                                       _photo(
@@ -513,7 +659,7 @@ class _UpgradeStoreState extends State<_UpgradeStorePage> {
                                               CrossAxisAlignment.start,
                                           children: [
                                             _tag(label, c),
-                                            Text(
+                                            RefugeText(
                                               ship['title'],
                                               style: const TextStyle(
                                                 fontSize: 17,
@@ -529,7 +675,7 @@ class _UpgradeStoreState extends State<_UpgradeStorePage> {
                                   ),
                                 ),
                               _tag('RSI 在线差价', c),
-                              Text(
+                              RefugeText(
                                 quote?['price'] ?? '等待报价',
                                 style: TextStyle(
                                   fontSize: 24,
