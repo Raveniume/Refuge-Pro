@@ -1,4 +1,5 @@
 import '../catalog_query.dart';
+import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import '../app_api.dart';
@@ -12,9 +13,47 @@ String storeError(Object error) =>
     error is PlatformException ? error.message ?? '暂时无法读取数据' : error.toString();
 
 class StoreController extends ChangeNotifier {
-  StoreController({this.onSessionExpired});
+  StoreController({this.onSessionExpired}) {
+    _scopeEvents = _publicCatalog.stream.listen(_loadPublicCache);
+  }
+  static final _publicCatalog = StreamController<String>.broadcast();
+  static void restrictToPublic(String owner) => _publicCatalog.add(owner);
+  late final StreamSubscription<String> _scopeEvents;
+  bool resolvingPublicAccess = false;
+  Future<void> _loadPublicCache(String owner) async {
+    if (closed || audience != owner) return;
+    ++_namesRevision;
+    // Hide the old rows immediately while the anonymous snapshot hydrates.
+    audience = 'public';
+    resolvingPublicAccess = true;
+    products = [];
+    filter();
+    try {
+      final cached = await appMap('store.products', {'mode': 'cache'});
+      if (closed ||
+          cached['audience'] != 'public' ||
+          audience != 'public' ||
+          products.isNotEmpty)
+        return;
+      products = storeRows(cached['products']);
+      if (_useTranslated case final translated?) {
+        useItemNames(translated);
+      } else {
+        filter();
+      }
+    } on PlatformException {
+      // The public network read can still populate the list.
+    } finally {
+      if (!closed && resolvingPublicAccess) {
+        resolvingPublicAccess = false;
+        notifyListeners();
+      }
+    }
+  }
+
   final VoidCallback? onSessionExpired;
   bool throttled = false;
+  String? audience;
   List<StoreRow> products = [], visible = [];
   Map<String, int> visibleIndex = {};
   List<String> categories = ['舰船', '涂装', '装备', '游戏包', '载具', '组合包', '订阅'];
@@ -56,7 +95,16 @@ class StoreController extends ChangeNotifier {
               (this.band == '100–500' && price > 10000 && price <= 50000) ||
               (this.band == '500+' && price > 50000));
     }).toList();
-    if (this.order != '默认') {
+    if (this.order == '默认' && q.isNotEmpty) {
+      // RSI excerpts often use "galaxy" as a common noun. Keep the official
+      // order within each group and put actual name hits before prose hits.
+      final names = <StoreRow>[], other = <StoreRow>[];
+      for (final p in visible) {
+        final titleHit = q.matches([p['name'], p['alias'], p['title']]);
+        (titleHit ? names : other).add(p);
+      }
+      visible = names..addAll(other);
+    } else if (this.order != '默认') {
       visible.sort((a, b) {
         final price = (a['price'] as int).compareTo(b['price'] as int);
         return price == 0
@@ -96,6 +144,13 @@ class StoreController extends ChangeNotifier {
     try {
       final data = await appMap('store.products', {'mode': 'cache'});
       if (closed || token != _namesRevision) return;
+      final scope = data['audience'] as String?;
+      if (scope != audience) {
+        audience = scope;
+        products = storeRows(data['products']);
+        useItemNames(translated);
+        return;
+      }
       final current = {
         for (final row in storeRows(data['products'])) row['id']: row,
       };
@@ -122,6 +177,8 @@ class StoreController extends ChangeNotifier {
     notifyListeners();
     bool active() => !closed && revision == id;
     void accept(StoreRow data) {
+      resolvingPublicAccess = false;
+      audience = data['audience'] as String?;
       categories = (data['categories'] as List).cast<String>();
       products = storeRows(data['products']);
       if (_useTranslated case final translated?) {
@@ -132,10 +189,12 @@ class StoreController extends ChangeNotifier {
     }
 
     try {
-      if (products.isEmpty) {
+      {
         final cached = await appMap('store.products', {'mode': 'cache'});
         if (!active()) return;
-        if (storeRows(cached['products']).isNotEmpty) accept(cached);
+        if (cached['audience'] != audience ||
+            products.isEmpty && storeRows(cached['products']).isNotEmpty)
+          accept(cached);
       }
       final data = await appMap('store.products', {'mode': 'refresh'});
       if (active()) {
@@ -172,6 +231,7 @@ class StoreController extends ChangeNotifier {
   @override
   void dispose() {
     closed = true;
+    _scopeEvents.cancel();
     super.dispose();
   }
 }

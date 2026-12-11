@@ -9,6 +9,9 @@ class ProductionTranslationRepositoryTest {
         val json = org.json.JSONObject(file.readText())
         val base = json.keys().asSequence().associateWith { json.getString(it) }
         val names = LegacyNameTranslator(base)
+        assertEquals("劫掠者及海蓝涂装", names.translate("Marauder plus Aquamarine Paint"))
+        assertEquals("Hyūn及霄天涂装", names.translate("Hyūn plus Hyaotan Paint"))
+        assertEquals("银河 完整版及星等涂装", names.translate("Galaxy Complete plus Magnitude Paint"))
         assertEquals("2956年光灯节 第二天", names.translate("Luminalia 2956 Day 2"))
         assertEquals("卡斯塔克武器 终曲“皮可欢庆”手枪", names.translate("Kastak Arms Coda 'Piconalia' Pistol"))
         assertEquals("樱日集团 惊爆恶徒“F7C”玩具手枪", names.translate("Sakura Sun WowBlast Desperado ‘F7C’ Toy Pistol"))

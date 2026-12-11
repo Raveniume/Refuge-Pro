@@ -1,25 +1,99 @@
 part of 'store_page.dart';
 
 class _ProductPage extends StatefulWidget {
-  const _ProductPage({required this.product});
+  const _ProductPage({required this.product, required this.catalog});
   final StoreRow product;
+  final StoreController catalog;
   @override
   State<_ProductPage> createState() => _ProductPageState();
 }
 
 class _ProductPageState extends State<_ProductPage> {
   late StoreRow product = widget.product;
-  late Future<StoreRow> detail = details();
-  Future<StoreRow> details() => appMap('store.details', {'id': product['id']});
+  late Future<StoreRow> detail;
+  late String? audience = widget.catalog.audience;
+  (String, bool, int)? localeKey;
+  bool unavailable = false;
+  int revision = 0;
+  Future<StoreRow> details() async {
+    final request = revision;
+    final result = await appMap('store.details', {'id': product['id']});
+    if (mounted && request == revision && result['unavailable'] == true)
+      dismissUnavailable();
+    return result;
+  }
+
+  void dismissUnavailable() {
+    if (!mounted || unavailable) return;
+    setState(() => unavailable = true);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final route = ModalRoute.of(context);
+      if (route != null && route.isActive)
+        Navigator.of(context).removeRoute(route);
+    });
+  }
+
+  void catalogChanged() {
+    if (widget.catalog.resolvingPublicAccess) {
+      if (mounted) setState(() {});
+      return;
+    }
+    if (widget.catalog.audience == audience) return;
+    audience = widget.catalog.audience;
+    final item = widget.catalog.products
+        .where((row) => row['id'] == product['id'])
+        .firstOrNull;
+    if (item == null) {
+      dismissUnavailable();
+      return;
+    }
+    ++revision;
+    setState(() {
+      product = item;
+      detail = details();
+    });
+  }
+
   @override
   void initState() {
     super.initState();
+    widget.catalog.addListener(catalogChanged);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final prefs = context
+        .dependOnInheritedWidgetOfExactType<RefugePreferences>();
+    final next = (
+      Localizations.localeOf(context).languageCode,
+      prefs?.values['translation'] ?? true,
+      prefs?.dictionaryVersion ?? 0,
+    );
+    if (localeKey == next) return;
+    localeKey = next;
+    ++revision;
+    detail = details();
     unawaited(refreshPrice());
   }
 
+  @override
+  void dispose() {
+    widget.catalog.removeListener(catalogChanged);
+    super.dispose();
+  }
+
   Future<void> refreshPrice() async {
+    final request = revision;
     try {
       final updated = await appMap('store.productPrice', {'id': product['id']});
+      if (!mounted || request != revision) return;
+      if (updated['unavailable'] == true) {
+        dismissUnavailable();
+        unawaited(widget.catalog.load(refresh: true));
+        return;
+      }
       if (mounted && updated['id'] == product['id'])
         setState(() {
           product = updated;
@@ -46,6 +120,8 @@ class _ProductPageState extends State<_ProductPage> {
 
   @override
   Widget build(BuildContext c) {
+    if (unavailable || widget.catalog.resolvingPublicAccess)
+      return const SizedBox.shrink();
     final p = product;
     final colors = prism.Theme.of(c).colorScheme;
     return VisiblePageRefresh(
@@ -56,6 +132,7 @@ class _ProductPageState extends State<_ProductPage> {
           extendBody: true,
           backgroundColor: const Color(0x00000000),
           body: FutureBuilder<StoreRow>(
+            key: ValueKey(revision),
             future: detail,
             builder: (context, snapshot) {
               final data = snapshot.data ?? const <String, dynamic>{};
@@ -82,27 +159,30 @@ class _ProductPageState extends State<_ProductPage> {
                 ),
                 children: [
                   if (art.startsWith('https://'))
-                    ClipRSuperellipse(
-                      borderRadius: BorderRadius.circular(18),
-                      child: AspectRatio(
-                        aspectRatio: 2,
-                        child: networkPhoto(
-                          art,
-                          fit: BoxFit.cover,
-                          cacheWidth:
-                              (MediaQuery.sizeOf(c).width *
-                                      MediaQuery.devicePixelRatioOf(c))
-                                  .ceil()
-                                  .clamp(1, 1600),
-                          placeholder: ColoredBox(
-                            color: colors.surfaceContainer,
-                          ),
-                          errorBuilder: (_, _, _) => ColoredBox(
-                            color: colors.surfaceContainer,
-                            child: Icon(
-                              CupertinoIcons.photo,
-                              color: colors.onSurfaceVariant,
-                              size: 32,
+                    _StoreArtwork(
+                      product: p,
+                      child: ClipRSuperellipse(
+                        borderRadius: BorderRadius.circular(18),
+                        child: AspectRatio(
+                          aspectRatio: 2,
+                          child: networkPhoto(
+                            art,
+                            fit: BoxFit.cover,
+                            cacheWidth:
+                                (MediaQuery.sizeOf(c).width *
+                                        MediaQuery.devicePixelRatioOf(c))
+                                    .ceil()
+                                    .clamp(1, 1600),
+                            placeholder: ColoredBox(
+                              color: colors.surfaceContainer,
+                            ),
+                            errorBuilder: (_, _, _) => ColoredBox(
+                              color: colors.surfaceContainer,
+                              child: Icon(
+                                CupertinoIcons.photo,
+                                color: colors.onSurfaceVariant,
+                                size: 32,
+                              ),
                             ),
                           ),
                         ),
@@ -125,6 +205,12 @@ class _ProductPageState extends State<_ProductPage> {
                             ),
                           ),
                         if (p['stockLimited'] == true) _tag('限量', c),
+                        if (p['vip'] == true && !art.startsWith('https://'))
+                          _tag('礼宾', c),
+                        for (final tag in _storeTags(p))
+                          if (!art.startsWith('https://') ||
+                              tag != _featuredStoreTag(_storeTags(p)))
+                            _tag(tag, c),
                       ],
                     ),
                   ),
@@ -169,9 +255,9 @@ class _ProductPageState extends State<_ProductPage> {
                   if (description.isNotEmpty &&
                       description != _productText(p['metadata'])) ...[
                     const SizedBox(height: 18),
-                    const RefugeText(
-                      '商品介绍',
-                      style: TextStyle(
+                    RefugeText(
+                      data['descriptionHeading'] as String? ?? '商品介绍',
+                      style: const TextStyle(
                         fontWeight: FontWeight.w600,
                         fontSize: 17,
                       ),
@@ -185,6 +271,21 @@ class _ProductPageState extends State<_ProductPage> {
                         height: 1.5,
                       ),
                     ),
+                    if (_productText(data['originalOffer']).isNotEmpty) ...[
+                      const SizedBox(height: 12),
+                      const RefugeText(
+                        '官网商品原文',
+                        style: TextStyle(fontWeight: FontWeight.w600),
+                      ),
+                      const SizedBox(height: 4),
+                      RefugeText(
+                        _productText(data['originalOffer']),
+                        style: TextStyle(
+                          color: colors.onSurfaceVariant,
+                          height: 1.5,
+                        ),
+                      ),
+                    ],
                   ],
                   if (manufacturer.isNotEmpty || specs.isNotEmpty) ...[
                     const SizedBox(height: 18),

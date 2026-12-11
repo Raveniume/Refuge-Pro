@@ -4,6 +4,38 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class ProductionDataTest {
+    @Test fun idlessBuybacksConnectTheOwnedProwlerUpgradeAcrossBothRouteObjectives() {
+        fun ship(id: String, name: String, dollars: Int) = CcuShip(id, name, dollars * 100, 0)
+        val start = ship("a", "M80", 300).copy(owned = true, paidPrice = 14000)
+        val tac = ship("b", "Starlancer TAC", 375)
+        val galaxy = ship("c", "Galaxy", 400)
+        val touring = ship("140", "600i Touring", 435)
+        val prowler = ship("117", "Prowler", 440)
+        val ironclad = ship("274", "Ironclad", 600)
+        val liberator = ship("224", "Liberator", 600)
+        val target = ship("36", "Merchantman", 650)
+        val ships = listOf(start, tac, galaxy, touring, prowler, ironclad, liberator, target)
+        val owned = listOf(
+            OwnedCcu("1", "", 1500, "", start.name, tac.name),
+            OwnedCcu("2", "", 500, "", tac.name, galaxy.name),
+            OwnedCcu("3", "", 1000, "", galaxy.name, "600i Touring Module"),
+            OwnedCcu("4", "", 1000, "", prowler.name, ironclad.name),
+        )
+        fun stack(from: Long, to: Long) = BuybackItem("Upgrade", "—", "", 0, isUpgrade = true,
+            quantity = 2, fromShipId = from, toShipId = to)
+        val market = plannerMarket(null, listOf(stack(140,117), stack(274,36))).copy(
+            storePrices = mapOf(liberator.id to listOf(52500)),
+            quotedSources = mapOf(touring.id to mapOf(liberator.id to 9000)))
+        for (objective in CcuOptimization.entries) {
+            val route = planCcuRoute(start, target, ships, owned, objective, market)!!
+            assertEquals(listOf(tac, galaxy, touring, prowler, ironclad, target), route.steps.map { it.to })
+            assertEquals(listOf(2, 2), route.steps.filter { it.missingBuybackQuote }.map { it.buybackCopies })
+            assertEquals(23500, route.shipValue)
+            assertEquals(5500, route.remainingPayment)
+            assertEquals(true, route.estimatedTotal)
+        }
+    }
+
     @Test fun currentSourceQuotesReplaceGenericTargetPriceAndAbsentSku() {
         val a = CcuShip("1", "A", 5000, 0, owned = true, paidPrice = 3000)
         val b = CcuShip("2", "B", 10000, 0)

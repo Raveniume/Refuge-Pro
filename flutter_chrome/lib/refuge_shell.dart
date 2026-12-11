@@ -17,6 +17,7 @@ import 'pages/hangar_page.dart';
 import 'pages/login_page.dart';
 import 'pages/secondary_pages.dart';
 import 'pages/store_page.dart';
+import 'pages/store_controller.dart' show StoreController;
 import 'refuge_preferences.dart';
 import 'root_tab_actions.dart';
 import 'strings.dart';
@@ -186,6 +187,9 @@ class _RefugeShellState extends State<RefugeShell> {
     persistedAccent = accent;
     persistedPalette = customColors;
     refugeApi.setMethodCallHandler((call) async {
+      if (call.method == 'store.publicCatalog' && call.arguments is String) {
+        StoreController.restrictToPublic(call.arguments as String);
+      }
       if (mounted &&
           call.method == 'dictionary.updated' &&
           call.arguments is int) {

@@ -5,6 +5,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:prism_ui/prism_ui.dart' as prism;
 import 'package:refuge_chrome/app_api.dart';
+import 'package:refuge_chrome/pages/store_controller.dart';
 import 'package:refuge_chrome/pages/store_page.dart';
 import 'package:refuge_chrome/strings.dart';
 
@@ -26,6 +27,8 @@ const products = [
   {
     'id': '102',
     'name': 'Polaris',
+    'tags': ['Limited Time'],
+    'vip': true,
     'title': 'Polaris',
     'metadata': 'RSI',
     'description': 'Corvette',
@@ -195,6 +198,20 @@ Future<void> tap(WidgetTester t, Finder f) async {
 }
 
 void main() {
+  test('ship titles outrank prose in default order only', () {
+    final catalog = StoreController();
+    addTearDown(catalog.dispose);
+    catalog.products = [
+      {...products.first, 'description': 'Travel the galaxy. 探索银河。'},
+      {...products[1], 'name': 'Galaxy', 'alias': '银河'},
+    ];
+    for (final search in ['galaxy', '银河']) {
+      catalog.filter(query: search, order: '默认');
+      expect(catalog.visible.map((row) => row['id']), ['102', '101']);
+      catalog.filter(order: '价格从低到高');
+      expect(catalog.visible.first['id'], '101');
+    }
+  });
   TestWidgetsFlutterBinding.ensureInitialized();
   setUp(() {
     calls.clear();
@@ -206,6 +223,64 @@ void main() {
   tearDown(
     () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(refugeApi, null),
+  );
+  testWidgets(
+    'a private product closes when only the anonymous catalogue is available',
+    (t) async {
+      var guest = false;
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(refugeApi, (call) async {
+            if (call.method == 'store.products') {
+              return {
+                'products': guest ? products.skip(1).toList() : products,
+                'categories': ['舰船', '涂装'],
+                'audience': guest ? 'public' : 'member',
+              };
+            }
+            if (call.method == 'store.productPrice') {
+              guest = true;
+              return {'unavailable': true};
+            }
+            return fixture(call);
+          });
+      await launch(t);
+      await tap(t, find.text('Arrow'));
+      await t.pumpAndSettle();
+      expect(find.text('商品详情'), findsNothing);
+      expect(find.text('Arrow'), findsNothing);
+      expect(find.text('Polaris'), findsOneWidget);
+      expect(find.textContaining('重新登录'), findsNothing);
+    },
+  );
+  testWidgets(
+    'sale and concierge badges stay inside the illustration on a narrow phone',
+    (t) async {
+      await launch(t);
+      t.view.physicalSize = const Size(320, 760);
+      await t.pumpAndSettle();
+      final listRow = find
+          .ancestor(
+            of: find.text('Polaris'),
+            matching: find.byType(MergeSemantics),
+          )
+          .first;
+      final photo = find
+          .descendant(of: listRow, matching: find.byType(ClipRSuperellipse))
+          .first;
+      final flag = find.descendant(of: listRow, matching: find.text('限时'));
+      final vip = find.descendant(
+        of: listRow,
+        matching: find.byWidgetPredicate(
+          (w) => w is Semantics && w.properties.label == '礼宾',
+        ),
+      );
+      final r = t.getRect(photo);
+      expect(r.contains(t.getCenter(vip)), isTrue);
+      expect(r.contains(t.getCenter(flag)), isTrue);
+      expect(t.getCenter(vip).dx, lessThan(t.getCenter(flag).dx));
+      expect(t.getCenter(vip).dy, lessThan(t.getCenter(flag).dy));
+      expect(t.takeException(), isNull);
+    },
   );
   testWidgets(
     'a rate-limited catalogue keeps its cached products without a banner',

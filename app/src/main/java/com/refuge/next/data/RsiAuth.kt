@@ -87,6 +87,7 @@ class RsiAuthDataSource(context: Context) : RsiAuthRepository, CatalogCartGatewa
         }
         .build() }
     private val challengeClient by lazy { client.newBuilder().cookieJar(challengeJar).build() }
+    private val anonymousStoreClient by lazy { client.newBuilder().cookieJar(CookieJar.NO_COOKIES).build() }
     private val jsonType = "application/json; charset=utf-8".toMediaType()
     private val upgradeMutation = Mutex()
     @Volatile internal var lastWebExchangeStatus: String = "not-attempted"
@@ -179,6 +180,7 @@ class RsiAuthDataSource(context: Context) : RsiAuthRepository, CatalogCartGatewa
         val active = refreshCsrfToken()
         val response = executeGraphql(catalogCartOfferQuery, variables, active)
         check(currentAccountSnapshotKey() == account) { "账户已变更，请重新打开商品" }
+        if (response.confirmsAnonymousAccount()) throw RsiWebSessionExpired()
         check(authenticatedAccountRead(response, active)) { "官网购物车账户未确认，请重新登录 RSI" }
         parseCatalogCartOffer(response, account, sku).copy(needsCartReview = prefs.contains("catalog_cart_pending:$account:$sku"))
     }
@@ -543,17 +545,19 @@ class RsiAuthDataSource(context: Context) : RsiAuthRepository, CatalogCartGatewa
         success
     }
 
-    suspend fun storeCatalogPage(page: Int, productIds: List<String>, owner: String): JSONObject = withContext(Dispatchers.IO) {
+    suspend fun storeCatalogPage(page: Int, productIds: List<String>, owner: String, skuId: String? = null): JSONObject = withContext(Dispatchers.IO) {
         val query = """
             query StoreCatalogue(${ '$' }storeFront: String, ${ '$' }query: SearchQuery!) {
               account { isAnonymous ... on RsiAuthenticatedAccount { email } }
               store(name: ${ '$' }storeFront) { listing: search(query: ${ '$' }query) {
-                resources { id name title subtitle body type stock { unlimited available }
+                resources { id name title subtitle excerpt body type stock { unlimited available }
                   media { thumbnail { storeSmall slideshow } }
                   nativePrice { amount discounted }
                   price { amount discounted }
                   tags { name }
-                  ... on TySku { isWarbond isPackage }
+                  ... on TySku { productId isWarbond isPackage isVip }
+                  ... on TyProduct { isVip }
+                  ... on TyBundle { isVip }
                 }
               } }
             }
@@ -563,14 +567,15 @@ class RsiAuthDataSource(context: Context) : RsiAuthRepository, CatalogCartGatewa
             .put("query", JSONObject()
                 .put("page", page)
                 .put("sort", JSONObject().put("field", "weight").put("direction", "desc"))
-                .put("skus", JSONObject().put("products", org.json.JSONArray(productIds))))
+                .put("skus", if (skuId == null) JSONObject().put("products", org.json.JSONArray(productIds))
+                    else JSONObject().put("ids", org.json.JSONArray().put(skuId))))
         val active = session()?.takeIf { it.isAuthenticated }
-        check((active?.email?.let(::accountSnapshotKey) ?: "public") == owner) { "账户已变更，请刷新商店" }
-        if (active == null) {
+        if (owner == "public") {
             retryInterruptedRead { publicGraphql(query, variables) }.also {
                 check(it.optJSONObject("data")?.optJSONObject("account")?.opt("isAnonymous") == true) { "商店账户状态已变更" }
             }
         } else {
+            check(active != null && accountSnapshotKey(active.email) == owner) { "账户已变更，请刷新商店" }
             val response = readStoreCatalogWithRenewal(
                 renew = { renewReadSession(active.generation) },
                 read = {
@@ -584,7 +589,10 @@ class RsiAuthDataSource(context: Context) : RsiAuthRepository, CatalogCartGatewa
                     }
                 },
             )
-            check(authenticatedAccountRead(response, active)) { "官网商店账户未确认" }
+            if (!authenticatedAccountRead(response, active)) {
+                if ((response.optJSONArray("errors")?.length() ?: 0) > 0) error("官网商店目录暂不可用")
+                throw StoreIdentityUnconfirmed()
+            }
             response
         }
     }
@@ -954,7 +962,8 @@ class RsiAuthDataSource(context: Context) : RsiAuthRepository, CatalogCartGatewa
                 .header("x-csrf-token", session.csrf)
         }
         val built = request.build()
-        client.newCall(built).execute().use { response ->
+        val transport = if (session == null) anonymousStoreClient else client
+        transport.newCall(built).execute().use { response ->
             if (response.code == 429) {
                 val now = System.currentTimeMillis()
                 val retryAt = response.header("Retry-After")?.toLongOrNull()?.takeIf { it in 0..Int.MAX_VALUE }?.let { now + it * 1000 }

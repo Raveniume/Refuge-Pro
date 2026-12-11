@@ -17,6 +17,27 @@ enum class StoreCategory(val label: String) {
     SUBSCRIPTIONS("订阅"),
 }
 
+// A store search is scoped to parent product IDs. Tags describe promotions or
+// extras (e.g. Bonus Gear); they are never the type of the product for sale.
+internal fun storeCategory(productId: String?, subtitle: String, fallback: StoreCategory): StoreCategory =
+    when (productId) {
+        "72" -> StoreCategory.SHIPS
+        "268" -> StoreCategory.PAINTS
+        "289", "3", "41", "60", "67" -> StoreCategory.GEAR
+        "45", "9" -> StoreCategory.PACKAGES
+        "270", "46" -> StoreCategory.BUNDLES
+        "65" -> StoreCategory.SUBSCRIPTIONS
+        else -> when (subtitle.trim().lowercase(java.util.Locale.ROOT)) {
+            "standalone ships" -> StoreCategory.SHIPS
+            "paints" -> StoreCategory.PAINTS
+            "gear" -> StoreCategory.GEAR
+            "package", "game packages" -> StoreCategory.PACKAGES
+            "packs" -> StoreCategory.BUNDLES
+            "vehicles" -> StoreCategory.VEHICLES
+            else -> fallback
+        }
+    }
+
 data class StoreProduct(
     val id: String,
     val title: String,
@@ -30,6 +51,8 @@ data class StoreProduct(
     val stockLimited: Boolean = false,
     val available: Boolean = false,
     val heroImageUrl: String? = null,
+    val isVip: Boolean = false,
+    val tags: List<String> = emptyList(),
 ) {
     val priceLabel: String
         get() = if (priceCents % 100 == 0) {

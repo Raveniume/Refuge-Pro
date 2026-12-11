@@ -1,5 +1,13 @@
 # Changelog
 
+## 4.5.0 (2026-12-12)
+
+- An expired session switches the store to its public catalog. Signing in restores account offers. Public and member snapshots are stored separately.
+- Store artwork shows Concierge at the top left and limited-time, new or bonus labels at the bottom right. Warbond appears beside the title. Ships with bonus paint or equipment stay in Ships, including in older snapshots. Search prioritizes matches in either Chinese or English product titles.
+- Product details use RSI excerpts, dictionary translations and matched Wiki entries. Added Chinese descriptions for ten offers, including Marauder and Galaxy variants.
+- The upgrade planner now includes buyback records with endpoints and a quantity but no individual IDs. Unconfirmed prices are marked as estimates. Each step shows list price, running cost and savings.
+- The live RSI upgrade quote passed on retry after rate limiting. Erkul returned HTTP 403 during device checks. Wiki data remained available. Hangar scroll intervals varied on the shared emulator.
+
 ## 4.4.0 (2026-12-12)
 
 - Top selectors lift and refract their labels on press and drag. Vehicle details use wide artwork. Upgrade totals sit above the purchase action, and product actions float above the scrolling page. The accent editor shows RGB values with stronger contrast. Updated the bundled RefugeNext dictionary to 1.2.6 and fixed Luminalia reward and pistol variant names.

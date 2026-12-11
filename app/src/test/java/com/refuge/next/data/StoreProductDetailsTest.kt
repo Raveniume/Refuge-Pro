@@ -6,6 +6,107 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class StoreProductDetailsTest {
+    private fun sku(id: String, title: String, category: StoreCategory, body: String = "") =
+        StoreProduct(id, title, category, if (category == StoreCategory.PAINTS) "Paints" else "Standalone Ships", 0, "", body)
+
+    @Test fun allTenLiveExcerptsKeepTheirOwnSkuVariantAndOfferRestrictions() {
+        val source = JSONObject(java.io.File("src/main/assets/data/store_descriptions.json").readText())
+        val paints = mapOf("19903" to "霄天", "19729" to "星等", "19754" to "海蓝", "19771" to "英灵殿",
+            "19850" to "星等", "19852" to "星等", "19854" to "星等", "19856" to "星等", "19832" to "星等", "19631" to "蓝钢")
+        for ((id, paint) in paints) {
+            val row = source.getJSONObject(id)
+            assertTrue(row.getString("sourceSha256").matches(Regex("[a-f0-9]{64}")))
+            assertFalse(row.has("excerpt"))
+            val copy = row.getString("zh_CN")
+            assertTrue(copy.contains(paint))
+            assertTrue(copy.contains("主席俱乐部"))
+            assertEquals(id in setOf("19850", "19856"), copy.contains("将在后续补丁中交付"))
+            if (id == "19771") assertTrue(copy.contains("飞行服"))
+            if (id == "19854") assertTrue(copy.contains("医院"))
+        }
+        // Public tests cover the same digest contract without redistributing members' shop copy.
+        val fake = JSONObject().put("title", "Test ship").put("zh_CN", "有条件的报价")
+            .put("sourceSha256", "158e98225c2c66ad0dffe218760a4945f4afcc6e8d4f79ac978061bff943e625")
+        val item = sku("42","Test ship", StoreCategory.SHIPS, "<p>Pilot’s   offer.</p>")
+        val table = JSONObject().put("42",fake)
+        assertEquals("有条件的报价",verifiedStoreTranslation(table,item))
+        assertNull(verifiedStoreTranslation(table,item.copy(title="Other ship")))
+        assertNull(verifiedStoreTranslation(table,item.copy(description="Pilot's revised offer.")))
+        // Optional locally supplied evidence exercises every live SKU without embedding the response.
+        System.getenv("REFUGE_STORE_COPY_FIXTURE")?.let { path ->
+            val samples = JSONArray(java.io.File(path).readText().removePrefix("\uFEFF"))
+            assertEquals(paints.keys, samples.objects().map { it.getString("id") }.toSet())
+            for (record in samples.objects()) {
+                val live = sku(record.getString("id"), record.getString("title"), StoreCategory.SHIPS, record.getString("description"))
+                assertEquals(source.getJSONObject(live.id).getString("zh_CN"),verifiedStoreTranslation(source,live))
+            }
+        }
+    }
+
+    @Test fun liveSkuExcerptUsesTheRefugeDictionaryAndPreservesUntranslatedOfferTerms() {
+        val json = JSONObject(java.io.File("src/main/assets/data/translation.1.2.6.json").readText())
+        val translator = LegacyNameTranslator(json.keys().asSequence().associateWith { json.getString(it) })
+        val excerpt = json.keys().asSequence().single { it.startsWith("An ex-police cruiser spacecraft, the Avenger") }
+        val row = JSONObject().put("id", "199").put("body", JSONObject.NULL).put("excerpt", excerpt)
+        val item = sku("199", "Avenger Stalker", StoreCategory.SHIPS, storeSkuDescription(row))
+        assertEquals(json.getString(excerpt), storeProductCopy(item, null, null, translator::translate, true).text)
+        assertEquals(excerpt, storeProductCopy(item, null, null, translator::translate, false).text)
+        val disclaimer = "Offer ends on Monday."
+        val amended = item.copy(description = "<p>$excerpt</p><p>$disclaimer</p>")
+        assertEquals(json.getString(excerpt) + " " + disclaimer, storeProductCopy(amended, null, null, translator::translate, true).text)
+    }
+
+    @Test fun boatLiveryCombinationsAndStandalonePaintNeverBorrowShipProse() {
+        val models = mapOf("Marauder" to "劫掠者", "Aquamarine Paint" to "海蓝涂装", "Hyaotan Paint" to "霄天涂装",
+            "Galaxy Complete plus Magnitude Paint" to "银河完整版及星等涂装", "Sabre" to "军刀", "Blue Steel Paint" to "蓝钢涂装")
+        val samples = listOf(
+            Triple("19903", "Hyūn plus Hyaotan Paint", "包含Hyūn与霄天涂装。"),
+            Triple("19754", "Marauder plus Aquamarine Paint", "包含劫掠者与海蓝涂装。"),
+            Triple("19850", "Galaxy Complete plus Magnitude Paint - 2 Year", "包含银河完整版及星等涂装。 商品版本：2 年。"),
+            Triple("19631", "Sabre - Blue Steel Paint", null),
+        )
+        for ((id, title, expected) in samples) {
+            for (category in listOf(StoreCategory.SHIPS, StoreCategory.PAINTS)) {
+                val item = sku(id, title, category, "null")
+                val unrelated = ShipReference("Sabre","Aegis","Generic fighter description",emptyList(),emptyList())
+                assertNull(item.singleModel())
+                val copy = storeProductCopy(item, unrelated, null, { models[it] ?: it }, true)
+                val finish = verifiedStorePaint(item)!!.chinese
+                assertEquals(if (expected == null) finish else "$expected\n\n$finish", copy.text)
+                assertEquals(if (expected == null) "涂装资料" else "商品内容与涂装资料", copy.heading)
+                assertFalse(copy.text.contains(unrelated.description))
+                assertNull(verifiedStorePaint(item.copy(id = "new-sku")))
+                val english = storeProductCopy(item, unrelated, null, { models[it] ?: it }, false)
+                assertTrue(english.text.contains(verifiedStorePaint(item)!!.english))
+            }
+        }
+    }
+
+    @Test fun sharedPaintNamesRequireTheExactShipAndWikiItemIdentity() {
+        val registration = sku("test", "Hyūn plus Hyaotan Paint", StoreCategory.SHIPS).paintIdentity()!!
+        fun row(id: String, name: String, cls: String) = JSONObject().put("type","Paints")
+            .put("uuid",id).put("name",name).put("class_name",cls)
+            .put("description",JSONObject().put("zh_CN","正确的外观说明。").put("en_EN","Verified finish."))
+        val hyun = row("586ab8b3-755e-4731-8ea1-786683b0e167", "Hyun Hyaotan Livery", "Paint_Hyun_Black_Black_Black")
+        val railen = row("other-ship","Railen Hyaotan Livery","Paint_Railen_Black_Black_Black_Stencil_1")
+        fun response(vararg rows: JSONObject) = JSONObject().put("data",JSONArray(rows.toList()))
+        assertEquals("Hyun Hyaotan Livery",registration.wikiPaintName())
+        assertNull(registration.matchWikiPaint(response(railen)))
+        assertNull(registration.matchWikiPaint(response(hyun,JSONObject(hyun.toString()).put("uuid","duplicate"))))
+        assertEquals("正确的外观说明。",registration.matchWikiPaint(response(railen,hyun))!!.chinese)
+    }
+
+    @Test fun wikiIsLimitedToExactSingleVehiclesAndKeepsDistinctRsiConditions() {
+        val wiki = TerminalItem("uuid", "100i", "Origin", TerminalCategory.VEHICLES, emptyList(), "", "", "一百系列舰船。", englishDescription = "100 series ship.")
+        val offer = sku("9","Origin 100i - 10 Year",StoreCategory.SHIPS,"Limited offer for subscribers.")
+        val copy = storeProductCopy(offer,null,wiki,{it},true)
+        assertEquals(wiki.description,copy.text)
+        assertEquals("舰船资料（Wiki）",copy.heading)
+        assertEquals(offer.description,copy.originalOffer)
+        assertEquals(offer.description,storeProductCopy(offer,null,wiki,{it},false).text)
+        assertEquals(offer.description,storeProductCopy(offer.copy(title="125a"),null,wiki,{it},true).text)
+        assertEquals(offer.description,storeProductCopy(offer.copy(isPackage=true),null,wiki,{it},true).text)
+    }
     @Test fun matchingAnUpgradeRequiresOneExactSaleModel() {
         fun row(id: Int, name: String, sale: Boolean) = JSONObject().put("id", id).put("name", name).put("skus",
             JSONArray().put(JSONObject().put("id", 9).put("price", 6000).put("available", sale).put("unlimitedStock", true)))

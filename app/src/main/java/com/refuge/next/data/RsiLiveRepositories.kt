@@ -3,6 +3,7 @@ package com.refuge.next.data
 import android.content.Context
 import android.text.Html
 import android.util.Log
+import androidx.core.content.edit
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
@@ -1517,6 +1518,46 @@ class WikiTerminalRepository(
         return lastSuccessful.ifEmpty { fallback?.awaitCachedItems().orEmpty() }
     }
 
+    private val storePaintCopies = RepositoryRefresh<PaintDescription?>(3_600_000)
+
+    internal suspend fun paintForStore(identity: PaintIdentity): PaintDescription? = try {
+        val name = identity.wikiPaintName()
+        storePaintCopies.await(name) {
+            val url = okhttp3.HttpUrl.Builder().scheme("https").host("api.star-citizen.wiki")
+                .addPathSegments("api/v2/items").addQueryParameter("filter[name]", name).build()
+            client.newCall(Request.Builder().url(url).header("Accept", "application/json").build()).execute().use { response ->
+                if (!response.isSuccessful) null else identity.matchWikiPaint(JSONObject(response.body?.string().orEmpty()))
+            }
+        }
+    } catch (_: java.io.IOException) { null } catch (_: org.json.JSONException) { null }
+
+    private val storeVehicleCopies = RepositoryRefresh<TerminalItem?>(3_600_000)
+
+    /** One public vehicle endpoint, never a full terminal refresh when opening a SKU. */
+    internal suspend fun vehicleForStore(model: String, chinese: Boolean): TerminalItem? {
+        val matches = awaitCachedItems().filter {
+            it.category == TerminalCategory.VEHICLES && shipAlias(it.name) == model
+        }.distinctBy { it.id }
+        if (matches.size > 1) return null
+        val cached = matches.singleOrNull()
+        if (cached != null && if (chinese) cached.description.any { it in '㐀'..'鿿' }
+            else !cached.englishDescription.isNullOrBlank()) return cached
+        return try {
+            storeVehicleCopies.await(model) {
+                val url = okhttp3.HttpUrl.Builder().scheme("https").host("api.star-citizen.wiki")
+                    .addPathSegments("api/v2/vehicles").addPathSegment(cached?.id ?: model).build()
+                val request = Request.Builder().url(url).header("Accept", "application/json").build()
+                client.newCall(request).execute().use { response ->
+                    if (!response.isSuccessful) return@use null
+                    val entry = JSONObject(response.body?.string().orEmpty()).optJSONObject("data") ?: return@use null
+                    terminalItem(entry, TerminalCategory.VEHICLES)?.takeIf {
+                        shipAlias(it.name) == model && (cached == null || it.id.equals(cached.id, true))
+                    }
+                }
+            } ?: cached
+        } catch (_: java.io.IOException) { cached } catch (_: org.json.JSONException) { cached }
+    }
+
     override fun refreshInBackground() {
         refresh.start(
             TERMINAL_REFRESH_KEY,
@@ -2196,18 +2237,34 @@ class RsiLiveStoreRepository(
     private val fallback: StoreRepository,
     private val translation: TranslationRepository,
     private val clock: Clock = Clock.systemUTC(),
+    private val onPublicCatalog: (String) -> Unit = {},
 ) : StoreRepository {
     private val files = context.filesDir
     private val snapshots = AccountSnapshotCache(files, "store_products_usd_v3", ::readStoreSnapshot)
     private val refresh = RepositoryRefresh<List<StoreProduct>>()
-    private fun owner() = auth.currentAccountSnapshotKey() ?: "public"
+    private val access = context.getSharedPreferences("store_catalog_access", Context.MODE_PRIVATE)
+    private fun login() = auth.session()?.takeIf { it.isAuthenticated }?.let {
+        StoreCatalogLogin(accountSnapshotKey(it.email), it.generation)
+    }
+    fun catalogAudience(): String {
+        val member = login() ?: return "public"
+        return if (access.getBoolean(member.key, false)) "public" else member.owner
+    }
+    private fun owner() = catalogAudience()
+
+    fun requirePublicCatalog(generation: Long) {
+        login()?.takeIf { it.generation == generation && !access.getBoolean(it.key, false) }?.let {
+            access.edit { putBoolean(it.key, true) }
+            onPublicCatalog(it.owner)
+        }
+    }
 
     override fun cachedProducts(): List<StoreProduct> =
-        snapshots.peek(owner()).orEmpty().ifEmpty { fallback.cachedProducts() }
+        snapshots.peek(owner()).orEmpty().ifEmpty { snapshots.peek("public").orEmpty() }.ifEmpty { fallback.cachedProducts() }
 
     override suspend fun awaitCachedProducts(): List<StoreProduct> {
         val key = owner()
-        val products = snapshots.await(key).orEmpty().ifEmpty { fallback.awaitCachedProducts() }
+        val products = snapshots.await(key).orEmpty().ifEmpty { snapshots.await("public").orEmpty() }.ifEmpty { fallback.awaitCachedProducts() }
         return products.takeIf { owner() == key }.orEmpty()
     }
 
@@ -2221,12 +2278,17 @@ class RsiLiveStoreRepository(
     }
 
     override suspend fun refreshProducts(): List<StoreProduct> {
-        val key = owner()
-        return refresh.await(key, force = true) { loadRemoteProducts(key) }
-            .also { check(owner() == key) { "账户已变更，请刷新商店" } }
+        val member = login()
+        return refresh.await(member?.key ?: "public", force = true) {
+            readStoreDirectory(member, ::login, { restricted ->
+                if (member != null) {
+                    if (restricted) requirePublicCatalog(member.generation) else access.edit { remove(member.key) }
+                }
+            }) { audience -> loadRemoteProducts(audience, member) }
+        }.also { check(login() == member) { "账户已变更，请刷新商店" } }
     }
 
-    private suspend fun loadRemoteProducts(key: String): List<StoreProduct> = withContext(Dispatchers.IO) { runCatching {
+    private suspend fun loadRemoteProducts(key: String, member: StoreCatalogLogin?): List<StoreProduct> = withContext(Dispatchers.IO) { runCatching {
         val sources = listOf(
             StoreCategory.SHIPS to listOf("72"),
             StoreCategory.PAINTS to listOf("268"),
@@ -2263,16 +2325,12 @@ class RsiLiveStoreRepository(
                 resources.forEach { item ->
                 val title = item.optString("title").ifBlank { item.optString("name") }
                 check(title.isNotBlank() && item.optString("id").isNotBlank()) { "RSI 商品名称或编号缺失" }
-                val tags = item.optJSONArray("tags")
-                val tagText = tags?.let { array -> (0 until array.length()).mapNotNull { array.optJSONObject(it)?.optString("name") }.joinToString(" ") }.orEmpty()
-                val type = (item.optString("type") + " " + tagText).lowercase()
-                val category = when {
-                    "paint" in type || "涂装" in title -> StoreCategory.PAINTS
-                    "gear" in type || "equipment" in type || "装备" in title -> StoreCategory.GEAR
-                    "package" in type || "游戏包" in title -> StoreCategory.PACKAGES
-                    "vehicle" in type || "载具" in title -> StoreCategory.VEHICLES
-                    else -> requestedCategory
-                }
+                val rawTags = item.optJSONArray("tags")
+                val tags = (0 until (rawTags?.length() ?: 0)).mapNotNull { i ->
+                    (rawTags?.optJSONObject(i)?.opt("name") as? String)?.trim()?.takeIf(String::isNotEmpty)
+                }.distinct()
+                val subtitle = (item.opt("subtitle") as? String).orEmpty()
+                val category = storeCategory(item.optString("productId"), subtitle, requestedCategory)
                 val stock = item.optJSONObject("stock")
                 val amount = nativeStorePriceCents(item)
                 val image = item.optJSONObject("media")?.optJSONObject("thumbnail")?.optString("storeSmall").orEmpty()
@@ -2283,14 +2341,16 @@ class RsiLiveStoreRepository(
                     id = item.getString("id"),
                     title = title,
                     category = category,
-                    metadata = item.optString("subtitle").ifBlank { tagText.ifBlank { "RSI 商品" } },
+                    metadata = subtitle,
+                    tags = tags,
+                    isVip = item.optBoolean("isVip"),
                     // RSI GraphQL exposes monetary amounts in minor units.
                     // The Flutter CatalogProperty uses this integer directly.
                     priceCents = amount,
                     imageUrl = image,
                     heroImageUrl = (item.optJSONObject("media")?.optJSONObject("thumbnail")?.opt("slideshow") as? String)
                         ?.takeIf { it.isNotBlank() }?.let(::rsiAssetUrl),
-                    description = item.optString("body").ifBlank { item.optString("subtitle") },
+                    description = storeSkuDescription(item),
                     stockLimited = stock?.opt("unlimited") == false,
                     available = stock?.optBoolean("available") == true,
                     isWarbond = item.optBoolean("isWarbond", false),
@@ -2301,7 +2361,7 @@ class RsiLiveStoreRepository(
         }
         .distinctBy { it.id }
         if (remote.isEmpty()) error("RSI 商店目录没有返回商品")
-        check(owner() == key) { "账户已变更，请刷新商店" }
+        check(login() == member) { "账户已变更，请刷新商店" }
         writeStoreSnapshot(snapshots.file(key), remote)
         snapshots.put(key, remote)
         Log.i("RefugeStoreAudit", "repository=${remote.size}")
@@ -2321,7 +2381,9 @@ class RsiLiveStoreRepository(
                     StoreProduct(
                         id = row.optString("id"),
                         title = row.optString("title"),
-                        category = category,
+                        category = storeCategory(null, row.optString("metadata"), category),
+                        tags = row.optJSONArray("tags")?.let { values -> (0 until values.length()).mapNotNull { values.opt(it) as? String } }.orEmpty(),
+                        isVip = row.optBoolean("isVip"),
                         metadata = row.optString("metadata"),
                         priceCents = row.optInt("priceCents"),
                         imageUrl = row.optString("imageUrl"),
@@ -2352,6 +2414,8 @@ class RsiLiveStoreRepository(
                         .put("heroImageUrl", item.heroImageUrl)
                         .put("description", item.description)
                         .put("isWarbond", item.isWarbond)
+                        .put("isVip", item.isVip)
+                        .put("tags", JSONArray(item.tags))
                         .put("stockLimited", item.stockLimited)
                         .put("available", item.available)
                         .put("isPackage", item.isPackage),

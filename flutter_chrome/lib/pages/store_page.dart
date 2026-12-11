@@ -514,7 +514,7 @@ class _StorePageState extends State<StorePage> {
                         product: p,
                         onOpen: () => refugeOptionsSheet<void>(
                           c,
-                          (_) => _ProductPage(product: p),
+                          (_) => _ProductPage(product: p, catalog: vm),
                           height: .86,
                         ),
                       ),
@@ -531,6 +531,109 @@ class _StorePageState extends State<StorePage> {
       ),
     ),
   );
+}
+
+List<String> _storeTags(StoreRow p) => [
+  for (final tag in (p['tags'] as List? ?? const []).whereType<String>())
+    switch (tag.toLowerCase()) {
+      'limited time' => '限时',
+      'new' => '新品',
+      'full collection' => '完整系列',
+      'best value' => '超值',
+      'bonus gear' => '附赠装备',
+      'bonus paint' => '附赠涂装',
+      'bonus items' => '附赠物品',
+      'concept' => '概念设计',
+      _ => tag,
+    },
+];
+
+String? _featuredStoreTag(List<String> tags) =>
+    tags.contains('限时') ? '限时' : tags.firstOrNull;
+
+class _StoreArtwork extends StatelessWidget {
+  const _StoreArtwork({
+    required this.product,
+    required this.child,
+    this.compact = false,
+  });
+  final StoreRow product;
+  final Widget child;
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    final tags = _storeTags(product);
+    final label = _featuredStoreTag(tags);
+    return Stack(
+      children: [
+        child,
+        if (product['vip'] == true)
+          Positioned(
+            left: 5,
+            top: 5,
+            child: Semantics(
+              label: interfaceLabel(context, '礼宾'),
+              child: SizedBox.square(
+                dimension: compact ? 25 : 32,
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    FractionallySizedBox(
+                      widthFactor: .70,
+                      heightFactor: .70,
+                      child: Transform.rotate(
+                        angle: .7853981634,
+                        child: const ColoredBox(color: Color(0xffedc751)),
+                      ),
+                    ),
+                    FractionallySizedBox(
+                      widthFactor: .66,
+                      heightFactor: .66,
+                      child: Image.asset(
+                        'assets/hangar/concierge.png',
+                        excludeFromSemantics: true,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        if (label != null)
+          Positioned(
+            right: 4,
+            bottom: 4,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: compact ? 84 : 200),
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: const Color(0xffffb064),
+                  borderRadius: BorderRadius.circular(4),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 5,
+                    vertical: 2,
+                  ),
+                  child: RefugeText(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 11,
+                      height: 1.2,
+                      fontWeight: FontWeight.w600,
+                      color: Color(0xff211409),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
 }
 
 class _ProductRow extends StatelessWidget {
@@ -569,13 +672,15 @@ class _ProductRow extends StatelessWidget {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _photo(c, product['image'], 92, 92),
+                _StoreArtwork(
+                  product: product,
+                  compact: true,
+                  child: _photo(c, product['image'], 92, 92),
+                ),
                 const SizedBox(width: 16),
                 Expanded(
                   child: ConstrainedBox(
-                    constraints: BoxConstraints(
-                      minHeight: discounted ? 116 : 92,
-                    ),
+                    constraints: BoxConstraints(minHeight: 92),
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -584,16 +689,46 @@ class _ProductRow extends StatelessWidget {
                         Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            RefugeText(
-                              product['title'],
-                              style: TextStyle(
-                                fontSize: 15,
-                                height: 20 / 15,
-                                fontWeight: FontWeight.w600,
-                                color: cs.onSurface,
-                              ),
+                            Wrap(
+                              spacing: 6,
+                              runSpacing: 4,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              children: [
+                                RefugeText(
+                                  product['title'],
+                                  style: TextStyle(
+                                    fontSize: 15,
+                                    height: 20 / 15,
+                                    fontWeight: FontWeight.w600,
+                                    color: cs.onSurface,
+                                  ),
+                                ),
+                                if (discounted)
+                                  DecoratedBox(
+                                    decoration: BoxDecoration(
+                                      color: offerColor.withValues(alpha: .13),
+                                      borderRadius: BorderRadius.circular(7),
+                                    ),
+                                    child: Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 7,
+                                        vertical: 2,
+                                      ),
+                                      child: RefugeText(
+                                        '战争债券',
+                                        style: TextStyle(
+                                          color: offerColor,
+                                          fontSize: 12,
+                                          height: 17 / 12,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                              ],
                             ),
                             if (metadata.isNotEmpty &&
+                                product['originalMetadata'] != 'Paints' &&
                                 metadata != product['title'])
                               Padding(
                                 padding: const EdgeInsets.only(top: 4),
@@ -606,31 +741,6 @@ class _ProductRow extends StatelessWidget {
                                     height: 17 / 12,
                                     fontWeight: FontWeight.w600,
                                     color: cs.onSurfaceVariant,
-                                  ),
-                                ),
-                              ),
-                            if (discounted)
-                              Padding(
-                                padding: const EdgeInsets.only(top: 4),
-                                child: DecoratedBox(
-                                  decoration: BoxDecoration(
-                                    color: offerColor.withValues(alpha: .13),
-                                    borderRadius: BorderRadius.circular(7),
-                                  ),
-                                  child: Padding(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 7,
-                                      vertical: 2,
-                                    ),
-                                    child: RefugeText(
-                                      'Warbond',
-                                      style: TextStyle(
-                                        color: offerColor,
-                                        fontSize: 12,
-                                        height: 17 / 12,
-                                        fontWeight: FontWeight.w600,
-                                      ),
-                                    ),
                                   ),
                                 ),
                               ),

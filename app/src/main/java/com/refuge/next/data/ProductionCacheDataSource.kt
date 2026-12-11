@@ -137,7 +137,7 @@ class ProductionCacheDataSource(
             StoreProduct(
                 id = entry.getString("id"),
                 title = entry.getString("title"),
-                category = StoreCategory.valueOf(entry.getString("category")),
+                category = storeCategory(null, entry.optString("metadata"), StoreCategory.valueOf(entry.getString("category"))),
                 metadata = entry.getString("metadata"),
                 priceCents = entry.getInt("priceCents"),
                 imageUrl = entry.getString("imageUrl"),

@@ -36,13 +36,70 @@ internal class StoreUiBridge(private val data: RefugeData) {
         "manufacturer" to ships?.manufacturer(p)?.let { if (localized) data.translation.translate(it) else it },
         "description" to storefrontText(p.description), "price" to p.priceCents,
         "image" to p.imageUrl, "hero" to p.heroImageUrl, "warbond" to p.isWarbond, "package" to p.isPackage,
-        "stockLimited" to p.stockLimited, "available" to p.available,
+        "stockLimited" to p.stockLimited, "available" to p.available, "vip" to p.isVip, "tags" to p.tags,
     )
     private suspend fun <T> accountScopedRead(read: suspend () -> T): T {
         val generation = data.auth.session()?.generation
         val value = read()
         check(data.auth.session()?.generation == generation) { "账户已变更，请刷新商店" }
         return value
+    }
+
+    private suspend fun directoryForDisplay(): Pair<List<StoreProduct>, Boolean> = try {
+        data.store.refreshProducts() to true
+    } catch (cancelled: kotlinx.coroutines.CancellationException) {
+        throw cancelled
+    } catch (failed: Exception) {
+        if (data.store.catalogAudience() != "public") throw failed
+        data.store.awaitCachedProducts() to false
+    }
+
+    private val storeTranslations by lazy {
+        data.context.assets.open("data/store_descriptions.json").bufferedReader().use { org.json.JSONObject(it.readText()) }
+    }
+
+    private suspend fun storeCopy(item: StoreProduct, reference: ShipReference?, audience: String, chinese: Boolean): ProductCopy {
+        // Old snapshots predate excerpt. Re-read just this SKU, under the same catalog audience.
+        val current = if (item.sourceCopy().isEmpty()) {
+            val excerpt = try {
+                data.auth.storeCatalogPage(1, emptyList(), audience, skuId = item.id)
+                    .obj("data").obj("store").obj("listing").objects("resources")
+                    .singleOrNull { it.optString("id") == item.id && it.optString("title") == item.title }
+                    ?.let(::storeSkuDescription)
+            } catch (_: java.io.IOException) { null } catch (_: RsiStoreThrottled) { null }
+            if (excerpt.isNullOrBlank()) item else item.copy(description = excerpt)
+        } else item
+        if (chinese) verifiedStoreTranslation(storeTranslations, current)?.let { return ProductCopy(it) }
+        val translated = storeProductCopy(current, reference, null, data.translation::translate, chinese)
+        current.paintIdentity()?.let { paint ->
+            if (verifiedStorePaint(current) != null || translated.heading == "商品介绍" &&
+                (!chinese || translated.text.any { it in '㐀'..'鿿' })) return translated
+            val livery = data.terminal.paintForStore(paint) ?: return translated
+            return storeProductCopy(current, reference, null, data.translation::translate, chinese, livery)
+        }
+        val model = current.singleModel() ?: return translated
+        if (translated.text.isNotBlank() && (!chinese || translated.text.any { it in '㐀'..'鿿' })) return translated
+        val match = data.terminal.vehicleForStore(model, chinese) ?: return translated
+        return storeProductCopy(current, reference, match, data.translation::translate, chinese)
+    }
+
+    private suspend fun offerDetails(id: String): Map<String, Any?> {
+        val audience = data.store.catalogAudience()
+        val item = data.store.cachedProducts().firstOrNull { it.id == id } ?: return mapOf("unavailable" to true)
+        val reference = if (item.category in setOf(StoreCategory.SHIPS, StoreCategory.VEHICLES)) {
+            ShipReferenceCatalog.shared(data.context).prepare().find(item.title)
+        } else null
+        val chinese = preferTranslated()
+        val localize: (String) -> String = if (chinese) data.translation::translate else { value -> value }
+        val copy = storeCopy(item, reference, audience, chinese)
+        val model = reference?.name ?: item.title
+        val target = if (audience != "public" && item.category in setOf(StoreCategory.SHIPS, StoreCategory.VEHICLES))
+            productUpgradeTarget(model, data.purchases.awaitCachedCatalog()) else null
+        if (data.store.catalogAudience() != audience) return mapOf("unavailable" to true)
+        return mapOf("description" to copy.text, "descriptionHeading" to copy.heading, "originalOffer" to copy.originalOffer,
+            "manufacturer" to reference?.manufacturer?.let(localize),
+            "details" to reference?.details?.associate { it.first to localize(it.second) },
+            "upgradeTargetId" to target, "images" to reference?.images.orEmpty())
     }
 
     private fun preferTranslated() = data.settings.load().let { it.translationEnabled && !it.english }
@@ -62,35 +119,43 @@ internal class StoreUiBridge(private val data: RefugeData) {
 
     suspend fun call(method: String, args: Map<String, Any?>): Any? = when (method) {
         "store.products" -> accountScopedRead {
-            val products = when (args["mode"]) {
-                "cache" -> data.store.awaitCachedProducts()
-                "refresh" -> data.store.refreshProducts()
-                else -> data.store.products()
+            val (products, online) = when (args["mode"]) {
+                "cache" -> data.store.awaitCachedProducts() to false
+                "refresh" -> directoryForDisplay()
+                else -> data.store.products() to false
             }
             val ships = if (products.isEmpty()) null else ShipReferenceCatalog.shared(data.context).cached()
             val localized = preferTranslated()
-            mapOf("products" to products.map { productRow(it, ships, localized) }, "categories" to StoreCategory.entries.map { it.label })
+            val audience = data.store.catalogAudience()
+            val visible = if (audience == "public") data.store.cachedProducts() else products
+            mapOf("products" to visible.map { productRow(it, ships, localized) },
+                "audience" to audience, "online" to online, "categories" to StoreCategory.entries.map { it.label })
         }
         "store.productPrice" -> accountScopedRead {
-            val item = product(args["id"].toString())
-            val offer = data.auth.catalogCartOffer(account(), item.id)
-            productRow(item.copy(priceCents = offer.unitUsdCents), ShipReferenceCatalog.shared(data.context).cached())
+            val generation = data.auth.session()?.generation
+            val id = args["id"].toString()
+            val item = data.store.cachedProducts().firstOrNull { it.id == id } ?: return@accountScopedRead mapOf("unavailable" to true)
+            val value = if (data.store.catalogAudience() == "public") item else try {
+                item.copy(priceCents = data.auth.catalogCartOffer(account(), item.id).unitUsdCents)
+            } catch (failed: Exception) {
+                if (!failed.rejectsMemberCatalog()) throw failed
+                generation?.let(data.store::requirePublicCatalog)
+                directoryForDisplay().first.firstOrNull { it.id == id } ?: return@accountScopedRead mapOf("unavailable" to true)
+            }
+            val row = if (data.store.catalogAudience() == "public") data.store.cachedProducts().firstOrNull { it.id == id } else value
+            row?.let { productRow(it, ShipReferenceCatalog.shared(data.context).cached()) } ?: mapOf("unavailable" to true)
         }
         "store.details" -> accountScopedRead {
-            val item = product(args["id"].toString())
-            val reference = if (item.category in setOf(StoreCategory.SHIPS, StoreCategory.VEHICLES)) {
-                ShipReferenceCatalog.shared(data.context).prepare().find(item.title)
-            } else null
-            val localize: (String) -> String = if (preferTranslated()) data.translation::translate else { value -> value }
-            val description = storefrontText(item.description).takeUnless { it.isEmpty() || it == storefrontText(item.metadata) }
-                ?: reference?.description.orEmpty()
-            val model = reference?.name ?: item.title
-            val target = if (item.category == StoreCategory.SHIPS || item.category == StoreCategory.VEHICLES)
-                productUpgradeTarget(model, data.purchases.awaitCachedCatalog()) else null
-            mapOf("description" to productDescription(description, localize, preferTranslated()),
-                "manufacturer" to reference?.manufacturer?.let(localize),
-                "details" to reference?.details?.associate { it.first to localize(it.second) },
-                "upgradeTargetId" to target, "images" to reference?.images.orEmpty())
+            val id = args["id"].toString()
+            val generation = data.auth.session()?.generation
+            try {
+                offerDetails(id)
+            } catch (failed: Exception) {
+                if (generation == null || !failed.rejectsMemberCatalog()) throw failed
+                data.store.requirePublicCatalog(generation)
+                directoryForDisplay()
+                offerDetails(id)
+            }
         }
         "store.cart" -> cart(args)
         "store.discountCount" -> mapOf("count" to (data.purchases.awaitCachedCatalog()?.let(::countCurrentCcuDiscountShips) ?: 0))

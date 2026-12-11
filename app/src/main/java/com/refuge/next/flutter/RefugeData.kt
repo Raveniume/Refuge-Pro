@@ -14,7 +14,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-internal class RefugeData(val activity: FlutterFragmentActivity, onDictionaryUpdated: (Int) -> Unit) {
+internal class RefugeData(val activity: FlutterFragmentActivity, onDictionaryUpdated: (Int) -> Unit, onPublicCatalog: (String) -> Unit) {
     val context = activity.applicationContext
     val auth = RsiAuthDataSource(context)
     val settings = PreferencesSettingsRepository(context)
@@ -26,7 +26,7 @@ internal class RefugeData(val activity: FlutterFragmentActivity, onDictionaryUpd
     val buyback by lazy { RsiLiveBuybackRepository(context, auth, ProductionBuybackRepository(hero, placeholder, cache), placeholder, translation) }
     val logs by lazy { RsiLiveHangarLogRepository(context, auth, translation, ProductionHangarLogRepository(cache)) }
     val ccu by lazy { RsiLiveCcuRepository(context, auth, hangar, ProductionCcuRepository(cache, hero, placeholder), placeholder) }
-    val store by lazy { RsiLiveStoreRepository(context, auth, ProductionCatalogStoreRepository(cache), translation) }
+    val store by lazy { RsiLiveStoreRepository(context, auth, ProductionCatalogStoreRepository(cache), translation, onPublicCatalog = onPublicCatalog) }
     val purchases by lazy { RsiLiveCcuPurchaseRepository(context, auth) }
     val terminal by lazy { WikiTerminalRepository(context, translation, ProductionTerminalRepository(cache)) }
     val profile by lazy { RsiLiveProfileRepository(context, auth, ProductionProfileRepository(cache), hangar) }
@@ -95,7 +95,14 @@ internal class RefugeData(val activity: FlutterFragmentActivity, onDictionaryUpd
 
     suspend fun call(method: String, a: Map<String, Any?>): Any? {
         if (method in setOf("hangar.list", "store.products", "terminal.list", "profile.get")) translation.checkForUpdates()
-        return dispatch(method, a)
+        val generation = if (method.startsWith("hangar.") || method.startsWith("profile.") || method.startsWith("store."))
+            auth.session()?.generation else null
+        return try {
+            dispatch(method, a)
+        } catch (expired: RsiWebSessionExpired) {
+            generation?.let(store::requirePublicCatalog)
+            throw expired
+        }
     }
 
     private suspend fun dispatch(method: String, a: Map<String, Any?>): Any? = when (method) {

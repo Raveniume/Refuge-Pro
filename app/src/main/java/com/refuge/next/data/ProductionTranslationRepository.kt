@@ -192,6 +192,16 @@ internal class LegacyNameTranslator(
     private fun catalogName(key: String): String? {
         translations[key]?.let { return it }
         if (key.length > 110) return null
+        if (key.endsWith(" Paint")) {
+            val split = key.indexOf(" plus ")
+            if (split > 0) {
+                val model = key.substring(0, split)
+                val finish = key.substring(split + 6)
+                val ship = translations[model] ?: gameShipNames[compactIdentifier(model)] ?: model
+                val paint = translations[finish] ?: (finish.removeSuffix(" Paint") + " 涂装")
+                return "${ship}及$paint"
+            }
+        }
         annualReward.matchEntire(key)?.let { reward ->
             val year = reward.groupValues[1].ifBlank { reward.groupValues[2] }
             translations[key.replace(year, "2955")]?.takeIf { "2955" in it }?.let { return it.replace("2955", year) }

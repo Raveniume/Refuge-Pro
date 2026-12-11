@@ -67,7 +67,15 @@ internal fun plannerMarket(catalog: JSONObject?, buybacks: List<BuybackItem>?): 
     val byPair = buybacks.orEmpty().filter { it.isUpgrade && it.fromShipId > 0 && it.toShipId > 0 }
         .groupBy { it.fromShipId.toString() to it.toShipId.toString() }
     val copies = byPair.mapValues { (_, rows) ->
-        rows.flatMap { row -> row.idList.ifEmpty { listOf(row.id) } }.filter { it > 0 }.distinct().size
+        // RSI can supply only the upgrade endpoints and SKU for a buyback.
+        // Account for unidentified copies in a stack without inventing pledge IDs.
+        val knownIds = mutableSetOf<Long>()
+        val unidentified = rows.sumOf { row ->
+            val ids = row.idList.ifEmpty { listOf(row.id) }.filter { it > 0 }.distinct()
+            knownIds.addAll(ids)
+            if (ids.isEmpty()) row.quantity.coerceAtLeast(0) else 0
+        }
+        knownIds.size + unidentified
     }
     val buybackPrices = byPair.mapNotNull { (pair, entries) ->
         // Even a saved buyback amount is indicative until RSI issues a fresh quote.

@@ -1,5 +1,11 @@
 # Asset sources
 
+## Store product descriptions
+
+RSI's `StoreCatalogue` response supplies the SKU and its `excerpt`. The app uses that offer text before the optional `body` and applies the same versioned translation dictionary as RefugeNext. Cached entries without a description are eligible for a read of that specific SKU in the current catalog. [RefugeNext catalog translation](https://github.com/summerkirakira/RefugeNext/blob/aacadfdbe42c6746366d08649a1047228dec84f5/lib/src/repo/catalog.dart), [Upstream detail view](https://github.com/summerkirakira/RefugeNext/blob/aacadfdbe42c6746366d08649a1047228dec84f5/lib/src/widgets/shop/shop_page/catalog_detail_bottomsheet.dart).
+
+Wiki profiles use the exact vehicle model. Paints use the complete hull and finish, a paint class and an unambiguous Wiki item UUID. The four offline livery notes are summaries of the bilingual source items, bound to the corresponding RSI SKU and full title. Distinct RSI offer text is retained. [Hyun Hyaotan](https://api.star-citizen.wiki/api/v2/items/586ab8b3-755e-4731-8ea1-786683b0e167), [Marauder Aquamarine](https://api.star-citizen.wiki/api/v2/items/9d973c41-017c-41d0-87ff-5f867d29592b), [Galaxy Magnitude](https://api.star-citizen.wiki/api/v2/items/44fcb35f-86d3-4895-b67f-874dc5f959cb), [Sabre Blue Steel](https://api.star-citizen.wiki/api/v2/items/4bd11d40-f5e8-4cee-9e6e-1932f507cc00).
+
 ## Launcher mark (2026-11-09)
 
 User requested a deep navy background and the RSI mark shown in their reference.
@@ -37,3 +43,7 @@ The bundled M80 image and the rasterized ship placeholder in `flutter_chrome/ass
 Refuge registers the owner’s local PingFang files with Flutter at startup. The installer maps SC Regular, Medium, Bold and Heavy to weights 400, 500, 600 and 700. The supplied SC files contain different outlines but report the same weight; only the staged device copies receive corrected OpenType weight metadata. Traditional Chinese devices use the TC family. The desktop installer accepts the owner’s local PingFang files for a connected device. Existing private fonts survive app updates. The supplied SC Medium font identifies Apple as its copyright holder, carries OS/2 fsType 4, and marks distribution as prohibited in OpenType name record 13. The public APK includes no font files from this pack and falls back to installed system fonts when the pack is absent. See [the build guide](BUILD.md).
 
 A local-only personal variant embeds seven locally supplied SC and TC faces. Its source set exists only when explicitly enabled by the personal build script. The regular release asset tree does not read these files.
+
+## RSI store badges
+
+The concierge eagle comes from the official [Orion ConciergeIcon](https://cdn.robertsspaceindustries.com/orion-v3/icons/concierge-a01fde4a.svg). The app renders the eagle on the store card’s gold diamond. RSI's public [store client](https://static.robertsspaceindustries.com/plt-client/assets/main-DIqxwyK7.js) declares `TySku.productId`, `isVip`, `isWarbond`, and `tags.name`. The catalog uses the parent product ID for category, the VIP flag for the concierge mark, and explicit promotion tags for captions. An old cache retains its category subtitle but lacks the VIP flag and tags until a successful catalog refresh.

@@ -1,0 +1,52 @@
+{
+  "19903": {
+    "title": "Hyūn plus Hyaotan Paint",
+    "zh_CN": "盖塔克的 Hyūn 是一艘兼具采矿与打捞能力的工业舰，既能破碎矿岩，也能拆解残骸。其性能与采用希安有机造型的船体，在人类星域中独树一帜。附带主席俱乐部会员专属的霄天涂装。",
+    "sourceSha256": "505f73b71109f20411e08d0a447d0e2fd84f326475c8997bf71e53b8e69f8959"
+  },
+  "19729": {
+    "title": "Skylark plus Magnitude Paint",
+    "zh_CN": "RSI 云雀是一架面向边境探险的小型寄生战斗机。它机身小巧、速度快、火力凶猛，适合伴随舰队出行。附带主席俱乐部会员专属的星等涂装。",
+    "sourceSha256": "8095cd511428c7304b4b097d3b0a92692b14c57fef22c94f893599b5c31469fc"
+  },
+  "19754": {
+    "title": "Marauder plus Aquamarine Paint",
+    "zh_CN": "德雷克为民间飞行员打造了自己的制空战斗机。劫掠者力求以超过同级对手的火力和丰富的战斗配置，适应不同交战场景。附带主席俱乐部会员专属的海蓝涂装。",
+    "sourceSha256": "7b6c066e00da842d97171f5a6f6b02fb1acff606ef4bc80bd7c384f9c36ccdb3"
+  },
+  "19771": {
+    "title": "Liberator plus Valhalla Paint - 2 Year",
+    "zh_CN": "解放者沿用铁砧的军用设计。这艘运输母舰可同时运载并支援最多三艘飞船和两辆地面载具，把战斗编队送到目的地，并在战斗间隙提供保障。附赠两件物品：主席俱乐部会员专属的英灵殿涂装，以及维吉尔 Tailwind「铁砧」飞行服。",
+    "sourceSha256": "4f692cdf232d9840cc40a301b62f9a5cc8290387ce43b0c37086422e983b6a0e"
+  },
+  "19850": {
+    "title": "Galaxy Complete plus Magnitude Paint - 2 Year",
+    "zh_CN": "RSI 银河是一艘可在危险星系执行多种任务的多人舰船。模块化船体可按任务重构，用于货运、医疗等用途。完整版包含货运、医疗与精炼三个模块，并附带主席俱乐部会员专属的星等涂装。\n\n银河精炼模块将在后续补丁中交付。",
+    "sourceSha256": "1b6c1af3e701b6244c2c1ea95c46e7df529aa512071564336079dd2fea630bb0"
+  },
+  "19852": {
+    "title": "Galaxy Freighter plus Magnitude Paint - 2 Year",
+    "zh_CN": "RSI 银河的模块化船体可随任务重构。货运模块增设大型货舱，使舰船专用于运输，同时保留标准配置的重型武器和防护能力。附带主席俱乐部会员专属的星等涂装。",
+    "sourceSha256": "67d2b8bfa9fee31f3817f4d444381103c3cf507e510fa4d312e74a001327ebbb"
+  },
+  "19854": {
+    "title": "Galaxy Hospital plus Magnitude Paint - 2 Year",
+    "zh_CN": "RSI 银河的模块化船体可随任务重构。医疗模块提供完整的医疗设施，使其成为可随队深入危险区域的野战医院。附带主席俱乐部会员专属的星等涂装。",
+    "sourceSha256": "1b8f1d691eb503f1c5515aaa4d52ed55a2ed2ef07ffa008ae3114673fc4ef29b"
+  },
+  "19856": {
+    "title": "Galaxy Refinery plus Magnitude Paint - 2 Year",
+    "zh_CN": "RSI 银河的模块化船体可随任务重构。精炼模块使舰船能够独立精炼矿石，为专业采矿作业和工业舰队提供支援。附带主席俱乐部会员专属的星等涂装。\n\n银河精炼模块将在后续补丁中交付。",
+    "sourceSha256": "3ddb7740b5ef0bb1c8d7800fb22bdc07ea53561e98db2932322b0bed09044074"
+  },
+  "19832": {
+    "title": "Galaxy plus Magnitude Paint - 2 Year",
+    "zh_CN": "RSI 银河是一艘可在危险星系执行多种任务的多人舰船。模块化船体可按任务重构，用于货运、医疗等用途。附带主席俱乐部会员专属的星等涂装。",
+    "sourceSha256": "4076406a9ba5c232d590b5d09fb7778b9ba3cf5b71f9dfb019f6b28e8b5bc60e"
+  },
+  "19631": {
+    "title": "Sabre - Blue Steel Paint",
+    "zh_CN": "圣盾军刀的蓝钢涂装采用抛光蓝色表面，搭配醒目的金属高光。仅向主席俱乐部会员提供。",
+    "sourceSha256": "40b37150c87018ea273ad2faf68d0757f943ebd723b943a4d8f3f8078b4897b6"
+  }
+}

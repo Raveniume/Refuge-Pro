@@ -263,14 +263,51 @@ class _PlannerState extends State<_Planner> {
         if (error.isNotEmpty)
           _tile(c, error, trailing: _pill(c, '重试', _catalog)),
         const SizedBox(height: 12),
-        CupertinoButton.filled(
-          onPressed: loading || calculating || start == null || target == null
-              ? null
-              : _calculate,
-          child: RefugeText(calculating ? '正在计算…' : '计算升级路线'),
-        ),
-        if (route != null) ...[
-          _title('升级路线'),
+        if (route == null)
+          CupertinoButton(
+            padding: EdgeInsets.zero,
+            onPressed: loading || calculating || start == null || target == null
+                ? null
+                : _calculate,
+            child: RefugeControlCapsule(
+              active: !loading && start != null && target != null,
+              child: SizedBox(
+                width: double.infinity,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  child: Center(
+                    child: calculating
+                        ? const CupertinoActivityIndicator()
+                        : RefugeText(
+                            '计算升级路线',
+                            style: TextStyle(
+                              color: loading || start == null || target == null
+                                  ? _sub(c)
+                                  : _accent(c).computeLuminance() > .179
+                                  ? CupertinoColors.black
+                                  : CupertinoColors.white,
+                              fontSize: 16,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                  ),
+                ),
+              ),
+            ),
+          )
+        else ...[
+          Row(
+            children: [
+              const Expanded(
+                child: RefugeText(
+                  '升级路线',
+                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600),
+                ),
+              ),
+              refugeCatalogTool(c, '重新计算', RefugeGlyphs.refresh, _calculate),
+            ],
+          ),
+          const SizedBox(height: 6),
           _group(c, [
             if (start != null)
               _tile(
@@ -330,7 +367,9 @@ class _PlannerState extends State<_Planner> {
                             fontWeight: FontWeight.w600,
                           ),
                         ),
-                        if ((step['hangarCopies'] ?? 0) > 0)
+                        if ((step['hangarCopies'] ?? 0) > 1 ||
+                            (step['owned'] != true &&
+                                (step['hangarCopies'] ?? 0) == 1))
                           _muted(
                             c,
                             "${interfaceLabel(c, '机库')} ×${step['hangarCopies']}",
@@ -342,25 +381,7 @@ class _PlannerState extends State<_Planner> {
                           ),
                       ],
                     ),
-                    if (step['msrp'] != null)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 6),
-                        child: Wrap(
-                          spacing: 12,
-                          runSpacing: 3,
-                          children: [
-                            _muted(c, "MSRP ${_usd(step['msrp'])}"),
-                            _muted(
-                              c,
-                              "${interfaceLabel(c, '累计成本')} ${step['runningEstimate'] == true ? '≈' : ''}${_usd(step['melt'])}",
-                            ),
-                            _muted(
-                              c,
-                              "${interfaceLabel(c, '累计优惠')} ${step['runningEstimate'] == true ? '≈' : ''}${_usd(step['savings'])}${_percentage(step['savings'], step['msrp'])}",
-                            ),
-                          ],
-                        ),
-                      ),
+                    if (step['msrp'] != null) _stepTotals(c, step),
                   ],
                 ),
               ),
@@ -408,14 +429,86 @@ class _PlannerState extends State<_Planner> {
                 "${route['estimatedTotal'] == true ? '≈' : ''}${_usd((target!['price'] as int) - (route['total'] as int))}",
               ),
           ]),
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 8),
-            child: _muted(c, '待购差价为估算，价格和库存以 RSI 报价为准。'),
-          ),
+          if (route['estimatedRemaining'] == true)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: _muted(c, '待购差价为估算，价格和库存以 RSI 报价为准。'),
+            ),
         ],
       ],
     );
   }
+
+  Widget _stepTotals(BuildContext c, _Row step) {
+    final estimate = step['runningEstimate'] == true ? '≈' : '';
+    final values = [
+      ('MSRP', _routeAmount(step['msrp'])),
+      ('累计成本', '$estimate${_routeAmount(step['melt'])}'),
+      (
+        '累计优惠',
+        '$estimate${_routeAmount(step['savings'])}${_percentage(step['savings'], step['msrp'])}',
+      ),
+    ];
+    return Padding(
+      padding: const EdgeInsets.only(top: 10),
+      child: LayoutBuilder(
+        builder: (context, box) {
+          final stacked =
+              box.maxWidth < MediaQuery.textScalerOf(context).scale(13) * 21;
+          if (stacked) {
+            return Column(
+              children: [
+                for (final (label, value) in values)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 4),
+                    child: Row(
+                      children: [
+                        Expanded(child: _muted(c, label)),
+                        Flexible(
+                          child: RefugeText(value, textAlign: TextAlign.end),
+                        ),
+                      ],
+                    ),
+                  ),
+              ],
+            );
+          }
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (final (index, entry) in values.indexed)
+                Expanded(
+                  flex: index == 2 ? 5 : 3,
+                  child: Column(
+                    crossAxisAlignment: index == 2
+                        ? CrossAxisAlignment.end
+                        : CrossAxisAlignment.start,
+                    children: [
+                      RefugeText(
+                        entry.$1,
+                        style: TextStyle(color: _sub(c), fontSize: 12),
+                      ),
+                      const SizedBox(height: 3),
+                      RefugeText(
+                        entry.$2,
+                        style: TextStyle(
+                          color: _text(c),
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  String _routeAmount(dynamic cents) =>
+      _usd(cents).replaceFirst(RegExp(r'\.00$'), '');
 
   String _percentage(dynamic savings, dynamic msrp) =>
       savings is num && msrp is num && msrp > 0
