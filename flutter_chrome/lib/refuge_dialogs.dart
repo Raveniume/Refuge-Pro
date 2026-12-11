@@ -97,7 +97,7 @@ class RefugeSheetPanel extends StatelessWidget {
             ],
           ),
         ),
-        Expanded(child: body),
+        Expanded(child: _SheetScrollEdge(child: body)),
         if (footer != null)
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
@@ -110,6 +110,61 @@ class RefugeSheetPanel extends StatelessWidget {
       ],
     ),
   );
+}
+
+class _SheetScrollEdge extends StatefulWidget {
+  const _SheetScrollEdge({required this.child});
+  final Widget child;
+
+  @override
+  State<_SheetScrollEdge> createState() => _SheetScrollEdgeState();
+}
+
+class _SheetScrollEdgeState extends State<_SheetScrollEdge> {
+  bool visible = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = prism.Theme.of(context);
+    final color = theme.brightness == Brightness.dark
+        ? const Color(0xff2c2c2e)
+        : theme.colorScheme.surfaceContainer;
+    return NotificationListener<ScrollNotification>(
+      onNotification: (event) {
+        if (event.depth != 0 || event.metrics.axis != Axis.vertical)
+          return false;
+        final next =
+            event.metrics.pixels != event.metrics.minScrollExtent ||
+            (event is OverscrollNotification && event.overscroll < 0);
+        if (next != visible) setState(() => visible = next);
+        return false;
+      },
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          widget.child,
+          if (visible)
+            Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              height: 12,
+              child: IgnorePointer(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [color, color.withValues(alpha: 0)],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
 }
 
 Future<T?> refugeOptionsSheet<T>(

@@ -178,13 +178,42 @@ void main() {
     expect(terminal, findsNothing);
   });
 
+  testWidgets('Terminal vehicle artwork uses the full phone hero and the wide landscape split', (t) async {
+    await start(t);
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(refugeApi, (_) async => <String,dynamic>{});
+    final nav=Navigator.of(t.element(dock()));
+    Future<void> open(String category) async {
+      nav.push(prism.CardPageRoute(builder:(_)=>RecordDetailPage(
+        kind:'terminal',id:'100i',title:'100i',seed:{'category':category,'imageUrl':'https://example.test/ship.jpg'},
+      )));
+      await settle(t);
+    }
+    Finder picture() => find.byWidgetPredicate((w) => w is Image && w.width != null && w.height != null);
+    await open('VEHICLES');
+    expect(find.text('载具详情'), findsOneWidget);
+    Size pictureSize()=>t.getSize(picture().last);
+    final narrow=pictureSize();
+    expect(narrow.width,closeTo(388,1));
+    expect(narrow.aspectRatio,closeTo(16/9,.001));
+    expect(t.getTopLeft(find.text('100i')).dy,greaterThan(t.getBottomLeft(picture().last).dy));
+    t.view.physicalSize=const Size(740,860);
+    await settle(t);
+    expect(pictureSize().aspectRatio,closeTo(3/2,.001));
+    expect(t.getTopLeft(find.text('100i')).dx,greaterThan(t.getTopRight(picture().last).dx));
+    nav.pop();await settle(t);
+    await open('COOLERS');
+    expect(pictureSize(),const Size.square(92));
+  });
+
   testWidgets('each blueprint material has an independent full-width quality slider', (t) async {
     final choices = <String,Map<String, dynamic>>{};
     final updates = <String,int>{};
     await start(t);
     await t.pumpWidget(prism.PrismApp(home: StatefulBuilder(builder: (c,set) =>
       Column(children: [for(final id in ['钛','钨']) MaterialChoice(
-        key: ValueKey(id),slot: {'label':id,'id':id,'options':[{'id':'0','name':id,'minQuality':100}]},
+        key: ValueKey(id),slot: {'label':id,'id':id,'options':[{'id':'0','name':id,'minQuality':100}],
+          'rows': [{'label':'数量','value':'2 SCU'}, {'label':'耐久','value':'+5%'}]},
         choice: choices[id],onChange:(v) => set(() { choices[id]=v; updates[id]=v['quality'] as int; }),
       )]))));
     await t.pumpAndSettle();
@@ -192,11 +221,47 @@ void main() {
     expect(sliders,findsNWidgets(2));
     final rect=t.getRect(sliders.first);
     expect(rect.width,greaterThan(300));
+    expect(find.text('钛'),findsOneWidget);
+    expect(t.getCenter(find.text('2 SCU').first).dy, lessThan(rect.top));
+    expect(t.getCenter(find.text('+5%').first).dy, greaterThan(rect.bottom));
     await t.tapAt(Offset(rect.left+rect.width*.8,rect.center.dy));
     await t.pumpAndSettle();
     expect(updates.keys,['钛']);
     expect(updates['钛'],greaterThan(750));
     expect(t.widget<prism.Slider>(sliders.last).value,500);
+  });
+
+  testWidgets('mission details show one data version, contract terms above the brief and working language selection', (t) async {
+    await start(t);
+    final requests = <bool>[];
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(refugeApi, (call) async {
+      if (call.method != 'knowledge.detail') return <String, dynamic>{};
+      final chinese = call.arguments['chinese'] == true;
+      requests.add(chinese);
+      return {
+        'title': chinese ? '护送补给舰' : 'Escort the transport',
+        'source': 'SCMDB',
+        'version': '4.4.0',
+        'description': 'Meet the transport at [Facility].',
+        'sections': [
+          {'title':'委托概况','rows':[{'label':'报酬','value':'25000 UEC'}]},
+          {'title':'接取与执行','rows':[{'label':'共享','value':'可共享'}]},
+        ],
+      };
+    });
+    Navigator.of(t.element(dock())).push(prism.CardPageRoute<void>(
+      builder: (_) => const RecordDetailPage(kind: 'missions', id: 'm1', title: 'Mission', missionChinese: true),
+    ));
+    await settle(t);
+    final brief = find.text('Meet the transport at [Facility].',findRichText: true);
+    expect(find.textContaining('4.4.0'), findsOneWidget);
+    expect(t.getTopLeft(find.text('25000 UEC')).dy, lessThan(t.getTopLeft(brief).dy));
+    expect(t.getTopLeft(find.text('接取与执行')).dy, greaterThan(t.getTopLeft(brief).dy));
+    await t.tap(find.text('EN'));
+    await settle(t);
+    expect(requests.last, false);
+    expect(find.text('Escort the transport',findRichText: true), findsOneWidget);
   });
 
   testWidgets('Terminal restores direct catalog controls, Profile restores the account entry', (tester) async {

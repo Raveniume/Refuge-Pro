@@ -90,6 +90,18 @@ android {
             signingConfig = if (hasReleaseSigning) signingConfigs.getByName("refugeRelease") else signingConfigs.getByName("debug")
             matchingFallbacks += listOf("release")
         }
+        if (providers.gradleProperty("personalFonts").orNull == "true") {
+            create("personal") {
+                initWith(getByName("review"))
+                matchingFallbacks.clear()
+                matchingFallbacks += listOf("release")
+            }
+        }
+
+    }
+
+    if (providers.gradleProperty("personalFonts").orNull == "true") {
+        sourceSets.getByName("personal").assets.directories.add(layout.buildDirectory.dir("generated/personalAssets").get().asFile.path)
     }
 
     packaging {

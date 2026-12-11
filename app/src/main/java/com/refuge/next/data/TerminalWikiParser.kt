@@ -14,6 +14,7 @@ internal object TerminalWikiParser {
             sourceVersion = version,
             portTags = source.strings("port_tags").toSet(),
             performance = performance(source),
+            shops = shops(source),
             ports = if (fullPorts) ports(source["ports"], version) else emptyList(),
             imageUrl = images.firstOrNull() ?: normalizeImageUrl(item.imageUrl),
             imageUrls = images,
@@ -32,6 +33,19 @@ internal object TerminalWikiParser {
                 })
             },
         )
+    }
+
+    private fun shops(source: Map<*, *>): List<ComponentShop> {
+        val listings = source.obj("uex_prices")["purchase"] as? List<*> ?: return emptyList()
+        return listings.filterIsInstance<Map<*, *>>().mapNotNull { row ->
+            val price = row.number("price_buy")?.takeIf { it > 0 } ?: return@mapNotNull null
+            val terminal = row.text("terminal_name") ?: return@mapNotNull null
+            val version = row.text("game_version") ?: return@mapNotNull null
+            if (!version.contains("LIVE", ignoreCase = true)) return@mapNotNull null
+            val location = row.obj("starmap_location").text("name")
+            ComponentShop(terminal, location, price, version, row.text("date_updated"))
+        }.sortedByDescending { it.updated }.distinctBy { Triple(it.location, it.terminal, it.version) }
+            .sortedWith(compareBy(ComponentShop::price, ComponentShop::terminal))
     }
 
     fun imageUrls(source: Map<*, *>, preferOriginal: Boolean = false): List<String> = buildList {
@@ -142,6 +156,10 @@ internal object TerminalWikiParser {
         "size" to item.size, "type" to item.sourceType, "sub_type" to item.sourceSubType,
         "version" to item.sourceVersion, "port_tags" to item.portTags.toList(),
         "images" to item.imageUrls.ifEmpty { listOfNotNull(item.imageUrl) },
+        "uex_prices" to mapOf("purchase" to item.shops.map { shop -> mapOf(
+            "terminal_name" to shop.terminal, "price_buy" to shop.price, "game_version" to shop.version,
+            "date_updated" to shop.updated, "starmap_location" to mapOf("name" to shop.location),
+        ) }),
         "performance_snapshot" to item.performance?.let { p -> mapOf(
             "massKg" to p.massKg, "massTotalKg" to p.massTotalKg, "cargoScu" to p.cargoScu,
             "shieldHp" to p.shieldHp, "shieldRegen" to p.shieldRegen, "pilotDps" to p.pilotDps,

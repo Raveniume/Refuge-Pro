@@ -5,18 +5,27 @@ import 'package:flutter/services.dart';
 
 const refugeFontFamily = 'PingFang SC';
 
-/// The local font installer publishes a complete family with an atomic pointer.
+/// Personal builds include the selected private faces in a variant-only asset directory.
 /// Public APKs contain no user-supplied typeface files.
-Future<void> loadLocalTypefaces(String? directory, Locale locale) async {
+Future<void> loadLocalTypefaces(String? directory, Locale locale, {bool bundled = false}) async {
+  final traditional =
+      locale.languageCode == 'zh' &&
+      (locale.scriptCode == 'Hant' ||
+          {'HK', 'MO', 'TW'}.contains(locale.countryCode));
+  if (bundled) {
+    final region = traditional ? 'TC' : 'SC';
+    final loader = FontLoader(refugeFontFamily);
+    for (final weight in traditional ? [400, 500, 600] : [400, 500, 600, 700]) {
+      loader.addFont(rootBundle.load('personal_fonts/$region-$weight.ttf'));
+    }
+    await loader.load();
+    return;
+  }
   if (directory == null) return;
   final pointer = File('$directory/active');
   if (!await pointer.exists()) return;
   final version = (await pointer.readAsString()).trim();
   if (!RegExp(r'^[a-f0-9]{16}$').hasMatch(version)) return;
-  final traditional =
-      locale.languageCode == 'zh' &&
-      (locale.scriptCode == 'Hant' ||
-          {'HK', 'MO', 'TW'}.contains(locale.countryCode));
   for (final region in traditional ? ['TC', 'SC'] : ['SC', 'TC']) {
     final loader = FontLoader(refugeFontFamily);
     var count = 0;

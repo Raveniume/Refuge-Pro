@@ -3,6 +3,8 @@ package com.refuge.next.flutter
 import android.net.Uri
 import com.refuge.next.data.*
 import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -68,13 +70,13 @@ internal class HangarUiBridge(private val data: RefugeData) {
             "hangar.logs" -> {
                 val entries = if (cache) data.logs.awaitCachedEntries() else data.logs.refreshEntries()
                 val id = (args["id"] as? Number)?.toLong()
-                val needle = (args["query"] as? String).orEmpty().trim()
+                val query = BilingualQuery((args["query"] as? String).orEmpty())
                 val kind = args["kind"] as? String
                 val offset = ((args["offset"] as? Number)?.toInt() ?: 0).coerceAtLeast(0)
                 val scoped = entries.filter { id == null || it.belongsTo(id) }
                 val found = scoped.filter { entry -> (kind == null || entry.type == kind) &&
-                    (needle.isEmpty() || listOfNotNull(entry.name, entry.rawContent, entry.reason, entry.target,
-                        entry.order, entry.operator).any { it.contains(needle, true) || data.translation.translate(it).contains(needle, true) }) }
+                    (query.empty || query.matches(listOfNotNull(entry.name, entry.rawContent, entry.reason, entry.target,
+                        entry.order, entry.operator).flatMap { listOf(it, data.translation.translate(it)) })) }
                 verifyOwner()
                 mapOf("total" to found.size, "types" to scoped.map { it.type }.distinct(),
                     "items" to found.asSequence().drop(offset).take(40).map {
@@ -105,9 +107,9 @@ internal class HangarUiBridge(private val data: RefugeData) {
                 val catalog = if (cache || method == "hangar.plan") data.ccu.awaitCachedShips() else data.ccu.ships()
                 val inventory = data.hangar.awaitCurrentAccountInventory().orEmpty()
                 val owned = inventory.flatMap { it.ownedShips() }.mapNotNull { ownedShip ->
-                    val match = catalog.firstOrNull { row ->
+                    val match = catalog.filter { row ->
                         ownedShip.matchesCatalogShip(row.id.toIntOrNull() ?: -1, row.name, row.name)
-                    }
+                    }.distinctBy { it.id }.singleOrNull()
                     val market = match?.purchasePrice ?: cents(ownedShip.currentValue)?.takeIf { it > 0 } ?: return@mapNotNull null
                     CcuShip(match?.id ?: ownedShip.shipId?.toString() ?: "hangar:${ownedShip.sourceItemId}:${ownedShip.name}",
                         ownedShip.name, market, ownedShip.imageRes, owned = true, imageUrl = ownedShip.imageUrl ?: match?.imageUrl,
@@ -123,17 +125,37 @@ internal class HangarUiBridge(private val data: RefugeData) {
                     val target = catalog.firstOrNull { it.id == args["target"] } ?: error("目标舰船已变更")
                     val optimization = if (args["objective"] == 1) CcuOptimization.NEW_SPEND else CcuOptimization.TOTAL_COST
                     val market = plannerMarket(data.purchases.awaitCachedCatalog(), data.buyback.plannerItems())
-                    val plan = planCcuRoute(start, target, ships, data.ccu.ownedFrom(inventory), optimization, market) ?: error("没有可用的升级路线")
+                    val upgrades = data.ccu.ownedFrom(inventory)
+                    var plan = planCcuRoute(start, target, ships, upgrades, optimization, market) ?: error("没有可用的升级路线")
+                    if (args["verifyStore"] == true) {
+                        val ids = plan.steps.filter { it.owned == null }.mapNotNull { it.from.id.toIntOrNull() }.distinct()
+                        val checked = coroutineScope {
+                            ids.chunked(2).flatMap { batch -> batch.map { id -> async {
+                                val offers = try { data.purchases.targetsFrom(id) }
+                                    catch (e: CancellationException) { throw e }
+                                    catch (_: Exception) { null }
+                                offers?.takeIf { it.terms == UpgradePriceTerms("USD", false) }?.let { id.toString() to it }
+                            } }.awaitAll().filterNotNull() }
+                        }.toMap()
+                        val verified = market.copy(quotedSources = checked.mapValues { (_, offers) ->
+                            offers.byTarget.mapNotNull { (to, skus) -> skus.values.minOrNull()?.let { to.toString() to it } }.toMap()
+                        }, unconfirmedPairs = checked.flatMap { (from, offers) -> offers.uncertain.map { from to it.toString() } }.toSet())
+                        plan = planCcuRoute(start,target,ships,upgrades,optimization,verified) ?: error("没有可用的升级路线")
+                    }
                     verifyOwner()
                     var melt = start.paidPrice ?: start.purchasePrice
-                    mapOf("total" to plan.shipValue, "estimatedTotal" to (start.owned && start.paidPrice == null || plan.steps.any { it.owned?.priceKnown == false }),
+                    var runningEstimate = start.paidPrice == null
+                    mapOf("total" to plan.shipValue, "estimatedTotal" to plan.estimatedTotal,
                         "owned" to plan.ownedPurchasePrice, "remaining" to plan.remainingPayment,
+                        "estimatedOwned" to plan.steps.any { it.owned != null && it.estimatedCost },
+                        "estimatedRemaining" to plan.steps.any { it.owned == null && it.estimatedCost },
                         "standard" to plan.standardPayment, "savings" to plan.maximumSavings, "steps" to plan.steps.map {
                             melt += it.purchasePrice
+                            runningEstimate = runningEstimate || it.estimatedCost
                             mapOf("from" to translate(it.from.name), "to" to translate(it.to.name),
                                 "price" to it.purchasePrice, "owned" to (it.owned != null), "origin" to it.origin.name,
                                 "hangarCopies" to it.hangarCopies, "buybackCopies" to it.buybackCopies,
-                                "estimated" to (it.owned?.priceKnown != true), "msrp" to it.to.purchasePrice, "melt" to melt, "savings" to it.to.purchasePrice - melt)
+                                "storeQuoteVerified" to it.storeQuoteVerified, "missingBuybackQuote" to it.missingBuybackQuote, "estimated" to it.estimatedCost, "runningEstimate" to runningEstimate, "msrp" to it.to.purchasePrice, "melt" to melt, "savings" to it.to.purchasePrice - melt)
                         })
                 }
             }

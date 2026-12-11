@@ -110,3 +110,22 @@ internal fun checkoutLauncherPair(origin: HttpUrl, header: String?): List<Cookie
 internal fun JSONObject.confirmsAnonymousAccount(): Boolean =
     (optJSONArray("errors")?.length() ?: 0) == 0 &&
         optJSONObject("data")?.optJSONObject("account")?.opt("isAnonymous") == true
+
+internal class RsiGraphqlUnauthorized : IllegalStateException("RSI GraphQL 请求失败：401")
+
+// Only the signed-in, read-only catalogue may repeat a request after renewal.
+internal suspend fun readStoreCatalogWithRenewal(
+    renew: suspend () -> Unit,
+    read: suspend () -> JSONObject,
+): JSONObject {
+    val first = try {
+        read()
+    } catch (_: RsiGraphqlUnauthorized) {
+        null
+    }
+    if (first != null && !first.confirmsAnonymousAccount()) return first
+    renew()
+    // A second HTTP 401 rejects this request. Only an explicit anonymous account
+    // response is grounds for showing the account-wide sign-in notice.
+    return read().also { if (it.confirmsAnonymousAccount()) throw RsiWebSessionExpired() }
+}

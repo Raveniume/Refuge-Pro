@@ -25,6 +25,7 @@ internal fun JSONObject.itemName(): String = obj("i18n").optString("displayName"
 internal data class ErkulCatalog(
     val branch: String, val version: String, val manifest: JSONObject, val ships: List<JSONObject>,
     val components: Map<String, JSONObject>, val manufacturers: Map<String, String>, val offline: Boolean = false,
+    val legacyCache: Boolean = false,
 ) {
     fun manufacturerOf(part: JSONObject): String? {
         val maker = part.optJSONObject("manufacturer")
@@ -33,18 +34,31 @@ internal data class ErkulCatalog(
     }
 
     val byRef by lazy { components.values.filter { it.optString("ref").isNotBlank() }
-        .associateBy { it.getString("ref").lowercase() } }
+        .groupBy { it.getString("ref").lowercase() }.mapNotNull { (ref, rows) ->
+            rows.singleOrNull()?.let { ref to it }
+        }.toMap() }
     fun part(id: String, className: String?): JSONObject? {
         val byId = byRef[id.lowercase()]
         val byClass = className?.let { components[it.lowercase()] }
         if (byId != null && byClass != null && byId !== byClass) return null
-        return byId ?: byClass?.takeUnless {
-            id.matches(erkulUuid) && it.optString("ref").matches(erkulUuid) && !it.optString("ref").equals(id, true)
-        }
+        if (byId != null && !className.isNullOrBlank() && !byId.optString("className").equals(className, true)) return null
+        if (id.matches(erkulUuid)) return byId
+        return byId ?: byClass
+    }
+
+    /** Read-only reference. Fitting calculations always use their own source's build. */
+    fun referenceEquipment(item: TerminalItem): JSONObject? {
+        if (branch != "LIVE" || !liveGameBuild.matches(version) || !liveGameBuild.matches(item.sourceVersion.orEmpty())) return null
+        if (!erkulUuid.matches(item.id) || item.className.isNullOrBlank()) return null
+        return part(item.id, item.className)?.takeIf { erkulEquipmentCategory(it) == item.category }
     }
 }
 
+internal fun sameEquipmentBuild(first: String?, second: String?) =
+    !first.isNullOrBlank() && !second.isNullOrBlank() && first.trim().equals(second.trim(), ignoreCase = true)
+
 private val erkulUuid = Regex("[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}")
+private val liveGameBuild = Regex("""\d+(?:\.\d+)+-LIVE\.\d+""", RegexOption.IGNORE_CASE)
 
 internal fun erkulEquipmentCategory(part: JSONObject): TerminalCategory? = when (part.optString("type")) {
     "Shield" -> TerminalCategory.SHIELDS
@@ -58,12 +72,13 @@ internal fun erkulEquipmentCategory(part: JSONObject): TerminalCategory? = when 
 
 internal fun additionalErkulEquipment(wiki: List<TerminalItem>, catalog: ErkulCatalog): List<TerminalItem> {
     val ids = wiki.mapTo(mutableSetOf()) { it.id.lowercase() }
-    val classes = wiki.mapNotNullTo(mutableSetOf()) { it.className?.lowercase() }
+    val classesWithoutUuid = wiki.filterNot { it.id.matches(erkulUuid) }
+        .mapNotNullTo(mutableSetOf()) { it.className?.lowercase() }
     return buildList {
         for ((key, part) in catalog.components) {
             val ref = part.optString("ref")
             val category = erkulEquipmentCategory(part) ?: continue
-            if (ref.isBlank() || key in classes || !ids.add(ref.lowercase())) continue
+            if (ref.isBlank() || catalog.byRef[ref.lowercase()] !== part || key in classesWithoutUuid || !ids.add(ref.lowercase())) continue
             add(TerminalItem(id = ref, name = part.itemName(), className = part.getString("className"),
                 manufacturer = catalog.manufacturerOf(part) ?: "—",
                 category = category, tags = listOfNotNull(part.optString("type").takeIf(String::isNotBlank)),
@@ -74,6 +89,19 @@ internal fun additionalErkulEquipment(wiki: List<TerminalItem>, catalog: ErkulCa
 }
 
 
+internal fun erkulBlobMatches(expectedDigest: String, compressed: ByteArray, json: String): Boolean {
+    val digest = java.security.MessageDigest.getInstance("SHA-256")
+    val expected = expectedDigest.chunked(2).map { it.toInt(16).toByte() }.toByteArray()
+    fun matches(bytes: ByteArray) = java.security.MessageDigest.isEqual(expected, digest.digest(bytes))
+    return matches(compressed) || matches(json.toByteArray(Charsets.UTF_8))
+}
+
+internal fun erkulBlobFile(dir: File, branch: String, path: String, digest: String, legacy: Boolean): File {
+    require(branch in setOf("LIVE", "PTU") && !path.contains("..") && Regex("[A-Za-z0-9_/.-]+\\.bin").matches(path))
+    require(Regex("[a-fA-F0-9]{64}").matches(digest))
+    return if (legacy) File(dir, "$branch/${path.replace('/', '_')}") else File(dir, "$branch/blobs/${digest.lowercase()}.json")
+}
+
 /** Read-only public catalogue. Filenames and versions always come from the live manifest. */
 internal class ErkulLoadoutRepository(private val context: Context) {
     companion object {
@@ -83,18 +111,22 @@ internal class ErkulLoadoutRepository(private val context: Context) {
         }
     }
     private val client = OkHttpClient.Builder().connectTimeout(15, TimeUnit.SECONDS).readTimeout(40, TimeUnit.SECONDS).build()
-    private val directClient = client.newBuilder().proxy(java.net.Proxy.NO_PROXY).build()
     private val dir = File(context.filesDir, "erkul-v8").apply { mkdirs() }
     private val lock = Mutex()
     private val cache = java.util.concurrent.ConcurrentHashMap<String, ErkulCatalog>()
     private val ships = android.util.LruCache<String, JSONObject>(3)
     private val shipLock = Mutex()
     fun cachedCatalog(branch: String): ErkulCatalog? = cache[branch]
-    fun cachedShip(catalog: ErkulCatalog, id: String): JSONObject? = ships["${catalog.branch}:${catalog.version}:$id"]
+    private fun shipKey(catalog: ErkulCatalog, id: String) =
+        "${catalog.branch}:${catalog.version}:${catalog.manifest.optString("generatedAt")}:$id"
+    fun cachedShip(catalog: ErkulCatalog, id: String): JSONObject? = ships[shipKey(catalog, id)]
+    private fun manifestFile(branch: String) = File(dir, "$branch/catalog-current.bin")
+    private fun savedManifest(branch: String) = manifestFile(branch).takeIf(File::isFile)
+        ?: File(dir, "$branch/catalog.bin").takeIf(File::isFile)
 
     suspend fun restoreCatalog(branch: String): ErkulCatalog? {
         cachedCatalog(branch)?.let { return it }
-        if (!File(dir, "$branch/catalog.bin").isFile) return null
+        if (savedManifest(branch) == null) return null
         return try { catalog(branch, checkRemote = false) }
         catch (cancelled: CancellationException) { throw cancelled }
         catch (_: Exception) { null }
@@ -136,91 +168,108 @@ internal class ErkulLoadoutRepository(private val context: Context) {
         catalog.ships.firstOrNull()?.let { ship(catalog, it) }
     }
 
-    private fun decode(bytes: ByteArray): String = InflaterInputStream(bytes.inputStream(), Inflater(true)).bufferedReader().use { it.readText() }
-    private class CatalogHttpError(status: Int) : java.io.IOException("Erkul 目录暂时不可用（$status）")
-
-    private fun read(branch: String, path: String, refresh: Boolean = false): String {
+    private fun decode(bytes: ByteArray): String {
+        val inflater = Inflater(true)
+        return try { InflaterInputStream(bytes.inputStream(), inflater).bufferedReader().use { it.readText() } }
+        finally { inflater.end() }
+    }
+    private fun download(branch: String, path: String, expectedDigest: String? = null): String {
         require(branch in setOf("LIVE", "PTU") && !path.contains("..") && Regex("[A-Za-z0-9_/.-]+\\.bin").matches(path))
-        val file = File(dir, "$branch/${path.replace('/', '_')}").apply { parentFile?.mkdirs() }
-        if (!refresh && file.isFile) return file.readText()
-        val request = Request.Builder().url("https://cdn.erkul.games/$branch/$path").build()
-        fun fetch(http: OkHttpClient): String = http.newCall(request).execute().use {
-            if (!it.isSuccessful) throw CatalogHttpError(it.code)
-            decode(it.body?.bytes() ?: error("目录响应为空"))
+        val url = "https://cdn.erkul.games/$branch/$path"
+        return client.newCall(Request.Builder().url(url).build()).execute().use { response ->
+            check(response.isSuccessful && response.header("cf-mitigated") != "challenge" &&
+                response.body?.contentType()?.subtype != "html") { "Erkul 目录暂时不可用（${response.code}）" }
+            val bytes = response.body?.bytes() ?: error("目录响应为空")
+            val json = decode(bytes)
+            if (expectedDigest != null) check(erkulBlobMatches(expectedDigest, bytes, json)) { "Erkul 目录版本已变更，请刷新" }
+            json
         }
-        // A device-wide development proxy may not reach the public CDN.
-        // Retry the same public URL directly; never substitute a different branch.
-        val raw = try {
-            fetch(client)
-        } catch (response: CatalogHttpError) {
-            throw response
-        } catch (transport: java.io.IOException) {
-            fetch(directClient)
-        }
-        // Decode/parse before replacing a good cache entry.
+    }
+
+    /** Use the digest the manifest assigns to a blob as its cache identity. A logical
+     * URL may be reused across builds. Old path-only caches remain usable offline.
+     */
+    private fun blob(branch: String, path: String, digest: String, legacy: Boolean): String {
+        val file = erkulBlobFile(dir, branch, path, digest, legacy)
+        if (file.isFile) return file.readText()
+        val raw = download(branch, path, digest)
         if (raw.trimStart().startsWith("[")) JSONArray(raw) else JSONObject(raw)
-        if (path != "catalog.bin") file.replaceReferenceSnapshot(raw)
+        file.parentFile?.mkdirs()
+        file.replaceReferenceSnapshot(raw)
         return raw
     }
 
     suspend fun catalog(branch: String, refresh: Boolean = false, checkRemote: Boolean = true): ErkulCatalog = withContext(Dispatchers.IO) {
+        require(branch in setOf("LIVE", "PTU"))
         lock.withLock {
-            // Keep the inactive branch on disk, not as a second full JSON tree.
             cache.keys.filter { it != branch }.forEach { cache.remove(it) }
-            // The manifest is small, so page entry checks its live version.
-            // Full index/family payloads are only downloaded when that version
-            // differs from the persisted snapshot.
-            var offline = !checkRemote
-            val manifest = try { JSONObject(read(branch, "catalog.bin", refresh = checkRemote)) }
-            catch (cancelled: CancellationException) { throw cancelled }
-            catch (failure: Exception) {
-                if (refresh) throw failure
-                offline = true
-                val file = File(dir, "$branch/catalog.bin")
-                if (file.isFile) JSONObject(file.readText()) else throw failure
-            }
-            check(manifest.optInt("schemaVersion") == 8) { "Erkul 数据格式已更新，请更新应用" }
-            val version = manifest.getString("dataVersion")
-            check(version.isNotBlank() && manifest.optString("branch").equals(branch, true)) { "Erkul 目录分支或版本不一致" }
-            cache[branch]?.takeIf { it.version == version }?.let { return@withLock it.copy(offline = offline).also { checked -> cache[branch] = checked } }
-            val indexEntry = manifest.objects("singles").firstOrNull { it.getString("kind") == "index" }
-            check(indexEntry != null) { "Erkul 舰船索引缺失" }
-            val index = JSONObject(read(branch, indexEntry.getString("path")))
-            val summaries = index.getJSONArray("ships").objects()
-            check(summaries.isNotEmpty()) { "Erkul 舰船索引为空" }
-            val families = manifest.objects("families")
-            check(families.isNotEmpty()) { "Erkul 部件目录为空" }
-            val components = coroutineScope {
-                families.chunked(4).flatMap { batch -> batch.map { family -> async {
-                    JSONArray(read(branch, family.getString("path"))).objects()
-                } }.awaitAll().flatten() }
-            }
-            val manufacturers = buildMap {
-                for (maker in components.filter { it.optString("category") == "Manufacturer" }) {
-                    for (key in listOf("className", "ref", "code")) maker.optString(key).takeIf(String::isNotBlank)
-                        ?.let { put(it, maker.itemName()) }
+            val result = if (checkRemote) try {
+                val manifest = JSONObject(download(branch, "catalog.bin"))
+                assemble(branch, manifest, offline = false, legacy = false).also {
+                    // Publish only after the index and families all decode. Incomplete
+                    // downloads cannot replace the last usable release's manifest.
+                    val file = manifestFile(branch)
+                    file.parentFile?.mkdirs()
+                    file.replaceReferenceSnapshot(manifest.toString())
                 }
-            }
-            if (!offline) File(dir, "$branch/catalog.bin").replaceReferenceSnapshot(manifest.toString())
-            ErkulCatalog(branch, version, manifest, summaries,
-                components.filter { it.has("className") }.associateBy { it.getString("className").lowercase() }, manufacturers, offline)
-                .also { cache[branch] = it }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: Exception) {
+                if (refresh || savedManifest(branch) == null) throw failure
+                loadSaved(branch)
+            } else loadSaved(branch)
+            result.also { cache[branch] = it }
         }
     }
 
+    private suspend fun loadSaved(branch: String): ErkulCatalog {
+        val file = savedManifest(branch) ?: error("Erkul 本地目录为空")
+        return assemble(branch, JSONObject(file.readText()), offline = true, legacy = file != manifestFile(branch))
+    }
+
+    private suspend fun assemble(branch: String, manifest: JSONObject, offline: Boolean, legacy: Boolean): ErkulCatalog {
+        check(manifest.optInt("schemaVersion") in 7..8) { "Erkul 数据格式已更新，请更新应用" }
+        val version = manifest.getString("dataVersion")
+        check(version.isNotBlank() && manifest.optString("branch") == branch) { "Erkul 目录分支或版本不一致" }
+        cache[branch]?.takeIf { it.version == version && it.legacyCache == legacy && it.manifest.similarManifest(manifest) }
+            ?.let { return it.copy(offline = offline) }
+        val indexEntry = manifest.objects("singles").firstOrNull { it.getString("kind") == "index" }
+            ?: error("Erkul 舰船索引缺失")
+        val index = JSONObject(blob(branch, indexEntry.getString("path"), indexEntry.getString("sha256"), legacy))
+        val summaries = index.getJSONArray("ships").objects()
+        check(summaries.isNotEmpty()) { "Erkul 舰船索引为空" }
+        val families = manifest.objects("families")
+        check(families.isNotEmpty()) { "Erkul 部件目录为空" }
+        val components = coroutineScope {
+            families.chunked(4).flatMap { batch -> batch.map { family -> async {
+                JSONArray(blob(branch, family.getString("path"), family.getString("sha256"), legacy)).objects()
+            } }.awaitAll().flatten() }
+        }
+        val manufacturers = buildMap {
+            for (maker in components.filter { it.optString("category") == "Manufacturer" }) {
+                for (key in listOf("className", "ref", "code")) maker.optString(key).takeIf(String::isNotBlank)
+                    ?.let { put(it, maker.itemName()) }
+            }
+        }
+        return ErkulCatalog(branch, version, manifest, summaries,
+            components.filter { it.has("className") }.associateBy { it.getString("className").lowercase() }, manufacturers, offline, legacy)
+    }
+
+    private fun JSONObject.similarManifest(other: JSONObject) =
+        optString("generatedAt") == other.optString("generatedAt") && obj("source").optString("manifestSha256") == other.obj("source").optString("manifestSha256")
+
     suspend fun ship(catalog: ErkulCatalog, summary: JSONObject): JSONObject {
-        val key = "${catalog.branch}:${catalog.version}:${summary.getString("className")}"
+        val key = shipKey(catalog, summary.getString("className"))
         ships[key]?.let { return it }
         return withContext(Dispatchers.IO) { shipLock.withLock {
-        ships[key]?.let { return@withLock it }
-        val kind = if (summary.optString("category") == "AssembledGroundVehicle") "groundvehicles" else "ships"
-        val group = catalog.manifest.objects("groups").firstOrNull { it.getString("kind") == kind }
-        check(group != null) { "当前版本没有对应舰船数据，请更新目录" }
-        val className = summary.getString("className")
-        val index = JSONObject(read(catalog.branch, group.getString("indexPath")))
-        val path = index.objects("blobs").firstOrNull { it.getString("id") == className }
-            ?.getString("path") ?: error("当前版本尚未收录该舰船")
-        JSONObject(read(catalog.branch, path)).also { ships.put(key, it) }
+            ships[key]?.let { return@withLock it }
+            val kind = if (summary.optString("category") == "AssembledGroundVehicle") "groundvehicles" else "ships"
+            val group = catalog.manifest.objects("groups").firstOrNull { it.getString("kind") == kind }
+                ?: error("当前版本没有对应舰船数据，请更新目录")
+            val index = JSONObject(blob(catalog.branch, group.getString("indexPath"), group.getString("indexSha256"), catalog.legacyCache))
+            val entry = index.objects("blobs").firstOrNull { it.getString("id") == summary.getString("className") }
+                ?: error("当前版本尚未收录该舰船")
+            JSONObject(blob(catalog.branch, entry.getString("path"), entry.getString("sha256"), catalog.legacyCache)).also { ships.put(key, it) }
         } }
     }
 

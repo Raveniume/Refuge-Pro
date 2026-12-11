@@ -21,6 +21,19 @@ internal fun section(title: String, rows: List<Pair<String, Any?>>) = mapOf("tit
     "rows" to rows.filter { it.second != null && it.second.toString().isNotBlank() }.map { mapOf("label" to it.first, "value" to it.second.toString()) })
 internal fun <T> List<T>.page(a: Args) = drop(a.int("offset").coerceAtLeast(0)).take(a.int("limit", 40).coerceIn(1, 120))
 
+/** The game description often starts with labelled specifications before its prose. */
+internal fun terminalIntroduction(description: String): Pair<List<Pair<String, String>>, String> {
+    val labels = setOf("制造商", "厂商", "物品类型", "类型", "尺寸", "等级", "分类", "Manufacturer", "Item type", "Item Type", "Type", "Size", "Grade", "Class")
+    val lines = description.trim().lines()
+    val facts = mutableListOf<Pair<String, String>>()
+    for (line in lines) {
+        val split = line.indexOfAny(charArrayOf(':', '：'))
+        if (split <= 0 || line.substring(0, split).trim() !in labels) break
+        facts += line.substring(0, split).trim() to line.substring(split + 1).trim()
+    }
+    return facts to lines.drop(facts.size).joinToString("\n").trim()
+}
+
 internal class SecondaryUiBridge(private val data: RefugeData) {
     private val knowledge by lazy { KnowledgeUiBridge(data) }
     private val erkul by lazy { ErkulUiBridge(data) }
@@ -109,7 +122,6 @@ internal class SecondaryUiBridge(private val data: RefugeData) {
             val key = a.string("id")
             val source = rows.firstOrNull { it.id == key } ?: rows.singleOrNull { it.className?.equals(key, true) == true }
                 ?: error("百科暂无此组件")
-            val part = catalog?.part(source.id, source.className)
             val canHaveShops = source.category !in setOf(TerminalCategory.VEHICLES, TerminalCategory.PERSONAL, TerminalCategory.ATTACHMENTS)
             val (record, shops) = coroutineScope {
                 val snapshot = async { if (canHaveShops) repo.prices(refresh) else null }
@@ -117,22 +129,33 @@ internal class SecondaryUiBridge(private val data: RefugeData) {
                 record to snapshot.await()
             }
             val item = record.localizedNames(chinese, data.translation)
+            val part = catalog?.referenceEquipment(record)
             val parameters = if (part == null) emptyList() else listOf(section("Erkul  ${catalog.version}", erkulComponentRows(part)))
-            return mapOf("id" to item.id, "originalName" to source.name, "title" to item.name, "description" to if (data.settings.load().english) item.englishDescription ?: item.description else item.description, "imageUrl" to item.imageUrl,
+            val description = if (data.settings.load().english) item.englishDescription ?: item.description else item.description
+            val (facts, prose) = terminalIntroduction(description)
+            val overview = buildList {
+                addAll(facts)
+                if (facts.none { it.first in setOf("制造商", "厂商", "Manufacturer") }) add("厂商" to item.manufacturer)
+                if (facts.none { it.first in setOf("物品类型", "类型", "Item type", "Type") }) add("类型" to item.category.label)
+                if (item.usd != "—") add("价格" to item.usd)
+                if (item.value != "—") add("游戏内价格" to item.value)
+            }
+            return mapOf("id" to item.id, "originalName" to source.name, "title" to item.name, "description" to prose, "imageUrl" to item.imageUrl,
                 "category" to item.category.name, "images" to item.imageUrls, "className" to item.className, "version" to item.sourceVersion,
+                "hasShopTab" to canHaveShops,
                 "finderUrl" to if (canHaveShops) erkulFinderUrl(part?.optString("className") ?: item.className) else null,
-                "sections" to listOf(section("资料", listOf("厂商" to item.manufacturer, "类型" to item.category.label,
-                    "价格" to item.usd, "游戏内价格" to item.value))) + parameters +
-                    erkulPurchaseSections(shops, part?.optString("ref") ?: source.id, "LIVE", catalog?.version) +
-                    item.terminalSpecificationSections().map { section(it.title,it.rows) })
+                "shopSections" to equipmentPurchaseSections(shops, record.id, "LIVE", if (part != null) catalog.version else record.sourceVersion, item.shops),
+                "sections" to listOf(section("资料",overview)) + parameters + item.componentWikiSections())
         }
         val subset = rows.filter { cat == null || it.category == cat }
         val keys = cat?.let(::terminalFacetKeys).orEmpty()
         val filters = a["filters"] as? Map<*, *>
-        val q = a.string("query").trim()
+        val query = BilingualQuery(a.string("query"))
         val visible = subset.filter { item ->
             keys.all { k -> filters?.get(k).let { it == null || it == "" || item.facetValue(k) == it } } &&
-                (item.matchesTerminalQuery(q) || item.localizedNames(true, data.translation).matchesTerminalQuery(q))
+                (query.empty || item.localizedNames(true, data.translation).let { translated ->
+                    query.matches(listOf(item.name, item.className, item.manufacturer, translated.name, translated.manufacturer) + item.tags + translated.tags)
+                })
         }.sortedWith(if (a["descending"] == true) compareByDescending { it.name } else compareBy { it.name })
         return mapOf("rows" to visible.page(a).map { it.localizedNames(chinese, data.translation) }.map { mapOf("id" to it.id, "name" to it.name, "manufacturer" to it.manufacturer,
             "imageUrl" to it.imageUrl, "className" to it.className, "tags" to it.tags, "value" to it.value, "usd" to it.usd) }, "total" to visible.size,

@@ -1,21 +1,40 @@
 part of 'store_page.dart';
 
 class _UpgradeStorePage extends StatefulWidget {
-  const _UpgradeStorePage();
+  const _UpgradeStorePage({this.initialTargetId});
+  final int? initialTargetId;
   @override
   State<_UpgradeStorePage> createState() => _UpgradeStoreState();
 }
 
 class _UpgradeStoreState extends State<_UpgradeStorePage> {
   List<StoreRow> ships = [];
-  Set<int> eligible = {};
+  final sourceChoices = <int, Set<int>>{};
   Set<int>? allSources;
-  bool choosingSource = false;
+  final pickerState = {
+    _End.from: _PickerPreferences(),
+    _End.to: _PickerPreferences(),
+  };
+  final updates = ValueNotifier<int>(0);
   final offersBySource = <int, Map<int, Map<int, int>>>{};
+
+  void update(VoidCallback action) {
+    setState(action);
+    updates.value++;
+  }
+
+  @override
+  void dispose() {
+    updates.dispose();
+    super.dispose();
+  }
+
   List<StoreRow> editionsFor(StoreRow ship) {
     final variants = storeRows(ship['skus']);
     if (source == null) return variants;
-    final costs = offersBySource[source!['id']]?[ship['id']] ?? {};
+    final confirmed = offersBySource[source!['id']];
+    if (confirmed == null) return variants;
+    final costs = confirmed[ship['id']] ?? {};
     return [
       for (final sku in variants)
         if (costs.containsKey(sku['id']))
@@ -25,26 +44,73 @@ class _UpgradeStoreState extends State<_UpgradeStorePage> {
 
   StoreRow? target, edition, source, quote;
   bool loading = true, submitting = false;
+  bool initialPick = true;
   String? error, outcome;
-  int sort = 0;
-  final queries = <int, String>{};
-  String get query => queries[step] ?? '';
-  static const sorts = ['价格从低到高', '价格从高到低', '折扣优先', '按名称'];
   String currency = '';
   int generation = 0;
-  int get step => choosingSource
-      ? 2
-      : target == null
-      ? 0
-      : edition == null
-      ? 1
-      : source == null
-      ? 2
-      : 3;
   @override
   void initState() {
     super.initState();
     unawaited(loadShips());
+  }
+
+  (bool, int)? _language;
+  int _namesRequest = 0;
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final p = context.dependOnInheritedWidgetOfExactType<RefugePreferences>();
+    final next = (p?.values['translation'] ?? true, p?.dictionaryVersion ?? 0);
+    final previous = _language;
+    _language = next;
+    if (previous != null && previous != next) unawaited(_relabel());
+  }
+
+  Future<void> _relabel() async {
+    final request = ++_namesRequest;
+    try {
+      final cache = await appMap('store.ccus', {'mode': 'cache'});
+      if (!mounted || request != _namesRequest) return;
+      final indexed = {for (final s in storeRows(cache['ships'])) s['id']: s};
+      if (indexed.isEmpty) return;
+      StoreRow withNames(StoreRow row) {
+        final cached = indexed[row['id']];
+        if (cached == null) return row;
+        final variants = {
+          for (final sku in storeRows(cached['skus'])) sku['id']: sku,
+        };
+        return {
+          ...row,
+          'title': cached['title'],
+          'alias': cached['alias'],
+          'skus': [
+            for (final sku in storeRows(row['skus']))
+              {
+                ...sku,
+                if (variants[sku['id']] case final name?) ...{
+                  'title': name['title'],
+                  'alias': name['alias'],
+                },
+              },
+          ],
+        };
+      }
+
+      update(() {
+        ships = ships.map(withNames).toList();
+        if (source != null) source = withNames(source!);
+        if (target != null) {
+          target = withNames(target!);
+          final label = storeRows(
+            target!['skus'],
+          ).where((v) => v['id'] == edition?['id']).firstOrNull;
+          if (edition != null && label != null)
+            edition = {...edition!, 'title': label['title']};
+        }
+      });
+    } on Exception {
+      // Keep the selected quote and the previous names if cache access fails.
+    }
   }
 
   bool current(int version) => mounted && generation == version;
@@ -52,11 +118,24 @@ class _UpgradeStoreState extends State<_UpgradeStorePage> {
     ships = storeRows(d['ships']);
     allSources = (d['fromIds'] as List?)?.cast<int>().toSet();
     currency = d['currency'] ?? '';
+    if (initialPick && widget.initialTargetId != null) {
+      final found = ships
+          .where(
+            (s) =>
+                s['id'] == widget.initialTargetId &&
+                storeRows(s['skus']).isNotEmpty,
+          )
+          .firstOrNull;
+      if (found != null) {
+        target = found;
+        initialPick = false;
+      }
+    }
   }
 
   Future<void> loadShips() async {
     final version = ++generation;
-    setState(() {
+    update(() {
       loading = true;
       error = null;
     });
@@ -64,138 +143,143 @@ class _UpgradeStoreState extends State<_UpgradeStorePage> {
       if (ships.isEmpty) {
         final cache = await appMap('store.ccus', {'mode': 'cache'});
         if (!current(version)) return;
-        setState(() => receive(cache));
+        update(() => receive(cache));
       }
       final live = await appMap('store.ccus');
-      if (current(version)) setState(() => receive(live));
+      if (!current(version)) return;
+      update(() {
+        receive(live);
+        final byId = {for (final ship in ships) ship['id']: ship};
+        source = byId[source?['id']];
+        target = byId[target?['id']];
+        quote = null;
+      });
+      await reprice();
     } catch (e) {
-      if (current(version)) setState(() => error = storeError(e));
+      if (current(version)) update(() => error = storeError(e));
     } finally {
-      if (current(version)) setState(() => loading = false);
+      if (current(version)) update(() => loading = false);
     }
   }
 
-  Future<void> loadSources() async {
+  Future<void> reprice() async {
     final version = ++generation;
-    setState(() {
+    final from = source, to = target;
+    update(() {
       loading = true;
+      quote = null;
+      outcome = null;
       error = null;
     });
     try {
+      if (from != null && to == null) {
+        final response = await appMap('store.targets', {'source': from['id']});
+        if (!current(version)) return;
+        if (response['currency'] != null && response['currency'] != currency)
+          throw const FormatException('报价币种已变更，请刷新');
+        update(() {
+          offersBySource[from['id']] = {
+            for (final ship in storeRows(response['targets']))
+              ship['id'] as int: {
+                for (final sku in storeRows(ship['skus']))
+                  sku['id'] as int: sku['upgradePrice'] as int,
+              },
+          };
+        });
+      }
+      if (to == null) return;
+      final variants = editionsFor(to);
+      final priorId = edition?['id'];
+      update(() {
+        edition =
+            variants.where((e) => e['id'] == priorId).firstOrNull ??
+            variants.firstOrNull;
+      });
+      if (edition == null) return;
       final sku = edition!['id'];
-      if (eligible.isEmpty) {
+      if (from == null) {
         final cached = await appMap('store.sources', {
           'sku': sku,
           'mode': 'cache',
         });
         if (!current(version)) return;
-        setState(() => eligible = (cached['ids'] as List).cast<int>().toSet());
+        if (cached['known'] != false)
+          update(
+            () => sourceChoices[sku] = (cached['ids'] as List)
+                .cast<int>()
+                .toSet(),
+          );
+        final live = await appMap('store.sources', {'sku': sku});
+        if (!current(version)) return;
+        update(
+          () => sourceChoices[sku] = (live['ids'] as List).cast<int>().toSet(),
+        );
+        return;
       }
-      final d = await appMap('store.sources', {'sku': sku});
-      if (current(version))
-        setState(() => eligible = (d['ids'] as List).cast<int>().toSet());
-    } catch (e) {
-      if (current(version)) setState(() => error = storeError(e));
-    } finally {
-      if (current(version)) setState(() => loading = false);
-    }
-  }
-
-  Future<void> loadTargets() async {
-    final version = ++generation;
-    final id = source!['id'] as int;
-    setState(() {
-      loading = true;
-      error = null;
-    });
-    try {
-      final response = await appMap('store.targets', {'source': id});
+      final q = await appMap('store.upgradeQuote', {
+        'source': from['id'],
+        'target': to['id'],
+        'sku': sku,
+      });
       if (!current(version)) return;
-      setState(() {
-        offersBySource[id] = {
-          for (final ship in storeRows(response['targets']))
-            ship['id'] as int: {
-              for (final sku in storeRows(ship['skus']))
-                sku['id'] as int: sku['upgradePrice'] as int,
-            },
-        };
-        if (target != null) {
-          final available = editionsFor(target!);
-          if (available.isEmpty) target = null;
-          edition = available.length == 1 ? available.single : null;
+      update(() {
+        quote = q;
+        if (q['pending'] == true) {
+          outcome = 'UNCERTAIN';
+        } else if ((q['inCart'] as int? ?? 0) > 0) {
+          outcome = 'IN_CART';
         }
       });
-      if (step == 3) await loadQuote();
     } catch (e) {
-      if (current(version)) setState(() => error = storeError(e));
+      if (current(version)) update(() => error = storeError(e));
     } finally {
-      if (current(version)) setState(() => loading = false);
+      if (current(version)) update(() => loading = false);
     }
   }
 
-  Future<void> loadQuote() async {
-    final version = ++generation;
-    setState(() {
-      loading = true;
-      quote = null;
-      error = null;
-      outcome = null;
-    });
-    try {
-      final d = await appMap('store.upgradeQuote', {
-        'source': source!['id'],
-        'target': target!['id'],
-        'sku': edition!['id'],
-      });
-      if (current(version))
-        setState(() {
-          quote = d;
-          if ((d['inCart'] as int? ?? 0) > 0) {
-            outcome = 'IN_CART';
-          } else if (d['pending'] == true) {
-            outcome = 'UNCERTAIN';
-            error = '上次加购结果未确认，请核对官网购物车';
-          }
-        });
-    } catch (e) {
-      if (current(version)) setState(() => error = storeError(e));
-    } finally {
-      if (current(version)) setState(() => loading = false);
-    }
-  }
-
-  void resetTo(int index) {
-    generation++;
-    setState(() {
-      error = null;
-      quote = null;
-      outcome = null;
-      loading = false;
-      choosingSource = index == 2;
-      if (index == 2) source = null;
-      if (index < 2) edition = null;
-      if (index == 0) target = null;
-    });
-    if (ships.isEmpty) {
-      unawaited(loadShips());
-      return;
-    }
-    if (index == 2 && edition != null) unawaited(loadSources());
-    if (index == 0 && source != null) unawaited(loadTargets());
-  }
-
-  void back() {
+  Future<void> pick(_End end) async {
     if (submitting) return;
-    if (step == 0) {
-      Navigator.maybePop(context);
-    } else if (step == 3) {
-      resetTo(2);
-    } else if (step == 2 &&
+    // Refresh compatible choices while the prior selection stays in the summary.
+    // Canceling a picker must leave both ends and its confirmed quote untouched.
+    if (end == _End.from &&
         target != null &&
-        storeRows(target!['skus']).length > 1) {
-      resetTo(1);
-    } else {
-      resetTo(0);
+        edition != null &&
+        source != null) {
+      unawaited(refreshSourceChoices(edition!['id']));
+    }
+    final chosen = await refugeOptionsSheet<StoreRow>(
+      context,
+      (sc) => _UpgradePicker(
+        end: end,
+        preferences: pickerState[end]!,
+        summary: this,
+      ),
+      height: .78,
+    );
+    if (!mounted || chosen == null) return;
+    initialPick = false;
+    update(() {
+      if (end == _End.from) {
+        source = chosen;
+      } else {
+        target = chosen;
+        edition = null;
+      }
+    });
+    await reprice();
+  }
+
+  Future<void> refreshSourceChoices(int sku) async {
+    final version = generation;
+    try {
+      final live = await appMap('store.sources', {'sku': sku});
+      if (current(version) && edition?['id'] == sku) {
+        update(
+          () => sourceChoices[sku] = (live['ids'] as List).cast<int>().toSet(),
+        );
+      }
+    } catch (e) {
+      if (current(version)) update(() => error = storeError(e));
     }
   }
 
@@ -204,13 +288,91 @@ class _UpgradeStoreState extends State<_UpgradeStorePage> {
     if (q == null || submitting || outcome != null) return;
     setState(() => submitting = true);
     try {
-      final ok = await _confirm(
+      final ok = await refugeOptionsSheet<bool>(
         context,
-        '确认舰船升级',
-        '${source!['title']} → ${target!['title']}\n${edition!['title']}  ${q['price']}\n数量 1',
-        '确认加入 RSI 购物车',
+        (sc) => RefugeSheetPanel(
+          title: '确认舰船升级',
+          trailing: CupertinoButton(
+            padding: EdgeInsets.zero,
+            onPressed: () => Navigator.pop(sc, false),
+            child: const RefugeText('取消'),
+          ),
+          body: ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              _group(
+                sc,
+                Column(
+                  children: [
+                    for (final (label, ship) in [
+                      ('起始舰船', source!),
+                      ('目标舰船', target!),
+                    ])
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 7),
+                        child: Row(
+                          children: [
+                            _photo(sc, ship['image'], 60, 44),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  _tag(label, sc),
+                                  RefugeText(
+                                    ship['title'],
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.w600,
+                                      fontSize: 16,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    const SizedBox(height: 8),
+                    Container(
+                      height: 1 / MediaQuery.devicePixelRatioOf(sc),
+                      color: CupertinoColors.separator.resolveFrom(sc),
+                    ),
+                    const SizedBox(height: 12),
+                    Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          _tag('升级版本', sc),
+                          RefugeText(edition!['title']),
+                          const SizedBox(height: 10),
+                          _tag('升级差价', sc),
+                          RefugeText(
+                            q['price'],
+                            style: TextStyle(
+                              color: prism.Theme.of(sc).colorScheme.primary,
+                              fontWeight: FontWeight.w700,
+                              fontSize: 21,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          footer: _action(
+            '确认加购',
+            () => Navigator.pop(sc, true),
+            primary: true,
+            stretch: true,
+          ),
+        ),
+        height: .58,
       );
-      if (!ok || !mounted) return;
+      if (ok != true || !mounted) return;
       final res = await appMap('store.addUpgrade', {'ticket': q['ticket']});
       if (mounted)
         setState(() {
@@ -250,6 +412,7 @@ class _UpgradeStoreState extends State<_UpgradeStorePage> {
     VoidCallback onTap, {
     required int index,
     required int count,
+    required bool isSource,
     String? savings,
     bool inHangar = false,
   }) => MergeSemantics(
@@ -286,18 +449,17 @@ class _UpgradeStoreState extends State<_UpgradeStorePage> {
                             letterSpacing: -.2,
                           ),
                         ),
-                        if (step != 2)
+                        if (!isSource)
                           for (final (key, label, tint) in [
                             ('warbond', '战争债券', CupertinoColors.systemOrange),
                             ('limitedTime', '限时', CupertinoColors.systemPurple),
                             ('limited', '限定', CupertinoColors.systemIndigo),
                             ('limitedStock', '限量', CupertinoColors.systemTeal),
                           ])
-                            if (!(step == 1 && key == 'warbond') &&
-                                (row[key] == true ||
-                                    storeRows(
-                                      row['skus'],
-                                    ).any((v) => v[key] == true)))
+                            if (row[key] == true ||
+                                storeRows(
+                                  row['skus'],
+                                ).any((v) => v[key] == true))
                               Container(
                                 padding: const EdgeInsets.symmetric(
                                   horizontal: 6,
@@ -379,374 +541,192 @@ class _UpgradeStoreState extends State<_UpgradeStorePage> {
       ),
     ),
   );
+  Widget endCard(_End end) {
+    final selected = end == _End.from ? source : target;
+    final color = prism.Theme.of(context).colorScheme;
+    return CupertinoButton(
+      key: ValueKey(end),
+      padding: EdgeInsets.zero,
+      onPressed: submitting ? null : () => pick(end),
+      child: _group(
+        context,
+        Row(
+          children: [
+            if (selected == null)
+              Container(
+                width: 72,
+                height: 56,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: color.surfaceContainerHigh,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(
+                  end == _End.from
+                      ? CupertinoIcons.airplane
+                      : CupertinoIcons.flag,
+                  color: color.primary,
+                ),
+              )
+            else
+              _photo(context, selected['image'], 72, 56),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _tag(end == _End.from ? '起始舰船' : '目标舰船', context),
+                  RefugeText(
+                    selected?['title'] ?? '选择舰船',
+                    style: TextStyle(
+                      color: color.onSurface,
+                      fontSize: 18,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  if (selected != null) _tag(price(selected['msrp']), context),
+                ],
+              ),
+            ),
+            Icon(
+              CupertinoIcons.chevron_forward,
+              size: 16,
+              color: color.onSurfaceVariant,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> checkCart() async {
+    setState(() => submitting = true);
+    try {
+      final opened = await _checkout(context);
+      if (!opened || !mounted || outcome != 'UNCERTAIN') return;
+      await reprice();
+      if (!mounted || outcome != 'UNCERTAIN' || quote == null) return;
+      if (await _confirm(context, '核对官网购物车', '已检查该升级在官网购物车中的数量？', '已核对') &&
+          mounted) {
+        await appCall<bool>('store.reviewUpgrade', {
+          'ticket': quote!['ticket'],
+        });
+        if (mounted) await reprice();
+      }
+    } catch (e) {
+      if (mounted) setState(() => error = storeError(e));
+    } finally {
+      if (mounted) setState(() => submitting = false);
+    }
+  }
+
   @override
   Widget build(BuildContext c) {
-    final stage = step;
-    final matches = (stage == 1 ? editionsFor(target!) : ships).where((s) {
-      if (stage == 0 &&
-          (editionsFor(s).isEmpty ||
-              source != null &&
-                  (s['id'] == source!['id'] || s['msrp'] <= source!['msrp'])))
-        return false;
-      if (stage == 2 &&
-          ((edition != null && !eligible.contains(s['id'])) ||
-              (edition == null &&
-                  allSources != null &&
-                  !allSources!.contains(s['id'])) ||
-              (target != null &&
-                  (s['id'] == target!['id'] || s['msrp'] >= target!['msrp']))))
-        return false;
-      return [
-        s['title'],
-        s['alias'],
-        s['name'],
-        s['focus'],
-        s['manufacturer'],
-      ].any(
-        (v) => v.toString().toLowerCase().contains(query.trim().toLowerCase()),
-      );
-    }).toList();
-    int amount(StoreRow s) => stage == 0
-        ? lowest(s)
-        : stage == 1
-        ? s['upgradePrice'] ?? s['price']
-        : s['msrp'];
-    int saving(StoreRow s) => stage == 0 ? facePrice(s) - lowest(s) : 0;
-    matches.sort((a, b) {
-      final names = a['title'].toString().compareTo(b['title'].toString());
-      final cmp = switch (sort) {
-        1 => amount(b).compareTo(amount(a)),
-        2 => saving(b).compareTo(saving(a)),
-        3 => names,
-        _ => amount(a).compareTo(amount(b)),
-      };
-      return cmp == 0 ? names : cmp;
-    });
-    final stageTitle = ['选择目标舰船', '选择升级版本', '选择起始舰船', '确认升级与价格'][stage];
-    final retry = stage == 0
-        ? (source == null ? loadShips : loadTargets)
-        : stage == 2
-        ? (edition == null ? loadShips : loadSources)
-        : loadQuote;
+    final versions = target == null ? <StoreRow>[] : editionsFor(target!);
+    final inCart =
+        outcome == 'IN_CART' ||
+        outcome == 'CONFIRMED' ||
+        outcome == 'UNCERTAIN';
+    final hint = source == null
+        ? '选择起始舰船'
+        : target == null
+        ? '选择目标舰船'
+        : '等待报价';
     return VisiblePageRefresh(
       onRefresh: () async {
-        if (submitting || loading || outcome != null) return;
-        if (step == 3) {
-          await loadQuote();
-        } else if (step == 2 && edition != null) {
-          await loadSources();
-        } else if (step == 0 && source != null) {
-          await loadTargets();
-        } else {
-          await loadShips();
-        }
+        if (!submitting && !loading && !inCart) await loadShips();
       },
       child: PopScope(
-        canPop: stage == 0 && !submitting,
-        onPopInvokedWithResult: (popped, _) {
-          if (!popped && !submitting) back();
-        },
-        child: CupertinoPageScaffold(
-          backgroundColor: _paper(c),
-          child: SafeArea(
+        canPop: !submitting,
+        child: _page(
+          c,
+          '购买舰船升级',
+          SafeArea(
+            top: false,
             child: Column(
               children: [
-                RefugePageHeader(
-                  key: ValueKey(stage),
-                  title: '购买舰船升级',
-                  leading: _back(c, back),
-                  searchLabel: stage == 0 || stage == 2 ? '搜索舰船' : null,
-                  initialQuery: query,
-                  onQuery: (q) => setState(() => queries[stage] = q),
-                  moreLabel: '升级更多操作',
-                  menu: [
-                    if (stage == 0 || stage == 2)
-                      PageMenuItem(
-                        label: '排序',
-                        icon: 'sort',
-                        children: [
-                          for (final (i, title) in sorts.indexed)
-                            if (stage == 0 || i != 2)
-                              PageMenuItem(
-                                label: title,
-                                checked: sort == i,
-                                onPressed: () => setState(() => sort = i),
+                Expanded(
+                  child: ListView(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 18),
+                    children: [
+                      endCard(_End.from),
+                      const SizedBox(height: 10),
+                      endCard(_End.to),
+                      if (versions.length > 1) ...[
+                        const SizedBox(height: 20),
+                        _tag('升级版本', c),
+                        const SizedBox(height: 6),
+                        RefugeChoiceGroup(
+                          children: [
+                            for (final v in versions)
+                              RefugeChoiceRow(
+                                label:
+                                    "${v['title']}  ${price(v['upgradePrice'] ?? v['price'])}",
+                                selected: v['id'] == edition?['id'],
+                                onTap: () {
+                                  if (submitting || v['id'] == edition?['id'])
+                                    return;
+                                  setState(() => edition = v);
+                                  unawaited(reprice());
+                                },
                               ),
-                        ],
-                      ),
-
-                    if (source != null)
-                      PageMenuItem(
-                        label: '清除起始舰船',
-                        icon: 'reset',
-                        onPressed: submitting ? null : () => resetTo(2),
-                      ),
-                    if (target != null)
-                      PageMenuItem(
-                        label: '清除目标舰船',
-                        icon: 'reset',
-                        onPressed: submitting ? null : () => resetTo(0),
-                      ),
-                  ],
-                ),
-                if (stage < 3)
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
-                    child: _group(
-                      c,
-                      Column(
-                        children: [
-                          for (final (label, ship, editStep) in [
-                            ('起始舰船', source, 2),
-                            ('目标舰船', target, 0),
-                          ])
-                            CupertinoListTile(
-                              leading: ship == null
-                                  ? const Icon(CupertinoIcons.airplane)
-                                  : _photo(c, ship['image'], 36, 36),
-                              title: RefugeText(ship?['title'] ?? label),
-                              subtitle: ship == null ? null : RefugeText(label),
-                              trailing: const Icon(
-                                CupertinoIcons.chevron_forward,
-                                size: 15,
-                              ),
-                              onTap: () => resetTo(editStep),
-                            ),
-                        ],
-                      ),
-                    ),
+                          ],
+                        ),
+                      ] else if (edition?['warbond'] == true)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 12),
+                          child: _tag('战争债券', c),
+                        ),
+                      if (target != null &&
+                          !loading &&
+                          versions.isEmpty &&
+                          error == null)
+                        _info('该舰船当前没有可购升级', c),
+                      if (error != null)
+                        _info(error!, c, retry: submitting ? null : loadShips),
+                      if (outcome == 'IN_CART')
+                        _info("官网购物车中已有 ${quote?['inCart']} 件", c),
+                      if (outcome == 'UNCERTAIN')
+                        _info('上次加购结果未确认，请核对官网购物车', c),
+                    ],
                   ),
+                ),
                 Padding(
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 18,
-                    vertical: 8,
+                    horizontal: 16,
+                    vertical: 10,
                   ),
-                  child: Align(
-                    alignment: Alignment.centerLeft,
-                    child: RefugeText(
-                      stageTitle,
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w700,
-                        fontSize: 22,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      _tag('升级差价', c),
+                      RefugeText(
+                        quote?['price'] ?? hint,
+                        style: TextStyle(
+                          fontWeight: FontWeight.w700,
+                          color: quote == null
+                              ? _muted(c)
+                              : prism.Theme.of(c).colorScheme.primary,
+                          fontSize: quote == null ? 15 : 22,
+                        ),
                       ),
-                    ),
+                      const SizedBox(height: 8),
+                      _action(
+                        inCart ? '官网购物车' : '加入购物车',
+                        submitting
+                            ? null
+                            : inCart
+                            ? checkCart
+                            : quote != null && !loading
+                            ? submit
+                            : null,
+                        primary: true,
+                        stretch: true,
+                      ),
+                    ],
                   ),
                 ),
-                if (loading && stage < 3 && matches.isEmpty)
-                  const CupertinoActivityIndicator(),
-                if (error != null &&
-                    (stage >= 2 || source != null || ships.isEmpty))
-                  _info(
-                    error!,
-                    c,
-                    retry: loading || submitting || outcome == 'UNCERTAIN'
-                        ? null
-                        : retry,
-                  ),
-                if (stage < 3)
-                  Expanded(
-                    child: ListView.builder(
-                      key: PageStorageKey((
-                        stage,
-                        target?['id'],
-                        edition?['id'],
-                      )),
-                      padding: _insets,
-                      itemCount: matches.length,
-                      itemBuilder: (c, i) {
-                        final s = matches[i];
-                        if (stage == 1)
-                          return option(
-                            s,
-                            storefrontVariant(s),
-                            price(s['upgradePrice'] ?? s['price']),
-                            () {
-                              setState(() {
-                                edition = s;
-                                eligible = {};
-                                queries.remove(2);
-                              });
-                              if (source == null) {
-                                unawaited(loadSources());
-                              } else {
-                                unawaited(loadQuote());
-                              }
-                            },
-                            index: i,
-                            count: matches.length,
-                          );
-                        final sub = [s['manufacturer'], s['focus']]
-                            .whereType<String>()
-                            .where((v) => v.isNotEmpty)
-                            .join('  ');
-                        final difference = facePrice(s) - lowest(s);
-                        return option(
-                          s,
-                          sub,
-                          price(stage == 0 ? lowest(s) : s['msrp']),
-                          () {
-                            FocusManager.instance.primaryFocus?.unfocus();
-                            if (stage == 0) {
-                              final editions = editionsFor(s);
-                              setState(() {
-                                target = s;
-                                edition = editions.length == 1
-                                    ? editions.single
-                                    : null;
-                                eligible = {};
-                                queries.remove(2);
-                              });
-                              if (edition != null) {
-                                if (source == null) {
-                                  unawaited(loadSources());
-                                } else {
-                                  unawaited(loadQuote());
-                                }
-                              }
-                            } else {
-                              setState(() {
-                                source = s;
-                                choosingSource = false;
-                              });
-                              if (edition == null) {
-                                unawaited(loadTargets());
-                              } else {
-                                unawaited(loadQuote());
-                              }
-                            }
-                          },
-                          index: i,
-                          count: matches.length,
-                          savings: stage == 0 && difference > 0
-                              ? price(difference)
-                              : null,
-                          inHangar: owned(s),
-                        );
-                      },
-                    ),
-                  )
-                else
-                  Expanded(
-                    child: ListView(
-                      padding: _insets,
-                      children: [
-                        _group(
-                          c,
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              for (final (label, ship) in [
-                                ('起始舰船', source!),
-                                ('目标舰船', target!),
-                              ])
-                                CupertinoButton(
-                                  padding: const EdgeInsets.only(bottom: 12),
-                                  onPressed: submitting
-                                      ? null
-                                      : () => resetTo(ship == target ? 0 : 2),
-                                  child: Row(
-                                    children: [
-                                      _photo(
-                                        c,
-                                        ship['image'] as String?,
-                                        52,
-                                        52,
-                                      ),
-                                      const SizedBox(width: 12),
-                                      Expanded(
-                                        child: Column(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.start,
-                                          children: [
-                                            _tag(label, c),
-                                            RefugeText(
-                                              ship['title'],
-                                              style: const TextStyle(
-                                                fontSize: 17,
-                                                fontWeight: FontWeight.w600,
-                                              ),
-                                            ),
-                                            if (ship == target)
-                                              _tag(edition!['title'], c),
-                                          ],
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              _tag('RSI 在线差价', c),
-                              RefugeText(
-                                quote?['price'] ?? '等待报价',
-                                style: TextStyle(
-                                  fontSize: 24,
-                                  fontWeight: FontWeight.w600,
-                                  letterSpacing: -.5,
-                                  color: CupertinoColors.label.resolveFrom(c),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(height: 16),
-                        if (outcome == null)
-                          _action(
-                            '加入购物车并前往官网',
-                            quote == null || submitting ? null : submit,
-                            primary: true,
-                          ),
-                        if (outcome == 'CONFIRMED') _info('升级已加入 RSI 购物车', c),
-                        if (outcome == 'IN_CART')
-                          _info("官网购物车中已有 ${quote?['inCart']} 件", c),
-                        if (outcome == 'UNCERTAIN')
-                          _action(
-                            '已核对购物车，重新报价',
-                            submitting
-                                ? null
-                                : () async {
-                                    setState(() => submitting = true);
-                                    try {
-                                      // Obtain a fresh ticket if the previous submit already consumed it.
-                                      await loadQuote();
-                                      if (!mounted ||
-                                          outcome != 'UNCERTAIN' ||
-                                          quote == null)
-                                        return;
-                                      await appCall<bool>(
-                                        'store.reviewUpgrade',
-                                        {'ticket': quote!['ticket']},
-                                      );
-                                      if (mounted) await loadQuote();
-                                    } catch (e) {
-                                      if (mounted)
-                                        setState(() => error = storeError(e));
-                                    } finally {
-                                      if (mounted)
-                                        setState(() => submitting = false);
-                                    }
-                                  },
-                          ),
-                        if (outcome == 'CONFIRMED' ||
-                            outcome == 'IN_CART' ||
-                            outcome == 'UNCERTAIN' ||
-                            error != null)
-                          _action(
-                            '打开 RSI 官网购物车',
-                            submitting
-                                ? null
-                                : () async {
-                                    if (submitting) return;
-                                    setState(() => submitting = true);
-                                    await _checkout(c);
-                                    if (mounted)
-                                      setState(() => submitting = false);
-                                  },
-                            primary: true,
-                          ),
-                      ],
-                    ),
-                  ),
-                if (!loading && error == null && stage < 3 && matches.isEmpty)
-                  _info('没有符合条件的舰船或版本', c),
               ],
             ),
           ),
@@ -754,6 +734,177 @@ class _UpgradeStoreState extends State<_UpgradeStorePage> {
       ),
     );
   }
+}
 
-  String storefrontVariant(StoreRow row) => row['body']?.toString() ?? '';
+enum _End { from, to }
+
+class _PickerPreferences {
+  String query = '';
+  int sort = 0;
+  double offset = 0;
+}
+
+class _UpgradePicker extends StatefulWidget {
+  const _UpgradePicker({
+    required this.end,
+    required this.preferences,
+    required this.summary,
+  });
+  final _End end;
+  final _PickerPreferences preferences;
+  final _UpgradeStoreState summary;
+  @override
+  State<_UpgradePicker> createState() => _PickerState();
+}
+
+class _PickerState extends State<_UpgradePicker> {
+  late final search = TextEditingController(text: widget.preferences.query);
+  late final scroll = ScrollController(
+    initialScrollOffset: widget.preferences.offset,
+  );
+  static const sorts = ['价格从低到高', '价格从高到低', '折扣优先', '按名称'];
+  @override
+  void dispose() {
+    search.dispose();
+    scroll.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext c) => ValueListenableBuilder(
+    valueListenable: widget.summary.updates,
+    builder: (c, _, child) {
+      final m = widget.summary,
+          from = widget.end == _End.from,
+          prefs = widget.preferences;
+      final q = CatalogQuery(prefs.query);
+      int amount(StoreRow r) => from ? r['msrp'] : m.lowest(r);
+      int saving(StoreRow r) => from ? 0 : m.facePrice(r) - amount(r);
+      final rows =
+          m.ships.where((s) {
+            if (from) {
+              final eligible = m.sourceChoices[m.edition?['id']];
+              if (eligible != null && !eligible.contains(s['id'])) return false;
+              if (eligible == null &&
+                  m.allSources != null &&
+                  !m.allSources!.contains(s['id']))
+                return false;
+              if (m.target != null && s['msrp'] >= m.target!['msrp'])
+                return false;
+            } else if (m.editionsFor(s).isEmpty ||
+                m.source != null && s['msrp'] <= m.source!['msrp'])
+              return false;
+            return q.matches([
+              s['title'],
+              s['alias'],
+              s['name'],
+              s['manufacturer'],
+              s['focus'],
+              for (final sku in storeRows(s['skus'])) ...[
+                sku['id'],
+                sku['title'],
+                sku['name'],
+                sku['alias'],
+                if (sku['warbond'] == true) 'Warbond 战争债券',
+              ],
+            ]);
+          }).toList()..sort((a, b) {
+            final byName = a['title'].toString().compareTo(
+              b['title'].toString(),
+            );
+            final cmp = switch (prefs.sort) {
+              1 => amount(b).compareTo(amount(a)),
+              2 => saving(b).compareTo(saving(a)),
+              3 => byName,
+              _ => amount(a).compareTo(amount(b)),
+            };
+            return cmp == 0 ? byName : cmp;
+          });
+      return RefugeSheetPanel(
+        title: from ? '选择起始舰船' : '选择目标舰船',
+        body: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: CupertinoSearchTextField(
+                      controller: search,
+                      placeholder: interfaceLabel(c, '搜索舰船'),
+                      onChanged: (v) => setState(() {
+                        prefs.query = v;
+                        if (scroll.hasClients) scroll.jumpTo(0);
+                      }),
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  refugeCatalogTool(c, '排序', RefugeGlyphs.sort, () async {
+                    final chosen = await refugeChoice(c, '排序', {
+                      for (final (i, name) in sorts.indexed)
+                        if (!from || i != 2) i: name,
+                    }, prefs.sort);
+                    if (chosen != null && mounted)
+                      setState(() => prefs.sort = chosen);
+                  }),
+                ],
+              ),
+            ),
+            if (from &&
+                m.target != null &&
+                m.sourceChoices[m.edition?['id']] == null &&
+                m.error != null &&
+                rows.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 6),
+                child: _tag('可用起点待官网确认', c),
+              ),
+            if (rows.isEmpty && m.loading) const CupertinoActivityIndicator(),
+            if (rows.isEmpty && !m.loading)
+              _info(
+                from && m.ships.isNotEmpty || prefs.query.trim().isNotEmpty
+                    ? '没有符合条件的舰船'
+                    : m.error ?? '没有符合条件的舰船',
+                c,
+                retry: m.error == null ? null : m.loadShips,
+              ),
+            Expanded(
+              child: NotificationListener<ScrollNotification>(
+                onNotification: (n) {
+                  if (n.depth == 0) prefs.offset = n.metrics.pixels;
+                  return false;
+                },
+                child: ListView.builder(
+                  controller: scroll,
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  itemCount: rows.length,
+                  itemBuilder: (c, i) {
+                    final r = rows[i], discount = saving(r);
+                    return m.option(
+                      r,
+                      [r['manufacturer'], r['focus']]
+                          .whereType<String>()
+                          .where((v) => v.isNotEmpty)
+                          .join('  '),
+                      !from &&
+                              m.source != null &&
+                              !m.offersBySource.containsKey(m.source!['id'])
+                          ? 'MSRP ${m.price(r['msrp'])}'
+                          : m.price(amount(r)),
+                      () => Navigator.pop(c, r),
+                      index: i,
+                      count: rows.length,
+                      isSource: from,
+                      inHangar: from && m.owned(r),
+                      savings: discount > 0 ? m.price(discount) : null,
+                    );
+                  },
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    },
+  );
 }

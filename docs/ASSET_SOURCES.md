@@ -12,6 +12,14 @@ Source: https://cdn.robertsspaceindustries.com/orion-v3/logotypes/robertsspacein
 RSI / Roberts Space Industries is the source brand; this does not change the
 application's RefugeNext name or make it an official RSI application.
 
+## Item translations
+
+The bundled hangar dictionary is [RefugeNext translation 1.2.6](https://image.biaoju.site/starcitizen/translation/translation.1.2.6.json), version code 62 with 8,577 entries (SHA-256 `1f42453f64f61cf0f8475576351f5bdcb0f2d2ce4bf9694afac3e9d370c8b859`). The updater checks the same version manifest as RefugeNext. Direct dictionary entries take priority over derived event years and equipment finishes. The separate [game item table](https://github.com/summerkirakira/RefugeNext/blob/e9900901e291b9ad8c60124c8ddaa637f975c68f/assets/data/item_names.json) supplies class-name and commodity lookups.
+
+## Offline ship fitting
+
+The offline Wiki fitting directory in `app/src/main/assets/data/wiki_loadouts.json` comes from the public [Star Citizen Wiki API](https://api.star-citizen.wiki/). It contains ship UUIDs, editable hardpoints, stock component UUIDs, compatibility limits and performance measurements for Avenger Stalker, Gladius and Arrow. The component records come from `/api/vehicle-items/{uuid}` on the same game build as the ships. Run `python scripts/update_wiki_loadout_sample.py` with Requests installed to refresh the projection. The app uses the downloaded directory when available and keeps drafts separate by source, ship and game build.
+
 ## Erkul equipment glyphs
 
 Added the public website's original `icons/power/missiles.png`, `mounts.png`,
@@ -26,4 +34,6 @@ The bundled M80 image and the rasterized ship placeholder in `flutter_chrome/ass
 
 ## Chinese type
 
-Refuge registers the owner’s local PingFang files with Flutter at startup. The installer maps SC Regular, Medium, Bold and Heavy to weights 400, 500, 600 and 700. The supplied SC files contain different outlines but report the same weight; only the staged device copies receive corrected OpenType weight metadata. Traditional Chinese devices use the TC family. The Settings font importer supports user-owned PingFang SC, TC and HK OpenType faces via Android’s document picker. The supplied faces carry OS/2 fsType 4. The APK includes no font files from this pack and falls back to installed system fonts when the pack is absent. See [the build guide](BUILD.md).
+Refuge registers the owner’s local PingFang files with Flutter at startup. The installer maps SC Regular, Medium, Bold and Heavy to weights 400, 500, 600 and 700. The supplied SC files contain different outlines but report the same weight; only the staged device copies receive corrected OpenType weight metadata. Traditional Chinese devices use the TC family. The desktop installer accepts the owner’s local PingFang files for a connected device. Existing private fonts survive app updates. The supplied SC Medium font identifies Apple as its copyright holder, carries OS/2 fsType 4, and marks distribution as prohibited in OpenType name record 13. The public APK includes no font files from this pack and falls back to installed system fonts when the pack is absent. See [the build guide](BUILD.md).
+
+A local-only personal variant embeds seven locally supplied SC and TC faces. Its source set exists only when explicitly enabled by the personal build script. The regular release asset tree does not read these files.

@@ -54,6 +54,7 @@ class _TerminalPageState extends State<TerminalPage> {
   late String category = widget.initialCategory;
   late String query = widget.initialQuery;
   bool descending = false;
+  int dictionaryVersion = 0;
   bool? chinese, missionLanguage;
   bool get missionChinese => missionLanguage ?? chinese ?? true;
   void setMissionLanguage(bool value) {
@@ -67,7 +68,13 @@ class _TerminalPageState extends State<TerminalPage> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final next = RefugePreferences.of(context).values['translation'];
+    final preferences = RefugePreferences.of(context);
+    final changed = dictionaryVersion != preferences.dictionaryVersion;
+    dictionaryVersion = preferences.dictionaryVersion;
+    final next = preferences.values['translation'];
+    if (chinese == next && changed && wiki) {
+      catalog.relabel();
+    }
     if (chinese != next) {
       final first = chinese == null;
       chinese = next;
@@ -350,10 +357,15 @@ class _TerminalPageState extends State<TerminalPage> {
                     name = field(r, 'name', field(r, 'title'));
                 final metadata = [
                   field(r, 'manufacturer'),
-                  field(r, 'subtitle'),
+                  switch (field(r, 'subtitle')) {
+                    'ShipWeapons' => '舰载武器',
+                    'FPSWeapons' => '单兵武器',
+                    'Components' => '舰船组件',
+                    final other => other,
+                  },
                   if (r['tags'] is List)
-                    (r['tags'] as List).take(3).join('  '),
-                ].where((s) => s.isNotEmpty).join('  ');
+                    ...(r['tags'] as List).whereType<String>().take(3),
+                ].where((s) => s.isNotEmpty && s != name).toSet().join('  ');
                 final image = field(r, 'imageUrl');
                 void openRecord() => openPage(
                   context,
@@ -402,36 +414,16 @@ class _TerminalPageState extends State<TerminalPage> {
                       ),
                     ],
                   );
-                  return DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: colors.surfaceContainer,
-                      borderRadius: BorderRadius.vertical(
-                        top: index == 0
-                            ? const Radius.circular(16)
-                            : Radius.zero,
-                        bottom: index == catalog.rows.length - 1
-                            ? const Radius.circular(16)
-                            : Radius.zero,
-                      ),
-                    ),
+                  return _ReferenceListRow(
+                    first: index == 0,
+                    last: index == catalog.rows.length - 1,
+                    dividerInset: 13,
                     child: CupertinoButton(
                       onPressed: openRecord,
                       padding: const EdgeInsets.only(left: 13, right: 12),
                       minimumSize: const Size.fromHeight(48),
-                      child: Container(
+                      child: Padding(
                         padding: const EdgeInsets.symmetric(vertical: 7),
-                        decoration: BoxDecoration(
-                          border: index == catalog.rows.length - 1
-                              ? null
-                              : Border(
-                                  bottom: BorderSide(
-                                    color: colors.outlineVariant,
-                                    width:
-                                        1 /
-                                        MediaQuery.devicePixelRatioOf(context),
-                                  ),
-                                ),
-                        ),
                         child: Row(
                           children: [
                             Expanded(
@@ -470,35 +462,45 @@ class _TerminalPageState extends State<TerminalPage> {
                     ),
                   );
                 }
-                return Padding(
-                  padding: const EdgeInsets.only(bottom: 4),
-                  child: DataGroup(
-                    children: [
-                      DataRowItem(
-                        name,
-                        subtitle: metadata,
-                        leading: image.isEmpty
-                            ? null
-                            : ClipRSuperellipse(
-                                borderRadius: BorderRadius.circular(9),
-                                child: networkPhoto(
-                                  image,
-                                  width: 54,
-                                  height: 54,
-                                  fit: BoxFit.contain,
-                                  cacheWidth:
-                                      (54 *
-                                              MediaQuery.devicePixelRatioOf(
-                                                context,
-                                              ))
-                                          .round(),
-                                  errorBuilder: (_, _, _) =>
-                                      const SizedBox(width: 54, height: 54),
-                                ),
-                              ),
-                        onTap: openRecord,
-                      ),
-                    ],
+                final placeholder = ColoredBox(
+                  color: prism.Theme.of(
+                    context,
+                  ).colorScheme.surfaceContainerHigh,
+                  child: SizedBox.square(
+                    dimension: 54,
+                    child: Icon(
+                      CupertinoIcons.cube_box,
+                      size: 23,
+                      color: prism.Theme.of(
+                        context,
+                      ).colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                );
+                return _ReferenceListRow(
+                  first: index == 0,
+                  last: index == catalog.rows.length - 1,
+                  dividerInset: image.isEmpty ? 16 : 82,
+                  child: DataRowItem(
+                    name,
+                    subtitle: metadata,
+                    leading: image.isEmpty
+                        ? null
+                        : ClipRSuperellipse(
+                            borderRadius: BorderRadius.circular(9),
+                            child: networkPhoto(
+                              image,
+                              width: 54,
+                              height: 54,
+                              fit: BoxFit.contain,
+                              cacheWidth:
+                                  (54 * MediaQuery.devicePixelRatioOf(context))
+                                      .round(),
+                              placeholder: placeholder,
+                              errorBuilder: (_, _, _) => placeholder,
+                            ),
+                          ),
+                    onTap: openRecord,
                   ),
                 );
               },
@@ -508,7 +510,9 @@ class _TerminalPageState extends State<TerminalPage> {
             inset(
               CupertinoButton(
                 onPressed: catalog.busy ? null : catalog.next,
-                child: RefugeText('加载更多（${catalog.rows.length} / ${catalog.total}）'),
+                child: RefugeText(
+                  '加载更多（${catalog.rows.length} / ${catalog.total}）',
+                ),
               ),
             ),
         ],
@@ -518,6 +522,46 @@ class _TerminalPageState extends State<TerminalPage> {
           : page;
     },
   );
+}
+
+class _ReferenceListRow extends StatelessWidget {
+  const _ReferenceListRow({
+    required this.first,
+    required this.last,
+    required this.dividerInset,
+    required this.child,
+  });
+  final bool first, last;
+  final double dividerInset;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = prism.Theme.of(context).colorScheme;
+    return ClipRSuperellipse(
+      borderRadius: BorderRadius.vertical(
+        top: Radius.circular(first ? 16 : 0),
+        bottom: Radius.circular(last ? 16 : 0),
+      ),
+      child: ColoredBox(
+        color: colors.surface,
+        child: Column(
+          children: [
+            child,
+            if (!last)
+              Container(
+                margin: EdgeInsetsDirectional.only(
+                  start: dividerInset,
+                  end: 12,
+                ),
+                height: 1 / MediaQuery.devicePixelRatioOf(context),
+                color: colors.outlineVariant,
+              ),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 class _TerminalCatalogRow extends StatelessWidget {
@@ -539,7 +583,19 @@ class _TerminalCatalogRow extends StatelessWidget {
       fit: BoxFit.cover,
     );
     final manufacturer = field(record, 'manufacturer');
-    final tags = (record['tags'] as List?)?.take(3).join(' / ') ?? '';
+    final tags =
+        (record['tags'] as List?)
+            ?.whereType<String>()
+            .where(
+              (tag) =>
+                  tag.isNotEmpty &&
+                  tag != manufacturer &&
+                  tag != field(record, 'name'),
+            )
+            .toSet()
+            .take(3)
+            .join(' / ') ??
+        '';
     return ClipRSuperellipse(
       borderRadius: BorderRadius.vertical(
         top: Radius.circular(first ? 16 : 0),
@@ -766,13 +822,18 @@ class _RecordDetailPageState extends State<RecordDetailPage> {
   String? error;
   bool busy = false;
   int generation = 0;
+  bool buying = false;
   bool? chinese;
+  int dictionaryVersion = 0;
   late bool? missionLanguage = widget.missionChinese;
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final next = RefugePreferences.of(context).values['translation'];
-    if (next != chinese) {
+    final prefs = RefugePreferences.of(context);
+    final next = prefs.values['translation'];
+    final changed = dictionaryVersion != prefs.dictionaryVersion;
+    dictionaryVersion = prefs.dictionaryVersion;
+    if (next != chinese || changed && widget.kind == 'terminal') {
       chinese = next;
       load(revalidate: true);
     }
@@ -814,11 +875,16 @@ class _RecordDetailPageState extends State<RecordDetailPage> {
   Widget build(BuildContext context) {
     final title = field(data, 'title', widget.title),
         image = field(data, 'imageUrl');
+    final vehicle =
+        widget.kind == 'terminal' &&
+        (data['category'] == 'VEHICLES' || data['isVehicle'] == true);
     return SecondaryPage(
       title: widget.kind == 'missions'
           ? '任务详情'
           : widget.kind == 'blueprints'
           ? '蓝图详情'
+          : vehicle
+          ? '载具详情'
           : widget.kind == 'terminal'
           ? '物品详情'
           : title,
@@ -828,7 +894,10 @@ class _RecordDetailPageState extends State<RecordDetailPage> {
         if (widget.kind == 'missions') ...[
           inset(
             _MissionLanguageBar(
-              caption: field(data, 'version'),
+              caption: [
+                field(data, 'source'),
+                field(data, 'version'),
+              ].where((s) => s.isNotEmpty).join('  '),
               chinese: missionLanguage ?? chinese ?? true,
               onChanged: (v) {
                 setState(() => missionLanguage = v);
@@ -845,61 +914,15 @@ class _RecordDetailPageState extends State<RecordDetailPage> {
             ),
           ),
         ],
-        inset(RequestStatus(error: error, busy: busy, onRetry: load)),
+        if (error != null || (busy && data.isEmpty))
+          inset(RequestStatus(error: error, busy: busy, onRetry: load)),
         if (widget.kind == 'blueprints' || widget.kind == 'terminal')
           inset(
-            ClipRSuperellipse(
-              borderRadius: BorderRadius.circular(18),
-              child: ColoredBox(
-                color: prism.Theme.of(context).colorScheme.surfaceContainer,
-                child: Row(
-                  children: [
-                    if (image.isNotEmpty)
-                      networkPhoto(
-                        image,
-                        width: 92,
-                        height: 92,
-                        fit: BoxFit.cover,
-                        cacheWidth:
-                            (92 * MediaQuery.devicePixelRatioOf(context))
-                                .ceil(),
-                        errorBuilder: (_, _, _) => const SizedBox(
-                          width: 92,
-                          height: 92,
-                          child: Icon(CupertinoIcons.cube_box),
-                        ),
-                      ),
-                    Expanded(
-                      child: Padding(
-                        padding: const EdgeInsets.all(14),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            RefugeText(
-                              title,
-                              style: const TextStyle(
-                                fontSize: 20,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                            if (field(data, 'originalName').isNotEmpty &&
-                                field(data, 'originalName') != title)
-                              RefugeText(
-                                field(data, 'originalName'),
-                                style: TextStyle(
-                                  fontSize: 14,
-                                  color: prism.Theme.of(
-                                    context,
-                                  ).colorScheme.onSurfaceVariant,
-                                ),
-                              ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+            _RecordIdentity(
+              title: title,
+              original: field(data, 'originalName'),
+              image: image,
+              vehicle: vehicle,
             ),
           )
         else if (image.isNotEmpty)
@@ -919,7 +942,21 @@ class _RecordDetailPageState extends State<RecordDetailPage> {
               ),
             ),
           ),
-        if (field(data, 'description').isNotEmpty)
+        if (widget.kind == 'terminal' && data['hasShopTab'] == true)
+          inset(
+            RefugeSegments(
+              value: buying ? 1 : 0,
+              labels: const ['参数', '购买地点'],
+              onChanged: (value) => setState(() => buying = value == 1),
+            ),
+          ),
+        if (widget.kind == 'missions')
+          ...detailSections({
+            'sections': records(
+              data['sections'],
+            ).where((s) => field(s, 'title') == '委托概况').toList(),
+          }),
+        if (!buying && field(data, 'description').isNotEmpty)
           inset(
             Padding(
               padding: const EdgeInsets.all(8),
@@ -955,7 +992,8 @@ class _RecordDetailPageState extends State<RecordDetailPage> {
               ],
             ),
           ),
-        if (widget.kind == 'terminal' &&
+        if (!buying &&
+            widget.kind == 'terminal' &&
             data['category'] != 'VEHICLES' &&
             field(data, 'originalName').isNotEmpty)
           inset(
@@ -975,17 +1013,38 @@ class _RecordDetailPageState extends State<RecordDetailPage> {
               ],
             ),
           ),
-        ...detailSections(data),
+        if (buying) ...[
+          ...detailSections({'sections': data['shopSections']}),
+          if (records(data['shopSections']).isEmpty)
+            inset(const SectionLabel('暂无商店报价')),
+        ] else if (widget.kind == 'missions')
+          ...detailSections({
+            'sections': records(
+              data['sections'],
+            ).where((s) => field(s, 'title') != '委托概况').toList(),
+          })
+        else
+          ...detailSections(data),
         if (field(data, 'finderUrl').isNotEmpty)
-          inset(DataGroup(children: [
-            DataRowItem('Erkul Finder', onTap: () async {
-              try {
-                await appCall('app.openUrl', {'url': data['finderUrl']});
-              } catch (e) {
-                if (context.mounted) await notice(context, '无法打开链接', errorText(e));
-              }
-            }),
-          ])),
+          inset(
+            DataGroup(
+              children: [
+                DataRowItem(
+                  'Erkul Finder',
+                  onTap: () async {
+                    try {
+                      await appCall('app.openUrl', {'url': data['finderUrl']});
+                    } catch (e) {
+                      if (context.mounted)
+                        await notice(context, '无法打开链接', errorText(e));
+                    }
+                  },
+                ),
+              ],
+            ),
+          ),
+        if (records(data['materials']).isNotEmpty)
+          inset(const SectionLabel('材料')),
         for (final slot in records(data['materials']))
           inset(
             MaterialChoice(
@@ -998,6 +1057,8 @@ class _RecordDetailPageState extends State<RecordDetailPage> {
               },
             ),
           ),
+        if (records(data['links']).isNotEmpty)
+          inset(SectionLabel(widget.kind == 'missions' ? '制造蓝图' : '任务')),
         if (records(data['links']).isNotEmpty)
           inset(
             DataGroup(
@@ -1042,6 +1103,94 @@ class _RecordDetailPageState extends State<RecordDetailPage> {
   }
 }
 
+class _RecordIdentity extends StatelessWidget {
+  const _RecordIdentity({
+    required this.title,
+    required this.original,
+    required this.image,
+    required this.vehicle,
+  });
+  final String title, original, image;
+  final bool vehicle;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = prism.Theme.of(context).colorScheme;
+    final identity = Padding(
+      padding: const EdgeInsets.all(14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          RefugeText(
+            title,
+            style: TextStyle(
+              fontSize: vehicle ? 24 : 20,
+              fontWeight: FontWeight.w700,
+              color: colors.onSurface,
+            ),
+          ),
+          if (original.isNotEmpty && original != title) ...[
+            const SizedBox(height: 4),
+            RefugeText(
+              original,
+              style: TextStyle(fontSize: 14, color: colors.onSurfaceVariant),
+            ),
+          ],
+        ],
+      ),
+    );
+    return ClipRSuperellipse(
+      borderRadius: BorderRadius.circular(18),
+      child: ColoredBox(
+        color: colors.surfaceContainer,
+        child: LayoutBuilder(
+          builder: (c, constraints) {
+            if (image.isEmpty) return identity;
+            // RefugeNext vehicle_detail_page: on phones the image spans the page.
+            final stacked = vehicle && constraints.maxWidth < 500;
+            final width = stacked
+                ? constraints.maxWidth
+                : vehicle
+                ? constraints.maxWidth * .45
+                : 92.0;
+            final height = stacked
+                ? width * 9 / 16
+                : vehicle
+                ? width * 2 / 3
+                : width;
+            final picture = networkPhoto(
+              image,
+              width: width,
+              height: height,
+              fit: BoxFit.cover,
+              cacheWidth: (width * MediaQuery.devicePixelRatioOf(c)).ceil(),
+              errorBuilder: (_, _, _) => SizedBox(
+                width: width,
+                height: height,
+                child: Icon(
+                  vehicle ? CupertinoIcons.airplane : CupertinoIcons.cube_box,
+                  color: colors.onSurfaceVariant,
+                ),
+              ),
+            );
+            return stacked
+                ? Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [picture, identity],
+                  )
+                : Row(
+                    children: [
+                      picture,
+                      Expanded(child: identity),
+                    ],
+                  );
+          },
+        ),
+      ),
+    );
+  }
+}
+
 class MaterialChoice extends StatefulWidget {
   const MaterialChoice({
     super.key,
@@ -1077,7 +1226,9 @@ class _MaterialChoiceState extends State<MaterialChoice> {
       children: [
         DataRowItem(
           field(widget.slot, 'label'),
-          value: field(selected, 'name'),
+          value: field(selected, 'name') == field(widget.slot, 'label')
+              ? null
+              : field(selected, 'name'),
           onTap: () async {
             final result = await chooseItem(
               context,
@@ -1089,7 +1240,9 @@ class _MaterialChoiceState extends State<MaterialChoice> {
               widget.onChange({'option': result, 'quality': value.round()});
           },
         ),
-        for (final stat in records(widget.slot['rows']))
+        for (final stat in records(
+          widget.slot['rows'],
+        ).where((r) => r['label'] == '数量'))
           DataRowItem(field(stat, 'label'), value: field(stat, 'value')),
         DataRowItem('品质', value: value.round().toString()),
         if (min < 1000)
@@ -1113,6 +1266,10 @@ class _MaterialChoiceState extends State<MaterialChoice> {
               ),
             ),
           ),
+        for (final stat in records(
+          widget.slot['rows'],
+        ).where((r) => r['label'] != '数量'))
+          DataRowItem(field(stat, 'label'), value: field(stat, 'value')),
       ],
     );
   }

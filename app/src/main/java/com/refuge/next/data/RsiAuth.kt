@@ -228,7 +228,7 @@ class RsiAuthDataSource(context: Context) : RsiAuthRepository, CatalogCartGatewa
         check(currentAccountSnapshotKey() == expectedAccount) { "账户已变更，请重新确认" }
         val active = session() ?: error("请先登录 RSI")
         val request = Request.Builder().url(BASE_URL + endpoint)
-            .post(body.toString().toRequestBody(jsonType))
+            .post(singleUseRsiBody(body.toString().toRequestBody(jsonType)))
             .header("User-Agent", USER_AGENT)
             .header("Referer", BASE_URL + referer)
             .header("x-rsi-token", active.token).header("x-rsi-device", active.device)
@@ -549,7 +549,7 @@ class RsiAuthDataSource(context: Context) : RsiAuthRepository, CatalogCartGatewa
               account { isAnonymous ... on RsiAuthenticatedAccount { email } }
               store(name: ${ '$' }storeFront) { listing: search(query: ${ '$' }query) {
                 resources { id name title subtitle body type stock { unlimited available }
-                  media { thumbnail { storeSmall } }
+                  media { thumbnail { storeSmall slideshow } }
                   nativePrice { amount discounted }
                   price { amount discounted }
                   tags { name }
@@ -564,34 +564,42 @@ class RsiAuthDataSource(context: Context) : RsiAuthRepository, CatalogCartGatewa
                 .put("page", page)
                 .put("sort", JSONObject().put("field", "weight").put("direction", "desc"))
                 .put("skus", JSONObject().put("products", org.json.JSONArray(productIds))))
-        retryInterruptedRead {
-            val active = session()?.takeIf { it.isAuthenticated }
-            check((active?.email?.let(::accountSnapshotKey) ?: "public") == owner) { "账户已变更，请刷新商店" }
-            if (active == null) publicGraphql(query, variables).also {
+        val active = session()?.takeIf { it.isAuthenticated }
+        check((active?.email?.let(::accountSnapshotKey) ?: "public") == owner) { "账户已变更，请刷新商店" }
+        if (active == null) {
+            retryInterruptedRead { publicGraphql(query, variables) }.also {
                 check(it.optJSONObject("data")?.optJSONObject("account")?.opt("isAnonymous") == true) { "商店账户状态已变更" }
-            } else {
-                if (System.currentTimeMillis() < publicGraphqlRetryAt.get()) throw RsiStoreThrottled()
-                suspend fun read(): JSONObject {
-                    val current = session() ?: error("需要先登录 RSI")
-                    check(current.generation == active.generation) { "账户已变更，请刷新商店" }
-                    return executeGraphql(query, variables, current)
-                }
-                var response = read()
-                if (response.optJSONObject("data")?.optJSONObject("account")?.opt("isAnonymous") == true) {
-                    renewReadSession(active.generation)
-                    response = read()
-                }
-                check(authenticatedAccountRead(response, active)) { "官网商店账户未确认" }
-                response
             }
+        } else {
+            val response = readStoreCatalogWithRenewal(
+                renew = { renewReadSession(active.generation) },
+                read = {
+                    retryInterruptedRead {
+                        val current = session() ?: error("需要先登录 RSI")
+                        check(current.generation == active.generation) { "账户已变更，请刷新商店" }
+                        if (System.currentTimeMillis() < publicGraphqlRetryAt.get()) throw RsiStoreThrottled()
+                        executeGraphql(query, variables, current).also {
+                            check(session()?.generation == active.generation) { "账户已变更，请刷新商店" }
+                        }
+                    }
+                },
+            )
+            check(authenticatedAccountRead(response, active)) { "官网商店账户未确认" }
+            response
         }
     }
 
     /** Read-only ship-upgrade catalogue used for MSRP and selector parity. */
+    private class ExpiredUpgradeContext : IllegalStateException("RSI 升级会话已过期")
+    private fun checkUpgradeThrottle() {
+        if (System.currentTimeMillis() < prefs.getLong("upgrade_read_retry_until", 0L)) throw RsiStoreThrottled()
+    }
+
     private val readUpgradeContext = RepositoryRefresh<Unit>(60_000)
     private suspend fun readUpgradeGraphql(query: String, variables: JSONObject): JSONObject {
         val active = session() ?: error("需要先登录 RSI")
         val key = active.generation.toString()
+        checkUpgradeThrottle()
         suspend fun prepare(force: Boolean) = readUpgradeContext.await(key, force) {
             check(session()?.generation == active.generation) { "账户已变更" }
             prepareUpgradeContext()
@@ -599,7 +607,8 @@ class RsiAuthDataSource(context: Context) : RsiAuthRepository, CatalogCartGatewa
         prepare(false)
         return try {
             upgradeGraphql(query, variables)
-        } catch (e: IllegalStateException) {
+        } catch (e: ExpiredUpgradeContext) {
+            checkUpgradeThrottle()
             prepare(true)
             upgradeGraphql(query, variables)
         }.also { check(session()?.generation == active.generation) { "账户已变更" } }
@@ -665,13 +674,7 @@ class RsiAuthDataSource(context: Context) : RsiAuthRepository, CatalogCartGatewa
         val cookies = cookieJar.loadForRequest(url).joinToString("; ") { "${it.name}=${it.value}" }
         check(currentAccountSnapshotKey() == expectedAccount) { "账户已变更，请重新确认" }
         val payload = JSONObject(body).toString().toRequestBody(jsonType)
-        val singleUse = object : okhttp3.RequestBody() {
-            override fun contentType() = payload.contentType()
-            override fun contentLength() = payload.contentLength()
-            override fun isOneShot() = true
-            override fun writeTo(sink: okio.BufferedSink) = payload.writeTo(sink)
-        }
-        val call = Request.Builder().url(url).post(singleUse)
+        val call = Request.Builder().url(url).post(singleUseRsiBody(payload))
             .header("Cookie", cookies).header("User-Agent", USER_AGENT).header("Referer", BASE_URL + "account/pledges")
             .header("x-rsi-token", active.token).header("x-rsi-device", active.device).header("x-csrf-token", active.csrf)
             .build()
@@ -795,7 +798,7 @@ class RsiAuthDataSource(context: Context) : RsiAuthRepository, CatalogCartGatewa
         val exchange = authenticatedPost(WEB_AUTH_ENDPOINT, JSONObject(), active)
         if (exchange.opt("success") == false || exchange.opt("success") == 0) throw RsiWebGrantRejected()
         check(exchange.optInt("success") == 1 || exchange.optBoolean("success")) { "RSI 未确认会话续期" }
-        check(session()?.email == active.email) { "RSI 账户已变更，请重试" }
+        check(session()?.generation == active.generation) { "RSI 账户已变更，请重试" }
     }
 
     private fun authenticatedPost(endpoint: String, body: JSONObject, session: RsiSession): JSONObject {
@@ -855,6 +858,7 @@ class RsiAuthDataSource(context: Context) : RsiAuthRepository, CatalogCartGatewa
     }
 
     private fun upgradeGraphql(query: String, variables: JSONObject): JSONObject {
+        checkUpgradeThrottle()
         val session = session() ?: error("需要先登录 RSI")
         val request = Request.Builder()
             .url("https://robertsspaceindustries.com/pledge-store/api/upgrade/graphql")
@@ -867,6 +871,16 @@ class RsiAuthDataSource(context: Context) : RsiAuthRepository, CatalogCartGatewa
             .header("x-csrf-token", session.csrf)
             .build()
         client.newCall(request).execute().use { response ->
+            if (response.code == 429) {
+                val now = System.currentTimeMillis()
+                val until = response.header("Retry-After")?.toLongOrNull()?.takeIf { it in 0..Int.MAX_VALUE }?.let { now + it * 1000 }
+                    ?: response.headers.getDate("Retry-After")?.time ?: (now + 60_000)
+                synchronized(prefs) {
+                    prefs.edit().putLong("upgrade_read_retry_until", maxOf(until, prefs.getLong("upgrade_read_retry_until", 0L))).apply()
+                }
+                throw RsiStoreThrottled()
+            }
+            if (response.code == 401) throw ExpiredUpgradeContext()
             if (!response.isSuccessful) error("RSI 升级目录请求失败：${response.code}")
             return JSONObject(response.body?.string().orEmpty()).also {
                 check(!it.has("errors") && it.optJSONObject("data") != null) { "RSI 未返回完整升级资料" }
@@ -948,6 +962,8 @@ class RsiAuthDataSource(context: Context) : RsiAuthRepository, CatalogCartGatewa
                 publicGraphqlRetryAt.updateAndGet { maxOf(it, retryAt) }
                 throw RsiStoreThrottled()
             }
+            if (response.code == 401 && session != null && response.request.url == built.url &&
+                !response.header("cf-mitigated").equals("challenge", ignoreCase = true)) throw RsiGraphqlUnauthorized()
             if (!response.isSuccessful) error("RSI GraphQL 请求失败：${response.code}")
             val result = JSONObject(response.body?.string().orEmpty())
             if (session != null && response.request.url == built.url) {
@@ -1127,6 +1143,13 @@ internal fun hasExplicitAuthPath(headers: List<String>): Boolean {
 }
 
 /** A cookie path applies to later requests, not the endpoint that issued the cookie. */
+internal fun singleUseRsiBody(payload: okhttp3.RequestBody): okhttp3.RequestBody = object : okhttp3.RequestBody() {
+    override fun contentType() = payload.contentType()
+    override fun contentLength() = payload.contentLength()
+    override fun isOneShot() = true
+    override fun writeTo(sink: okio.BufferedSink) = payload.writeTo(sink)
+}
+
 internal fun acceptedWebSessionCookies(
     requested: RsiSession, current: RsiSession, url: HttpUrl, cookies: List<Cookie>,
 ): RsiSession? {

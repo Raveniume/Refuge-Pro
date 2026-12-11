@@ -1,3 +1,4 @@
+import '../catalog_query.dart';
 import '../interface_language.dart';
 // The Android module uses the Cupertino widgets shipped by the pinned SDK.
 // ignore: deprecated_member_use
@@ -181,9 +182,15 @@ class DataRowItem extends StatelessWidget {
       leading: leading,
       title: RefugeText(
         title,
-        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+        style: TextStyle(
+          color: cs.onSurface,
+          fontSize: 16,
+          fontWeight: FontWeight.w600,
+        ),
       ),
-      subtitle: subtitle?.isNotEmpty == true ? RefugeText(subtitle!) : null,
+      subtitle: subtitle?.isNotEmpty == true
+          ? RefugeText(subtitle!, style: TextStyle(color: cs.onSurfaceVariant))
+          : null,
       trailing:
           trailing ??
           (value?.isNotEmpty == true
@@ -321,9 +328,10 @@ Future<String?> chooseItem(
   List<RecordMap> items,
   String? current,
 ) {
-  return prism.showSheet<String>(
-    context: context,
-    builder: (_) => _Picker(title: title, items: items, current: current),
+  return refugeOptionsSheet<String>(
+    context,
+    (_) => _Picker(title: title, items: items, current: current),
+    height: items.length > 8 ? .78 : .52,
   );
 }
 
@@ -344,46 +352,78 @@ class _PickerState extends State<_Picker> {
   String query = '';
   @override
   Widget build(BuildContext context) {
+    final filter = CatalogQuery(query);
     final rows = widget.items
         .where(
-          (x) => [
+          (x) => filter.matches([
             for (final key in ['name', 'label', 'alias', 'originalName', 'id'])
               field(x, key),
             englishLabel(field(x, 'name')),
-          ].any((v) => v.toLowerCase().contains(query.trim().toLowerCase())),
+          ]),
         )
         .toList();
-    return SizedBox(
-      height: MediaQuery.sizeOf(context).height * .68,
-      child: Column(
+    final colors = prism.Theme.of(context).colorScheme;
+    return RefugeSheetPanel(
+      title: widget.title,
+      body: Column(
         children: [
-          RefugePageHeader(
-            title: widget.title,
-            searchLabel: widget.items.length > 8 ? '搜索' : null,
-            onQuery: (v) => setState(() => query = v),
-            actions: [
-              PageAction(
-                label: '关闭',
-                icon: 'close',
-                onPressed: () => Navigator.pop(context),
+          if (widget.items.length > 8)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+              child: CupertinoSearchTextField(
+                placeholder: interfaceLabel(context, '搜索'),
+                onChanged: (value) => setState(() => query = value),
               ),
-            ],
-          ),
-          Expanded(
-            child: ListView.builder(
-              itemCount: rows.length,
-              itemBuilder: (_, i) {
-                final id = field(rows[i], 'id');
-                return DataRowItem(
-                  field(rows[i], 'name', field(rows[i], 'label')),
-                  subtitle: field(rows[i], 'subtitle'),
-                  trailing: widget.current == id
-                      ? const GlyphIcon(Glyphs.check)
-                      : const SizedBox.shrink(),
-                  onTap: () => Navigator.pop(context, id),
-                );
-              },
             ),
+          Expanded(
+            child: rows.isEmpty
+                ? const Center(child: RefugeText('没有符合条件的结果'))
+                : ListView.builder(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                    itemCount: rows.length,
+                    itemBuilder: (_, i) {
+                      final row = rows[i];
+                      final id = field(row, 'id');
+                      final selected = widget.current == id;
+                      return Semantics(
+                        selected: selected,
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            color: colors.surface,
+                            borderRadius: BorderRadius.vertical(
+                              top: Radius.circular(i == 0 ? 16 : 0),
+                              bottom: Radius.circular(
+                                i == rows.length - 1 ? 16 : 0,
+                              ),
+                            ),
+                          ),
+                          child: Column(
+                            children: [
+                              DataRowItem(
+                                field(row, 'name', field(row, 'label')),
+                                subtitle: field(row, 'subtitle'),
+                                trailing: selected
+                                    ? GlyphIcon(
+                                        Glyphs.check,
+                                        color: colors.primary,
+                                      )
+                                    : const SizedBox.shrink(),
+                                onTap: () => Navigator.pop(context, id),
+                              ),
+                              if (i + 1 < rows.length)
+                                Container(
+                                  margin: const EdgeInsets.only(left: 16),
+                                  height:
+                                      1 /
+                                      MediaQuery.devicePixelRatioOf(context),
+                                  color: colors.outlineVariant,
+                                ),
+                            ],
+                          ),
+                        ),
+                      );
+                    },
+                  ),
           ),
         ],
       ),

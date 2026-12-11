@@ -36,7 +36,19 @@ data class AppSettings(
     val accent: String = "blue",
     val english: Boolean = false,
     val followSystem: Boolean = false,
+    val pureBlack: Boolean = true,
+    val customColors: List<String> = emptyList(),
 )
+
+private val accentHex = Regex("#[A-Fa-f0-9]{6}")
+internal fun parseAccentPalette(raw: Any?, fallback: List<String> = emptyList()): List<String> {
+    val values = raw as? List<*> ?: return fallback
+    val colors = linkedSetOf<String>()
+    for (value in values) {
+        if (value is String && accentHex.matches(value)) colors.add(value.uppercase(java.util.Locale.ROOT))
+    }
+    return colors.toList()
+}
 
 internal data class AppSettingsMigration(
     val settings: AppSettings,
@@ -50,6 +62,8 @@ internal fun migrateAppSettings(values: Map<String, *>): AppSettingsMigration = 
         doubleLayerGlass = values[KEY_DOUBLE_LAYER_GLASS] as? Boolean ?: false,
         motionEnabled = values[KEY_MOTION_ENABLED] as? Boolean ?: true,
         english = values["english_interface"] == true,
+        pureBlack = values["pure_black"] as? Boolean ?: true,
+        customColors = parseAccentPalette((values["custom_colors"] as? String)?.split(',')),
         followSystem = values["appearance_system"] == true,
         accent = values["theme_accent"] as? String ?: "blue",
         opticalGlass = values[KEY_OPTICAL_GLASS] as? Boolean ?: true,
@@ -83,6 +97,8 @@ class PreferencesSettingsRepository(context: Context) : SettingsRepository {
             .putString("theme_accent", settings.accent)
             .putBoolean("english_interface", settings.english)
             .putBoolean("appearance_system", settings.followSystem)
+            .putBoolean("pure_black", settings.pureBlack)
+            .putString("custom_colors", settings.customColors.joinToString(","))
             .putBoolean(KEY_DARK_THEME, settings.darkTheme)
             .putBoolean(KEY_TRANSLATION_ENABLED, settings.translationEnabled)
             .putBoolean(KEY_DOUBLE_LAYER_GLASS, settings.doubleLayerGlass)

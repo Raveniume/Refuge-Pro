@@ -94,60 +94,62 @@ class _RefugeCategoryStripState extends State<RefugeCategoryStrip> {
                   height: height,
                   child: RefugeSegmentSurface.track(
                     radius: height,
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(height),
-                      child: OverflowBox(
-                        minWidth: width,
-                        maxWidth: width,
-                        child: Stack(
-                          alignment: Alignment.center,
-                          children: [
-                            SizedBox(
-                              width: cell,
-                              height: height - 8,
-                              child: RefugeSegmentSurface.lens(
-                                radius: height,
-                                pressed: touching,
-                              ),
-                            ),
-                            PageView.builder(
-                              controller: controller,
-                              itemCount: widget.items.length,
-                              onPageChanged: (i) {
-                                if (widget.items[i] != widget.selected)
-                                  widget.onSelect(widget.items[i]);
-                              },
-                              itemBuilder: (c, i) {
-                                final label = widget.items[i],
-                                    active = label == widget.selected;
-                                return Semantics(
-                                  button: true,
-                                  selected: active,
-                                  child: CupertinoButton(
-                                    padding: EdgeInsets.zero,
-                                    minimumSize: Size.zero,
-                                    onPressed: () => select(c, i),
-                                    child: RefugeText(
-                                      label,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      textAlign: TextAlign.center,
-                                      style: TextStyle(
-                                        fontSize: 14,
-                                        height: 20 / 14,
-                                        fontWeight: FontWeight.w600,
-                                        color: active
-                                            ? cs.primary
-                                            : cs.onSurfaceVariant,
+                    child: Stack(
+                      alignment: Alignment.center,
+                      clipBehavior: Clip.none,
+                      children: [
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(height),
+                          child: OverflowBox(
+                            minWidth: width,
+                            maxWidth: width,
+                            child: Stack(
+                              clipBehavior: Clip.none,
+                              alignment: Alignment.center,
+                              children: [
+                                if (!prism.LiquidGlassScope.of(c))
+                                  lens(cell, height),
+                                PageView.builder(
+                                  controller: controller,
+                                  itemCount: widget.items.length,
+                                  onPageChanged: (i) {
+                                    if (widget.items[i] != widget.selected)
+                                      widget.onSelect(widget.items[i]);
+                                  },
+                                  itemBuilder: (c, i) {
+                                    final label = widget.items[i],
+                                        active = label == widget.selected;
+                                    return Semantics(
+                                      button: true,
+                                      selected: active,
+                                      child: CupertinoButton(
+                                        padding: EdgeInsets.zero,
+                                        minimumSize: Size.zero,
+                                        onPressed: () => select(c, i),
+                                        child: RefugeText(
+                                          label,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          textAlign: TextAlign.center,
+                                          style: TextStyle(
+                                            fontSize: 14,
+                                            height: 20 / 14,
+                                            fontWeight: FontWeight.w600,
+                                            color: active
+                                                ? cs.primary
+                                                : cs.onSurfaceVariant,
+                                          ),
+                                        ),
                                       ),
-                                    ),
-                                  ),
-                                );
-                              },
+                                    );
+                                  },
+                                ),
+                              ],
                             ),
-                          ],
+                          ),
                         ),
-                      ),
+                        if (prism.LiquidGlassScope.of(c)) lens(cell, height),
+                      ],
                     ),
                   ),
                 ),
@@ -158,4 +160,12 @@ class _RefugeCategoryStripState extends State<RefugeCategoryStrip> {
       ),
     );
   }
+
+  Widget lens(double width, double height) => IgnorePointer(
+    child: SizedBox(
+      width: width,
+      height: height - 8,
+      child: RefugeSegmentSurface.lens(radius: height, pressed: touching),
+    ),
+  );
 }

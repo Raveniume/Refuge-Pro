@@ -117,6 +117,11 @@ jobs:
           for field in "name='com.refuge.next.compose'" "versionCode='$code'" "versionName='${RELEASE_TAG#v}'"; do
             grep -Fq "$field" <<< "$metadata" || { echo "::error::Missing APK manifest field $field"; exit 1; }
           done
+          unzip -Z1 "$apk" > "$RUNNER_TEMP/refuge-public-assets.txt"
+          if grep -Eq '^assets/flutter_assets/personal_fonts/' "$RUNNER_TEMP/refuge-public-assets.txt"; then
+            echo "::error::Personal font assets found in the public release"
+            exit 1
+          fi
           for abi in armeabi-v7a arm64-v8a x86_64; do
             for lib in libapp.so libflutter.so; do
               unzip -Z1 "$apk" "lib/$abi/$lib" > /dev/null || { echo "::error::Missing lib/$abi/$lib"; exit 1; }

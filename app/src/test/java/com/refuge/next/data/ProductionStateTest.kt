@@ -4,6 +4,18 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class ProductionStateTest {
+    @Test fun restoresCustomPaletteAndBlackAppearanceWithoutLosingPreviousPreferences() {
+        val selected = migrateAppSettings(mapOf(
+            "pure_black" to false, "theme_accent" to "#12ABC0",
+            "custom_colors" to "#12ABC0,#F03B2A,#12ABC0,invalid", "appearance_system" to true
+        )).settings
+        assertEquals(false, selected.pureBlack)
+        assertEquals(true, selected.followSystem)
+        assertEquals("#12ABC0", selected.accent)
+        assertEquals(listOf("#12ABC0", "#F03B2A"), selected.customColors)
+        assertEquals(true, migrateAppSettings(emptyMap<String, Any>()).settings.pureBlack)
+    }
+
     @Test fun glassPreferenceSurvivesThemeChangesAndDefaultsOnForExistingUsers() {
         assertEquals(true, migrateAppSettings(emptyMap<String, Any>()).settings.opticalGlass)
         val migrated = migrateAppSettings(mapOf("optical_glass" to false, "double_layer_glass" to true)).settings

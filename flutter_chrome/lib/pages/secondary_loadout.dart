@@ -1,3 +1,5 @@
+import '../catalog_query.dart';
+import '../refuge_preferences.dart';
 import '../interface_language.dart';
 // The Android module uses the Cupertino widgets shipped by the pinned SDK.
 // ignore: deprecated_member_use
@@ -59,6 +61,7 @@ class _LoadoutPageState extends State<LoadoutPage> {
   bool busy = false, mutating = false;
   RecordMap data = {};
   String? error;
+  String? retrySource;
   final collapsed = <String>{'other'};
   final mountVisibility = <String, bool>{};
   RecordMap get args => {
@@ -67,57 +70,88 @@ class _LoadoutPageState extends State<LoadoutPage> {
     if (ship != null) 'ship': ship,
     'slot': slot,
   };
+  (bool, int)? _language;
   @override
-  void initState() {
-    super.initState();
-    load(revalidate: true);
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final p = context.dependOnInheritedWidgetOfExactType<RefugePreferences>();
+    final next = (p?.values['translation'] ?? true, p?.dictionaryVersion ?? 0);
+    if (next == _language) return;
+    final first = _language == null;
+    _language = next;
+    if (!mutating) load(revalidate: first, quiet: !first);
   }
 
   Future<void> load({
     bool refresh = false,
-    bool clear = false,
     bool revalidate = false,
     bool quiet = false,
     String? nextShip,
+    String? source,
     int? nextSlot,
   }) async {
     if (refresh && mutating) return;
     final serial = ++generation;
+    final requested = source ?? (wiki ? 'Wiki' : branch);
+    final switching = source != null;
+    final firstRead = revalidate && data.isEmpty && !switching;
+    // Wiki uses UUIDs while Erkul uses class names.
+    final target =
+        nextShip ??
+        (switching && data.isNotEmpty
+            ? (wiki ? field(data, 'className') : ship)
+            : ship);
     setState(() {
-      busy = clear || data.isEmpty || nextShip != null || nextSlot != null;
+      busy = switching || data.isEmpty || nextShip != null || nextSlot != null;
       error = null;
-      if (clear) data = {};
+      retrySource = null;
     });
     try {
       final result = await appMap('erkul.get', {
-        ...args,
-        if (nextShip != null) 'ship': nextShip,
-        if (nextSlot != null) 'slot': nextSlot,
+        'branch': requested == 'Wiki' ? 'LIVE' : requested,
+        if (requested == 'Wiki') 'source': 'Wiki',
+        if (target != null && target.isNotEmpty) 'ship': target,
+        'allowDefaultShip': switching,
+        'slot': nextSlot ?? slot,
+        if (firstRead && requested == 'LIVE') 'cacheOnly': true,
         'refresh': refresh,
       });
       if (mounted && serial == generation)
         setState(() {
+          wiki = requested == 'Wiki';
+          branch = wiki ? 'LIVE' : requested;
           data = result;
           if (nextSlot != null) slot = nextSlot;
           ship = field(data, 'ship').isNotEmpty ? field(data, 'ship') : ship;
         });
     } catch (e) {
       if (mounted && serial == generation) {
-        if (!wiki &&
-            branch == 'LIVE' &&
-            data.isEmpty &&
-            e is PlatformException &&
-            errorText(e).contains('403')) {
-          setState(() => wiki = true);
-          await load(nextShip: nextShip);
+        if (firstRead && requested == 'LIVE' && e is PlatformException) {
+          await load(source: 'Wiki', revalidate: true);
+          if (mounted && wiki) {
+            // Warm LIVE for the next visit without changing an active Wiki draft.
+            try {
+              await appMap('erkul.get', {
+                'branch': 'LIVE',
+                'refresh': true,
+                if (target != null) 'ship': target,
+                'allowDefaultShip': true,
+              });
+            } on PlatformException {
+              // The versioned Wiki snapshot stays available offline.
+            }
+          }
         } else if (!quiet || data.isEmpty) {
-          setState(() => error = errorText(e));
+          setState(() {
+            error = errorText(e);
+            retrySource = source;
+          });
         }
       }
     } finally {
       if (mounted && serial == generation) setState(() => busy = false);
     }
-    if (mounted && serial == generation && revalidate)
+    if (mounted && serial == generation && revalidate && data.isNotEmpty)
       await load(refresh: true, quiet: true);
   }
 
@@ -218,16 +252,20 @@ class _LoadoutPageState extends State<LoadoutPage> {
       ship ?? '选择舰船',
     );
     final enabled = !busy && !mutating;
-    final query = partQuery.trim().toLowerCase();
+    final query = partQuery.trim();
+    final filter = CatalogQuery(query);
     final groups = <String, Map<String, List<RecordMap>>>{};
     for (final part in parts) {
       if (query.isNotEmpty &&
-          ![
+          !filter.matches([
+            field(part, 'alias'),
+            field(part, 'originalName'),
+            field(part, 'id'),
             field(part, 'label'),
             field(part, 'value'),
             field(part, 'type'),
             _groups[field(part, 'group')]?.$1 ?? '',
-          ].join(' ').toLowerCase().contains(query))
+          ]))
         continue;
       final group = field(part, 'group', '挂点'), path = field(part, 'id');
       final mount = group == 'armament' ? path.split('/').first : path;
@@ -246,14 +284,7 @@ class _LoadoutPageState extends State<LoadoutPage> {
               PageMenuItem(
                 label: b == 'Wiki' ? 'Star Citizen Wiki' : 'Erkul  $b',
                 checked: wiki ? b == 'Wiki' : b == branch,
-                onPressed: enabled
-                    ? () {
-                        wiki = b == 'Wiki';
-                        branch = wiki ? 'LIVE' : b;
-                        ship = null;
-                        load(clear: true);
-                      }
-                    : null,
+                onPressed: enabled ? () => load(source: b) : null,
               ),
           ],
         ),
@@ -351,13 +382,14 @@ class _LoadoutPageState extends State<LoadoutPage> {
             ],
           ),
         ),
-        inset(
-          RequestStatus(
-            busy: busy || mutating,
-            error: error,
-            onRetry: () => load(refresh: true),
+        if (busy || mutating || error != null)
+          inset(
+            RequestStatus(
+              busy: busy || mutating,
+              error: error,
+              onRetry: () => load(refresh: true, source: retrySource),
+            ),
           ),
-        ),
         if (data.isNotEmpty) ...[
           inset(
             RefugeSegments(
@@ -375,6 +407,20 @@ class _LoadoutPageState extends State<LoadoutPage> {
                   onMode: (v) => change('flightMode', {'value': v}),
                   adjust: (path, value) =>
                       change('consumer', {'path': path, 'value': value}),
+                ),
+              )
+            else
+              inset(
+                DataGroup(
+                  children: [
+                    DataRowItem(
+                      '能源分配',
+                      value:
+                          Localizations.localeOf(context).languageCode == 'en'
+                          ? 'Erkul only'
+                          : '仅 Erkul',
+                    ),
+                  ],
                 ),
               ),
             ...performanceSections(
@@ -398,26 +444,47 @@ class _LoadoutPageState extends State<LoadoutPage> {
               ...groups.keys,
             }.where(groups.containsKey)) ...[
               inset(
-                CupertinoButton(
-                  padding: EdgeInsets.zero,
-                  onPressed: query.isNotEmpty
-                      ? null
-                      : () => setState(() {
-                          if (!collapsed.remove(group)) collapsed.add(group);
-                        }),
-                  child: Row(
-                    children: [
-                      if (_groups[group] case final g?)
-                        _equipmentIcon(context, g.$2)!,
-                      SectionLabel(_groups[group]?.$1 ?? group),
-                      const Spacer(),
-                      Icon(
-                        query.isEmpty && collapsed.contains(group)
-                            ? CupertinoIcons.chevron_right
-                            : CupertinoIcons.chevron_down,
-                        size: 15,
-                      ),
-                    ],
+                Semantics(
+                  expanded: query.isNotEmpty || !collapsed.contains(group),
+                  child: CupertinoButton(
+                    padding: EdgeInsets.zero,
+                    onPressed: query.isNotEmpty
+                        ? null
+                        : () => setState(() {
+                            if (!collapsed.remove(group)) collapsed.add(group);
+                          }),
+                    child: Row(
+                      children: [
+                        if (_groups[group] case final g?)
+                          _equipmentIcon(context, g.$2)!,
+                        Expanded(
+                          child: SectionLabel(_groups[group]?.$1 ?? group),
+                        ),
+                        Text(
+                          groups[group]!.values
+                              .fold<int>(
+                                0,
+                                (total, slots) => total + slots.length,
+                              )
+                              .toString(),
+                          style: TextStyle(
+                            fontSize: 13,
+                            color: prism.Theme.of(
+                              context,
+                            ).colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                        if (query.isEmpty) ...[
+                          const SizedBox(width: 8),
+                          Icon(
+                            collapsed.contains(group)
+                                ? CupertinoIcons.chevron_right
+                                : CupertinoIcons.chevron_down,
+                            size: 15,
+                          ),
+                        ],
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -491,7 +558,9 @@ class _LoadoutPageState extends State<LoadoutPage> {
                                       ),
                                       subtitle: [
                                         field(p, 'label'),
-                                        if (field(p, 'location').isNotEmpty)
+                                        if (field(p, 'location').isNotEmpty &&
+                                            field(p, 'location') !=
+                                                field(p, 'label'))
                                           field(p, 'location'),
                                         if (p['enabled'] == false) '已断电',
                                       ].join('  '),
@@ -534,32 +603,31 @@ class _LoadoutPageState extends State<LoadoutPage> {
               inset(
                 DataGroup(
                   children: [
-                    if (records(data['flightOptions']).length > 1)
-                      DataRowItem(
-                        '飞控组件',
-                        value: field(
-                          records(data['flightOptions']).firstWhere(
-                            (r) => r['id'] == data['flightItem'],
-                            orElse: () => {},
-                          ),
-                          'name',
+                    DataRowItem(
+                      '飞控组件',
+                      value: field(
+                        records(data['flightOptions']).firstWhere(
+                          (r) => r['id'] == data['flightItem'],
+                          orElse: () => {},
                         ),
-                        onTap: enabled
-                            ? () async {
-                                final choice = await chooseItem(
-                                  context,
-                                  '飞控组件',
-                                  records(data['flightOptions']),
-                                  field(data, 'flightItem'),
-                                );
-                                if (mounted && choice != null)
-                                  await change('equip', {
-                                    'path': data['flightController'],
-                                    'item': choice,
-                                  });
-                              }
-                            : null,
+                        'name',
                       ),
+                      onTap: enabled
+                          ? () async {
+                              final choice = await chooseItem(
+                                context,
+                                '飞控组件',
+                                records(data['flightOptions']),
+                                field(data, 'flightItem'),
+                              );
+                              if (mounted && choice != null)
+                                await change('equip', {
+                                  'path': data['flightController'],
+                                  'item': choice,
+                                });
+                            }
+                          : null,
+                    ),
                   ],
                 ),
               ),

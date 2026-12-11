@@ -10,6 +10,8 @@
 
 下方保留此前对照方案的来源与技术记录，其中 Compose 移植、原生底图回传和混合渲染描述属于早期版本。最终设备结果以[当前审查](CURRENT_AUDIT.md)为准。
 
+顶部选择条按 LiquidBottomTabs 的 78/56 按压比例抬起镜片。玻璃开启时，标签先绘制，独立镜片再采样标签与底图，按压渐入 10 dp / 14 dp 折射和色散；固定中心的分类条只裁剪滚动文字。玻璃关闭时选区在文字后方绘制。
+
 ## 上游核查
 
 - [BiliPai](https://github.com/jay3-yy/BiliPai) 是 Kotlin/Compose。README 致谢 Miuix、Haze；design-system 依赖 Haze 2.0.1、Cupertino alpha 和 Miuix。`AppLiquidValueControls.kt` 明确标注开关、滑块和阻尼动画来自 Kyant AndroidLiquidGlass（Apache-2.0），并增加水平手势归属、可访问性、任务中断、相邻图层采样。其改进主要在组件集成，不是一个可以替换所有控件的“更强 iOS 库”。
@@ -39,5 +41,5 @@
 
 - FlClash 的 SelectionSheet 给同组选项分配首尾位置，选中行在右侧显示 SelectionCheck，分组左右各留 16 dp。Refuge 把这些选择行为放入与机库详情相同的标题和关闭栏，使用同源 prism_ui 的 SnapSheetRoute 支持拖动。机库筛选的二级舰船选项沿用 NestedPagedSheet 与 PagedSheetRoute，在原面板内推进和返回。[选择页源码](https://github.com/chen08209/FlClash/blob/afe7136002271fd64f098b154e7fff40be721eb8/lib/features/form/selection_sheet.dart) [嵌套面板源码](https://github.com/chen08209/FlClash/blob/afe7136002271fd64f098b154e7fff40be721eb8/lib/ui/nested_sheet.dart)
 - 主题色沿用 FlClash 色板的 44 dp 触控区、32 dp 色点、2.5 dp 选择环和 200 ms 勾选动画。导航按钮的材质参考 Kyant 的 vibrancy、2 dp 模糊和 12/24 dp 透镜参数，由 Flutter 的 prism_ui 着色器绘制。[色板源码](https://github.com/chen08209/FlClash/blob/afe7136002271fd64f098b154e7fff40be721eb8/lib/views/theme.dart) [按钮源码](https://github.com/Kyant0/AndroidLiquidGlass/blob/eb4a0ea2e17542ea28c2e71088f7dd9acf77aad5/app/src/commonMain/kotlin/com/kyant/backdrop/catalog/components/LiquidButton.kt)
-- RefugeNext 的购买升级页由同一控制器管理起始舰船、目标舰船和目标 SKU。两处选择入口保存各自的搜索、已选 ID 和列表位置。Refuge 的两个槽位在首次打开时均可编辑。先选起点会按 RSI 返回的目标 SKU 过滤目录，先选目标会按该版本筛选起点。只有一个可售版本时直接进入下一步，提交前重查两艘船与 SKU 的差价。星河避难所的规划服务按来源归集候选报价，并分别记录回购与商店库存。[购买升级源码](https://github.com/summerkirakira/RefugeNext/blob/main/lib/src/widgets/shop/upgrade_shop/upgrade_page.dart) [选船面板源码](https://github.com/summerkirakira/RefugeNext/blob/main/lib/src/widgets/shop/upgrade_shop/ship_select_bottomsheet.dart) [规划服务源码](https://github.com/summerkirakira/RefugeNext/blob/main/lib/src/services/ccu_planning_service.dart)
+- RefugeNext 的购买升级页由同一控制器管理起始舰船、目标舰船和目标 SKU。两处选择入口保存各自的搜索、已选 ID 和列表位置。Refuge 的两个槽位在首次打开时均可编辑。先选起点会按 RSI 返回的目标 SKU 过滤目录，先选目标会按该版本筛选起点。选船弹层关闭后回到双舰摘要。多个可售版本在摘要中直接切换，单一版本自动选中，底部确认面板复核两艘船、版本及官方差价。星河避难所的规划服务按来源归集候选报价，并分别记录回购与商店库存。[购买升级源码](https://github.com/summerkirakira/RefugeNext/blob/main/lib/src/widgets/shop/upgrade_shop/upgrade_page.dart) [选船面板源码](https://github.com/summerkirakira/RefugeNext/blob/main/lib/src/widgets/shop/upgrade_shop/ship_select_bottomsheet.dart) [升级确认面板源码](https://github.com/summerkirakira/RefugeNext/blob/main/lib/src/widgets/shop/upgrade_shop/upgrade_checkout_bottomsheet.dart) [规划服务源码](https://github.com/summerkirakira/RefugeNext/blob/main/lib/src/services/ccu_planning_service.dart)
 - 2026-12-11 实查 Erkul Finder 部署代码。其价格表按组件 ref 查找购买地及报价，通过 className 打开对应详情。CCUGame 的创建链页面使用起点投入与逐步累计的回收价值。网站部署包文件名可随版本变化。[Finder 报价读取](https://erkul.games/chunk-NZKJ3AJ5.js) [Finder 详情入口](https://erkul.games/chunk-72W52UKF.js) [CCUGame 创建链前端](https://ccugame.app/chunk-DHEOJ2HK.js)

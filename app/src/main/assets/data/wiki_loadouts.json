@@ -1,0 +1,676 @@
+{
+  "source": "https://api.star-citizen.wiki/api",
+  "vehicles": [
+    {
+      "cargo_capacity": 0,
+      "class_name": "AEGS_Avenger_Stalker",
+      "is_spaceship": true,
+      "mass": 48986,
+      "mass_total": 55317,
+      "name": "Avenger Stalker",
+      "port_tags": [
+        "AEGS_Avenger_Base"
+      ],
+      "shield_hp": 4488,
+      "type": {
+        "en_EN": "Combat",
+        "de_DE": "Gefecht",
+        "zh_CN": "打击",
+        "fr_FR": "Combat"
+      },
+      "uuid": "97648869-5fa5-42da-b804-4d9314289539",
+      "version": "4.10.3-LIVE.13165946",
+      "manufacturer": {
+        "name": "Aegis Dynamics"
+      },
+      "shield": {
+        "hp": 4488,
+        "regeneration": 852
+      },
+      "speed": {
+        "scm": 262,
+        "max": 1425
+      },
+      "weaponry": {
+        "pilot_dps": 2359.6,
+        "pilot_sustained_dps": 1455.5
+      },
+      "power": {
+        "generation_segments": 14,
+        "used_segments_shields": 21.1
+      },
+      "cooling": {
+        "generation_segments": 68,
+        "used_segments_shields": 29.1
+      },
+      "quantum": {
+        "quantum_speed": 189309100
+      },
+      "ports": [
+        {
+          "name": "hardpoint_class_2",
+          "type": "WeaponGun",
+          "sizes": {
+            "min": 4,
+            "max": 4
+          },
+          "editable": true,
+          "equipped_item_uuid": "df89e9ca-8a11-477c-8abd-f4837a277dbe",
+          "compatible_types": [
+            {
+              "type": "WeaponGun",
+              "sub_types": [
+                "Gun"
+              ]
+            }
+          ],
+          "snapshot_id": "12:hardpoint_weapon_class2_nose/0:hardpoint_class_2"
+        },
+        {
+          "name": "hardpoint_power_plant",
+          "type": "PowerPlant",
+          "sizes": {
+            "min": 1,
+            "max": 1
+          },
+          "editable": true,
+          "equipped_item_uuid": "4a4a2a9c-040f-4f36-befe-7101b230fa53",
+          "compatible_types": [
+            {
+              "type": "PowerPlant",
+              "sub_types": []
+            }
+          ],
+          "snapshot_id": "30:hardpoint_power_plant"
+        },
+        {
+          "name": "hardpoint_cooler_left",
+          "type": "Cooler",
+          "sizes": {
+            "min": 1,
+            "max": 1
+          },
+          "editable": true,
+          "equipped_item_uuid": "4ec3037b-4b6f-4837-b00d-cd9b4836a82a",
+          "compatible_types": [
+            {
+              "type": "Cooler",
+              "sub_types": []
+            }
+          ],
+          "snapshot_id": "31:hardpoint_cooler_left"
+        },
+        {
+          "name": "hardpoint_cooler_right",
+          "type": "Cooler",
+          "sizes": {
+            "min": 1,
+            "max": 1
+          },
+          "editable": true,
+          "equipped_item_uuid": "4ec3037b-4b6f-4837-b00d-cd9b4836a82a",
+          "compatible_types": [
+            {
+              "type": "Cooler",
+              "sub_types": []
+            }
+          ],
+          "snapshot_id": "32:hardpoint_cooler_right"
+        },
+        {
+          "name": "hardpoint_shield_generator_left",
+          "type": "Shield",
+          "sizes": {
+            "min": 1,
+            "max": 1
+          },
+          "editable": true,
+          "equipped_item_uuid": "ecc8d200-548c-4de0-a60e-d1e316515170",
+          "compatible_types": [
+            {
+              "type": "Shield",
+              "sub_types": []
+            }
+          ],
+          "snapshot_id": "33:hardpoint_shield_generator_left"
+        },
+        {
+          "name": "hardpoint_shield_generator_right",
+          "type": "Shield",
+          "sizes": {
+            "min": 1,
+            "max": 1
+          },
+          "editable": true,
+          "equipped_item_uuid": "ecc8d200-548c-4de0-a60e-d1e316515170",
+          "compatible_types": [
+            {
+              "type": "Shield",
+              "sub_types": []
+            }
+          ],
+          "snapshot_id": "34:hardpoint_shield_generator_right"
+        },
+        {
+          "name": "hardpoint_class_2",
+          "type": "WeaponGun",
+          "sizes": {
+            "min": 3,
+            "max": 3
+          },
+          "editable": true,
+          "equipped_item_uuid": "95c85f25-ccd9-402e-b02a-522f5a97a654",
+          "compatible_types": [
+            {
+              "type": "WeaponGun",
+              "sub_types": [
+                "Gun"
+              ]
+            }
+          ],
+          "snapshot_id": "58:hardpoint_weapon_gun_class1_right_wing/0:hardpoint_class_2"
+        },
+        {
+          "name": "hardpoint_class_2",
+          "type": "WeaponGun",
+          "sizes": {
+            "min": 3,
+            "max": 3
+          },
+          "editable": true,
+          "equipped_item_uuid": "95c85f25-ccd9-402e-b02a-522f5a97a654",
+          "compatible_types": [
+            {
+              "type": "WeaponGun",
+              "sub_types": [
+                "Gun"
+              ]
+            }
+          ],
+          "snapshot_id": "59:hardpoint_weapon_gun_class1_left_wing/0:hardpoint_class_2"
+        }
+      ]
+    },
+    {
+      "cargo_capacity": 0,
+      "class_name": "AEGS_Gladius",
+      "is_spaceship": true,
+      "mass": 48552,
+      "mass_total": 55646,
+      "name": "Gladius",
+      "port_tags": [
+        "AEGS_Gladius_Base"
+      ],
+      "shield_hp": 6336,
+      "type": {
+        "en_EN": "Combat",
+        "de_DE": "Gefecht",
+        "zh_CN": "打击",
+        "fr_FR": "Combat"
+      },
+      "uuid": "b6b59889-7226-458e-a6b0-1c9392128a3c",
+      "version": "4.10.3-LIVE.13165946",
+      "manufacturer": {
+        "name": "Aegis Dynamics"
+      },
+      "shield": {
+        "hp": 6336,
+        "regeneration": 1204
+      },
+      "speed": {
+        "scm": 226,
+        "max": 1193
+      },
+      "weaponry": {
+        "pilot_dps": 1944.5,
+        "pilot_sustained_dps": 1186.9
+      },
+      "power": {
+        "generation_segments": 16,
+        "used_segments_shields": 24.1
+      },
+      "cooling": {
+        "generation_segments": 68,
+        "used_segments_shields": 36.1
+      },
+      "quantum": {
+        "quantum_speed": 161410900
+      },
+      "ports": [
+        {
+          "name": "hardpoint_class_2",
+          "type": "WeaponGun",
+          "sizes": {
+            "min": 3,
+            "max": 3
+          },
+          "editable": true,
+          "equipped_item_uuid": "bd13235d-1261-4b71-b32f-aed1a8beb526",
+          "compatible_types": [
+            {
+              "type": "WeaponGun",
+              "sub_types": [
+                "Gun"
+              ]
+            }
+          ],
+          "snapshot_id": "12:hardpoint_gun_left_wing/0:hardpoint_class_2"
+        },
+        {
+          "name": "hardpoint_class_2",
+          "type": "WeaponGun",
+          "sizes": {
+            "min": 3,
+            "max": 3
+          },
+          "editable": true,
+          "equipped_item_uuid": "bd13235d-1261-4b71-b32f-aed1a8beb526",
+          "compatible_types": [
+            {
+              "type": "WeaponGun",
+              "sub_types": [
+                "Gun"
+              ]
+            }
+          ],
+          "snapshot_id": "17:hardpoint_gun_right_wing/0:hardpoint_class_2"
+        },
+        {
+          "name": "Hardpoint_cooler_left",
+          "type": "Cooler",
+          "sizes": {
+            "min": 1,
+            "max": 1
+          },
+          "editable": true,
+          "equipped_item_uuid": "4ec3037b-4b6f-4837-b00d-cd9b4836a82a",
+          "compatible_types": [
+            {
+              "type": "Cooler",
+              "sub_types": []
+            }
+          ],
+          "snapshot_id": "33:Hardpoint_cooler_left"
+        },
+        {
+          "name": "Hardpoint_cooler_right",
+          "type": "Cooler",
+          "sizes": {
+            "min": 1,
+            "max": 1
+          },
+          "editable": true,
+          "equipped_item_uuid": "4ec3037b-4b6f-4837-b00d-cd9b4836a82a",
+          "compatible_types": [
+            {
+              "type": "Cooler",
+              "sub_types": []
+            }
+          ],
+          "snapshot_id": "34:Hardpoint_cooler_right"
+        },
+        {
+          "name": "hardpoint_power_plant",
+          "type": "PowerPlant",
+          "sizes": {
+            "min": 1,
+            "max": 1
+          },
+          "editable": true,
+          "equipped_item_uuid": "688aab9c-bc62-4774-be7d-065dee7e2187",
+          "compatible_types": [
+            {
+              "type": "PowerPlant",
+              "sub_types": []
+            }
+          ],
+          "snapshot_id": "36:hardpoint_power_plant"
+        },
+        {
+          "name": "hardpoint_shield_generator_right",
+          "type": "Shield",
+          "sizes": {
+            "min": 1,
+            "max": 1
+          },
+          "editable": true,
+          "equipped_item_uuid": "339bd641-8dfb-4bc1-b273-5ffc5f702fbb",
+          "compatible_types": [
+            {
+              "type": "Shield",
+              "sub_types": []
+            }
+          ],
+          "snapshot_id": "38:hardpoint_shield_generator_right"
+        },
+        {
+          "name": "hardpoint_shield_generator_left",
+          "type": "Shield",
+          "sizes": {
+            "min": 1,
+            "max": 1
+          },
+          "editable": true,
+          "equipped_item_uuid": "339bd641-8dfb-4bc1-b273-5ffc5f702fbb",
+          "compatible_types": [
+            {
+              "type": "Shield",
+              "sub_types": []
+            }
+          ],
+          "snapshot_id": "39:hardpoint_shield_generator_left"
+        }
+      ]
+    },
+    {
+      "cargo_capacity": 0,
+      "class_name": "ANVL_Arrow",
+      "is_spaceship": true,
+      "mass": 30510,
+      "mass_total": 35564,
+      "name": "Arrow",
+      "port_tags": [
+        "ANVL_Arrow_Base"
+      ],
+      "shield_hp": 3168,
+      "type": {
+        "en_EN": "Combat",
+        "de_DE": "Gefecht",
+        "zh_CN": "打击",
+        "fr_FR": "Combat"
+      },
+      "uuid": "eaeb562d-d4ac-43bd-a843-e8a6d69fad82",
+      "version": "4.10.3-LIVE.13165946",
+      "manufacturer": {
+        "name": "Anvil Aerospace"
+      },
+      "shield": {
+        "hp": 3168,
+        "regeneration": 602
+      },
+      "speed": {
+        "scm": 229,
+        "max": 1215
+      },
+      "weaponry": {
+        "pilot_dps": 1091.2,
+        "pilot_sustained_dps": 557.8
+      },
+      "power": {
+        "generation_segments": 16,
+        "used_segments_shields": 21.2
+      },
+      "cooling": {
+        "generation_segments": 68,
+        "used_segments_shields": 30.2
+      },
+      "quantum": {
+        "quantum_speed": 161410900
+      },
+      "ports": [
+        {
+          "name": "hardpoint_cooler_left",
+          "type": "Cooler",
+          "sizes": {
+            "min": 1,
+            "max": 1
+          },
+          "editable": true,
+          "equipped_item_uuid": "4ec3037b-4b6f-4837-b00d-cd9b4836a82a",
+          "compatible_types": [
+            {
+              "type": "Cooler",
+              "sub_types": []
+            }
+          ],
+          "snapshot_id": "14:hardpoint_cooler_left"
+        },
+        {
+          "name": "hardpoint_cooler_right",
+          "type": "Cooler",
+          "sizes": {
+            "min": 1,
+            "max": 1
+          },
+          "editable": true,
+          "equipped_item_uuid": "4ec3037b-4b6f-4837-b00d-cd9b4836a82a",
+          "compatible_types": [
+            {
+              "type": "Cooler",
+              "sub_types": []
+            }
+          ],
+          "snapshot_id": "15:hardpoint_cooler_right"
+        },
+        {
+          "name": "hardpoint_power_plant",
+          "type": "PowerPlant",
+          "sizes": {
+            "min": 1,
+            "max": 1
+          },
+          "editable": true,
+          "equipped_item_uuid": "688aab9c-bc62-4774-be7d-065dee7e2187",
+          "compatible_types": [
+            {
+              "type": "PowerPlant",
+              "sub_types": []
+            }
+          ],
+          "snapshot_id": "16:hardpoint_power_plant"
+        },
+        {
+          "name": "hardpoint_shield_generator_left",
+          "type": "Shield",
+          "sizes": {
+            "min": 1,
+            "max": 1
+          },
+          "editable": true,
+          "equipped_item_uuid": "339bd641-8dfb-4bc1-b273-5ffc5f702fbb",
+          "compatible_types": [
+            {
+              "type": "Shield",
+              "sub_types": []
+            }
+          ],
+          "snapshot_id": "17:hardpoint_shield_generator_left"
+        },
+        {
+          "name": "hardpoint_class_2",
+          "type": "WeaponGun",
+          "sizes": {
+            "min": 3,
+            "max": 3
+          },
+          "editable": true,
+          "equipped_item_uuid": "bd13235d-1261-4b71-b32f-aed1a8beb526",
+          "compatible_types": [
+            {
+              "type": "WeaponGun",
+              "sub_types": [
+                "Gun"
+              ]
+            }
+          ],
+          "snapshot_id": "24:hardpoint_weapon_wing_left/0:hardpoint_class_2"
+        },
+        {
+          "name": "hardpoint_class_2",
+          "type": "WeaponGun",
+          "sizes": {
+            "min": 3,
+            "max": 3
+          },
+          "editable": true,
+          "equipped_item_uuid": "bd13235d-1261-4b71-b32f-aed1a8beb526",
+          "compatible_types": [
+            {
+              "type": "WeaponGun",
+              "sub_types": [
+                "Gun"
+              ]
+            }
+          ],
+          "snapshot_id": "25:hardpoint_weapon_wing_right/0:hardpoint_class_2"
+        }
+      ]
+    }
+  ],
+  "items": [
+    {
+      "class_name": "SHLD_GODI_S01_AllStop_SCItem",
+      "mass": 120,
+      "name": "AllStop",
+      "sub_type": "UNDEFINED",
+      "type": "Shield",
+      "uuid": "339bd641-8dfb-4bc1-b273-5ffc5f702fbb",
+      "version": "4.10.3-LIVE.13165946",
+      "size": 1,
+      "manufacturer": {
+        "name": "Gorgon Defender Industries"
+      },
+      "shield": {
+        "max_health": 3168,
+        "regen_rate": 602
+      }
+    },
+    {
+      "class_name": "POWR_LPLT_S01_PowerBolt_SCItem",
+      "mass": 150,
+      "name": "PowerBolt",
+      "sub_type": "Power",
+      "type": "PowerPlant",
+      "uuid": "4a4a2a9c-040f-4f36-befe-7101b230fa53",
+      "version": "4.10.3-LIVE.13165946",
+      "size": 1,
+      "manufacturer": {
+        "name": "Lightning Power Ltd."
+      },
+      "power_plant": {
+        "power_segment_generation": 14
+      },
+      "resource_network": {
+        "generation": {
+          "power": 14
+        }
+      }
+    },
+    {
+      "class_name": "COOL_AEGS_S01_Bracer_SCItem",
+      "mass": 210,
+      "name": "Bracer",
+      "sub_type": "UNDEFINED",
+      "type": "Cooler",
+      "uuid": "4ec3037b-4b6f-4837-b00d-cd9b4836a82a",
+      "version": "4.10.3-LIVE.13165946",
+      "size": 1,
+      "manufacturer": {
+        "name": "Aegis Dynamics"
+      },
+      "cooler": {
+        "coolant_segment_generation": 34
+      },
+      "resource_network": {
+        "generation": {
+          "coolant": 34
+        }
+      }
+    },
+    {
+      "class_name": "POWR_AEGS_S01_Regulus_SCItem",
+      "mass": 250,
+      "name": "Regulus",
+      "sub_type": "Power",
+      "type": "PowerPlant",
+      "uuid": "688aab9c-bc62-4774-be7d-065dee7e2187",
+      "version": "4.10.3-LIVE.13165946",
+      "size": 1,
+      "manufacturer": {
+        "name": "Aegis Dynamics"
+      },
+      "power_plant": {
+        "power_segment_generation": 16
+      },
+      "resource_network": {
+        "generation": {
+          "power": 16
+        }
+      }
+    },
+    {
+      "class_name": "AMRS_LaserCannon_S3",
+      "mass": 900,
+      "name": "Omnisky IX Cannon",
+      "sub_type": "Gun",
+      "type": "WeaponGun",
+      "uuid": "95c85f25-ccd9-402e-b02a-522f5a97a654",
+      "version": "4.10.3-LIVE.13165946",
+      "size": 3,
+      "manufacturer": {
+        "name": "Amon & Reese Co."
+      },
+      "vehicle_weapon": {
+        "damage": {
+          "burst": 546.8,
+          "sustained_60s": 290.3
+        }
+      }
+    },
+    {
+      "class_name": "KLWE_LaserRepeater_S3",
+      "mass": 200,
+      "name": "CF-337 Panther Repeater",
+      "sub_type": "Gun",
+      "type": "WeaponGun",
+      "uuid": "bd13235d-1261-4b71-b32f-aed1a8beb526",
+      "version": "4.10.3-LIVE.13165946",
+      "size": 3,
+      "manufacturer": {
+        "name": "Klaus & Werner"
+      },
+      "vehicle_weapon": {
+        "damage": {
+          "burst": 545.6,
+          "sustained_60s": 278.9
+        }
+      }
+    },
+    {
+      "class_name": "APAR_BallisticGatling_S4",
+      "mass": 313,
+      "name": "Revenant Gatling",
+      "sub_type": "Gun",
+      "type": "WeaponGun",
+      "uuid": "df89e9ca-8a11-477c-8abd-f4837a277dbe",
+      "version": "4.10.3-LIVE.13165946",
+      "size": 4,
+      "manufacturer": {
+        "name": "Apocalypse Arms"
+      },
+      "vehicle_weapon": {
+        "damage": {
+          "burst": 1266,
+          "sustained_60s": 874.9
+        }
+      }
+    },
+    {
+      "class_name": "SHLD_ASAS_S01_Shimmer_SCItem",
+      "mass": 63,
+      "name": "Shimmer",
+      "sub_type": "UNDEFINED",
+      "type": "Shield",
+      "uuid": "ecc8d200-548c-4de0-a60e-d1e316515170",
+      "version": "4.10.3-LIVE.13165946",
+      "size": 1,
+      "manufacturer": {
+        "name": "Ascension Astro"
+      },
+      "shield": {
+        "max_health": 2244,
+        "regen_rate": 426
+      }
+    }
+  ]
+}

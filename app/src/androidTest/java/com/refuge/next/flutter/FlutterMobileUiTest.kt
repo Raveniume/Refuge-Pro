@@ -17,6 +17,8 @@ import com.refuge.next.data.accountSnapshotFile
 import com.refuge.next.data.currentAccountSnapshotKey
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
+import org.junit.After
+import org.junit.Before
 import org.junit.Test
 import java.io.File
 import android.os.ParcelFileDescriptor
@@ -24,6 +26,21 @@ import kotlin.math.abs
 
 /** Uses Android's accessibility and input dispatch against the production Flutter surface. */
 class FlutterMobileUiTest {
+    private var originalServiceFlags: Int? = null
+
+    @Before fun includeFlutterSemantics() {
+        val service = ui.serviceInfo
+        originalServiceFlags = service.flags
+        service.flags = service.flags or AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS or
+            AccessibilityServiceInfo.FLAG_INCLUDE_NOT_IMPORTANT_VIEWS
+        ui.serviceInfo = service
+    }
+
+    @After fun restoreAccessibilityWindowFlags() {
+        val service = ui.serviceInfo
+        originalServiceFlags?.let { service.flags = it }
+        ui.serviceInfo = service
+    }
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val context = instrumentation.targetContext
     private val ui get() = instrumentation.uiAutomation
@@ -329,10 +346,6 @@ class FlutterMobileUiTest {
     @Test fun rootRoutesMenusAndDockInBothAppearances() {
         assumeTrue("需要已登录的共享设备", RsiAuthDataSource(context).session()?.isAuthenticated == true)
         val original = settings.load()
-        val svc = ui.serviceInfo
-        val previousFlags = svc.flags
-        svc.flags = svc.flags or AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS or AccessibilityServiceInfo.FLAG_INCLUDE_NOT_IMPORTANT_VIEWS
-        ui.serviceInfo = svc
         try {
             for (dark in listOf(false,true)) for (glass in listOf(true,false)) {
                 settings.save(original.copy(darkTheme=dark,opticalGlass=glass,motionEnabled=true))
@@ -419,8 +432,6 @@ class FlutterMobileUiTest {
             }
         } finally {
             settings.save(original)
-            svc.flags = previousFlags
-            ui.serviceInfo = svc
         }
     }
 }

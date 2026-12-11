@@ -40,6 +40,9 @@ class CatalogPageState extends ChangeNotifier {
     if (revalidate && generation == _generation) await refresh();
   }
 
+  Future<void> relabel() =>
+      _fetch(refresh: false, append: false, keepPageCount: true);
+
   Future<void> refresh() async {
     if (!busy) await _fetch(refresh: true, append: false);
   }
@@ -48,7 +51,11 @@ class CatalogPageState extends ChangeNotifier {
     if (hasMore && !busy) await _fetch(refresh: false, append: true);
   }
 
-  Future<void> _fetch({required bool refresh, required bool append}) async {
+  Future<void> _fetch({
+    required bool refresh,
+    required bool append,
+    bool keepPageCount = false,
+  }) async {
     final generation = ++_generation;
     busy = true;
     error = null;
@@ -66,7 +73,7 @@ class CatalogPageState extends ChangeNotifier {
       if (append && page.isEmpty && rows.length < (result['total'] ?? 0)) {
         throw StateError('来源没有返回下一页，请刷新后重试');
       }
-      if (refresh) {
+      if (refresh || keepPageCount) {
         final size = result['total'] as int? ?? page.length;
         final refreshedRows = [...page];
         while (refreshedRows.length < rows.length &&

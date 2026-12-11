@@ -1,11 +1,14 @@
 part of 'store_page.dart';
 
-Future<void> _checkout(BuildContext c) async {
+Future<bool> _checkout(BuildContext c) async {
   try {
     await appCall<bool>('store.checkout');
-    if (c.mounted) await _open<void>(c, const _CheckoutPage());
+    if (!c.mounted) return false;
+    await _open<void>(c, const _CheckoutPage());
+    return true;
   } catch (e) {
     if (c.mounted) await _notice(c, 'RSI 官网购物车', storeError(e));
+    return false;
   }
 }
 
@@ -114,7 +117,11 @@ class _CartPageState extends State<_CartPage> {
                                 '${line['quantity']} × ${storeMoney(line['product']['price'])}',
                                 c,
                               ),
-                              Row(
+                              const SizedBox(height: 6),
+                              OverflowBar(
+                                alignment: MainAxisAlignment.spaceBetween,
+                                overflowAlignment: OverflowBarAlignment.start,
+                                spacing: 8,
                                 children: [
                                   _action(
                                     '官网加购',
@@ -129,7 +136,6 @@ class _CartPageState extends State<_CartPage> {
                                           ),
                                     icon: CupertinoIcons.cart,
                                   ),
-                                  const Spacer(),
                                   _action(
                                     '移除',
                                     busy
@@ -172,7 +178,7 @@ class _CartPageState extends State<_CartPage> {
               child: SizedBox(
                 width: double.infinity,
                 child: _action(
-                  '打开 RSI 官网购物车',
+                  '官网购物车',
                   busy ? null : checkout,
                   primary: true,
                 ),
@@ -226,51 +232,175 @@ class _LimitedShipPage extends StatelessWidget {
                     ? stock
                     : (a['price'] as int).compareTo(b['price'] as int);
               });
+        final available = ships
+            .where((ship) => ship['available'] == true)
+            .length;
+        final title = ships.isNotEmpty
+            ? '普通版限量舰船'
+            : store.loading
+            ? '查询库存'
+            : store.error != null && store.products.isEmpty
+            ? '无法读取库存'
+            : '暂无普通版限量舰船';
         return _page(
           c,
           '限量舰船',
-          ListView(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 40),
-            children: [
-              _tag('普通版可在官网使用信用点', c),
-              const SizedBox(height: 12),
-              if (ships.isEmpty)
-                _info(
-                  store.error ?? '暂无普通版限量舰船',
-                  c,
-                ),
-              for (final (i, ship) in ships.indexed)
-                _groupRow(
-                  c,
-                  index: i,
-                  count: ships.length,
-                  child: CupertinoListTile(
-                    leading: _photo(c, ship['image'], 44, 44),
-                    title: RefugeText(ship['title']),
-                    subtitle: RefugeText(ship['available'] == true ? '有货' : '已售罄'),
-                    additionalInfo: RefugeText(storeMoney(ship['price'])),
-                    trailing: const Icon(
-                      CupertinoIcons.chevron_forward,
-                      size: 15,
-                    ),
-                    onTap: () => _open<void>(
-                      c,
-                      _CatalogOfferPage(product: ship, quantity: 1, wave: true),
-                    ),
+          SafeArea(
+            top: false,
+            child: Column(
+              children: [
+                Expanded(
+                  child: ListView(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+                    children: [
+                      _group(
+                        c,
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Row(
+                              children: [
+                                Container(
+                                  width: 48,
+                                  height: 48,
+                                  alignment: Alignment.center,
+                                  decoration: BoxDecoration(
+                                    color: prism.Theme.of(c).colorScheme.primary
+                                        .withValues(alpha: .12),
+                                    borderRadius: BorderRadius.circular(14),
+                                  ),
+                                  child: Icon(
+                                    CupertinoIcons.airplane,
+                                    color: prism.Theme.of(
+                                      c,
+                                    ).colorScheme.primary,
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      RefugeText(
+                                        title,
+                                        style: const TextStyle(
+                                          fontSize: 18,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 4),
+                                      _tag(
+                                        ships.isEmpty
+                                            ? '普通版可在官网使用信用点'
+                                            : '${interfaceLabel(c, '有货')} $available / ${ships.length}',
+                                        c,
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 14),
+                            _action(
+                              '刷新库存',
+                              store.loading
+                                  ? null
+                                  : () => store.load(refresh: true),
+                              icon: CupertinoIcons.refresh,
+                              stretch: true,
+                            ),
+                          ],
+                        ),
+                      ),
+                      if (ships.isNotEmpty) const SizedBox(height: 14),
+                      for (final (i, ship) in ships.indexed)
+                        _groupRow(
+                          c,
+                          index: i,
+                          count: ships.length,
+                          child: CupertinoButton(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 4,
+                              vertical: 3,
+                            ),
+                            alignment: AlignmentDirectional.centerStart,
+                            onPressed: () => _open<void>(
+                              c,
+                              _CatalogOfferPage(
+                                product: ship,
+                                quantity: 1,
+                                wave: true,
+                              ),
+                            ),
+                            child: Row(
+                              children: [
+                                _photo(c, ship['image'], 48, 48),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      RefugeText(
+                                        ship['title'],
+                                        style: TextStyle(
+                                          color: prism.Theme.of(
+                                            c,
+                                          ).colorScheme.onSurface,
+                                          fontSize: 16,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 4),
+                                      Wrap(
+                                        spacing: 10,
+                                        runSpacing: 4,
+                                        children: [
+                                          RefugeText(
+                                            storeMoney(ship['price']),
+                                            style: TextStyle(
+                                              color: prism.Theme.of(
+                                                c,
+                                              ).colorScheme.primary,
+                                              fontWeight: FontWeight.w600,
+                                            ),
+                                          ),
+                                          _tag(
+                                            ship['available'] == true
+                                                ? '有货'
+                                                : '已售罄',
+                                            c,
+                                          ),
+                                        ],
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                const SizedBox(width: 6),
+                                Icon(
+                                  CupertinoIcons.chevron_forward,
+                                  size: 15,
+                                  color: _muted(c),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                    ],
                   ),
                 ),
-              const SizedBox(height: 12),
-              _action(
-                '刷新库存',
-                store.loading ? null : () => store.load(refresh: true),
-                icon: CupertinoIcons.refresh,
-              ),
-              _action(
-                '打开 RSI 官网购物车',
-                () => _checkout(c),
-                icon: CupertinoIcons.cart,
-              ),
-            ],
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
+                  child: _action(
+                    '官网购物车',
+                    () => _checkout(c),
+                    icon: CupertinoIcons.cart,
+                    stretch: true,
+                  ),
+                ),
+              ],
+            ),
           ),
         );
       },
@@ -293,6 +423,7 @@ class _CatalogOfferPage extends StatefulWidget {
 
 class _CatalogOfferState extends State<_CatalogOfferPage> {
   late int qty = widget.quantity;
+  bool viewedOfficialCart = false;
   bool busy = false;
   StoreRow? offer;
   String? error, status;
@@ -373,11 +504,12 @@ class _CatalogOfferState extends State<_CatalogOfferPage> {
   Future<void> checkout() async {
     if (busy) return;
     setState(() => busy = true);
-    await _checkout(context);
-    if (mounted) {
-      setState(() => busy = false);
-      if (status == 'UNCERTAIN') await load();
-    }
+    final opened = await _checkout(context);
+    if (mounted)
+      setState(() {
+        viewedOfficialCart = viewedOfficialCart || opened;
+        busy = false;
+      });
   }
 
   @override
@@ -426,7 +558,8 @@ class _CatalogOfferState extends State<_CatalogOfferPage> {
               if (busy && o == null)
                 const Center(child: CupertinoActivityIndicator()),
               if (o != null && status == null && o['pending'] != true)
-                if (o['max'] < o['min'])
+                if (o['max'] < o['min'] ||
+                    widget.wave && (o['inCart'] as int) > 0)
                   _info(
                     o['inCart'] > 0 ? '已在官网购物车' : '暂无库存',
                     c,
@@ -437,30 +570,65 @@ class _CatalogOfferState extends State<_CatalogOfferPage> {
                     c,
                     Column(
                       children: [
-                        Row(
-                          children: [
-                            const Expanded(child: RefugeText('加入数量')),
-                            _action(
-                              '减少',
-                              !busy && qty > o['min']
-                                  ? () => setState(() => qty--)
-                                  : null,
-                            ),
-                            RefugeText('$qty'),
-                            _action(
-                              '增加',
-                              !busy && qty < o['max']
-                                  ? () => setState(() => qty++)
-                                  : null,
-                            ),
-                          ],
-                        ),
+                        if (!widget.wave)
+                          OverflowBar(
+                            alignment: MainAxisAlignment.spaceBetween,
+                            spacing: 12,
+                            children: [
+                              const RefugeText('加入数量'),
+                              RefugeControlCapsule(
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    for (final (label, icon, allowed, step) in [
+                                      (
+                                        '减少',
+                                        CupertinoIcons.minus,
+                                        qty > o['min'],
+                                        -1,
+                                      ),
+                                      (
+                                        '增加',
+                                        CupertinoIcons.plus,
+                                        qty < o['max'],
+                                        1,
+                                      ),
+                                    ]) ...[
+                                      if (step > 0)
+                                        RefugeText(
+                                          '$qty',
+                                          style: const TextStyle(
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                        ),
+                                      CupertinoButton(
+                                        padding: EdgeInsets.zero,
+                                        minimumSize: const Size(44, 44),
+                                        onPressed: !busy && allowed
+                                            ? () => setState(() => qty += step)
+                                            : null,
+                                        child: Icon(
+                                          icon,
+                                          size: 17,
+                                          semanticLabel: interfaceLabel(
+                                            c,
+                                            label,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
                         if (widget.wave) _tag('订单完成后锁定库存', c),
                         const SizedBox(height: 8),
                         _action(
                           widget.wave ? '加购并前往结账' : '确认加入 $qty 件',
                           busy ? null : submit,
                           primary: true,
+                          stretch: true,
                         ),
                       ],
                     ),
@@ -468,12 +636,15 @@ class _CatalogOfferState extends State<_CatalogOfferPage> {
               if (status == 'CONFIRMED') _info('RSI 已确认加入 $qty 件商品', c),
               if (error != null) _info(error!, c),
               if (o?['pending'] == true || status == 'UNCERTAIN')
-                _action('我已核对，更新报价', busy ? null : review),
+                _action(
+                  '我已核对，更新报价',
+                  busy || !viewedOfficialCart ? null : review,
+                ),
               if ((error != null && status != 'UNCERTAIN') ||
                   status == 'REJECTED')
                 _action('更新官网报价', busy ? null : load),
               _action(
-                '打开 RSI 官网购物车',
+                '官网购物车',
                 busy ? null : checkout,
                 icon: CupertinoIcons.cart,
               ),

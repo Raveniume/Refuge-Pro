@@ -1,3 +1,4 @@
+import '../catalog_query.dart';
 import '../session_notice.dart';
 import '../interface_language.dart';
 import '../refuge_dialogs.dart';
@@ -253,6 +254,7 @@ class _HangarPageState extends State<HangarPage>
   bool? language;
   bool get translated => language ?? true;
   int languageRevision = 0;
+  int dictionaryVersion = 0;
   final cacheRequests = <int, int>{};
   String query = '';
   _Row inventory = {};
@@ -274,12 +276,12 @@ class _HangarPageState extends State<HangarPage>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final next =
-        context
-            .dependOnInheritedWidgetOfExactType<RefugePreferences>()
-            ?.values['translation'] ??
-        true;
-    if (language == next) return;
+    final preferences = context
+        .dependOnInheritedWidgetOfExactType<RefugePreferences>();
+    final next = preferences?.values['translation'] ?? true;
+    final version = preferences?.dictionaryVersion ?? 0;
+    if (language == next && dictionaryVersion == version) return;
+    dictionaryVersion = version;
     final first = language == null;
     language = next;
     languageRevision++;
@@ -861,11 +863,30 @@ class _HangarPageState extends State<HangarPage>
     return sort == 0 ? -d : d;
   }
 
-  bool _query(_Row r) =>
-      query.trim().isEmpty ||
-      ['name', 'alias', 'original', 'from', 'to', 'rawFrom', 'rawTo', 'id'].any(
-        (k) => _s(r[k], '').toLowerCase().contains(query.trim().toLowerCase()),
-      );
+  late String _compiledText = query;
+  late CatalogQuery _compiled = CatalogQuery(query);
+  bool _query(_Row r) {
+    if (_compiledText != query) {
+      _compiledText = query;
+      _compiled = CatalogQuery(query);
+    }
+    return _compiled.matches([
+      for (final key in const [
+        'name',
+        'alias',
+        'original',
+        'from',
+        'to',
+        'rawFrom',
+        'rawTo',
+        'aliasFrom',
+        'aliasTo',
+        'id',
+      ])
+        r[key],
+    ]);
+  }
+
   bool _matches(_Row r) {
     if (!_query(r)) return false;
     if (filters.isEmpty) return true;
@@ -1104,12 +1125,13 @@ class _ShipFacetState extends State<_ShipFacet> {
   String query = '';
   @override
   Widget build(BuildContext c) {
+    final filter = CatalogQuery(query);
     final matches = widget.options
         .where(
-          (k) =>
-              "${k.substring(widget.group.length + 1)} ${widget.aliases[k] ?? ''}"
-                  .toLowerCase()
-                  .contains(query.trim().toLowerCase()),
+          (k) => filter.matches([
+            k.substring(widget.group.length + 1),
+            widget.aliases[k],
+          ]),
         )
         .toList();
     return _panel(

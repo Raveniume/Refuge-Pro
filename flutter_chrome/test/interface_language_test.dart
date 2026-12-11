@@ -87,7 +87,7 @@ void main() {
             'price': 1,
           },
         ];
-      for (final query in ['英仙', 'pErSeUs']) {
+      for (final query in ['英仙', 'pErSeUs', 'pErSeUs 英仙', '英仙Perseus']) {
         store.filter(query: query);
         expect(store.visible.single['name'], 'Perseus');
       }

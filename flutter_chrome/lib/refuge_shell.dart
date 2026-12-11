@@ -65,6 +65,7 @@ class _RefugeShellState extends State<RefugeShell> {
   final navigator = GlobalKey<NavigatorState>();
   final updates = AppUpdateChecker();
   int accountGeneration = 0;
+  int dictionaryVersion = 0;
   late bool authenticated = widget.initial['authenticated'] == true;
   late Map<String, bool> prefs = {
     for (final key in [
@@ -75,6 +76,7 @@ class _RefugeShellState extends State<RefugeShell> {
       'translation',
       'english',
       'followSystem',
+      'pureBlack',
     ])
       key:
           widget.initial[key] as bool? ??
@@ -83,10 +85,16 @@ class _RefugeShellState extends State<RefugeShell> {
               key != 'english' &&
               key != 'followSystem'),
   };
-  static prism.ThemeData theme(bool dark, RefugeAccent accent) {
+  static prism.ThemeData theme(
+    bool dark,
+    RefugeAccent accent, {
+    bool pureBlack = true,
+  }) {
     final brightness = dark ? Brightness.dark : Brightness.light;
     // Keep the established Refuge palette on both the Flutter and Cupertino surfaces.
-    final page = Color(dark ? 0xff000000 : 0xffeceef3);
+    final page = Color(
+      dark ? (pureBlack ? 0xff000000 : 0xff141416) : 0xffeceef3,
+    );
     final group = Color(dark ? 0xff1c1c1e : 0xfffafbfd);
     final text = Color(dark ? 0xfff5f5f7 : 0xff1c1c1e);
     final secondary = Color(dark ? 0xffb8b8be : 0xff636366);
@@ -118,24 +126,72 @@ class _RefugeShellState extends State<RefugeShell> {
   }
 
   late RefugeAccent accent =
-      RefugeAccent.values
-          .where((a) => a.name == widget.initial['accent'])
-          .firstOrNull ??
+      RefugeAccent.parse(widget.initial['accent'] as String?) ??
       RefugeAccent.blue;
-  late var light = theme(false, accent), dark = theme(true, accent);
-  Future<void> setAccent(RefugeAccent next) async {
-    await appCall('app.settings', {'accent': next.name});
-    if (mounted)
-      setState(() {
-        accent = next;
-        light = theme(false, next);
-        dark = theme(true, next);
-      });
+  late List<String> customColors =
+      (widget.initial['customColors'] as List? ?? const [])
+          .whereType<String>()
+          .where((s) => s.startsWith('#') && RefugeAccent.parse(s) != null)
+          .toSet()
+          .toList();
+  late var light = theme(false, accent),
+      dark = theme(true, accent, pureBlack: prefs['pureBlack']!);
+  Future<void> colorWrite = Future.value();
+  late RefugeAccent persistedAccent;
+  late List<String> persistedPalette;
+  int paletteRevision = 0;
+  Future<void> applyPalette(RefugeAccent next, List<String> palette) {
+    final revision = ++paletteRevision;
+    setState(() {
+      accent = next;
+      customColors = palette;
+      light = theme(false, next);
+      dark = theme(true, next, pureBlack: prefs['pureBlack']!);
+    });
+    final write = colorWrite.then((_) async {
+      try {
+        await appCall('app.settings', {'accent': next.name, 'customColors': palette});
+        persistedAccent = next;
+        persistedPalette = palette;
+      } catch (_) {
+        if (mounted && revision == paletteRevision) {
+          setState(() {
+            accent = persistedAccent;
+            customColors = persistedPalette;
+            light = theme(false, accent);
+            dark = theme(true, accent, pureBlack: prefs['pureBlack']!);
+          });
+        }
+        rethrow;
+      }
+    });
+    colorWrite = write.then<void>((_) {}, onError: (Object _, StackTrace _) {});
+    return write.then<void>((_) {});
+  }
+
+  Future<void> setAccent(RefugeAccent next) => applyPalette(next, customColors);
+  Future<void> editColor(String? previous, String? next) {
+    final palette = [...customColors];
+    if (previous != null) palette.remove(previous);
+    if (next != null && !palette.contains(next)) palette.add(next);
+    final selected = next == null
+        ? (accent.name == previous ? RefugeAccent.blue : accent)
+        : RefugeAccent.parse(next)!;
+    return applyPalette(selected, palette);
   }
 
   @override
   void initState() {
     super.initState();
+    persistedAccent = accent;
+    persistedPalette = customColors;
+    refugeApi.setMethodCallHandler((call) async {
+      if (mounted &&
+          call.method == 'dictionary.updated' &&
+          call.arguments is int) {
+        setState(() => dictionaryVersion = call.arguments as int);
+      }
+    });
     if (widget.initial['benchmark'] == true)
       SchedulerBinding.instance.addTimingsCallback(_record);
   }
@@ -164,13 +220,18 @@ class _RefugeShellState extends State<RefugeShell> {
   void dispose() {
     if (widget.initial['benchmark'] == true)
       SchedulerBinding.instance.removeTimingsCallback(_record);
+    refugeApi.setMethodCallHandler(null);
     super.dispose();
   }
 
   Future<void> change(String key, bool value) async {
     final changes = {key: value, if (key == 'dark') 'followSystem': false};
     await appCall('app.settings', changes);
-    if (mounted) setState(() => prefs = {...prefs, ...changes});
+    if (mounted)
+      setState(() {
+        prefs = {...prefs, ...changes};
+        if (key == 'pureBlack') dark = theme(true, accent, pureBlack: value);
+      });
   }
 
   Future<void> logout() async {
@@ -282,7 +343,10 @@ class _RefugeShellState extends State<RefugeShell> {
                 'translation': !prefs['english']! && prefs['translation']!,
               },
               accent: accent,
+              dictionaryVersion: dictionaryVersion,
               setAccent: setAccent,
+              customColors: customColors,
+              editColor: editColor,
               checkForUpdates: updates.check,
               change: change,
               logout: logout,

@@ -164,9 +164,19 @@ class RsiLiveCcuPurchaseRepository(
         context.filesDir, "ccu_purchase_scoped_v1",
         { file -> JSONObject(file.readText()).takeIf { hasShips(it) && upgradePriceTerms(it) != null } },
     )
+    private val sourceDisk = context.getSharedPreferences("upgrade_source_ids_v1", Context.MODE_PRIVATE)
     private val sourceCache = ConcurrentHashMap<Pair<String, Int>, Set<Int>>()
-    private val catalogRefresh = RepositoryRefresh<JSONObject>(minimumIntervalMillis = 1_000L)
-    private val sourceRefresh = RepositoryRefresh<Set<Int>>(minimumIntervalMillis = 1_000L)
+    private val catalogRefresh = RepositoryRefresh<JSONObject>(minimumIntervalMillis = 30_000L)
+    private val sourceRefresh = RepositoryRefresh<Set<Int>>(minimumIntervalMillis = 30_000L)
+    private val targetRefresh = RepositoryRefresh<SourceUpgradeOffers>(minimumIntervalMillis = 15_000L)
+    internal suspend fun targetsFrom(id: Int): SourceUpgradeOffers {
+        require(id > 0)
+        val owner = activeAccount()
+        val generation = auth.session()?.generation ?: error("需要先登录 RSI")
+        return targetRefresh.await("$owner:$generation:$id") {
+            sourceUpgradeOffers(auth.filterShipUpgrades(fromId = id))
+        }.also { checkAccount(owner); check(auth.session()?.generation == generation) { "账户已变更" } }
+    }
 
     private fun activeAccount() = auth.currentAccountSnapshotKey() ?: error("请登录 RSI 后查看升级报价")
 
@@ -181,8 +191,13 @@ class RsiLiveCcuPurchaseRepository(
         return snapshots.await(owner)?.takeIf { owner == auth.currentAccountSnapshotKey() }
     }
 
-    override fun cachedSourceIds(toId: Int): Set<Int> =
-        auth.currentAccountSnapshotKey()?.let { sourceCache[it to toId] }.orEmpty()
+    internal fun sourceSnapshot(toId: Int): Set<Int>? {
+        val owner = auth.currentAccountSnapshotKey() ?: return null
+        return sourceCache[owner to toId] ?: sourceDisk.getStringSet("$owner:$toId", null)
+            ?.mapNotNull { it.toIntOrNull() }?.toSet()?.also { sourceCache[owner to toId] = it }
+    }
+
+    override fun cachedSourceIds(toId: Int): Set<Int> = sourceSnapshot(toId).orEmpty()
 
     override suspend fun catalog(): JSONObject {
         val owner = activeAccount()
@@ -211,7 +226,11 @@ class RsiLiveCcuPurchaseRepository(
                     check(id > 0) { "RSI 返回了无效舰船编号" }
                     add(id)
                 }
-            }.also { checkAccount(owner); sourceCache[owner to toId] = it }
+            }.also { ids ->
+                checkAccount(owner)
+                sourceCache[owner to toId] = ids
+                sourceDisk.edit().putStringSet("$owner:$toId", ids.mapTo(mutableSetOf()) { it.toString() }).apply()
+            }
         }.also { checkAccount(owner) }
     }
 
@@ -1529,6 +1548,7 @@ class WikiTerminalRepository(
                 val root = JSONObject(response.body?.string().orEmpty())
                 val entry = root.optJSONObject("data") ?: error("${dataset.endpoint} 详情为空")
                 val remote = terminalItem(entry, item.category, fullPorts = true) ?: error("${dataset.endpoint} 详情无法解析")
+                require(remote.id.equals(item.id, ignoreCase = true)) { "组件编号不匹配" }
                 remote.copy(
                     name = remote.name.ifBlank { item.name },
                     manufacturer = remote.manufacturer.takeUnless { it == "—" }.orEmpty().ifBlank { item.manufacturer },
@@ -2268,6 +2288,8 @@ class RsiLiveStoreRepository(
                     // The Flutter CatalogProperty uses this integer directly.
                     priceCents = amount,
                     imageUrl = image,
+                    heroImageUrl = (item.optJSONObject("media")?.optJSONObject("thumbnail")?.opt("slideshow") as? String)
+                        ?.takeIf { it.isNotBlank() }?.let(::rsiAssetUrl),
                     description = item.optString("body").ifBlank { item.optString("subtitle") },
                     stockLimited = stock?.opt("unlimited") == false,
                     available = stock?.optBoolean("available") == true,
@@ -2303,6 +2325,7 @@ class RsiLiveStoreRepository(
                         metadata = row.optString("metadata"),
                         priceCents = row.optInt("priceCents"),
                         imageUrl = row.optString("imageUrl"),
+                        heroImageUrl = row.opt("heroImageUrl") as? String,
                         description = row.optString("description"),
                         stockLimited = row.optBoolean("stockLimited"),
                         available = row.optBoolean("available"),
@@ -2326,6 +2349,7 @@ class RsiLiveStoreRepository(
                         .put("metadata", item.metadata)
                         .put("priceCents", item.priceCents)
                         .put("imageUrl", item.imageUrl)
+                        .put("heroImageUrl", item.heroImageUrl)
                         .put("description", item.description)
                         .put("isWarbond", item.isWarbond)
                         .put("stockLimited", item.stockLimited)

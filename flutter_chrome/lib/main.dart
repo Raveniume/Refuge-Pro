@@ -28,6 +28,7 @@ Future<void> main(List<String> args) async {
     await loadLocalTypefaces(
       initial['localFontDirectory'] as String?,
       binding.platformDispatcher.locale,
+      bundled: initial['bundledTypefaces'] == true,
     );
   } on FileSystemException {
     // A removed device font pack should not prevent the hangar from opening.

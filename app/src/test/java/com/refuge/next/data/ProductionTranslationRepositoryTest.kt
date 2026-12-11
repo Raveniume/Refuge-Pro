@@ -4,6 +4,35 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class ProductionTranslationRepositoryTest {
+    @Test fun liveHangarGiftsAndTheirPistolsTranslateWithTheBundledRefugeDictionary() {
+        val file = java.io.File("src/main/assets/data/translation.1.2.6.json")
+        val json = org.json.JSONObject(file.readText())
+        val base = json.keys().asSequence().associateWith { json.getString(it) }
+        val names = LegacyNameTranslator(base)
+        assertEquals("2956年光灯节 第二天", names.translate("Luminalia 2956 Day 2"))
+        assertEquals("卡斯塔克武器 终曲“皮可欢庆”手枪", names.translate("Kastak Arms Coda 'Piconalia' Pistol"))
+        assertEquals("樱日集团 惊爆恶徒“F7C”玩具手枪", names.translate("Sakura Sun WowBlast Desperado ‘F7C’ Toy Pistol"))
+        assertEquals("贝林财团 S-38“回生之息”手枪", names.translate("Behring S-38 ‘SecondWind’ Pistol"))
+        assertEquals("2956展会最佳获胜者奖励", names.translate("2956 Best in Show Winner Reward"))
+        val newTitle = "Kastak Arms Coda 'Piconalia' Pistol"
+        assertEquals("上游新译名", LegacyNameTranslator(base, updatedNames = mapOf(newTitle to "上游新译名")).translate(newTitle))
+    }
+
+    @Test fun updatedRefugeDictionaryOverridesBothBundledNamesAndFallbackCorrections() {
+        val live = LegacyNameTranslator(mapOf("Perseus" to "旧译名"), updatedNames = mapOf("Perseus" to "英仙座"))
+        assertEquals("英仙座", live.translate("Perseus"))
+        assertEquals("英仙座 到 Titan 标准版", live.translate("Perseus to Titan Standard Edition"))
+    }
+
+    @Test fun bilingualQueriesMayCombineOriginalAndTranslatedNames() {
+        val names = listOf("RSI Perseus", "RSI 英仙座", "Warbond")
+        assertEquals(true, BilingualQuery("英仙Perseus").matches(names))
+        assertEquals(true, BilingualQuery("WARbond 英仙").matches(names))
+        assertEquals(false, BilingualQuery("英仙 Aurora").matches(names))
+        assertEquals("p4", BilingualQuery("P4 步枪").serviceKeyword)
+        assertEquals(null, BilingualQuery("P4 rifle").serviceKeyword)
+    }
+
     @Test fun terminalUsesClassKeyAndManufacturerWithoutChangingSourceIdentityOrFacets() {
         val dictionary = LegacyNameTranslator(emptyMap(), loadItemNames = {
             mapOf("item_name_orig_100i" to "一百型")

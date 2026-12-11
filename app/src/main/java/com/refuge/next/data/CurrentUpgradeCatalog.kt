@@ -75,3 +75,33 @@ internal fun plannerMarket(catalog: JSONObject?, buybacks: List<BuybackItem>?): 
     }.toMap()
     return PlannerMarket(prices, copies, buybacks != null, buybackPrices, unverifiedTargets)
 }
+
+/** RSI's filtered to(from: shipId) prices are upgrade amounts for that specific origin. */
+internal data class SourceUpgradeOffers(
+    val terms: UpgradePriceTerms,
+    val byTarget: Map<Int, Map<Int, Int>>,
+    val uncertain: Set<Int>,
+)
+
+internal fun sourceUpgradeOffers(response: JSONObject): SourceUpgradeOffers {
+    val terms = upgradePriceTerms(response) ?: error("RSI 未确认报价币种")
+    val rows = response.getJSONObject("data").getJSONObject("to").getJSONArray("ships").objects()
+    val uncertain = mutableSetOf<Int>()
+    val offers = rows.associate { ship ->
+        val target = ship.getInt("id")
+        target to buildMap<Int,Int> {
+            val skus = ship.optJSONArray("skus")
+            if (skus == null) uncertain += target
+            for (sku in skus.objects()) {
+                val stock = sku.number("availableStock")
+                if (sku.opt("available") == false || (sku.opt("unlimitedStock") == false && stock != null && stock <= 0)) continue
+                val price = sku.number("upgradePrice")
+                val id = sku.optInt("id")
+                if (sku.opt("available") == true && (sku.opt("unlimitedStock") == true || (stock ?: 0.0) > 0) &&
+                    price != null && price > 0 && price == price.toInt().toDouble() && id > 0) put(id, price.toInt())
+                else uncertain += target
+            }
+        }
+    }
+    return SourceUpgradeOffers(terms,offers,uncertain)
+}

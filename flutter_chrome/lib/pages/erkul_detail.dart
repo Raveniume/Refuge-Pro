@@ -1,6 +1,7 @@
 // ignore: deprecated_member_use
 import 'package:flutter/cupertino.dart';
 import '../app_api.dart';
+import '../interface_language.dart';
 import '../catalog_controls.dart';
 import 'dart:async';
 import 'package:prism_ui/prism_ui.dart' as prism;
@@ -51,7 +52,7 @@ class _ErkulPartPageState extends State<ErkulPartPage> {
       });
       if (mounted) setState(() => data = fresh);
     } catch (e) {
-      if (mounted && data == null) setState(() => error = errorText(e));
+      if (mounted) setState(() => error = errorText(e));
     } finally {
       if (mounted) setState(() => busy = false);
     }
@@ -60,29 +61,88 @@ class _ErkulPartPageState extends State<ErkulPartPage> {
   @override
   Widget build(BuildContext c) {
     final data = this.data;
+    final specifications = <RecordMap>[];
+    final identifiers = <RecordMap>[];
+    for (final section in records(data?['sections'])) {
+      final rows = <RecordMap>[];
+      for (final row in records(section['rows'])) {
+        if (const {'UUID', 'ClassName'}.contains(row['label'])) {
+          identifiers.add(row);
+        } else {
+          rows.add(row);
+        }
+      }
+      if (rows.isNotEmpty) specifications.add({...section, 'rows': rows});
+    }
     return SecondaryPage(
       title: '组件详情',
       back: true,
       refresh: load,
       slivers: [
-        if (data == null)
+        if (data == null || error != null)
           inset(RequestStatus(busy: busy, error: error, onRetry: load)),
         if (data != null) ...[
           inset(
             DataGroup(
               children: [
-                DataRowItem(
-                  field(data, 'name'),
-                  subtitle: [
-                    if (data['size'] != null) 'S${data['size']}',
-                    if (field(data, 'grade').isNotEmpty) field(data, 'grade'),
-                    if (field(data, 'maker').isNotEmpty) field(data, 'maker'),
-                  ].join('  '),
+                Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      RefugeText(
+                        field(data, 'name'),
+                        style: const TextStyle(
+                          fontSize: 22,
+                          height: 1.2,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      if (field(data, 'originalName').isNotEmpty &&
+                          field(data, 'originalName') != field(data, 'name'))
+                        RefugeText(
+                          field(data, 'originalName'),
+                          style: TextStyle(
+                            color: prism.Theme.of(
+                              c,
+                            ).colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      if (field(data, 'maker').isNotEmpty) ...[
+                        const SizedBox(height: 4),
+                        RefugeText(
+                          field(data, 'maker'),
+                          style: TextStyle(
+                            fontSize: 14,
+                            color: prism.Theme.of(
+                              c,
+                            ).colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                      if (!specifications.any(
+                            (section) => records(
+                              section['rows'],
+                            ).any((r) => r['label'] == '规格'),
+                          ) &&
+                          (data['size'] != null ||
+                              field(data, 'grade').isNotEmpty))
+                        RefugeText(
+                          [
+                            if (data['size'] != null) 'S${data['size']}',
+                            field(data, 'grade'),
+                          ].where((s) => s.isNotEmpty).join('  '),
+                        ),
+                    ],
+                  ),
                 ),
+                if (!buying && data['canReplace'] == true)
+                  DataRowItem('更换组件', onTap: () => Navigator.pop(c, true)),
               ],
             ),
           ),
-          if (field(data, 'finderUrl').isNotEmpty)
+          if (field(data, 'finderUrl').isNotEmpty ||
+              records(data['shopSections']).isNotEmpty)
             inset(
               RefugeSegments(
                 value: buying ? 1 : 0,
@@ -92,81 +152,77 @@ class _ErkulPartPageState extends State<ErkulPartPage> {
             ),
           if (!buying && field(data, 'description').isNotEmpty)
             inset(
-              DataGroup(children: [DataRowItem(field(data, 'description'))]),
-            ),
-          if (buying)
-            ...detailSections({'sections': data['shopSections']})
-          else
-            ...detailSections(data),
-          if (buying && records(data['shopSections']).isEmpty)
-            inset(const SectionLabel('暂无商店报价')),
-          if (!buying && data['canReplace'] == true)
-            inset(
-              DataGroup(
-                children: [
-                  DataRowItem('更换组件', onTap: () => Navigator.pop(c, true)),
-                ],
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                child: RefugeText(
+                  field(data, 'description'),
+                  style: const TextStyle(fontSize: 15, height: 1.45),
+                ),
               ),
             ),
-          if (field(data, 'finderUrl').isNotEmpty)
+          if (buying) ...[
+            ...detailSections({'sections': data['shopSections']}),
+            if (records(data['shopSections']).isEmpty)
+              inset(const SectionLabel('暂无商店报价')),
+          ] else
+            ...detailSections({...data, 'sections': specifications}),
+          if (field(data, 'finderUrl').isNotEmpty ||
+              field(data, 'className').isNotEmpty ||
+              data['blueprint'] == true)
             inset(
               DataGroup(
                 children: [
-                  DataRowItem(
-                    'Erkul Finder',
-                    onTap: () async {
-                      try {
-                        await appCall('app.openUrl', {
-                          'url': data['finderUrl'],
-                        });
-                      } catch (e) {
-                        if (c.mounted) await notice(c, '无法打开链接', errorText(e));
-                      }
-                    },
-                  ),
-                ],
-              ),
-            ),
-          if (field(data, 'className').isNotEmpty)
-            inset(
-              DataGroup(
-                children: [
-                  DataRowItem(
-                    '组件百科',
-                    onTap: () => openPage(
-                      c,
-                      RecordDetailPage(
-                        kind: 'terminal',
-                        id: field(data, 'className'),
-                        title: field(data, 'name'),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          if (data['blueprint'] == true)
-            inset(
-              DataGroup(
-                children: [
-                  DataRowItem(
-                    '查看制造蓝图与获取任务',
-                    onTap: () => openPage(
-                      c,
-                      TerminalPage(
-                        kind: 'blueprints',
-                        root: false,
-                        initialQuery: field(
-                          data,
-                          'originalName',
-                          field(data, 'name'),
+                  if (field(data, 'className').isNotEmpty)
+                    DataRowItem(
+                      '组件百科',
+                      onTap: () => openPage(
+                        c,
+                        RecordDetailPage(
+                          kind: 'terminal',
+                          id: field(data, 'className'),
+                          title: field(data, 'name'),
                         ),
                       ),
                     ),
-                  ),
+                  if (data['blueprint'] == true)
+                    DataRowItem(
+                      '查看制造蓝图与获取任务',
+                      onTap: () => openPage(
+                        c,
+                        TerminalPage(
+                          kind: 'blueprints',
+                          root: false,
+                          initialQuery: field(
+                            data,
+                            'originalName',
+                            field(data, 'name'),
+                          ),
+                        ),
+                      ),
+                    ),
+                  if (field(data, 'finderUrl').isNotEmpty)
+                    DataRowItem(
+                      'Erkul Finder',
+                      onTap: () async {
+                        try {
+                          await appCall('app.openUrl', {
+                            'url': data['finderUrl'],
+                          });
+                        } catch (e) {
+                          if (c.mounted)
+                            await notice(c, '无法打开链接', errorText(e));
+                        }
+                      },
+                    ),
                 ],
               ),
             ),
+          if (!buying && identifiers.isNotEmpty)
+            ...detailSections({
+              'sections': [
+                {'title': '物品编号', 'rows': identifiers},
+              ],
+            }),
         ],
       ],
     );

@@ -163,8 +163,8 @@ class LiquidGlassStyle {
         saturation: 1.3,
       );
 
-  factory LiquidGlassStyle.tabLens(double lift) => LiquidGlassStyle(
-    tint: Colors.black.withValues(alpha: .03 * lift),
+  factory LiquidGlassStyle.tabLens(double lift, {Color? tint}) => LiquidGlassStyle(
+    tint: tint ?? Colors.black.withValues(alpha: .03 * lift),
     blur: 0,
     bevel: 10 * lift,
     refraction: 14 * lift,
@@ -1352,7 +1352,7 @@ abstract final class _GlassProgram {
   static ui.FragmentProgram? request(VoidCallback onLoaded) {
     if (_program != null ||
         _failed ||
-        !ui.ImageFilter.isShaderFilterSupported) {
+        (!ui.ImageFilter.isShaderFilterSupported && defaultTargetPlatform != TargetPlatform.android)) {
       return _program;
     }
     _waiting.add(onLoaded);
@@ -1582,9 +1582,9 @@ class _LiquidGlassLayer extends Layer {
     } else {
       canvas.clipRSuperellipse(corners.toRSuperellipse(rect));
     }
-    final saturate = ColorFilter.matrix(
-      _optics(style.saturation, style.brightness),
-    );
+    final saturate = style.saturation == 1 && style.brightness == 1
+        ? null
+        : ColorFilter.matrix(_optics(style.saturation, style.brightness));
     void drawSlot(int from, Paint paint) => canvas.drawImageRect(
       atlas,
       Rect.fromLTWH(
@@ -1674,26 +1674,31 @@ class _LiquidGlassLayer extends Layer {
           Colors.white.withValues(alpha: rim * 0.5),
         ],
       ).createShader(rect);
-    final hairline = Paint()
-      ..style = PaintingStyle.stroke
-      ..color = Colors.black.withValues(
-        alpha: (style.hairline + style._hairlineSide) / 2 * 0.3,
-      );
+    final hairlineAlpha = (style.hairline + style._hairlineSide) / 2 * 0.3;
+    final hairline = hairlineAlpha == 0
+        ? null
+        : (Paint()
+            ..style = PaintingStyle.stroke
+            ..color = Colors.black.withValues(alpha: hairlineAlpha));
     if (outline case final outline?) {
       // The clip keeps the inner half of a stroke twice as wide.
       canvas
         ..drawPath(outline, fill)
-        ..drawPath(outline, stroke..strokeWidth = style.rimWidth * 2)
-        ..drawPath(outline, hairline..strokeWidth = _hairlineWidth * 2);
+        ..drawPath(outline, stroke..strokeWidth = style.rimWidth * 2);
+      if (hairline != null) {
+        canvas.drawPath(outline, hairline..strokeWidth = _hairlineWidth * 2);
+      }
     } else {
       final shape = corners.toRSuperellipse(rect);
       canvas
         ..drawRSuperellipse(shape, fill)
-        ..drawRSuperellipse(shape.deflate(style.rimWidth / 2), stroke)
-        ..drawRSuperellipse(
+        ..drawRSuperellipse(shape.deflate(style.rimWidth / 2), stroke);
+      if (hairline != null) {
+        canvas.drawRSuperellipse(
           shape.deflate(_hairlineWidth / 2),
           hairline..strokeWidth = _hairlineWidth,
         );
+      }
       this.rim?._paintShine(canvas, rect, corners.topLeft.x);
     }
   }

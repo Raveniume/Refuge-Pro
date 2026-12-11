@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:prism_ui/prism_ui.dart' as prism;
 import 'package:refuge_chrome/app_api.dart';
 import 'package:refuge_chrome/pages/secondary_loadout.dart';
+import 'package:refuge_chrome/pages/secondary_components.dart';
 import 'package:refuge_chrome/strings.dart';
 
 void main() {
@@ -32,6 +33,74 @@ void main() {
       ),
     );
   }
+
+  testWidgets(
+    'cold offline fallback retains the Wiki draft through a failed Erkul switch and reopens the same ship on recovery',
+    (t) async {
+      var restored = false;
+      final calls = <MethodCall>[];
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(refugeApi, (call) async {
+        calls.add(call);
+        if (call.method != 'erkul.get') throw StateError(call.method);
+        final wiki = call.arguments['source'] == 'Wiki';
+        if (!wiki && !restored) {
+          throw PlatformException(
+            code: 'request_failed',
+            message: 'Connection timed out',
+          );
+        }
+        final id = wiki ? 'wiki-uuid' : 'AEGS_Gladius';
+        return {
+          'ship': id,
+          'className': 'AEGS_Gladius',
+          'ships': [
+            {'id': id, 'name': 'Gladius'},
+          ],
+          'sections': [
+            {
+              'title': '舰船性能',
+              'rows': [
+                {'label': 'SCM 速度', 'value': '280'},
+              ],
+            },
+          ],
+        };
+      });
+      addTearDown(() => messenger.setMockMethodCallHandler(refugeApi, null));
+      await openLoadout(t);
+      await t.pumpAndSettle();
+      expect(calls.first.arguments['cacheOnly'], true);
+      expect(find.text('Wiki'), findsOneWidget);
+      expect(find.text('Gladius'), findsOneWidget);
+      await t.tap(find.text('性能'));
+      await t.pumpAndSettle();
+      expect(find.text('280'), findsOneWidget);
+      expect(find.text('仅 Erkul'), findsOneWidget);
+      void selectLive() {
+        t
+            .widget<SecondaryPage>(find.byType(SecondaryPage))
+            .menu
+            .first
+            .children
+            .firstWhere((item) => item.label == 'Erkul  LIVE')
+            .onPressed!();
+      }
+
+      selectLive();
+      await t.pumpAndSettle();
+      expect(find.text('Wiki'), findsOneWidget);
+      expect(find.text('Gladius'), findsOneWidget);
+      restored = true;
+      selectLive();
+      await t.pumpAndSettle();
+      expect(calls.last.arguments['ship'], 'AEGS_Gladius');
+      expect(find.text('LIVE'), findsOneWidget);
+      expect(find.text('Gladius'), findsOneWidget);
+      expect(find.text('Wiki'), findsNothing);
+    },
+  );
 
   testWidgets(
     'two identical coolers keep independent power and a failed ship switch preserves the draft',
@@ -150,13 +219,17 @@ void main() {
           if (call.method == 'erkul.component')
             return {
               'name': 'CF Laser',
+              'className': 'laser_cf',
               'description': 'A laser repeater',
               'finderUrl': 'https://erkul.games/finder?item=laser',
               'canReplace': true,
               'shopSections': [
-                {'title':'购买地点  LIVE', 'rows': [
-                  {'label': 'Stanton  Area18', 'value': '198,000 aUEC'},
-                ]},
+                {
+                  'title': '购买地点  LIVE',
+                  'rows': [
+                    {'label': 'Stanton  Area18', 'value': '198,000 aUEC'},
+                  ],
+                },
               ],
               'blueprint': true,
               'sections': [
@@ -194,6 +267,12 @@ void main() {
     expect(find.text('47'), findsOneWidget);
     expect(find.text('查看制造蓝图与获取任务'), findsOneWidget);
     expect(find.text('更换组件'), findsOneWidget);
+    final references = find.ancestor(
+      of: find.text('组件百科'),
+      matching: find.byType(DataGroup),
+    );
+    expect(find.descendant(of: references, matching: find.text('Erkul Finder')), findsOneWidget);
+    expect(find.descendant(of: references, matching: find.text('查看制造蓝图与获取任务')), findsOneWidget);
     await t.tap(find.text('购买地点'));
     await t.pumpAndSettle();
     expect(find.text('198,000 aUEC'), findsOneWidget);

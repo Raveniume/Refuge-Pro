@@ -29,6 +29,7 @@ data class StoreProduct(
     val isPackage: Boolean = false,
     val stockLimited: Boolean = false,
     val available: Boolean = false,
+    val heroImageUrl: String? = null,
 ) {
     val priceLabel: String
         get() = if (priceCents % 100 == 0) {

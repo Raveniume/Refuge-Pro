@@ -1,3 +1,4 @@
+import '../catalog_query.dart';
 import '../interface_language.dart';
 import '../refuge_dialogs.dart';
 import 'dart:async';
@@ -5,9 +6,13 @@ import 'dart:async';
 // ignore: deprecated_member_use
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/services.dart';
+// Use the pinned SDK's extendBody layout to reserve the actual floating bar height.
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart' show Scaffold;
 import 'package:prism_ui/prism_ui.dart' as prism;
 import '../refuge_glyphs.dart';
 import '../app_api.dart';
+import '../session_notice.dart';
 import '../refuge_preferences.dart';
 import '../account_avatar.dart';
 import '../catalog_controls.dart';
@@ -18,6 +23,7 @@ import '../root_tab_actions.dart';
 import 'store_controller.dart';
 
 part 'store_cart.dart';
+part 'store_product.dart';
 
 part 'store_upgrade.dart';
 
@@ -70,11 +76,21 @@ Widget _action(
       active: primary && onTap != null,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-        child: DefaultTextStyle.merge(
-          style: TextStyle(
-            color: primary && onTap != null ? CupertinoColors.white : null,
-          ),
-          child: child,
+        child: Builder(
+          builder: (c) {
+            if (!primary || onTap == null) return child;
+            final tint = prism.Theme.of(c).colorScheme.primary;
+            final foreground = tint.computeLuminance() > .179
+                ? CupertinoColors.black
+                : CupertinoColors.white;
+            return IconTheme.merge(
+              data: IconThemeData(color: foreground),
+              child: DefaultTextStyle.merge(
+                style: TextStyle(color: foreground),
+                child: child,
+              ),
+            );
+          },
         ),
       ),
     ),
@@ -214,20 +230,25 @@ class StorePage extends StatefulWidget {
 }
 
 class _StorePageState extends State<StorePage> {
-  final vm = StoreController();
+  late final vm = StoreController(
+    onSessionExpired: () {
+      if (mounted) const SessionReadStatus(expired: true).dispatch(context);
+    },
+  );
   bool? lastTranslation;
+  int dictionaryVersion = 0;
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final translated =
-        context
-            .dependOnInheritedWidgetOfExactType<RefugePreferences>()
-            ?.values['translation'] ??
-        true;
-    if (lastTranslation != null && lastTranslation != translated) {
-      vm.useItemNames(translated);
-      unawaited(vm.load());
+    final preferences = context
+        .dependOnInheritedWidgetOfExactType<RefugePreferences>();
+    final translated = preferences?.values['translation'] ?? true;
+    final version = preferences?.dictionaryVersion ?? 0;
+    if (lastTranslation != null &&
+        (lastTranslation != translated || dictionaryVersion != version)) {
+      unawaited(vm.relabel(translated));
     }
+    dictionaryVersion = version;
     lastTranslation = translated;
   }
 
@@ -267,51 +288,72 @@ class _StorePageState extends State<StorePage> {
     final applied = await refugeOptionsSheet<bool>(
       context,
       (sc) => StatefulBuilder(
-        builder: (sc, setSheet) => RefugeSheetPanel(
-          title: '筛选商品',
-          body: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-            children: [
-              RefugeChoiceGroup(
-                children: [
-                  for (final s in ['全部', '0–100', '100–500', '500+'])
-                    RefugeChoiceRow(
-                      label: s == '全部' ? s : '\$$s',
-                      selected: band == s,
-                      onTap: () => setSheet(() => band = s),
-                    ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              RefugeChoiceGroup(
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 6),
-                    child: Row(
-                      children: [
-                        const Expanded(child: RefugeText('仅显示战争债券')),
-                        prism.Switch(
-                          value: warbond,
-                          semanticLabel: interfaceLabel(sc, '仅显示战争债券'),
-                          onChanged: (v) => setSheet(() => warbond = v),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-          footer: SizedBox(
-            width: double.infinity,
-            child: _action(
-              '完成',
-              () => Navigator.pop(sc, true),
-              primary: true,
-              stretch: true,
+        builder: (sc, setSheet) {
+          final selected = (band == '全部' ? 0 : 1) + (warbond ? 1 : 0);
+          return RefugeSheetPanel(
+            title: '筛选商品',
+            trailing: CupertinoButton(
+              padding: const EdgeInsets.symmetric(horizontal: 6),
+              onPressed: () => Navigator.pop(sc, true),
+              child: const RefugeText('完成'),
             ),
-          ),
-        ),
+            body: ListView(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+              children: [
+                Row(
+                  children: [
+                    Expanded(child: _tag('已选 $selected 项', sc)),
+                    CupertinoButton(
+                      padding: const EdgeInsets.symmetric(horizontal: 6),
+                      onPressed: selected == 0
+                          ? null
+                          : () => setSheet(() {
+                              band = '全部';
+                              warbond = false;
+                            }),
+                      child: const RefugeText('重置'),
+                    ),
+                  ],
+                ),
+                const Padding(
+                  padding: EdgeInsets.fromLTRB(4, 6, 4, 8),
+                  child: RefugeText(
+                    '价格',
+                    style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
+                  ),
+                ),
+                RefugeChoiceGroup(
+                  children: [
+                    for (final s in ['全部', '0–100', '100–500', '500+'])
+                      RefugeChoiceRow(
+                        label: s == '全部' ? s : '\$$s',
+                        selected: band == s,
+                        onTap: () => setSheet(() => band = s),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                RefugeChoiceGroup(
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      child: Row(
+                        children: [
+                          const Expanded(child: RefugeText('仅显示战争债券')),
+                          prism.Switch(
+                            value: warbond,
+                            semanticLabel: interfaceLabel(sc, '仅显示战争债券'),
+                            onChanged: (v) => setSheet(() => warbond = v),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          );
+        },
       ),
       height:
           ((MediaQuery.textScalerOf(context).scale(16) * 5 + 340) /
@@ -352,8 +394,10 @@ class _StorePageState extends State<StorePage> {
                           label: '升级',
                           icon: 'upgrade',
                           badge: vm.discounts,
-                          onPressed: () =>
-                              _open<void>(c, const _UpgradeStorePage()),
+                          onPressed: () async {
+                            await _open<void>(c, const _UpgradeStorePage());
+                            if (mounted) await vm.loadDiscounts();
+                          },
                         ),
                         PageAction(
                           label: '购物车',
@@ -384,6 +428,16 @@ class _StorePageState extends State<StorePage> {
                           Wrap(
                             spacing: 8,
                             children: [
+                              if (vm.category == '舰船')
+                                refugeCatalogTool(
+                                  c,
+                                  '限量舰船',
+                                  RefugeGlyphs.featured,
+                                  () => _open<void>(
+                                    c,
+                                    _LimitedShipPage(store: vm),
+                                  ),
+                                ),
                               refugeCatalogTool(
                                 c,
                                 vm.warbondOnly || vm.band != '全部'
@@ -422,21 +476,6 @@ class _StorePageState extends State<StorePage> {
               CupertinoSliverRefreshControl(
                 onRefresh: () => vm.load(refresh: true),
               ),
-              if (vm.category == '舰船' && vm.search.isEmpty)
-                SliverToBoxAdapter(
-                  child: Padding(
-                    padding: _insets,
-                    child: Align(
-                      alignment: Alignment.centerLeft,
-                      child: refugeCatalogTool(
-                        c,
-                        '限量舰船',
-                        RefugeGlyphs.featured,
-                        () => _open<void>(c, _LimitedShipPage(store: vm)),
-                      ),
-                    ),
-                  ),
-                ),
               if (vm.error != null && vm.products.isEmpty && !vm.throttled)
                 SliverToBoxAdapter(
                   child: _info(
@@ -473,7 +512,11 @@ class _StorePageState extends State<StorePage> {
                         index: i,
                         count: vm.visible.length,
                         product: p,
-                        onOpen: () => _open<void>(c, _ProductPage(product: p)),
+                        onOpen: () => refugeOptionsSheet<void>(
+                          c,
+                          (_) => _ProductPage(product: p),
+                          height: .86,
+                        ),
                       ),
                     );
                   },
@@ -625,230 +668,6 @@ class _ProductRow extends StatelessWidget {
                 ),
               ],
             ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _ProductPage extends StatefulWidget {
-  const _ProductPage({required this.product});
-  final StoreRow product;
-  @override
-  State<_ProductPage> createState() => _ProductPageState();
-}
-
-class _ProductPageState extends State<_ProductPage> {
-  late StoreRow product = widget.product;
-  late Future<StoreRow> detail = details();
-  Future<StoreRow> details() => appMap('store.details', {'id': product['id']});
-  @override
-  void initState() {
-    super.initState();
-    unawaited(refreshPrice());
-  }
-
-  Future<void> refreshPrice() async {
-    try {
-      final updated = await appMap('store.productPrice', {'id': product['id']});
-      if (mounted && updated['id'] == product['id'])
-        setState(() {
-          product = updated;
-        });
-    } on Exception {
-      /* Keep the last catalogue price. Checkout requests a current quote. */
-    }
-  }
-
-  int count = 0;
-  bool busy = false;
-  Future<void> save() async {
-    if (busy) return;
-    setState(() => busy = true);
-    try {
-      await appMap('store.cart', {'action': 'add', 'id': widget.product['id']});
-      if (mounted) setState(() => count++);
-    } catch (e) {
-      if (mounted) await _notice(context, '本地购物清单', storeError(e));
-    } finally {
-      if (mounted) setState(() => busy = false);
-    }
-  }
-
-  @override
-  Widget build(BuildContext c) {
-    final p = product;
-    return VisiblePageRefresh(
-      onRefresh: refreshPrice,
-      child: _page(
-        c,
-        '商品详情',
-        SafeArea(
-          top: false,
-          child: Column(
-            children: [
-              Expanded(
-                child: ListView(
-                  padding: const EdgeInsets.all(16),
-                  children: [
-                    ClipRSuperellipse(
-                      borderRadius: BorderRadius.circular(22),
-                      child: ColoredBox(
-                        color: _surface(c),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            AspectRatio(
-                              aspectRatio: 16 / 9,
-                              child: _photo(
-                                c,
-                                p['image'],
-                                double.infinity,
-                                double.infinity,
-                                hero: true,
-                              ),
-                            ),
-                            Padding(
-                              padding: const EdgeInsets.fromLTRB(
-                                16,
-                                14,
-                                16,
-                                16,
-                              ),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Row(
-                                    children: [
-                                      Expanded(child: _tag(p['category'], c)),
-                                      if (p['warbond'] == true) _tag('战争债券', c),
-                                    ],
-                                  ),
-                                  const SizedBox(height: 5),
-                                  Row(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Expanded(
-                                        child: RefugeText(
-                                          p['title'],
-                                          style: const TextStyle(
-                                            fontSize: 20,
-                                            height: 1.24,
-                                            fontWeight: FontWeight.w700,
-                                          ),
-                                        ),
-                                      ),
-                                      const SizedBox(width: 12),
-                                      RefugeText(
-                                        storeMoney(p['price']),
-                                        style: TextStyle(
-                                          fontSize: 19,
-                                          fontWeight: FontWeight.w600,
-                                          color: prism.Theme.of(
-                                            c,
-                                          ).colorScheme.primary,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                  if (p['name'] != p['title'] &&
-                                      (p['name'] ?? '').toString().isNotEmpty)
-                                    Padding(
-                                      padding: const EdgeInsets.only(top: 5),
-                                      child: _tag(p['name'], c),
-                                    ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                    if (p['category'] == '舰船')
-                      _action(
-                        '选择升级',
-                        () => _open<void>(c, const _UpgradeStorePage()),
-                        icon: CupertinoIcons.arrow_up_right,
-                      ),
-                    const SizedBox(height: 10),
-                    FutureBuilder<StoreRow>(
-                      future: detail,
-                      builder: (c, s) {
-                        final d = s.data ?? const {},
-                            description =
-                                d['description'] ?? p['description'] ?? '';
-                        final specs = Map<String, dynamic>.from(
-                          d['details'] ?? const {},
-                        );
-                        if (s.hasError) return _info(storeError(s.error!), c);
-                        if ((d['manufacturer'] ?? '').toString().isEmpty &&
-                            description.toString().isEmpty &&
-                            specs.isEmpty)
-                          return const SizedBox.shrink();
-                        return _group(
-                          c,
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              if ((d['manufacturer'] ?? '')
-                                  .toString()
-                                  .isNotEmpty)
-                                RefugeText(
-                                  d['manufacturer'],
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                              if (description.toString().isNotEmpty)
-                                RefugeText(
-                                  description,
-                                  style: const TextStyle(
-                                    fontSize: 15,
-                                    height: 1.45,
-                                  ),
-                                ),
-                              for (final entry in specs.entries)
-                                CupertinoListTile(
-                                  title: RefugeText(entry.key),
-                                  additionalInfo: RefugeText(
-                                    entry.value.toString(),
-                                  ),
-                                ),
-                            ],
-                          ),
-                        );
-                      },
-                    ),
-                  ],
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: _action(
-                        count == 0 ? '存入本地清单' : '已存入 $count 件',
-                        busy ? null : save,
-                        icon: CupertinoIcons.bookmark,
-                      ),
-                    ),
-                    Expanded(
-                      child: _action(
-                        '官网加购',
-                        () => _open<void>(
-                          c,
-                          _CatalogOfferPage(product: p, quantity: 1),
-                        ),
-                        primary: true,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
           ),
         ),
       ),

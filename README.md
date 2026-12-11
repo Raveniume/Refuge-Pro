@@ -73,6 +73,8 @@ Refuge Pro 是一款采用 Flutter 界面、Kotlin 账户与数据服务的《St
 
 ## 本地构建
 
+**4.4.0（32）**更新了双舰升级选购、限量库存和按起点核价的机库规划，新增主题预览与自定义颜色。终端和改船共享组件标识、按游戏版本整理参数，并列出 Finder 与 UEX 报价及来源。
+
 当前正式版为 **4.3.0（31）**。支持中英文界面、独立的物品译名和双语搜索。商店按账号显示目录，升级规划区分机库、商店和回购来源；工具统一收录在「我的 → 工具目录」。正式 APK 由 GitHub Releases 提供。参与开发前请阅读 [全局规则](AGENTS.md)、[文件管理](docs/FILE_MANAGEMENT.md)、[构建与验收](docs/BUILD.md) 和 [当前审查](docs/CURRENT_AUDIT.md)。
 
 外观以 iOS 26 为准。「设置 → 主题色」可更改导航和控件强调色。机库详情、日志、筛选以弹层打开；蓝图的材料品质可逐项调整。
@@ -178,6 +180,8 @@ Download the latest APK from [GitHub Releases](https://github.com/Raveniume/Refu
 - [AndroidLiquidGlass](https://github.com/Kyant0/AndroidLiquidGlass): Reference for drag behavior and glass optics.
 
 ## Build from source
+
+The **4.4.0 (32) release** introduces a two-ship upgrade summary, limited-stock checkout, source-specific planner prices and a new theme preview with custom accents. The encyclopedia and loadout editor share equipment identities, versioned specifications and attributed Finder and UEX quotes.
 
 **4.3.0 (31)** adds Chinese and English interfaces, bilingual item search, account-specific listings and inventory-aware CCU planning. Profile now contains a single tools directory above Settings. Published builds are available in GitHub Releases. See the [English changelog](CHANGELOG.en.md), [build instructions](docs/BUILD.md), and [current acceptance status](docs/CURRENT_AUDIT.md).
 

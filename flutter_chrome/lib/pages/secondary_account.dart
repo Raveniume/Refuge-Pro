@@ -1,6 +1,6 @@
+import '../catalog_query.dart';
 import '../session_notice.dart';
 import '../interface_language.dart';
-import '../catalog_controls.dart';
 import 'dart:async';
 
 // The Android module uses the Cupertino widgets shipped by the pinned SDK.
@@ -19,6 +19,8 @@ import '../root_tab_actions.dart';
 import 'secondary_components.dart';
 import 'secondary_data.dart';
 import 'secondary_pages.dart' show TerminalPage;
+
+part 'theme_settings.dart';
 
 class FlexibleAccountValue extends StatelessWidget {
   const FlexibleAccountValue(this.value);
@@ -354,6 +356,7 @@ class _ProfilePageState extends State<ProfilePage> {
                 ),
               ],
             ),
+            horizontal: 24,
           ),
         ],
       ),
@@ -435,18 +438,19 @@ class _ToolsPageState extends State<ToolsPage> {
 
   @override
   Widget build(BuildContext context) {
+    final filter = CatalogQuery(query);
     final filtered = [
       for (final group in groups)
         (
           title: field(group, 'title'),
           items: records(group['items'])
               .where(
-                (r) => [
+                (r) => filter.matches([
                   field(r, 'title'),
                   field(r, 'subtitle'),
                   englishLabel(field(r, 'title')),
                   englishLabel(field(r, 'subtitle')),
-                ].join(' ').toLowerCase().contains(query.toLowerCase()),
+                ]),
               )
               .toList(),
         ),
@@ -502,6 +506,8 @@ class _ToolDetailState extends State<_ToolDetail> {
   RecordMap data = {};
   String? error;
   bool busy = false;
+  int revision = 0;
+  String? submitted;
   @override
   void initState() {
     super.initState();
@@ -509,7 +515,8 @@ class _ToolDetailState extends State<_ToolDetail> {
   }
 
   Future<void> load({String? query}) async {
-    if (busy) return;
+    if (query != null) submitted = query;
+    final request = ++revision;
     setState(() {
       busy = true;
       error = null;
@@ -517,13 +524,13 @@ class _ToolDetailState extends State<_ToolDetail> {
     try {
       final v = await appMap('tools.detail', {
         'id': widget.id,
-        if (query != null) 'input': query,
+        if (submitted != null) 'input': submitted,
       });
-      if (mounted) setState(() => data = v);
+      if (mounted && request == revision) setState(() => data = v);
     } catch (e) {
-      if (mounted) setState(() => error = errorText(e));
+      if (mounted && request == revision) setState(() => error = errorText(e));
     } finally {
-      if (mounted) setState(() => busy = false);
+      if (mounted && request == revision) setState(() => busy = false);
     }
   }
 
@@ -541,29 +548,41 @@ class _ToolDetailState extends State<_ToolDetail> {
     slivers: [
       if (widget.id == 'player-search')
         inset(
-          DataGroup(
-            children: [
-              Padding(
-                padding: const EdgeInsets.all(12),
-                child: CupertinoTextField(
-                  controller: input,
-                  placeholder: interfaceLabel(context, '输入公民 Handle'),
-                  textInputAction: TextInputAction.search,
-                  onSubmitted: (q) {
-                    if (q.trim().isNotEmpty) load(query: q.trim());
-                  },
+          CupertinoTextField(
+            controller: input,
+            padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
+            prefix: Padding(
+              padding: const EdgeInsets.only(left: 14),
+              child: Icon(
+                CupertinoIcons.search,
+                size: 20,
+                color: prism.Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+            ),
+            decoration: BoxDecoration(
+              color: prism.Theme.of(context).colorScheme.surface,
+              borderRadius: BorderRadius.circular(16),
+            ),
+            placeholder: interfaceLabel(context, '输入公民 Handle'),
+            autocorrect: false,
+            enableSuggestions: false,
+            suffix: ValueListenableBuilder<TextEditingValue>(
+              valueListenable: input,
+              builder: (context, value, _) => CupertinoButton(
+                padding: EdgeInsets.zero,
+                onPressed: value.text.trim().isEmpty
+                    ? null
+                    : () => load(query: value.text.trim()),
+                child: Icon(
+                  CupertinoIcons.arrow_up_circle_fill,
+                  semanticLabel: interfaceLabel(context, '查询公民'),
                 ),
               ),
-              DataRowItem(
-                '查询公民',
-                onTap: busy
-                    ? null
-                    : () {
-                        if (input.text.trim().isNotEmpty)
-                          load(query: input.text.trim());
-                      },
-              ),
-            ],
+            ),
+            textInputAction: TextInputAction.search,
+            onSubmitted: (q) {
+              if (q.trim().isNotEmpty) load(query: q.trim());
+            },
           ),
         ),
       inset(RequestStatus(busy: busy, error: error, onRetry: load)),
@@ -649,178 +668,27 @@ class _SettingsPageState extends State<SettingsPage> {
       title: '设置',
       back: true,
       slivers: [
-        inset(const SectionLabel('外观')),
-        inset(
+        _settingsInset(const SectionLabel('偏好设置')),
+        _settingsInset(
           DataGroup(
             children: [
-              Padding(
-                padding: const EdgeInsets.all(12),
-                child: RefugeSegments(
-                  labels: const ['自动', '浅色', '深色'],
-                  value: p.values['followSystem'] == true
-                      ? 0
-                      : p.values['dark']!
-                      ? 2
-                      : 1,
-                  onChanged: (i) => run(
-                    'dark',
-                    () => i == 0
-                        ? p.change('followSystem', true)
-                        : p.change('dark', i == 2),
-                  ),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 10,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    const RefugeText(
-                      '主题色',
-                      style: TextStyle(fontWeight: FontWeight.w600),
-                    ),
-                    Wrap(
-                      spacing: 8,
-                      children: [
-                        for (final accent in RefugeAccent.values)
-                          Semantics(
-                            label: interfaceLabel(context, accent.label),
-                            selected: p.accent == accent,
-                            button: true,
-                            child: Builder(
-                              builder: (ctx) {
-                                final fill = Color(
-                                  prism.Theme.of(ctx).brightness ==
-                                          Brightness.dark
-                                      ? accent.dark
-                                      : accent.light,
-                                );
-                                final selected = p.accent == accent;
-                                final duration =
-                                    MediaQuery.disableAnimationsOf(ctx)
-                                    ? Duration.zero
-                                    : const Duration(milliseconds: 200);
-                                return CupertinoButton(
-                                  padding: EdgeInsets.zero,
-                                  onPressed: () => run('accent', () async {
-                                    await p.setAccent?.call(accent);
-                                  }),
-                                  child: SizedBox.square(
-                                    dimension: 44,
-                                    child: Stack(
-                                      alignment: Alignment.center,
-                                      children: [
-                                        AnimatedOpacity(
-                                          opacity: selected ? 1 : 0,
-                                          duration: duration,
-                                          child: Container(
-                                            decoration: BoxDecoration(
-                                              shape: BoxShape.circle,
-                                              border: Border.all(
-                                                color: fill,
-                                                width: 2.5,
-                                              ),
-                                            ),
-                                          ),
-                                        ),
-                                        Container(
-                                          width: 32,
-                                          height: 32,
-                                          decoration: BoxDecoration(
-                                            shape: BoxShape.circle,
-                                            color: fill,
-                                          ),
-                                        ),
-                                        AnimatedScale(
-                                          scale: selected ? 1 : 0,
-                                          duration: duration,
-                                          curve: Curves.easeOutBack,
-                                          child: Icon(
-                                            CupertinoIcons.check_mark,
-                                            size: 18,
-                                            color: fill.computeLuminance() > .35
-                                                ? CupertinoColors.black
-                                                : CupertinoColors.white,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                );
-                              },
-                            ),
-                          ),
-                      ],
-                    ),
-                  ],
-                ),
+              DataRowItem(
+                '主题',
+                value: _appearanceLabel(p),
+                leading: const Icon(CupertinoIcons.paintbrush),
+                onTap: () => openPage(context, const ThemeSettingsPage()),
               ),
               DataRowItem(
-                '导入苹方字体',
-                subtitle: info['fontInstalled'] == true
-                    ? '已导入'
-                    : '选择苹方 TTF 或 OTF 文件',
-                onTap: () => run('font', () async {
-                  final applied = await appCall<bool>(
-                    'settings.importTypefaces',
-                  );
-                  if (applied && mounted)
-                    setState(() => status = '字体已导入，下次启动生效');
-                }),
+                '界面语言',
+                value: p.values['english'] == true ? 'English' : '简体中文',
+                leading: const Icon(CupertinoIcons.globe),
+                onTap: () => openPage(context, const _LanguageSettingsPage()),
               ),
-              for (final (key, label) in const [
-                ('glass', '液态玻璃'),
-                ('doubleGlass', '双层液态玻璃'),
-                ('motion', '弹性页面动画'),
-              ])
-                if (key != 'doubleGlass' || p.values['glass'] == true)
-                  DataRowItem(
-                    label,
-                    trailing: prism.Switch(
-                      value: p.values[key]!,
-                      semanticLabel: interfaceLabel(context, label),
-                      onChanged: pending.contains(key)
-                          ? null
-                          : (v) => run(key, () => p.change(key, v)),
-                    ),
-                  ),
             ],
           ),
         ),
-        inset(const SectionLabel('语言')),
-        inset(
-          DataGroup(
-            children: [
-              if (p.values['english'] != true)
-                DataRowItem(
-                  '物品译名',
-                  trailing: prism.Switch(
-                    value: p.values['translation']!,
-                    semanticLabel: '物品译名',
-                    onChanged: (v) =>
-                        run('translation', () => p.change('translation', v)),
-                  ),
-                ),
-              for (final (enabled, label) in const [
-                (false, '简体中文'),
-                (true, 'English'),
-              ])
-                DataRowItem(
-                  label,
-                  trailing: p.values['english'] == enabled
-                      ? const Icon(CupertinoIcons.check_mark)
-                      : null,
-                  onTap: () =>
-                      run('english', () => p.change('english', enabled)),
-                ),
-            ],
-          ),
-        ),
-        inset(const SectionLabel('数据')),
-        inset(
+        _settingsInset(const SectionLabel('数据')),
+        _settingsInset(
           DataGroup(
             children: [
               DataRowItem(
@@ -846,8 +714,8 @@ class _SettingsPageState extends State<SettingsPage> {
             ],
           ),
         ),
-        inset(const SectionLabel('关于')),
-        inset(
+        _settingsInset(const SectionLabel('关于')),
+        _settingsInset(
           DataGroup(
             children: [
               DataRowItem('Refuge Pro', value: version),
@@ -866,10 +734,10 @@ class _SettingsPageState extends State<SettingsPage> {
           ),
         ),
         if (error != null || status != null)
-          inset(
+          _settingsInset(
             Semantics(liveRegion: true, child: RefugeText(error ?? status!)),
           ),
-        inset(
+        _settingsInset(
           DataGroup(
             children: [
               DataRowItem(

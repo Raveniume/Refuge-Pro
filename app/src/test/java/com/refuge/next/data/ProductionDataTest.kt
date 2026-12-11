@@ -4,6 +4,62 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class ProductionDataTest {
+    @Test fun currentSourceQuotesReplaceGenericTargetPriceAndAbsentSku() {
+        val a = CcuShip("1", "A", 5000, 0, owned = true, paidPrice = 3000)
+        val b = CcuShip("2", "B", 10000, 0)
+        val generic = PlannerMarket(storePrices = mapOf("2" to listOf(8000, 10000)))
+        fun route(market: PlannerMarket) = planCcuRoute(a,b,listOf(a,b),emptyList(),market=market)!!
+        val candidate = route(generic).steps.single()
+        assertEquals(3000, candidate.purchasePrice)
+        assertEquals(true, candidate.estimatedCost)
+        val verified = route(generic.copy(quotedSources = mapOf("1" to mapOf("2" to 4900))))
+        assertEquals(4900, verified.remainingPayment)
+        assertEquals(false, verified.estimatedTotal)
+        val rejected = route(generic.copy(quotedSources = mapOf("1" to emptyMap()))).steps.single()
+        assertEquals(CcuOrigin.MISSING,rejected.origin)
+        val uncertain = route(generic.copy(quotedSources = mapOf("1" to emptyMap()),unconfirmedPairs=setOf("1" to "2"))).steps.single()
+        assertEquals(CcuOrigin.UNKNOWN,uncertain.origin)
+    }
+
+    @Test fun sourceQueryUsesOnlyPositiveInStockSkuDifferences() {
+        val response = org.json.JSONObject("""{"data":{"app":{"pricing":{"currencyCode":"USD","isTaxInclusive":false}},
+            "to":{"ships":[{"id":2,"skus":[{"id":5,"available":true,"unlimitedStock":true,"price":12000,"upgradePrice":1500},
+            {"id":6,"available":false,"price":11000,"upgradePrice":500}]},
+            {"id":3,"skus":[{"id":7,"available":true,"upgradePrice":2000}]}]}}}""")
+        val offers = sourceUpgradeOffers(response)
+        assertEquals(mapOf(5 to 1500), offers.byTarget[2])
+        assertEquals(setOf(3), offers.uncertain)
+    }
+
+    @Test fun sameModelPledgesUseSelectedCostAndCheapestMatchingOwnedCopy() {
+        val cheap = CcuShip("10", "A", 10000, 0, owned = true, paidPrice = 4000, inventoryKey = "p1")
+        val selected = cheap.copy(paidPrice = 8000, inventoryKey = "p2")
+        val to = CcuShip("20", "B", 15000, 0)
+        val upgrades = listOf(OwnedCcu("a", "", 2000, "", "A", "B"), OwnedCcu("b", "", 500, "", "A", "B"))
+        val route = planCcuRoute(selected, to, listOf(cheap, selected, to), upgrades)!!
+        assertEquals("p2", route.steps.single().from.inventoryKey)
+        assertEquals(2, route.steps.single().hangarCopies)
+        assertEquals(500, route.ownedPurchasePrice)
+        assertEquals(0, route.remainingPayment)
+        assertEquals(8500, route.shipValue)
+        assertEquals(false, route.estimatedTotal)
+    }
+
+    @Test fun unknownBuybackUsesIndicativeDeltaAndMarksTheEntireChainAsEstimated() {
+        val start = CcuShip("1", "A", 10000, 0, owned = true, paidPrice = 7000)
+        val end = CcuShip("2", "B", 14000, 0)
+        val market = PlannerMarket(emptyMap(), mapOf(("1" to "2") to 1))
+        val route = planCcuRoute(start,end,listOf(start,end),emptyList(),market=market)!!
+        assertEquals(CcuOrigin.BUYBACK, route.steps.single().origin)
+        assertEquals(true, route.steps.single().missingBuybackQuote)
+        assertEquals(true, route.estimatedTotal)
+        assertEquals(4000, route.remainingPayment)
+        assertEquals(11000, route.shipValue)
+        val noMarket = planCcuRoute(start,end,listOf(start,end),emptyList(),market=PlannerMarket(null,buybackKnown=false))!!
+        assertEquals(CcuOrigin.UNKNOWN,noMarket.steps.single().origin)
+        assertEquals(true,noMarket.estimatedTotal)
+    }
+
     @Test fun savedBuybackAmountIsUsedOncePerPledgeAndIncompleteStockStaysUnknown() {
         val from = CcuShip("1", "A", 2000, 0)
         val to = CcuShip("2", "B", 5000, 0)

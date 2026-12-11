@@ -2,6 +2,31 @@ import 'package:flutter/widgets.dart';
 import 'local_typefaces.dart';
 
 const englishInterface = <String, String>{
+  '升级差价': 'Upgrade price',
+  '升级版本': 'Edition',
+  '已核对': 'Reviewed',
+  '核对官网购物车': 'Review RSI cart',
+  '已检查该升级在官网购物车中的数量？':
+      'Have you checked the upgrade quantity in your RSI cart?',
+  '该舰船当前没有可购升级': 'No upgrades currently available',
+  '商品介绍': 'Product description',
+  '黄色': 'Yellow',
+  '偏好设置': 'Preferences',
+  '译名': 'Item translations',
+  '载具详情': 'Vehicle details',
+  '无法保存颜色': 'Couldn’t save color',
+  '颜色代码': 'Hex color',
+  '自定义颜色': 'Custom color',
+  '添加颜色': 'Add color',
+  '编辑颜色': 'Edit color',
+  '删除颜色': 'Remove color',
+  '天蓝色': 'Sky blue',
+  '粉色': 'Pink',
+  '灰色': 'Gray',
+  '纯黑模式': 'Black appearance',
+  '动效与材质': 'Motion and materials',
+  '颜色代码需要六位十六进制数字': 'Enter six hexadecimal digits',
+
   '参数': 'Specifications',
   '购买地点': 'Shops',
   '暂无商店报价': 'No shop prices available',
@@ -12,11 +37,6 @@ const englishInterface = <String, String>{
   '能量伤害': 'Energy damage',
   '畸变伤害': 'Distortion damage',
   '穿透': 'Penetration',
-  '已导入': 'Imported',
-  '导入苹方字体': 'Import PingFang',
-  '选择苹方 TTF 或 OTF 文件': 'Choose PingFang TTF or OTF files',
-  '字体已导入，下次启动生效': 'Font imported. Applies next launch.',
-  '请选择苹方 TTF 或 OTF 文件': 'Select PingFang TTF or OTF files',
 
   "职能": "Career",
   "护盾类型": "Shield type",
@@ -88,6 +108,10 @@ const englishInterface = <String, String>{
   "高度": "Height",
   "商店位置": "Shop locations",
   "最低价": "Lowest price",
+  "普通版限量舰船": "Limited-stock standard editions",
+  "无法读取库存": "Stock unavailable",
+  "查询库存": "Checking stock",
+  "商店候选": "Store candidate",
   "商店在售": "On sale",
   "可回购": "Buyback available",
   "缺少": "Missing",
@@ -166,7 +190,7 @@ const englishInterface = <String, String>{
   "加购并前往结账": "Add and check out",
   "选择 LIVE/Game.log 或 LogBackups 中的日志。":
       "Choose LIVE/Game.log or a file in LogBackups.",
-  "确认加购": "Confirm addition",
+  "确认加购": "Confirm and add",
   "保险期限": "Insurance term",
   "正在验证…": "Verifying…",
   "价格区间": "Price",
@@ -396,7 +420,8 @@ const englishInterface = <String, String>{
   "剪切": "Cut",
   "加入 RSI 购物车": "Add to RSI cart",
   "加入数量": "Quantity to add",
-  "加入购物车并前往官网": "Add to cart and open RSI",
+  "加入购物车": "Add to cart",
+  "官网购物车": "RSI cart",
   "勿扰": "Do not disturb",
   "包含物品": "Contents",
   "升级": "Upgrade",
@@ -509,6 +534,9 @@ const englishInterface = <String, String>{
   "按名称": "By name",
   "按名称排序": "Sort by name",
   "按报酬排序": "Sort by reward",
+  "预估总成本": "Estimated total cost",
+  "可用起点待官网确认": "Source eligibility awaits RSI confirmation",
+  "回购价待确认": "Buyback price unconfirmed",
   "按标价估算的总成本": "Estimated total at list price",
   "按舰船标价估算": "Estimated at ship list price",
   "排序": "Sort",
@@ -692,6 +720,8 @@ const englishInterface = <String, String>{
   "舰船清单": "Ship list",
   "舰船目录": "Ship directory",
   "舰船组件": "Ship components",
+  "舰载武器": "Ship weapons",
+  "单兵武器": "Personal weapons",
   "舰载": "Ship-mounted",
   "船舶 / 游戏包": "Ship / game package",
   "节省": "Savings",
@@ -728,6 +758,7 @@ const englishInterface = <String, String>{
   "赠送": "Gift",
   "起始舰船": "Starting ship",
   "起始舰船优惠": "Starting ship savings",
+  "起始舰船回收价值": "Starting pledge exchange value",
   "起始舰船成本": "Starting ship cost",
   "起始舰船现价": "Starting ship value",
   "路线偏好": "Route preference",
@@ -991,17 +1022,30 @@ class RefugeText extends StatelessWidget {
   final StrutStyle? strutStyle;
   final TextDirection? textDirection;
   @override
-  Widget build(BuildContext context) => Text(
-    interfaceLabel(context, value),
-    style: (style ?? const TextStyle()).copyWith(fontFamily: refugeFontFamily),
-    textAlign: textAlign,
-    maxLines: maxLines,
-    overflow: overflow,
-    softWrap: softWrap,
-    strutStyle: strutStyle,
-    textDirection: textDirection,
-    semanticsLabel: semanticsLabel == null
-        ? null
-        : interfaceLabel(context, semanticsLabel!),
-  );
+  Widget build(BuildContext context) {
+    final inherited = DefaultTextStyle.of(context).style;
+    final weight = style?.fontWeight ?? inherited.fontWeight ?? FontWeight.w500;
+    final size = style?.fontSize ?? inherited.fontSize ?? 16;
+    final minimum = size >= 21
+        ? FontWeight.w700
+        : size >= 16
+        ? FontWeight.w600
+        : FontWeight.w500;
+    return Text(
+      interfaceLabel(context, value),
+      style: (style ?? const TextStyle()).copyWith(
+        fontFamily: refugeFontFamily,
+        fontWeight: weight.value < minimum.value ? minimum : weight,
+      ),
+      textAlign: textAlign,
+      maxLines: maxLines,
+      overflow: overflow,
+      softWrap: softWrap,
+      strutStyle: strutStyle,
+      textDirection: textDirection,
+      semanticsLabel: semanticsLabel == null
+          ? null
+          : interfaceLabel(context, semanticsLabel!),
+    );
+  }
 }

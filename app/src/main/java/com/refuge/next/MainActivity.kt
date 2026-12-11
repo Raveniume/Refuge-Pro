@@ -19,7 +19,9 @@ import org.json.JSONObject
 class MainActivity : FlutterFragmentActivity() {
     private val benchmark get() = BuildConfig.BUILD_TYPE != "release" && intent.getBooleanExtra("refuge.benchmark", false)
     private val timingBatch = Regex("[0-9,;\\-]{1,3700}")
-    private val data by lazy { RefugeData(this) }
+    private val data by lazy {
+        RefugeData(this) { version -> runOnUiThread { api?.invokeMethod("dictionary.updated", version) } }
+    }
     private var api: MethodChannel? = null
 
     override fun getDartEntrypointArgs(): List<String> {

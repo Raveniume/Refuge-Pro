@@ -26,7 +26,11 @@ data class UpgradePriceQuote(
     val upgradePrice: Int,
     val terms: UpgradePriceTerms,
 ) {
-    fun display(): String = terms.display(upgradePrice) + if (terms.isTaxInclusive) "（含税）" else "（税前）"
+    fun display(): String {
+        if (terms.currencyCode != "USD") return terms.display(upgradePrice)
+        val amount = java.math.BigDecimal.valueOf(upgradePrice.toLong(), 2).toPlainString().removeSuffix(".00")
+        return "$" + amount
+    }
 }
 
 fun parseUpgradeUsdCents(value: String): Int? {

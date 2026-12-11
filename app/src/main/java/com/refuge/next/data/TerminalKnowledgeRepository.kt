@@ -51,12 +51,17 @@ internal class TerminalKnowledgeRepository(context: Context) {
     }.getOrNull()
 
     fun cachedBlueprintPage(query: String, category: String, page: Int, rewardOnly: Boolean): BlueprintPage? = runCatching {
-        val key = cacheKey("$query|$category|$page|$rewardOnly")
-        val file = File(directory, "blueprints-$key.json")
+        val mixed = BilingualQuery(query).serviceKeyword != null
+        val file = blueprintListFile(query, category, if (mixed) 0 else page, rewardOnly)
         if (!file.isFile) return@runCatching null
         val cached = JSONObject(file.readText())
-        BlueprintPage(cached.objects("rows"), cached.optInt("total"), cached.optString("version"))
+        val rows = cached.objects("rows")
+        BlueprintPage(if (mixed) rows.drop((page - 1) * 40).take(40) else rows,
+            cached.optInt("total"), cached.optString("version"))
     }.getOrNull()
+
+    private fun blueprintListFile(query: String, category: String, page: Int, rewardOnly: Boolean): File =
+        File(directory, "blueprints-${cacheKey("$query|$category|$page|$rewardOnly")}.json")
 
     fun cachedBlueprint(id: Long): JSONObject? = runCatching {
         File(directory, "blueprint-$id.json").takeIf { it.isFile }?.let { JSONObject(it.readText()) }
@@ -108,25 +113,22 @@ internal class TerminalKnowledgeRepository(context: Context) {
         }
     }
 
-    private fun scm(path: String, params: Map<String, String>): JSONObject {
-        val url = "https://scms.flowcld.com/app-api/product/blueprint/$path".toHttpUrl().newBuilder()
+    private fun scm(path: String, params: Map<String, String> = emptyMap()): JSONObject {
+        val url = "https://scm.flowcld.com/app-api/$path".toHttpUrl().newBuilder()
         params.forEach { (key, value) -> url.addQueryParameter(key, value) }
-        val response = client.newCall(Request.Builder().url(url.build()).build()).execute().use {
-            check(it.isSuccessful) { "蓝图服务暂时不可用（${it.code}）" }
-            JSONObject(it.body?.string() ?: error("蓝图响应为空"))
+        val request = Request.Builder().url(url.build()).header("Accept", "application/json").build()
+        return client.newCall(request).execute().use { response ->
+            check(response.isSuccessful) { "蓝图服务暂时不可用（${response.code}）" }
+            check(response.request.url.host == request.url.host && response.request.url.isHttps &&
+                response.header("cf-mitigated") != "challenge") { "蓝图服务未返回资料" }
+            parseBlueprintResponse(response.body?.contentType()?.subtype, response.body?.string().orEmpty())
         }
-        check(response.optInt("code", -1) == 0) { "蓝图服务未能返回资料，请重试" }
-        return response
     }
 
-    /** Same website-config endpoint used by SCM's websiteConfig store. Page
-     * responses do not contain a version; an empty guessed field is not one. */
     private fun blueprintVersion(): String {
-        val response = JSONObject(readFresh("https://scms.flowcld.com/app-api/system/website/config"))
-        check(response.optInt("code", -1) == 0) { "蓝图版本读取失败" }
-        return response.getJSONObject("data").getString("gameVersion").also {
-            check(it.isNotBlank()) { "蓝图版本号为空" }
-        }
+        val version = scm("system/website/config").optString("gameVersion")
+        check(version.isNotBlank() && !version.equals("null", true)) { "蓝图版本号为空" }
+        return version
     }
 
     suspend fun blueprints(query: String, category: String, page: Int, rewardOnly: Boolean, refresh: Boolean = false): BlueprintPage = withContext(Dispatchers.IO) {
@@ -137,11 +139,35 @@ internal class TerminalKnowledgeRepository(context: Context) {
         val version = blueprintVersion()
         if (!refresh) cachedBlueprintPage(query, category, page, rewardOnly)?.takeIf { it.version == version }
             ?.let { return@withContext it }
-        val data = scm("page", params).getJSONObject("data")
+        val terms = BilingualQuery(query)
+        val keyword = terms.serviceKeyword
+        if (keyword != null) {
+            params["keyword"] = keyword
+            val matches = mutableListOf<JSONObject>()
+            var scanned = 0
+            var candidatePage = 1
+            do {
+                params["pageNo"] = candidatePage.toString()
+                val candidates = scm("product/blueprint/page", params)
+                val chunk = candidates.getJSONArray("list").objects()
+                val expected = candidates.getInt("total")
+                check(chunk.isNotEmpty() || scanned >= expected) { "蓝图列表已变更，请重试" }
+                matches += chunk.filter { row -> terms.matches(listOf(
+                    row.optString("blueprintName"), row.optString("blueprintNameCn"), row.optString("internalName")
+                )) }
+                scanned += chunk.size
+                candidatePage++
+            } while (scanned < expected)
+            val unique = matches.distinctBy { it.getLong("id") }
+            blueprintListFile(query, category, 0, rewardOnly).replaceReferenceSnapshot(
+                JSONObject().put("version", version).put("total", unique.size).put("rows", JSONArray(unique)).toString()
+            )
+            return@withContext BlueprintPage(unique.drop((page - 1) * 40).take(40), unique.size, version)
+        }
+        val data = scm("product/blueprint/page", params)
         val rows = data.getJSONArray("list")
         val total = data.getInt("total")
-        val key = cacheKey("$query|$category|$page|$rewardOnly")
-        File(directory, "blueprints-$key.json").replaceReferenceSnapshot(
+        blueprintListFile(query, category, page, rewardOnly).replaceReferenceSnapshot(
             JSONObject().put("version", version).put("total", total).put("rows", rows).toString()
         )
         BlueprintPage(rows.objects(), total, version)
@@ -150,13 +176,20 @@ internal class TerminalKnowledgeRepository(context: Context) {
     suspend fun blueprint(id: Long, refresh: Boolean = false): JSONObject = withContext(Dispatchers.IO) {
         val version = blueprintVersion()
         if (!refresh) cachedBlueprint(id)?.takeIf { it.optString("_cacheVersion") == version }?.let { return@withContext it }
-        val data = scm("get-detail", mapOf("id" to "$id")).getJSONObject("data")
+        val data = scm("product/blueprint/get-detail", mapOf("id" to "$id"))
         check(data.getLong("id") == id) { "蓝图编号不一致" }
         data.getJSONArray("slots")
         data.put("_cacheVersion", version)
         File(directory, "blueprint-$id.json").replaceReferenceSnapshot(data.toString())
         data
     }
+}
+
+internal fun parseBlueprintResponse(subtype: String?, body: String): JSONObject {
+    check(subtype.equals("json", true) || subtype?.endsWith("+json", true) == true) { "蓝图服务未返回资料" }
+    val result = JSONObject(body)
+    check(result.opt("code") == 0) { "蓝图服务未能返回资料，请重试" }
+    return result.getJSONObject("data")
 }
 
 /** Write in the destination directory so readers see only complete JSON snapshots. */

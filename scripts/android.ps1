@@ -47,7 +47,8 @@ $devices = & $adb devices
 foreach ($line in $devices) {
     if ($line -match '^(emulator-\d+)\s+device\b') {
         $candidate = $Matches[1]
-        if ((& $adb -s $candidate emu avd name) -contains $avd) {
+        $reportedAvd = (& $adb -s $candidate shell getprop ro.boot.qemu.avd_name | Out-String).Trim()
+        if ($reportedAvd -ceq $avd -or (!$reportedAvd -and (& $adb -s $candidate emu avd name) -contains $avd)) {
             $serial = $candidate
             break
         }

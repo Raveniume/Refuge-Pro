@@ -47,11 +47,11 @@ internal fun displayName(
  * The source asset is the same versioned translation table advertised by the
  * RefugeNext version endpoint; missing keys always fall back to the source text.
  */
-class ProductionTranslationRepository(context: Context) : TranslationRepository {
+class ProductionTranslationRepository(context: Context, private val onUpdated: (Int) -> Unit = {}) : TranslationRepository {
     private val appContext = context.applicationContext
     // Keep table parsing off the UI thread; display-name lookups also run on IO.
     private val translations by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
-        loadMap(appContext, "data/translation.1.2.2.json")
+        loadMap(appContext, "data/translation.1.2.6.json")
     }
     private val gameNames by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
         runCatching {
@@ -76,7 +76,7 @@ class ProductionTranslationRepository(context: Context) : TranslationRepository 
     private data class Dictionary(val version: Int, val translator: LegacyNameTranslator)
     @Volatile private var downloaded: Dictionary? = null
     private fun dictionary(version: Int, entries: Map<String, String>) = Dictionary(version,
-        LegacyNameTranslator(translations + entries, gameNames.first, gameNames.second) {
+        LegacyNameTranslator(translations, gameNames.first, gameNames.second, entries) {
             loadMap(appContext, "data/item_names.json")
         })
     private fun readDictionary(root: JSONObject): Dictionary {
@@ -85,8 +85,10 @@ class ProductionTranslationRepository(context: Context) : TranslationRepository 
         return dictionary(root.getInt("version"), rows.keys().asSequence().associateWith { rows.getString(it) })
     }
     private val saved by lazy {
-        runCatching { readDictionary(JSONObject(cache.openRead().bufferedReader().use { it.readText() })) }
-            .getOrElse { dictionary(0, emptyMap()) }
+        runCatching { JSONObject(cache.openRead().bufferedReader().use { it.readText() }) }
+            .getOrNull()?.takeIf { it.optInt("version") > bundledTranslationVersion }
+            ?.let { runCatching { readDictionary(it) }.getOrNull() }
+            ?: dictionary(bundledTranslationVersion, emptyMap())
     }
 
     /** Revalidate on foreground reads, keeping the active table usable during transfer. */
@@ -121,6 +123,7 @@ class ProductionTranslationRepository(context: Context) : TranslationRepository 
                     throw e
                 }
                 downloaded = next
+                onUpdated(version)
             } catch (e: Exception) {
                 Log.w("RefugeTranslation", "Dictionary update unavailable", e)
             } finally {
@@ -145,14 +148,21 @@ class ProductionTranslationRepository(context: Context) : TranslationRepository 
     }.onFailure { Log.w("RefugeTranslation", "Failed to load $path", it) }.getOrDefault(emptyMap())
 }
 
+private const val bundledTranslationVersion = 62
+
 /** Pure lookup over the legacy tables. Never write its output back into source models. */
 internal class LegacyNameTranslator(
     translations: Map<String, String>,
     gameShipNames: Map<String, String> = emptyMap(),
     gameItemNames: Map<String, String> = emptyMap(),
+    updatedNames: Map<String, String> = emptyMap(),
     loadItemNames: () -> Map<String, String> = { emptyMap() },
 ) : TranslationRepository {
-    private val translations = translations.entries.associate { normalize(it.key) to it.value }
+    private val translations = buildMap {
+        putAll(corrections)
+        translations.forEach { (key, value) -> put(normalize(key), value) }
+        updatedNames.forEach { (key, value) -> put(normalize(key), value) }
+    }
     private val itemNames by lazy {
         loadItemNames().entries.associate { it.key.lowercase(Locale.US) to it.value }
     }
@@ -163,17 +173,47 @@ internal class LegacyNameTranslator(
         compactIdentifier(it.key.replace(itemNamePrefix, "")) to it.value
     }
 
+    // Infer only unambiguous templates from short bilingual equipment names.
+    // Keep an unlisted finish (e.g. F7C) verbatim inside the translated model.
+    private val equipmentNames by lazy {
+        val templates = mutableMapOf<Pair<String, String>, MutableSet<Pair<String, String>>>()
+        val finishes = mutableMapOf<String, MutableSet<String>>()
+        for ((key, translated) in translations) {
+            if (key.length > 100) continue
+            val name = quotedModel.matchEntire(key) ?: continue
+            val zh = quotedTranslation.matchEntire(translated) ?: continue
+            templates.getOrPut(name.groupValues[1] to name.groupValues[3]) { mutableSetOf() }
+                .add(zh.groupValues[1] to zh.groupValues[3])
+            finishes.getOrPut(name.groupValues[2]) { mutableSetOf() }.add(zh.groupValues[2])
+        }
+        templates to finishes
+    }
+
+    private fun catalogName(key: String): String? {
+        translations[key]?.let { return it }
+        if (key.length > 110) return null
+        annualReward.matchEntire(key)?.let { reward ->
+            val year = reward.groupValues[1].ifBlank { reward.groupValues[2] }
+            translations[key.replace(year, "2955")]?.takeIf { "2955" in it }?.let { return it.replace("2955", year) }
+        }
+        if ('\'' !in key && '"' !in key) return null
+        val name = quotedModel.matchEntire(key) ?: return null
+        val (templates, finishes) = equipmentNames
+        val (prefix, suffix) = templates[name.groupValues[1] to name.groupValues[3]]?.singleOrNull() ?: return null
+        val finish = name.groupValues[2]
+        return prefix + "“" + (finishes[finish]?.singleOrNull() ?: finish) + "”" + suffix
+    }
+
     override fun translate(value: String): String {
         val normalized = normalize(value)
         if (normalized.isBlank()) return value
-        corrections[normalized]?.let { return it }
-        translations[normalized]?.let { return it }
+        catalogName(normalized)?.let { return it }
         gameShipNames[compactIdentifier(normalized)]?.let { return it }
         val translated = normalized.split(" - ").joinToString(" - ") { part ->
             if (part.contains(" to ", true) && part.contains("Edition", true)) translateUpgradePart(part)
             else part.split(" \u00b7 ").joinToString("  ") { segment ->
-                corrections[segment] ?: translations[segment] ?: segment.split(" / ").joinToString(" / ") { term ->
-                    corrections[term] ?: translations[term] ?: term
+                catalogName(segment) ?: segment.split(" / ").joinToString(" / ") { term ->
+                    catalogName(term) ?: term
                 }
             }
         }
@@ -186,7 +226,14 @@ internal class LegacyNameTranslator(
         return itemNames["item_name$key"]
             ?: itemNames["item_name_$key"]
             ?: gameItemNames[compactIdentifier(key)]
+            ?: commodityName(key)
             ?: translate(value)
+    }
+
+    private fun commodityName(key: String): String? {
+        val slug = key.replace("(", "").replace(")", "").trim().replace(whitespace, "_")
+        val entry = "items_commodities_$slug"
+        return itemNames[entry] ?: itemNames["$entry,p"]
     }
 
     private fun compactIdentifier(value: String): String = value
@@ -218,7 +265,7 @@ internal class LegacyNameTranslator(
             .replace("Warbond Subscribers Edition", "Warbond Edition", ignoreCase = true)
             .replace("Subscribers Edition", "Standard Edition", ignoreCase = true)
             .replace(whitespace, " ").trim()
-        return corrections[value] ?: translations[value] ?: corrections[cleaned] ?: translations[cleaned] ?: value
+        return translations[value] ?: translations[cleaned] ?: value
     }
 
     private fun normalize(value: String): String {
@@ -240,6 +287,9 @@ internal class LegacyNameTranslator(
     }
 
     private companion object {
+        val quotedModel = Regex("""([^'"]{2,70}?)\s+['"]([^'"]{1,35})['"]\s+([^'"]{1,35})""")
+        val quotedTranslation = Regex("""([^“”"]*?)\s*[“"]([^“”"]+)[”"]\s*([^“”"]*)""")
+        val annualReward = Regex("""(?:Luminalia (\d{4}) Day \d{1,2}|(\d{4}) Best in Show (?:Rewards?|Winner Reward|Paint|Pennant|Poster|Collection))""")
         val whitespace = Regex("\\s+")
         val shipNamePrefix = Regex("(?i)^event_shipname_")
         val itemNamePrefix = Regex("(?i)^itemname_")

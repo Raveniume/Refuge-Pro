@@ -170,11 +170,14 @@ vec4 frostDisc64(vec2 center, vec2 reach, float falloff) {
 // texture holds, read on a Vogel disc.
 vec4 sampleFrosted(vec2 point, float frost) {
   vec2 sigma = frost / uSample.zw;
-  sigma = sqrt(max(sigma * sigma - uTexels.y * uTexels.y, vec2(0.0)));
-  vec2 reach = max(sigma - 0.5, 0.0) * kFrostReach;
-  if (reach.x <= 0.0 || reach.y <= 0.0) {
+  vec2 variance = sigma * sigma - uTexels.y * uTexels.y;
+  // A residual sigma <= 0.5 reads the atlas directly on either axis.
+  // Most navigation pixels already have their full frost in the atlas.
+  if (min(variance.x, variance.y) <= 0.25) {
     return sampleGlass(point);
   }
+  sigma = sqrt(variance);
+  vec2 reach = (sigma - 0.5) * kFrostReach;
   vec2 ratio = reach / sigma;
   float falloff = 0.5 * ratio.x * ratio.y;
   vec2 center = (point - uSample.xy) / uSample.zw;
@@ -195,7 +198,7 @@ vec4 sampleBehind(vec2 point) {
   if (uHaze > 0.0) {
     return sampleHaze(point);
   }
-  if (uShape.w >= kSteadyFrost) {
+  if (uShape.w == 0.0 || uShape.w >= kSteadyFrost) {
     return sampleGlass(point);
   }
   vec2 spread = vec2(uShape.w, -uShape.w);
@@ -455,8 +458,15 @@ void main() {
       ),
       halfMinor
     );
-    inset = max(-roundedBoxDistance(centered, halfSize, radius), 0.0);
-    normal = roundedBoxNormal(centered, halfSize, uOptics.x > 0.0 ? min(radius * 1.5, halfMinor) : radius);
+    // Along this span the nearest side is horizontal for every corner radius,
+    // including the larger radius used by the refractive normal.
+    if (abs(centered.x) <= halfSize.x - halfSize.y) {
+      inset = max(halfSize.y - abs(centered.y), 0.0);
+      normal = vec2(0.0, centered.y < 0.0 ? -1.0 : 1.0);
+    } else {
+      inset = max(-roundedBoxDistance(centered, halfSize, radius), 0.0);
+      normal = roundedBoxNormal(centered, halfSize, uOptics.x > 0.0 ? min(radius * 1.5, halfMinor) : radius);
+    }
     edge = inset;
     if (traced > 0.0 && inset < traced + uTexels.x + kCornerGap * radius) {
       edge = max(cornerInset(centered, halfSize), 0.0);
@@ -505,7 +515,9 @@ void main() {
   float alpha = base.a;
   vec3 color = base.rgb / max(alpha, 1e-4);
   color = mix(vec3(dot(color, kLuma)), color, uOptics.y) * uOptics.z;
-  color *= 1.0 - uLight.z * abs(normal.x) * exp(-inset / kEndShade);
+  if (uLight.z != 0.0) {
+    color *= 1.0 - uLight.z * abs(normal.x) * exp(-inset / kEndShade);
+  }
 
   float clash = 0.0;
   if (uGlow.w != 0.0) {
@@ -562,10 +574,12 @@ void main() {
     coverage = mix(coverage, under.a, line);
   }
 
-  vec2 toGlow = point - uGlow.xy;
-  float reach = max(uGlowSpread.x * uGlowSpread.x, 1.0);
-  glass += uGlow.z * coverage
-      * mix(exp(-dot(toGlow, toGlow) / reach), 1.0, uGlowSpread.y);
+  if (uGlow.z != 0.0) {
+    vec2 toGlow = point - uGlow.xy;
+    float reach = max(uGlowSpread.x * uGlowSpread.x, 1.0);
+    glass += uGlow.z * coverage
+        * mix(exp(-dot(toGlow, toGlow) / reach), 1.0, uGlowSpread.y);
+  }
 
   // A pixel the rim crosses takes the bands it covers, as the rasterizer
   // weighs the rest by its coverage.

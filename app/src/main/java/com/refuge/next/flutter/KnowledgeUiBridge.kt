@@ -17,7 +17,7 @@ internal class KnowledgeUiBridge(private val data: RefugeData) {
             val cached = repo.currentMissionCatalog() ?: repo.cachedMissionCatalog()
             val cat = when {
                 refresh || cached == null -> repo.missions()
-                zh && cached.language == null -> try { repo.missions() } catch (_: java.io.IOException) { cached }
+                cached.language == null && (zh || query.any { it.code in 0x3400..0x9fff }) -> try { repo.missions() } catch (_: java.io.IOException) { cached }
                 else -> cached
             }
             if (method == "knowledge.detail") {
@@ -39,10 +39,11 @@ internal class KnowledgeUiBridge(private val data: RefugeData) {
                         "接取条件" to m.obj("prerequisites").objects("location").joinToString { it.optString("name") },
                         "任务地点" to cat.locations(m, "locations").joinToString(" / "), "目的地" to cat.locations(m,"destinations").joinToString(" / ")))) )
             }
+            val terms = BilingualQuery(query)
             val all = cat.missions
             val rows = all.filter { m -> (filters?.get("system").let { it == null || it == "" || it in m.strings("availableSystems") }) &&
                 filters?.get("type").let { it == null || it == "" || it == m.optString("missionType") } &&
-                (query.isEmpty() || listOf(cat.text(m,"title",true),m.optString("title"),cat.text(m,"description",true),m.optString("description"),cat.text(m,"contractorName",true),m.optString("contractorName")).any { it.contains(query,true) }) }
+                (terms.empty || terms.matches(listOf(cat.text(m,"title",true),m.optString("title"),cat.text(m,"description",true),m.optString("description"),cat.text(m,"contractorName",true),m.optString("contractorName")))) }
                 .let { if (filters?.get("rewardSort") == true) it.sortedByDescending { m -> m.optDouble("rewardUEC",0.0) } else it }
             return mapOf("rows" to rows.page(a).map { m -> mapOf("id" to m.optString("id"), "name" to cat.text(m,"title",zh),
                 "titleMarkup" to cat.markedText(m,"title",zh), "reward" to m.number("rewardUEC")?.let { String.format(Locale.US, "%,.0f aUEC", it) },

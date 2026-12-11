@@ -141,19 +141,41 @@ class _PlannerState extends State<_Planner> {
       error = '';
     });
     try {
-      final data = await appMap('hangar.plan', {
+      final args = {
         'start': start!['id'],
         if (start!['inventoryKey'] != null)
           'inventoryKey': start!['inventoryKey'],
         'target': target!['id'],
         'objective': objective,
         'translate': widget.translate,
-      });
-      if (mounted && stamp == epoch) setState(() => plan = data);
+      };
+      final data = await appMap('hangar.plan', args);
+      if (!mounted || stamp != epoch) return;
+      setState(() => plan = data);
+      if (_rows(data['steps']).any((step) => step['owned'] != true)) {
+        unawaited(_verifyRoute(args, data, stamp));
+      }
     } catch (e) {
       if (mounted && stamp == epoch) setState(() => error = _error(e));
     } finally {
       if (mounted && stamp == epoch) setState(() => calculating = false);
+    }
+  }
+
+  Future<void> _verifyRoute(
+    Map<String, dynamic> args,
+    _Row preview,
+    int stamp,
+  ) async {
+    try {
+      final verified = await appMap('hangar.plan', {
+        ...args,
+        'verifyStore': true,
+      });
+      if (mounted && epoch == stamp && identical(plan, preview))
+        setState(() => plan = verified);
+    } on Exception {
+      // Keep the estimate if this account's live source quotes cannot be read.
     }
   }
 
@@ -167,13 +189,14 @@ class _PlannerState extends State<_Planner> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
+        OverflowBar(
+          alignment: MainAxisAlignment.spaceBetween,
+          overflowAlignment: OverflowBarAlignment.start,
+          spacing: 10,
           children: [
-            const Expanded(
-              child: RefugeText(
-                '升级规划',
-                style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600),
-              ),
+            const RefugeText(
+              '升级规划',
+              style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600),
             ),
             refugeCatalogTool(
               c,
@@ -256,7 +279,7 @@ class _PlannerState extends State<_Planner> {
                 leading: _image(c, start!['image'], side: 44),
                 subtitle: start!['owned'] == true ? '机库已有' : '起始舰船',
                 trailing: RefugeText(
-                  _usd(start!['paid'] ?? start!['price']),
+                  "${start!['paid'] == null ? '≈' : ''}${_usd(start!['paid'] ?? start!['price'])}",
                   style: const TextStyle(fontWeight: FontWeight.w700),
                 ),
               ),
@@ -299,7 +322,9 @@ class _PlannerState extends State<_Planner> {
                       runSpacing: 3,
                       children: [
                         RefugeText(
-                          _originLabel(step),
+                          step['missingBuybackQuote'] == true
+                              ? '回购价待确认'
+                              : _originLabel(step),
                           style: TextStyle(
                             color: _stepColor(c, step),
                             fontWeight: FontWeight.w600,
@@ -327,11 +352,11 @@ class _PlannerState extends State<_Planner> {
                             _muted(c, "MSRP ${_usd(step['msrp'])}"),
                             _muted(
                               c,
-                              "${interfaceLabel(c, '累计成本')} ${_usd(step['melt'])}",
+                              "${interfaceLabel(c, '累计成本')} ${step['runningEstimate'] == true ? '≈' : ''}${_usd(step['melt'])}",
                             ),
                             _muted(
                               c,
-                              "${interfaceLabel(c, '累计优惠')} ${_usd(step['savings'])}${_percentage(step['savings'], step['msrp'])}",
+                              "${interfaceLabel(c, '累计优惠')} ${step['runningEstimate'] == true ? '≈' : ''}${_usd(step['savings'])}${_percentage(step['savings'], step['msrp'])}",
                             ),
                           ],
                         ),
@@ -344,13 +369,13 @@ class _PlannerState extends State<_Planner> {
           _group(c, [
             _value(
               c,
-              route['estimatedTotal'] == true ? '按标价估算的总成本' : '升级后总成本',
+              route['estimatedTotal'] == true ? '预估总成本' : '升级后总成本',
               _usd(route['total']),
             ),
             if (start?['owned'] == true) ...[
               _value(c, '起始舰船现价', _usd(start!['price'])),
               if (start!['paid'] is int) ...[
-                _value(c, '起始舰船成本', _usd(start!['paid'])),
+                _value(c, '起始舰船回收价值', _usd(start!['paid'])),
                 _value(
                   c,
                   '起始舰船优惠',
@@ -358,17 +383,29 @@ class _PlannerState extends State<_Planner> {
                 ),
               ],
             ],
-            _value(c, '机库 CCU 成本', _usd(route['owned'])),
-            _value(c, '还需支付', _usd(route['remaining'])),
+            _value(
+              c,
+              '机库 CCU 成本',
+              "${route['estimatedOwned'] == true ? '≈' : ''}${_usd(route['owned'])}",
+            ),
+            _value(
+              c,
+              '还需支付',
+              "${route['estimatedRemaining'] == true ? '≈' : ''}${_usd(route['remaining'])}",
+            ),
             _value(c, '标准差价', _usd(route['standard'])),
-            _value(c, '节省现金', _usd(route['savings'])),
+            _value(
+              c,
+              '节省现金',
+              "${route['estimatedRemaining'] == true ? '≈' : ''}${_usd(route['savings'])}",
+            ),
             if (start?['paid'] is int &&
                 target?['price'] is int &&
                 route['total'] is int)
               _value(
                 c,
                 '含起始舰船的总优惠',
-                _usd((target!['price'] as int) - (route['total'] as int)),
+                "${route['estimatedTotal'] == true ? '≈' : ''}${_usd((target!['price'] as int) - (route['total'] as int))}",
               ),
           ]),
           Padding(
@@ -386,7 +423,7 @@ class _PlannerState extends State<_Planner> {
       : '';
 
   String _originLabel(_Row step) => switch (step['origin']) {
-    'STORE' => '商店在售',
+    'STORE' => step['storeQuoteVerified'] == true ? '商店在售' : '商店候选',
     'BUYBACK' => '可回购',
     'MISSING' => '缺少',
     'UNKNOWN' => '库存待确认',
@@ -441,13 +478,9 @@ class _ShipPickerState extends State<_ShipPicker>
   String query = '';
   @override
   Widget build(BuildContext c) {
-    final q = query.trim().toLowerCase();
+    final q = CatalogQuery(query);
     final matching = widget.ships.where(
-      (s) => [
-        s['name'],
-        s['original'],
-        s['alias'],
-      ].any((v) => _s(v, '').toLowerCase().contains(q)),
+      (s) => q.matches([s['name'], s['original'], s['alias']]),
     );
     final rows = <dynamic>[];
     for (final owned in [true, false]) {
@@ -537,20 +570,25 @@ class _OwnedUpgradesState extends State<_OwnedUpgrades> {
   bool eligible = false;
   @override
   Widget build(BuildContext c) {
-    final q = query.toLowerCase().trim();
+    final q = CatalogQuery(query);
     final rows = [
       for (final group in widget.groups)
         for (final r in _rows(group['members']))
           if ((!eligible || r['canApply'] == true) &&
-              [
-                'name',
-                'original',
-                'alias',
-                'from',
-                'to',
-                'rawFrom',
-                'rawTo',
-              ].any((k) => _s(r[k], '').toLowerCase().contains(q)))
+              q.matches([
+                for (final key in const [
+                  'name',
+                  'original',
+                  'alias',
+                  'from',
+                  'to',
+                  'rawFrom',
+                  'rawTo',
+                  'aliasFrom',
+                  'aliasTo',
+                ])
+                  r[key],
+              ]))
             (r, group),
     ];
     rows.sort(
@@ -574,22 +612,30 @@ class _OwnedUpgradesState extends State<_OwnedUpgrades> {
           ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 14),
-            child: Row(
+            child: OverflowBar(
+              alignment: MainAxisAlignment.spaceBetween,
+              overflowAlignment: OverflowBarAlignment.start,
+              spacing: 6,
               children: [
-                Expanded(child: _muted(c, '${rows.length} 件')),
-                _pill(c, ['来源', '目标', '回收价值'][order], () async {
-                  final n = await _choose(c, '排序', {
-                    0: '来源',
-                    1: '目标',
-                    2: '回收价值',
-                  }, order);
-                  if (mounted && n != null) setState(() => order = n);
-                }),
-                const SizedBox(width: 6),
-                _pill(
-                  c,
-                  eligible ? '仅可应用' : '全部',
-                  () => setState(() => eligible = !eligible),
+                _muted(c, '${rows.length} 件'),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 4,
+                  children: [
+                    _pill(c, ['来源', '目标', '回收价值'][order], () async {
+                      final n = await _choose(c, '排序', {
+                        0: '来源',
+                        1: '目标',
+                        2: '回收价值',
+                      }, order);
+                      if (mounted && n != null) setState(() => order = n);
+                    }),
+                    _pill(
+                      c,
+                      eligible ? '仅可应用' : '全部',
+                      () => setState(() => eligible = !eligible),
+                    ),
+                  ],
                 ),
               ],
             ),

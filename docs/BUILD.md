@@ -63,6 +63,10 @@ python scripts/store_frames.py compare inventory-final inventory-tuned
 
 ## 本机苹方字库
 
-手机上使用「我的 → 设置 → 导入苹方字体」，在系统文件选择器中选择自己的苹方 SC 或 TC TTF/OTF 字体。可多选常规、中等及粗体。导入成功后重新启动应用。文件在应用私有目录中持久保存，后续覆盖更新继续使用。Android 与 iOS 系统选择器、官网结算等系统或网页内容由宿主决定字体。
+自用安装包可用 `python scripts/build-personal-apk.py "<苹方 TTF 所在目录>"` 构建。脚本在忽略的构建目录生成字体，显式启用 personal 变体，验签后输出 `app/build/outputs/apk/personal/app-personal.apk`。首次启动即加载随包字重，简体使用 400、500、600、700，繁体使用 400、500、600。APK 仅供字体持有人本地使用，GitHub 工作流始终构建 release 变体。
 
-安装应用后运行 `python scripts/install-local-typefaces.py "<简体、繁体 TTF 所在的目录>"`。脚本用 Python fontTools 校正本地工作副本的字重，使用 ADB 写入应用私有目录。应用逐个校验 SHA-256 后原子切换字体包。应用下次启动生效。覆盖安装 APK 保留字体；清除应用数据或卸载后需重新安装。物理设备可传入 `--serial <设备序列号>`。字体文件由设备持有人提供；仓库和 APK 仅包含加载逻辑。未安装字体时使用系统回退字体。
+自用变体沿用 review 的签名规则。本机配置自有正式签名时优先使用，否则由已有的 Android 调试证书签名。原地升级需与已安装包的签名匹配。公开版用户也可保留已安装的正式包，通过下面的 ADB 字体脚本写入私人字库。
+
+设备上已装的应用私有苹方字体会随覆盖更新保留。未安装该字体时，Android 使用系统回退；普通设备持有人可通过下面的本地安装脚本写入自己的字体。Android 系统选择器与官网结算网页仍使用宿主字体。
+
+安装应用后运行 `python scripts/install-local-typefaces.py "<简体、繁体 TTF 所在的目录>"`。脚本用 Python fontTools 校正本地工作副本的字重，使用 ADB 写入应用私有目录。应用逐个校验 SHA-256 后原子切换字体包。应用下次启动生效。覆盖安装 APK 保留字体；清除应用数据或卸载后需重新安装。物理设备可传入 `--serial <设备序列号>`。字体文件由设备持有人提供；仓库和公开 APK 仅包含加载逻辑。未安装字体时使用系统回退字体。

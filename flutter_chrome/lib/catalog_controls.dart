@@ -12,7 +12,6 @@ Widget refugeCatalogTool(
   VoidCallback tap,
 ) {
   final cs = prism.Theme.of(c).colorScheme;
-  final optical = prism.LiquidGlassScope.of(c);
   final label = Padding(
     padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
     child: Row(
@@ -36,20 +35,11 @@ Widget refugeCatalogTool(
     padding: EdgeInsets.zero,
     minimumSize: const Size(44, 44),
     onPressed: tap,
-    child: optical
-        ? prism.LiquidGlass(
-            style: prism.LiquidGlassStyle.pill(cs),
-            borderRadius: BorderRadius.circular(24),
-            child: label,
-          )
-        : DecoratedBox(
-            decoration: BoxDecoration(
-              color: cs.surfaceContainer,
-              borderRadius: BorderRadius.circular(24),
-              border: Border.all(color: cs.outlineVariant),
-            ),
-            child: label,
-          ),
+    child: prism.ElasticPress(
+      enabled: !MediaQuery.disableAnimationsOf(c),
+      maxGrowth: 4,
+      child: RefugeControlCapsule(child: label),
+    ),
   );
 }
 
@@ -120,22 +110,49 @@ class RefugeSegmentSurface extends StatelessWidget {
         child: child,
       );
     }
-    final style = lens
-        ? prism.LiquidGlassStyle(
-            tint: dark ? const Color(0x45b5b5ba) : const Color(0x526e7075),
-            blur: 0,
-            saturation: 1,
-            bevel: pressed ? 10 : 6,
-            refraction: pressed ? 14 : 6,
-            rim: pressed ? .10 : .07,
-            rimWidth: .8,
-          )
-        : prism.LiquidGlassStyle.navigation(colors);
-    return prism.LiquidGlass(
-      borderRadius: corners,
-      style: style,
-      steadyFrost: !lens,
-      child: child,
+    if (!lens) {
+      return prism.LiquidGlass(
+        borderRadius: corners,
+        style: prism.LiquidGlassStyle.navigation(colors),
+        steadyFrost: true,
+        child: child,
+      );
+    }
+    // Kyant LiquidBottomTabs lifts a 56 dp lens to 78 dp while its neutral
+    // fill gives way to the refracted backdrop. Keep the labels in that backdrop.
+    final reduced = MediaQuery.disableAnimationsOf(context);
+    return IgnorePointer(
+      child: TweenAnimationBuilder<double>(
+        tween: Tween(end: pressed ? 1.0 : 0.0),
+        duration: reduced
+            ? Duration.zero
+            : Duration(milliseconds: pressed ? 160 : 290),
+        curve: pressed ? Curves.easeOutCubic : Curves.easeOutBack,
+        builder: (_, progress, _) {
+          final lift = progress.clamp(0.0, 1.0);
+          final tint = (dark ? CupertinoColors.white : CupertinoColors.black)
+              .withValues(alpha: .13 * (1 - lift) + .03 * lift);
+          return Transform.scale(
+            scale: reduced ? 1 : 1 + (78 / 56 - 1) * lift,
+            child: prism.LiquidGlass(
+              borderRadius: corners,
+              style: prism.LiquidGlassStyle.tabLens(lift, tint: tint),
+              pressed: pressed,
+              shadows: lift > 0
+                  ? [
+                      BoxShadow(
+                        color: CupertinoColors.black.withValues(
+                          alpha: .16 * lift,
+                        ),
+                        blurRadius: 4 * lift,
+                      ),
+                    ]
+                  : const [],
+              child: child,
+            ),
+          );
+        },
+      ),
     );
   }
 }
@@ -209,127 +226,120 @@ class _SectionsState extends State<RefugeSegments>
       height: height,
       child: RefugeSegmentSurface.track(
         radius: height / 2,
-        child: Padding(
-          padding: const EdgeInsets.all(5),
-          child: LayoutBuilder(
-            builder: (c, box) {
-              final cell = box.maxWidth / labels.length;
-              double at(double x) =>
-                  (x / cell - .5).clamp(0.0, (labels.length - 1).toDouble());
-              void finish() {
-                dragging = false;
-                final index = position.value.round().clamp(
-                  0,
-                  labels.length - 1,
+        child: LayoutBuilder(
+          builder: (c, box) {
+            final cell = (box.maxWidth - 10) / labels.length;
+            double at(double x) => ((x - 5) / cell - .5).clamp(
+              0.0,
+              (labels.length - 1).toDouble(),
+            );
+            void finish() {
+              dragging = false;
+              final index = position.value.round().clamp(0, labels.length - 1);
+              settle(index);
+              widget.onChanged(index);
+            }
+
+            void release(PointerEvent event) {
+              if (pointer == event.pointer) {
+                pointer = null;
+                setState(() => pressed = false);
+              }
+            }
+
+            return Listener(
+              onPointerDown: (e) {
+                if (pointer != null) return;
+                pointer = e.pointer;
+                settle(
+                  ((e.localPosition.dx - 5) / cell).floor().clamp(
+                    0,
+                    labels.length - 1,
+                  ),
                 );
-                settle(index);
-                widget.onChanged(index);
-              }
-
-              void release(PointerEvent event) {
-                if (pointer == event.pointer) {
-                  pointer = null;
-                  setState(() => pressed = false);
-                }
-              }
-
-              return Listener(
-                onPointerDown: (e) {
-                  if (pointer != null) return;
-                  pointer = e.pointer;
-                  settle(
-                    (e.localPosition.dx / cell).floor().clamp(
-                      0,
-                      labels.length - 1,
-                    ),
-                  );
-                  setState(() => pressed = true);
+                setState(() => pressed = true);
+              },
+              onPointerUp: release,
+              onPointerCancel: (event) {
+                release(event);
+                settle(widget.value);
+              },
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                excludeFromSemantics: true,
+                onTapUp: (details) {
+                  final index = at(details.localPosition.dx).round();
+                  settle(index);
+                  widget.onChanged(index);
                 },
-                onPointerUp: release,
-                onPointerCancel: (event) {
-                  release(event);
+                onHorizontalDragStart: (d) {
+                  dragging = true;
+                  position.stop();
+                  position.value = at(d.localPosition.dx);
+                },
+                onHorizontalDragUpdate: (d) =>
+                    position.value = at(d.localPosition.dx),
+                onHorizontalDragEnd: (_) => finish(),
+                onHorizontalDragCancel: () {
+                  dragging = false;
                   settle(widget.value);
                 },
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  excludeFromSemantics: true,
-                  onHorizontalDragStart: (d) {
-                    dragging = true;
-                    position.stop();
-                    position.value = at(d.localPosition.dx);
-                  },
-                  onHorizontalDragUpdate: (d) =>
-                      position.value = at(d.localPosition.dx),
-                  onHorizontalDragEnd: (_) => finish(),
-                  onHorizontalDragCancel: () {
-                    dragging = false;
-                    settle(widget.value);
-                  },
-                  child: Stack(
-                    children: [
-                      AnimatedBuilder(
-                        animation: position,
-                        builder: (c, child) => Positioned(
-                          top: 0,
-                          bottom: 0,
-                          left:
-                              cell *
-                              position.value.clamp(
-                                0.0,
-                                (labels.length - 1).toDouble(),
-                              ),
-                          width: cell,
-                          child: AnimatedScale(
-                            scale: pressed && !MediaQuery.disableAnimationsOf(c)
-                                ? 1.045
-                                : 1,
-                            duration: const Duration(milliseconds: 130),
-                            curve: Curves.easeOutCubic,
-                            child: child,
-                          ),
-                        ),
-                        child: RefugeSegmentSurface.lens(
-                          radius: height,
-                          pressed: pressed,
-                        ),
-                      ),
-                      Positioned.fill(
-                        child: Row(
-                          children: [
-                            for (final (i, label) in labels.indexed)
-                              Expanded(
-                                child: Semantics(
-                                  selected: widget.value == i,
-                                  button: true,
-                                  child: CupertinoButton(
-                                    padding: EdgeInsets.zero,
-                                    minimumSize: Size.zero,
-                                    onPressed: () => widget.onChanged(i),
-                                    child: RefugeText(
-                                      label,
-                                      style: TextStyle(
-                                        fontSize: 14,
-                                        height: 20 / 14,
-                                        fontWeight: FontWeight.w600,
-                                        color: widget.value == i
-                                            ? cs.primary
-                                            : cs.onSurfaceVariant,
-                                      ),
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    if (!prism.LiquidGlassScope.of(c)) indicator(cell, height),
+                    Positioned.fill(
+                      left: 5,
+                      right: 5,
+                      child: Row(
+                        children: [
+                          for (final (i, label) in labels.indexed)
+                            Expanded(
+                              child: Semantics(
+                                selected: widget.value == i,
+                                button: true,
+                                child: CupertinoButton(
+                                  padding: EdgeInsets.zero,
+                                  minimumSize: Size.zero,
+                                  onPressed: () => widget.onChanged(i),
+                                  child: RefugeText(
+                                    label,
+                                    style: TextStyle(
+                                      fontSize: 14,
+                                      height: 20 / 14,
+                                      fontWeight: FontWeight.w600,
+                                      color: widget.value == i
+                                          ? cs.primary
+                                          : cs.onSurfaceVariant,
                                     ),
                                   ),
                                 ),
                               ),
-                          ],
-                        ),
+                            ),
+                        ],
                       ),
-                    ],
-                  ),
+                    ),
+                    if (prism.LiquidGlassScope.of(c)) indicator(cell, height),
+                  ],
                 ),
-              );
-            },
-          ),
+              ),
+            );
+          },
         ),
       ),
     );
   }
+
+  Widget indicator(double cell, double height) => AnimatedBuilder(
+    animation: position,
+    builder: (_, child) => Positioned(
+      top: 5,
+      bottom: 5,
+      left:
+          5 + cell * position.value.clamp(0.0, (labels.length - 1).toDouble()),
+      width: cell,
+      child: IgnorePointer(child: child),
+    ),
+    child: RefugeSegmentSurface.lens(radius: height, pressed: pressed),
+  );
 }

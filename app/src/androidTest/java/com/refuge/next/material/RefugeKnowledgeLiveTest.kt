@@ -7,7 +7,24 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class RefugeKnowledgeLiveTest {
-    @Test fun publicCataloguesLoadAndResolveRealDetails() = runBlocking {
+    @Test fun publicEquipmentPricesResolveByUuid() = runBlocking {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val repository = WikiTerminalRepository(context, ProductionTranslationRepository(context))
+        val samples = listOf(
+            "f72ca643-b48c-4f6e-abb7-d5bc8eb261aa" to TerminalCategory.SHIP_COMPONENTS,
+            "a7dd60d3-10bf-473d-9de5-747071885573" to TerminalCategory.SHIELDS,
+        )
+        val evidence = samples.map { (id, category) ->
+            val response = repository.detail(TerminalItem(id, "", "", category, emptyList(), "", "", ""))
+            val listing = response.shops.first { it.price > 0 && it.terminal.isNotBlank() }
+            assertEquals(id, response.id)
+            assertTrue(response.name.isNotBlank())
+            "${response.name}  ${listing.terminal}  ${listing.price} aUEC  ${listing.version}"
+        }
+        evidenceFile("live-component-shops.txt").writeText(evidence.joinToString("\n"))
+    }
+
+    @Test fun missionsResolveBilingualObjectives() = runBlocking {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val knowledge = TerminalKnowledgeRepository(context)
         val missions = knowledge.missions()
@@ -16,11 +33,21 @@ class RefugeKnowledgeLiveTest {
         assertEquals("[DESTINATION] Errand", missions.text(errand, "title", false))
         assertTrue(missions.text(errand, "title", true).let { "[DESTINATION]" in it && it != errand.optString("title") })
         assertEquals(missions.version, TerminalKnowledgeRepository(context).cachedMissionCatalog()?.version)
+        evidenceFile("live-missions.txt").writeText("${missions.version}  ${missions.missions.size}")
+    }
+
+    @Test fun blueprintVersionAndMaterialsAreLive() = runBlocking {
+        val knowledge = TerminalKnowledgeRepository(InstrumentationRegistry.getInstrumentation().targetContext)
         val blueprints = knowledge.blueprints("", "FPSWeapons", 1, false, refresh = true)
         assertTrue(blueprints.total > 0)
         assertTrue("SCM website config must supply a real version", blueprints.version.isNotBlank())
         val detail = knowledge.blueprint(blueprints.rows.first().getLong("id"), refresh = true)
         assertTrue(detail.objects("slots").isNotEmpty())
+        evidenceFile("live-blueprints.txt").writeText("${blueprints.version}  ${blueprints.total}")
+    }
+
+    @Test fun erkulManifestAndShipPerformanceAreLive() = runBlocking {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
         val erkul = ErkulLoadoutRepository.shared(context)
         val catalog = erkul.catalog("LIVE", refresh = true)
         assertFalse("Erkul manifest must have been checked online", catalog.offline)
@@ -30,6 +57,6 @@ class RefugeKnowledgeLiveTest {
         val publishedBurst = vessel.obj("precomputed").obj("dps").getDouble("burst")
         val slots = resolveErkulSlots(vessel, catalog, org.json.JSONObject())
         assertEquals(publishedBurst, calculateErkulMetrics(vessel, slots, org.json.JSONObject()).burst, 0.5)
-        evidenceFile("live-catalogues.txt").writeText("Missions ${missions.version}: ${missions.missions.size}\nBlueprints FPSWeapons: ${blueprints.total}\nErkul ${catalog.version}: ${catalog.ships.size}\nAvenger Stalker burst: $publishedBurst\n")
+        evidenceFile("live-erkul.txt").writeText("${catalog.version}  ${catalog.ships.size}  Avenger Stalker DPS $publishedBurst")
     }
 }

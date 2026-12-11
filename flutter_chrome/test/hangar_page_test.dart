@@ -725,7 +725,7 @@ void main() {
       await t.pumpAndSettle();
       await t.tap(find.text('计算升级路线'));
       await t.pumpAndSettle();
-      expect(find.text('按标价估算的总成本'), findsOneWidget);
+      expect(find.text('预估总成本'), findsOneWidget);
       expect(find.text('升级后总成本'), findsNothing);
     },
   );

@@ -1,3 +1,4 @@
+import '../catalog_query.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import '../app_api.dart';
@@ -11,6 +12,8 @@ String storeError(Object error) =>
     error is PlatformException ? error.message ?? '暂时无法读取数据' : error.toString();
 
 class StoreController extends ChangeNotifier {
+  StoreController({this.onSessionExpired});
+  final VoidCallback? onSessionExpired;
   bool throttled = false;
   List<StoreRow> products = [], visible = [];
   Map<String, int> visibleIndex = {};
@@ -32,20 +35,22 @@ class StoreController extends ChangeNotifier {
     this.order = order ?? this.order;
     this.band = band ?? this.band;
     warbondOnly = warbond ?? warbondOnly;
-    final q = search.trim().toLowerCase();
+    final q = CatalogQuery(search);
     visible = products.where((p) {
       final price = p['price'] as int;
       return p['category'] == this.category &&
           (!warbondOnly || p['warbond'] == true) &&
-          (q.isEmpty ||
-              [
-                p['name'],
-                p['alias'],
-                p['title'],
-                p['metadata'],
-                p['manufacturer'] ?? '',
-                p['description'],
-              ].any((s) => s.toString().toLowerCase().contains(q))) &&
+          q.matches([
+            p['name'],
+            p['alias'],
+            p['title'],
+            p['metadata'],
+            p['manufacturer'] ?? '',
+            p['description'],
+            p['originalMetadata'],
+            p['translatedMetadata'],
+            p['id'],
+          ]) &&
           (this.band == '全部' ||
               (this.band == '0–100' && price <= 10000) ||
               (this.band == '100–500' && price > 10000 && price <= 50000) ||
@@ -67,7 +72,11 @@ class StoreController extends ChangeNotifier {
     notifyListeners();
   }
 
+  bool? _useTranslated;
+  int _namesRevision = 0;
+
   void useItemNames(bool translated) {
+    _useTranslated = translated;
     products = [
       for (final product in products)
         {
@@ -81,6 +90,31 @@ class StoreController extends ChangeNotifier {
     filter();
   }
 
+  Future<void> relabel(bool translated) async {
+    final token = ++_namesRevision;
+    useItemNames(translated);
+    try {
+      final data = await appMap('store.products', {'mode': 'cache'});
+      if (closed || token != _namesRevision) return;
+      final current = {
+        for (final row in storeRows(data['products'])) row['id']: row,
+      };
+      products = [
+        for (final row in products)
+          {
+            ...row,
+            if (current[row['id']] case final cached?) ...{
+              'alias': cached['alias'],
+              'translatedMetadata': cached['translatedMetadata'],
+            },
+          },
+      ];
+      useItemNames(translated);
+    } on Exception {
+      // Names from the previous snapshot remain usable.
+    }
+  }
+
   Future<void> load({bool refresh = false}) async {
     final id = ++revision;
     loading = true;
@@ -90,7 +124,11 @@ class StoreController extends ChangeNotifier {
     void accept(StoreRow data) {
       categories = (data['categories'] as List).cast<String>();
       products = storeRows(data['products']);
-      filter();
+      if (_useTranslated case final translated?) {
+        useItemNames(translated);
+      } else {
+        filter();
+      }
     }
 
     try {
@@ -108,6 +146,8 @@ class StoreController extends ChangeNotifier {
       if (active()) {
         throttled = e is PlatformException && e.code == 'rsi_store_throttled';
         error = storeError(e);
+        if (e is PlatformException && e.code == 'rsi_session_expired')
+          onSessionExpired?.call();
       }
     } finally {
       if (active()) {

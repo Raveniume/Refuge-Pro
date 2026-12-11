@@ -38,6 +38,16 @@ class CatalogCartTest {
         assertThrows(IllegalArgumentException::class.java) { catalogCartVariables("demo-item") }
     }
 
+    @Test fun limitedCreditAddChecksStockVariantAccountAndCartAtSubmitTime() {
+        val offer = parseCatalogCartOffer(fixture(), "one", "42").copy(creditWave = true, inCart = 0,
+            maximumToAdd = 1, availableNow = true, stockLimited = true)
+        validateCatalogCartAdd(offer, offer, 1)
+        for (ineligible in listOf(offer.copy(account = "other"), offer.copy(isWarbond = true),
+            offer.copy(inCart = 1), offer.copy(availableNow = false), offer.copy(stockLimited = false))) {
+            assertThrows(IllegalStateException::class.java) { validateCatalogCartAdd(offer, ineligible, 1) }
+        }
+    }
+
     @Test fun onlyExplicitBooleanAcknowledgementCompletesTheRequest() {
         fun result(value: String) = JSONObject("""{"data":{"store":{"cart":{"mutations":{"add":$value}}}}}""")
         assertTrue(catalogCartAcknowledgement(result("true")))

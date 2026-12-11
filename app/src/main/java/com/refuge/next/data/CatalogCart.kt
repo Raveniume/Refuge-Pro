@@ -14,6 +14,8 @@ data class CatalogCartOffer(
     val needsCartReview: Boolean = false,
     val isWarbond: Boolean = false,
     val stockLimited: Boolean = false,
+    val availableNow: Boolean = false,
+    val creditWave: Boolean = false,
 )
 
 interface CatalogCartGateway {
@@ -82,11 +84,16 @@ internal fun parseCatalogCartOffer(response: JSONObject, account: String, sku: S
     }
     val remaining = if (available) (maximum - inCart).coerceIn(0, maxOf(5, minimum)) else 0
     return CatalogCartOffer(account, sku, item.getString("title"), cents, minimum, remaining, inCart,
-        isWarbond = item.optBoolean("isWarbond"), stockLimited = stock.opt("unlimited") == false)
+        isWarbond = item.optBoolean("isWarbond"), stockLimited = stock.opt("unlimited") == false,
+        availableNow = stock.opt("available") == true)
 }
 
 internal fun validateCatalogCartAdd(confirmed: CatalogCartOffer, current: CatalogCartOffer, quantity: Int) {
     check(confirmed.account == current.account && confirmed.sku == current.sku) { "账户或 SKU 已变更，请重新确认" }
+    if (confirmed.creditWave) {
+        check(current.stockLimited && !current.isWarbond && current.availableNow && quantity == 1) { "该普通版当前没有可购库存" }
+        check(current.inCart == 0) { "该舰船已在官网购物车" }
+    }
     check(confirmed.isWarbond == current.isWarbond) { "商品版本已变更，请重新确认" }
     check(confirmed.unitUsdCents == current.unitUsdCents) { "商品价格已变更，请更新报价并重新确认" }
     check(quantity in confirmed.minimum..confirmed.maximumToAdd && quantity in current.minimum..current.maximumToAdd) {

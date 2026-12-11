@@ -11,6 +11,30 @@ import 'package:refuge_chrome/strings.dart';
 
 void main() {
   testWidgets(
+    'a presence lookup begun before a selection cannot overwrite it on late delivery',
+    (t) async {
+      final read = Completer<Map<String, dynamic>>();
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(refugeApi, (call) async {
+        if (call.method == 'profile.get')
+          return {'presence': 'ONLINE', 'presenceRevision': 1};
+        if (call.method == 'profile.readPresence') return await read.future;
+        return {'presence': 'AWAY', 'presenceRevision': 2, 'synced': true};
+      });
+      addTearDown(() => messenger.setMockMethodCallHandler(refugeApi, null));
+      final model = RefugeAccountState();
+      addTearDown(model.dispose);
+      await model.cachedProfile;
+      final earlier = model.refreshPresence();
+      await model.setPresence('AWAY');
+      read.complete({'presence': 'ONLINE', 'presenceRevision': 2});
+      await earlier;
+      expect(model.profile['presence'], 'AWAY');
+    },
+  );
+
+  testWidgets(
     'a slow presence write keeps the newest selection and skips superseded writes',
     (tester) async {
       final messenger =

@@ -1,5 +1,16 @@
 # Changelog
 
+## 4.4.0 (2026-12-12)
+
+- Top selectors lift and refract their labels on press and drag. Vehicle details use wide artwork. Upgrade totals sit above the purchase action, and product actions float above the scrolling page. The accent editor shows RGB values with stronger contrast. Updated the bundled RefugeNext dictionary to 1.2.6 and fixed Luminalia reward and pistol variant names.
+- Equipment records in the encyclopedia and loadout editor now combine Wiki and Erkul data. LIVE builds are labelled separately and shop quotes retain Finder and UEX attribution. Revised blueprint, mission, ship picker, component, cart and upgrade confirmation layouts support larger text.
+- Ship upgrades now open on a two-ship summary. Pick either endpoint, switch available editions inline and review the RSI price difference before opening the official cart.
+- Limited ships sit beside the store filters. Standard-edition offers recheck the account, SKU, stock and current cart. A ship already in the cart can go straight to official checkout for store credit.
+- Eligible source ships are cached per account and edition. Selections survive rate limiting, and upgrade requests respect the server’s retry interval.
+- Hangar plans use the specific pledge selected as the starting ship. The estimate appears immediately, then the app checks source-specific store offers. Unconfirmed buyback prices and estimated running costs are marked.
+- Settings add appearance previews, a black theme and custom accents. Language changes, bilingual search and dictionary refresh have been refined. Store details use the SKU’s artwork, contents and price, and equipment details bring together specifications and purchase locations.
+- The live Erkul catalog returned HTTP 403 during device testing. Wiki equipment data and UEX prices were available. Signed-in RSI hangar reads, store refresh and CCU quotes were verified. Checkout remains on the official site.
+
 ## 4.3.0 (2026-12-11)
 
 - Change presence again while Spectrum syncs. The last choice wins. Hangar reads try to recover rotated website credentials and show a brief sign-in prompt on confirmed expiry.

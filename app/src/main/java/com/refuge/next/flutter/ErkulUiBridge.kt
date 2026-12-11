@@ -20,11 +20,14 @@ internal class ErkulUiBridge(private val data: RefugeData) {
         val cat = if (method == "erkul.component") repo.equipmentCatalog(branch, a["refresh"] == true)
             ?: error("无法读取 Erkul 组件目录")
             else if (a["refresh"] == true) repo.catalog(branch, refresh = true).also { check(!it.offline) { "无法连接 Erkul" } }
-            else repo.cachedCatalog(branch) ?: repo.restoreCatalog(branch) ?: repo.catalog(branch)
+            else repo.cachedCatalog(branch) ?: repo.restoreCatalog(branch) ?: run {
+                check(a["cacheOnly"] != true) { "Erkul 本地目录为空" }
+                repo.catalog(branch)
+            }
         val shipId = a.string("ship")
         val summary = (if (shipId.isEmpty()) cat.ships.firstOrNull() else cat.ships.firstOrNull {
             it.optString("className").equals(shipId,true) || it.itemName().equals(shipId,true)
-        }) ?: error("未找到该舰船")
+        }) ?: cat.ships.firstOrNull()?.takeIf { a["allowDefaultShip"] == true } ?: error("未找到该舰船")
         val id = summary.getString("className")
         val ship = repo.ship(cat,summary)
         val shipReference = references.cached().find(summary.itemName())
@@ -34,7 +37,7 @@ internal class ErkulUiBridge(private val data: RefugeData) {
             "alias" to displayName(i.itemName(), true,data.translation,true,i.optString("className")))
         val finderPrices = if (method == "erkul.component") repo.prices(refresh = a["cacheOnly"] != true) else null
         // Read the remote manifest and ship before locking the editable draft.
-        return draftLock.withLock {
+        val result = draftLock.withLock {
             val build = a.int("slot").coerceIn(0,3)
             var draft = repo.loadDraft(branch,cat.version,id,build)
             var slots = resolveErkulSlots(ship,cat,draft.obj("overrides"))
@@ -43,6 +46,7 @@ internal class ErkulUiBridge(private val data: RefugeData) {
             if (method == "erkul.component") {
                 val part = checkNotNull(target?.item) { "该挂点没有安装组件" }
                 return@withLock mapOf(
+                    "id" to part.optString("ref"), "category" to erkulEquipmentCategory(part)?.name,
                     "name" to name(part), "originalName" to part.itemName(), "className" to part.optString("className"),
                     "description" to part.obj("i18n").optString("description"),
                     "blueprint" to (part.has("craftingBlueprint") && !part.isNull("craftingBlueprint")),
@@ -202,6 +206,18 @@ internal class ErkulUiBridge(private val data: RefugeData) {
                         "滚转 (°/s)" to metric(flightParams.obj("maxAngularVelocity").number("y") ?: flight.number("roll"))))
                 ) + defensiveSections(ship, active, power))
         }
+        if (method != "erkul.component" || branch != "LIVE") return result
+        val ref = result["id"] as? String ?: return result
+        val category = TerminalCategory.entries.find { it.name == result["category"] } ?: return result
+        val known = data.terminal.awaitCachedItems().singleOrNull { it.id.equals(ref, true) && it.category == category }
+        val item = known ?: TerminalItem(ref, result["originalName"].toString(), "", category, emptyList(), "—", "—", "", className = result["className"] as? String)
+        val detailed = if (a["refresh"] == true) data.terminal.detail(item) else item
+        if (cat.referenceEquipment(detailed) == null) return result
+        val wikiSections = detailed.componentWikiSections()
+        return result + mapOf(
+            "sections" to (result["sections"] as List<*>) + wikiSections,
+            "shopSections" to equipmentPurchaseSections(finderPrices, ref, branch, cat.version, detailed.shops),
+        )
     }
 }
 
@@ -267,22 +283,60 @@ internal fun erkulFinderUrl(className: String?): String? = className?.takeIf { i
     "https://erkul.games/finder?item=" + java.net.URLEncoder.encode(it, "UTF-8")
 }
 
-internal fun erkulPurchaseSections(prices: JSONObject?, ref: String, branch: String, version: String?): List<Map<String,Any>> {
-    if (prices == null || ref.isBlank()) return emptyList()
-    val priceVersion = prices.obj("catalog").optString(branch)
-    if (priceVersion.isBlank() || (version != null && version != priceVersion)) return emptyList()
-    val vendors = prices.obj("terminals")
-    val rows = prices.obj("items").objects(ref)
-        .mapNotNull { listing ->
-            val buy = listing.number("buy")?.takeIf { it > 0 } ?: return@mapNotNull null
-            val terminal = vendors.optJSONObject(listing.optInt("terminal").toString()) ?: return@mapNotNull null
-            val path = listOf("system", "planet", "moon", "city", "station", "outpost", "name")
-                .mapNotNull { key -> (terminal.opt(key) as? String)?.takeIf { it.isNotBlank() } }.distinct()
-            if (path.isEmpty()) null else path.joinToString("  ") to buy
-        }.distinct().sortedBy { it.second }
-    if (rows.isEmpty()) return emptyList()
-    return listOf(section("购买地点  $priceVersion", rows.map { it.first to it.second.display(" aUEC") } +
-        listOf("更新日期" to prices.optString("generatedAt").substringBefore('T'))))
+internal fun TerminalItem.componentWikiSections() = terminalSpecificationSections().map {
+    section(listOfNotNull(it.title, sourceVersion?.let { v -> "Wiki  $v" }).joinToString("  "), it.rows)
+}
+    .ifEmpty {
+        val p = performance ?: return@ifEmpty emptyList()
+        val rows = listOf("质量 (kg)" to p.massKg, "护盾 (HP)" to p.shieldHp, "护盾恢复" to p.shieldRegen,
+            "爆发 DPS" to p.burstDps, "持续 DPS" to p.sustainedDps, "供电" to p.powerGeneration, "散热" to p.coolingGeneration)
+            .filter { it.second != null }
+        if (rows.isEmpty()) emptyList() else listOf(section("Wiki  ${sourceVersion.orEmpty()}".trim(), rows))
+    }
+
+private data class EquipmentQuote(
+    val path: String, val shop: String, val location: String?, val price: Double, val attribution: String,
+) {
+    // Both sources must identify the outlet AND its locality before two quotes collapse.
+    fun identity(): Triple<String, String, Double> {
+        val place = location?.trim()?.lowercase().orEmpty()
+        val outlet = shop.trim().lowercase()
+        val canonical = if (place.isEmpty()) path.lowercase() else outlet.removeSuffix(" - $place")
+        return Triple(place, canonical, price)
+    }
+}
+
+internal fun erkulPurchaseSections(prices: JSONObject?, ref: String, branch: String, version: String?) =
+    equipmentPurchaseSections(prices, ref, branch, version, emptyList())
+
+internal fun equipmentPurchaseSections(prices: JSONObject?, ref: String, branch: String, version: String?, wiki: List<ComponentShop>): List<Map<String, Any>> {
+    val quotes = mutableListOf<EquipmentQuote>()
+    fun credit(source: String, build: String, date: String?): String =
+        listOfNotNull(source, build, date?.substringBefore('T')?.takeIf(String::isNotBlank)).joinToString("  ")
+    val finderBuild = prices?.obj("catalog")?.optString(branch)
+    if (prices != null && sameEquipmentBuild(version, finderBuild) && ref.isNotBlank()) {
+        val attribution = credit("Erkul Finder", finderBuild!!, prices.optString("generatedAt"))
+        val vendors = prices.obj("terminals")
+        for (listing in prices.obj("items").objects(ref)) {
+            val buy = listing.number("buy")?.takeIf { it > 0 } ?: continue
+            val terminal = vendors.optJSONObject(listing.optInt("terminal").toString()) ?: continue
+            fun place(key: String) = (terminal.opt(key) as? String)?.trim()?.takeIf(String::isNotEmpty)
+            val shop = place("name") ?: continue
+            val path = listOf("system", "planet", "moon", "city", "station", "outpost", "name").mapNotNull(::place).distinct()
+            val nearest = listOf("outpost", "station", "city", "moon", "planet").firstNotNullOfOrNull(::place)
+            quotes += EquipmentQuote(path.joinToString("  "), shop, nearest, buy, attribution)
+        }
+    }
+    if (branch == "LIVE") for (shop in wiki) {
+        if (!shop.version.contains("LIVE", true) || shop.price <= 0) continue
+        val path = listOfNotNull(shop.location, shop.terminal).distinct().joinToString("  ")
+        quotes += EquipmentQuote(path, shop.terminal, shop.location, shop.price, credit("UEX", shop.version, shop.updated))
+    }
+    return quotes.sortedBy { it.price }.groupBy(EquipmentQuote::identity).values
+        .groupBy { listings -> listings.map { it.attribution }.distinct().joinToString(" / ") }
+        .map { (attribution, offers) ->
+            section(attribution, offers.map { rows -> rows.first().let { it.path to it.price.display(" aUEC") } })
+        }
 }
 
 internal fun erkulComponentRows(item: JSONObject): List<Pair<String, String>> = buildList {

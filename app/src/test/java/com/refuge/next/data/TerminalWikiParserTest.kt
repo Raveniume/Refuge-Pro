@@ -6,6 +6,18 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class TerminalWikiParserTest {
+    @Test fun purchaseLocationsRoundTripWithReportedBuildAndLatestQuote() {
+        val item = TerminalItem("id", "M5A Cannon", "Behring", TerminalCategory.SHIP_COMPONENTS, emptyList(), "—", "—", "")
+        fun listing(price: Int, date: String, build: String) = mapOf("terminal_name" to "CRU-L5", "price_buy" to price,
+            "starmap_location" to mapOf("name" to "Beautiful Glen"), "date_updated" to date, "game_version" to build)
+        val build = "4.10.3-LIVE.13165946"
+        val source = mapOf("uex_prices" to mapOf("purchase" to listOf(listing(1, "2026-11-20", build),
+            listing(75145, "2026-11-30", build), listing(42, "2026-12-01", "4.11-PTU"), listing(0, "2026-12-02", build))))
+        val enriched = TerminalWikiParser.enrich(item, source)
+        assertEquals(listOf(ComponentShop("CRU-L5", "Beautiful Glen", 75145.0, build, "2026-11-30")), enriched.shops)
+        assertEquals(enriched.shops, TerminalWikiParser.enrich(item, TerminalWikiParser.snapshot(enriched)).shops)
+    }
+
     @Test fun shieldArtworkUsesGameIdentityInExistingSnapshots() {
         val id = "a7dd60d3-10bf-473d-9de5-747071885573"
         val item = TerminalItem(id, "Citadel", "Basilisk", TerminalCategory.SHIELDS, emptyList(), "—", "—", "",

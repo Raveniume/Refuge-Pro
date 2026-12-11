@@ -17,6 +17,7 @@ class RefugeAccountState extends ChangeNotifier {
   bool _disposed = false;
   bool _changingPresence = false;
   int _presenceRevision = -1;
+  int _selectionRevision = 0;
   bool get changingPresence => _changingPresence;
 
   Future<Map<String, dynamic>> _load() async {
@@ -53,9 +54,13 @@ class RefugeAccountState extends ChangeNotifier {
 
   Future<void> _readPresence() async {
     if (_disposed || _changingPresence) return;
+    final selectedBeforeRead = _selectionRevision;
     try {
       final next = await appMap('profile.readPresence');
-      if (next['presence'] != null) acceptProfile(next);
+      if (selectedBeforeRead == _selectionRevision &&
+          next['presence'] != null) {
+        acceptProfile(next);
+      }
     } on Exception {
       // Keep the saved status while Spectrum is unavailable.
     }
@@ -65,6 +70,7 @@ class RefugeAccountState extends ChangeNotifier {
   Future<bool>? _writingPresence;
   Future<bool> setPresence(String value) {
     if (_disposed) return Future.value(false);
+    _selectionRevision++;
     _pendingPresence = value;
     _changingPresence = true;
     profile = {...profile, 'presence': value};
@@ -218,7 +224,10 @@ class RefugeAccountAvatar extends StatelessWidget {
       state: state,
       builder: (open) => Semantics(
         label: interfaceLabel(c, '在线状态'),
-        value: interfaceLabel(c, RefugePresenceMenu.labels[profile['presence']] ?? ''),
+        value: interfaceLabel(
+          c,
+          RefugePresenceMenu.labels[profile['presence']] ?? '',
+        ),
         button: true,
         child: CupertinoButton(
           padding: EdgeInsets.zero,
