@@ -24,6 +24,8 @@ Flutter analyze、75 项 Flutter 测试、180 项 Android 单测通过。Android
 
 共享设备以相同本机签名保留数据覆盖安装含苹方的个人版本，SHA-256 为 `ec34a0012137e663f182c943185e33f3c201f3746143fa669608dd74b3e42c26`。公开版使用独立正式签名，未在该设备覆盖安装。
 
+[v4.5.0](https://github.com/Raveniume/Refuge-Pro/releases/tag/v4.5.0) 已发布为最新稳定版。[签名构建](https://github.com/Raveniume/Refuge-Pro/actions/runs/48875949934) 通过。回下载的 APK 为 58,462,449 字节，SHA-256 为 `207098061c5b7d8948ceb74c72c193654f6eede98972067f69195b74d11a15cb`。确认包名与上一版相同、版本号 33、签名证书一致，三个 ABI 的 AOT 和引擎齐全，未包含个人字体。双语发布说明与更新日志一致。
+
 # 4.4.0 (32) 验收
 
 ## 最终构建
