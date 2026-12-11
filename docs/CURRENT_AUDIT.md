@@ -10,6 +10,8 @@
 
 含苹方的本机个人 APK 已覆盖安装，SHA-256 为 `24570aa7b475b6422862fc3d61194350120fa842d6183e72a0914d9ceca54ee6`。公开版单独构建并使用正式证书签名。下列记录属于此前候选。
 
+正式 Release 已设为 GitHub 最新稳定版。已下载附件并核对包名、版本、三种 ABI、双语说明与上一版签名证书。公开包为 58,425,733 字节，SHA-256 为 `34f86270b03903b4adc8d56c80224d28a8fa34347f102558f9a0adeea2f6bd70`，包内不含自用字体。共享模拟器覆盖安装的是同机签名自用包。[正式发布页](https://github.com/Raveniume/Refuge-Pro/releases/tag/v4.4.0)
+
 ## 12 月 12 日复验
 
 共享 Pixel 7 已重启并保留原应用数据。Erkul Calculator 的生产网页与 JavaScript 均正常响应；网页声明的 LIVE 目录由独立 CDN 提供，本轮 Android 实时测试为 HTTP 403。已使用 Wiki 的公开 UUID 详情验证 M5A、Citadel 的规格和商店报价。相同组件的不同 LIVE 构建在详情中列为只读版本参考；合并报价保留来源、版本、日期。仅用当前配装构建的数据计算，PTU 单独保存。
