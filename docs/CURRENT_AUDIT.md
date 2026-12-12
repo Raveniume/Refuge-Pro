@@ -25,6 +25,8 @@
 
 重复采样波动较大。4.6.1 上一次上滑和下滑的 SurfaceView 分别为 202.75 ms（6 个间隔）和 229.99 ms（7 个间隔）。搜索和滚动存在长帧，最终 SurfaceView 样本不足，无法据此得出性能提升结论。
 
+[4.6.1 正式版](https://github.com/Raveniume/Refuge-Pro/releases/tag/v4.6.1) 已作为最新稳定版发布。[GitHub Actions](https://github.com/Raveniume/Refuge-Pro/actions/runs/48938667009) 成功。回下载的正式 APK 为 59,178,968 字节，SHA-256 为 `c5edb5adb79df1c42d44e0a11058702c4e7a62d17bb1bda0e2f16ffe1e56b4e3`。已核对中英文发布说明、正式证书与上版相同、包名、版本号 35、三种 ABI 的 Flutter 引擎和 AOT 文件，确认没有个人字体。三个图片索引逐字节匹配 v4.6.1 标签。共享设备已保留数据安装苹方个人版，现场复核行政版总览、全屏和同帖双图。
+
 # 4.6.0 (34) 验收
 
 ## 会话与数据
