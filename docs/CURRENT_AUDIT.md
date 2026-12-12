@@ -22,6 +22,8 @@ Flutter analyze 无问题，77 项 Flutter 测试、189 项 Android 单测通过
 
 含苹方的本机个人包保留数据覆盖安装，SHA-256 为 `3821b53d39f03a43f6209bb911f29f56bc6df5cc83a060f55688370c15c1e5a1`。正式版使用独立签名，未在本机覆盖个人包。
 
+[v4.6.0](https://github.com/Raveniume/Refuge-Pro/releases/tag/v4.6.0) 已发布为最新稳定版。[签名构建](https://github.com/Raveniume/Refuge-Pro/actions/runs/48921313978) 成功。下载的 APK 为 59,139,450 字节，SHA-256 为 `3f8714b0bd657b39b8de8e81c07ab36e38ca40b1d9f121b5fb5680c0e77b8655`。已核验发布说明、包名、版本号 34、三种 ABI 的 AOT 文件和引擎、正式签名证书与上版一致，未包含个人字体。
+
 # 4.5.0 (33) 验收
 
 ## 商店与机库
