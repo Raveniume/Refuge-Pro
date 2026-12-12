@@ -27,7 +27,7 @@ internal class ErkulUiBridge(private val data: RefugeData) {
         val shipId = a.string("ship")
         val summary = (if (shipId.isEmpty()) cat.ships.firstOrNull() else cat.ships.firstOrNull {
             it.optString("className").equals(shipId,true) || it.itemName().equals(shipId,true)
-        }) ?: cat.ships.firstOrNull()?.takeIf { a["allowDefaultShip"] == true } ?: error("未找到该舰船")
+        }) ?: cat.ships.singleOrNull { a.string("shipName").isNotBlank() && it.itemName().equals(a.string("shipName"), true) } ?: cat.ships.firstOrNull()?.takeIf { a["allowDefaultShip"] == true } ?: error("未找到该舰船")
         val id = summary.getString("className")
         val ship = repo.ship(cat,summary)
         val shipReference = references.cached().find(summary.itemName())
@@ -55,7 +55,7 @@ internal class ErkulUiBridge(private val data: RefugeData) {
                     "size" to part.number("size")?.toInt(), "grade" to part.optString("grade"),
                     "maker" to cat.manufacturerOf(part),
                     "shopSections" to erkulPurchaseSections(finderPrices, part.optString("ref"), branch, cat.version),
-                    "sections" to listOf(section("Erkul  ${cat.version}", erkulComponentRows(part))),
+                    "sections" to listOf(section("Erkul", erkulComponentRows(part))),
                 )
             }
             if (method == "erkul.options") {
@@ -139,7 +139,7 @@ internal class ErkulUiBridge(private val data: RefugeData) {
             val availableFlight = controller?.let { slot -> cat.components.values.filter {
                 it.optString("type") == "FlightController" && erkulSlotAccepts(slot,it)
             }.sortedBy { it.itemName() }.map { selection(it) } }.orEmpty()
-            mapOf("version" to cat.version,"branch" to branch,"ship" to id, "name" to summary.itemName(), "slot" to build,
+            mapOf("version" to cat.version,"branch" to branch,"ship" to id, "name" to summary.itemName(), "originalName" to summary.itemName(), "slot" to build,
                 "photo" to shipReference?.images?.firstOrNull(), "manufacturer" to shipReference?.manufacturer?.let { if (chinese) data.translation.translate(it) else it },
                 "specs" to shipReference?.details?.filter { it.first in setOf("定位", "长 × 宽 × 高", "乘员") }?.map { (label, value) ->
                     when (label) {

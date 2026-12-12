@@ -199,6 +199,20 @@ class RefugePhotoCache extends CacheManager with ImageCacheManager {
     }
   }
 
+  // Keep the current full-size file available for region decoding. Oversized
+  // downloads participate in the usual disk limit once the viewer closes.
+  final _viewers = <String, int>{};
+  void retainPhoto(String key) =>
+      _viewers.update(key, (n) => n + 1, ifAbsent: () => 1);
+  void releasePhoto(String key) {
+    if ((_viewers[key] ?? 0) <= 1) {
+      _viewers.remove(key);
+    } else {
+      _viewers[key] = _viewers[key]! - 1;
+    }
+    _scheduleTrim();
+  }
+
   Future<void> trim() =>
       _trimming ??= _evict().whenComplete(() => _trimming = null);
 
@@ -222,6 +236,7 @@ class RefugePhotoCache extends CacheManager with ImageCacheManager {
       } on FileSystemException {
         continue;
       }
+      if (_viewers.containsKey(item.key)) continue;
       if (count >= maxObjects || bytes + length > maxBytes) {
         await removeFile(item.key);
         final file = await settings.fileSystem.createFile(item.relativePath);

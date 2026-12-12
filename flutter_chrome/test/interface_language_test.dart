@@ -7,6 +7,16 @@ import 'package:refuge_chrome/refuge_shell.dart';
 import 'package:refuge_chrome/pages/store_controller.dart';
 
 void main() {
+  test('melt value, eligibility, exchange and buyback remain distinct', () {
+    expect(englishLabel('可融'), 'Melt value');
+    expect(englishLabel('整包可融'), 'Package melt value');
+    expect(englishLabel('单件可融'), 'Melt value per pledge');
+    expect(englishLabel('回收'), 'Exchange');
+    expect(englishLabel('回购价'), 'Buyback price');
+    expect(englishLabel(r'可融 $25.00'), r'Melt value $25.00');
+    expect(englishLabel('起点认购可融价'), 'Starting pledge melt value');
+  });
+
   test('each bundled tool title, subtitle and group has English copy', () {
     final cache =
         jsonDecode(

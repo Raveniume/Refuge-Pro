@@ -59,7 +59,7 @@ internal class KnowledgeUiBridge(private val data: RefugeData) {
             val b = if (refresh) repo.blueprint(numeric,true) else repo.cachedBlueprint(numeric) ?: repo.blueprint(numeric)
             fun label(o: JSONObject, field: String) = o.optString(if (zh) field+"Cn" else field).ifBlank { o.optString(field) }
             val values = a["materials"] as? Map<*, *>
-            val sections = mutableListOf(section("制造",listOf("制造时间" to (b.optInt("craftTimeSeconds").toString()+" 秒"))))
+            val craftSeconds = b.optInt("craftTimeSeconds").takeIf { it > 0 }
             val materials = b.objects("slots").map { slot ->
                 val key = slot.optInt("slotIndex").toString()
                 val opts = slot.objects("options")
@@ -78,7 +78,7 @@ internal class KnowledgeUiBridge(private val data: RefugeData) {
             val ids = array("rewardMissionIds")
             val names = array(if (zh && b.optString("rewardMissionsCn").isNotBlank()) "rewardMissionsCn" else "rewardMissions")
             return mapOf("title" to b.blueprintTitle(zh),"source" to "SCM", "version" to b.optString("dataVersion"),"imageUrl" to b.optString("thumbnailUrlHd"),
-                "sections" to sections, "materials" to materials, "links" to (0 until ids.length()).map { i ->
+                "craftSeconds" to craftSeconds, "originalName" to b.optString("blueprintName").takeUnless { it == "null" }, "materials" to materials, "links" to (0 until ids.length()).map { i ->
                     mapOf("kind" to "missions", "id" to ids.optString(i), "title" to names.optString(i).ifBlank { "查看任务" }) })
         }
         val offset = a.int("offset").coerceAtLeast(0)

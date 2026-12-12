@@ -199,7 +199,12 @@ Future<T?> _showHangarSheet<T>(BuildContext c, Widget page) =>
     );
 
 Widget _panel(BuildContext c, String title, Widget body, {Widget? trailing}) =>
-    RefugeSheetPanel(title: title, body: body, trailing: trailing);
+    RefugeSheetPanel(
+      title: title,
+      body: body,
+      trailing: trailing,
+      edgeColor: prism.SurfaceLevel.page.colorOf(prism.Theme.of(c).colorScheme),
+    );
 
 Future<T?> _push<T>(BuildContext c, Widget page) =>
     Navigator.of(c).push<T>(prism.CardPageRoute<T>(builder: (_) => page));
@@ -853,7 +858,7 @@ class _HangarPageState extends State<HangarPage>
     );
   }
 
-  static const _sortLabels = ['最新入库', '最早入库', '价格从高到低', '价格从低到高'];
+  static const _sortLabels = ['最新入库', '最早入库', '可融价从高到低', '可融价从低到高'];
   int _compare(_Row a, _Row b) {
     if (sort >= 2) {
       final d = _price(a['price']).compareTo(_price(b['price']));
@@ -904,7 +909,7 @@ class _HangarPageState extends State<HangarPage>
     '保险',
     '价格',
     '赠送',
-    '回收',
+    '融船',
     '起始舰船',
     '目标舰船',
   ];
@@ -933,7 +938,7 @@ class _HangarPageState extends State<HangarPage>
       if (p >= 100 && p < 500) '价格/100–500',
       if (p >= 500) '价格/500+',
       '赠送/${r['gift'] == true ? '可赠送' : '不可赠送'}',
-      '回收/${r['reclaim'] == true ? '可回收' : '不可回收'}',
+      '融船/${r['reclaim'] == true ? '可融' : '不可融'}',
       if (r['from'] != null) "起始舰船/${r['from']}",
       if (r['to'] != null) "目标舰船/${r['to']}",
     };
@@ -1065,12 +1070,19 @@ class _FilterPageState extends State<_FilterPage> {
                           vertical: 8,
                         ),
                         child: RefugeText(
-                          key.substring(group.key.length + 1),
+                          group.key == '融船' &&
+                                  Localizations.localeOf(c).languageCode == 'en'
+                              ? (key.endsWith('/可融')
+                                    ? 'Meltable'
+                                    : 'Not meltable')
+                              : key.substring(group.key.length + 1),
                           style: TextStyle(
                             fontSize: 15,
                             fontWeight: FontWeight.w600,
                             color: chosen.contains(key)
-                                ? CupertinoColors.white
+                                ? (_accent(c).computeLuminance() > .179
+                                      ? CupertinoColors.black
+                                      : CupertinoColors.white)
                                 : _text(c),
                           ),
                         ),

@@ -308,7 +308,7 @@ class _FleetStackState extends State<_FleetStack>
       excludeSemantics: true,
       label: _s(active['name']),
       value:
-          "${_s(active['package'])}，价值 ${_s(active['current'])}，${_s(active['priceLabel'], '回收')} ${_s(active['price'])}，保险 ${_s(active['insurance'])}",
+          "${interfaceLabel(c, _s(active['package']))}，${interfaceLabel(c, '价值')} ${_s(active['current'])}，${interfaceLabel(c, _s(active['priceLabel'], '可融'))} ${_s(active['price'])}，${interfaceLabel(c, '保险')} ${_s(active['insurance'])}",
       increasedValue: multi ? _s(widget.ships[adjacent(1)]['name']) : null,
       decreasedValue: multi ? _s(widget.ships[adjacent(-1)]['name']) : null,
       onTap: open,
@@ -447,7 +447,7 @@ class _FleetCard extends StatelessWidget {
                         children: [
                           for (final m in [
                             ('价值', ship['current']),
-                            (_s(ship['priceLabel'], '回收'), ship['price']),
+                            (_s(ship['priceLabel'], '可融'), ship['price']),
                             ('保险', ship['insurance']),
                           ])
                             Expanded(

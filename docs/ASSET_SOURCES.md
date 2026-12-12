@@ -47,3 +47,11 @@ A local-only personal variant embeds seven locally supplied SC and TC faces. Its
 ## RSI store badges
 
 The concierge eagle comes from the official [Orion ConciergeIcon](https://cdn.robertsspaceindustries.com/orion-v3/icons/concierge-a01fde4a.svg). The app renders the eagle on the store card’s gold diamond. RSI's public [store client](https://static.robertsspaceindustries.com/plt-client/assets/main-DIqxwyK7.js) declares `TySku.productId`, `isVip`, `isWarbond`, and `tags.name`. The catalog uses the parent product ID for category, the VIP flag for the concierge mark, and explicit promotion tags for captions. An old cache retains its category subtitle but lacks the VIP flag and tags until a successful catalog refresh.
+
+## Ship illustrations
+
+[SC Org.Tools](https://scorg.tools/ship-information) supplies ship identities, measurements and projections. The [Hangar Link fleet canvas](https://hangar.link/fleet/canvas) and its [public manifest](https://hangar.link/ships.json) provide the default oblique renders and available fallback angles. Rebuild the URL index with `python scripts/update_ship_views.py`. The builder checks public image headers. Variants without a reliable match omit the view.
+
+The [vmxeo gallery](https://ko-fi.com/vmxeo/gallery) and [the artist’s RSI Community Hub profile](https://robertsspaceindustries.com/community-hub/user/vmxeo) are the artwork sources. The [Perseus post](https://ko-fi.com/i/IA0A11RIG9C) is linked to the artist’s corresponding Hub media. Run `python scripts/update_vmxeo_gallery.py` to refresh the index. The public Hub feed had five pages. The Ko-fi feed could not be fully enumerated. Its 480 px previews are separate from original files.
+
+Only link metadata ships with the app. Artwork stays on the original hosts. Hold a gallery tile to open the source. Small previews are loaded as needed, and tapping a high-resolution item downloads the original to the local image cache. Large textures use a bounded base image and a region decoder for the current zoom viewport. Open images are protected from cache eviction until dismissal.

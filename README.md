@@ -73,7 +73,7 @@ Refuge Pro 是一款采用 Flutter 界面、Kotlin 账户与数据服务的《St
 
 ## 本地构建
 
-**4.5.0（33）**在登录失效时切换到公开商店。商品图片标出礼宾和限时信息，整船附带涂装时归入舰船。详情优先显示匹配的中文介绍。升级规划纳入只有数量的回购记录，逐段显示累计成本和优惠。
+**4.6.0（34）**修正 RSI 会话续期和选船弹窗的滚动。舰船 Wiki 新增比例尺寸图、三视图、高清斜角图和 vmxeo 作品图库，补充性能、原厂配置和购买地点。改船支持同版本 Wiki 备用配装，蓝图集中显示图片、名称和制造时间。
 
 当前正式版为 **4.3.0（31）**。支持中英文界面、独立的物品译名和双语搜索。商店按账号显示目录，升级规划区分机库、商店和回购来源；工具统一收录在「我的 → 工具目录」。正式 APK 由 GitHub Releases 提供。参与开发前请阅读 [全局规则](AGENTS.md)、[文件管理](docs/FILE_MANAGEMENT.md)、[构建与验收](docs/BUILD.md) 和 [当前审查](docs/CURRENT_AUDIT.md)。
 
@@ -181,7 +181,7 @@ Download the latest APK from [GitHub Releases](https://github.com/Raveniume/Refu
 
 ## Build from source
 
-**4.5.0 (33)** switches to the public store when a session expires. Store artwork shows Concierge and limited-time badges. Ships with bonus paints stay in Ships. Product details use matching Chinese descriptions when available. The planner includes quantity-only buyback records and shows running costs and savings.
+**4.6.0 (34)** improves session renewal and ship picker scrolling. The encyclopedia adds scaled dimensions, multi-angle ship views, vmxeo artwork, stock fittings and purchase locations. The loadout editor supports version-matched Wiki fallback data. Blueprints group artwork, names and crafting time.
 
 **4.3.0 (31)** adds Chinese and English interfaces, bilingual item search, account-specific listings and inventory-aware CCU planning. Profile now contains a single tools directory above Settings. Published builds are available in GitHub Releases. See the [English changelog](CHANGELOG.en.md), [build instructions](docs/BUILD.md), and [current acceptance status](docs/CURRENT_AUDIT.md).
 

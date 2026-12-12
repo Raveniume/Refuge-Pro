@@ -5,6 +5,28 @@ import okhttp3.HttpUrl
 import org.json.JSONArray
 import org.json.JSONObject
 import org.jsoup.Jsoup
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.ExecutionException
+import java.util.concurrent.FutureTask
+
+/** Coalesce overlapping home-page requests that would otherwise rotate one login twice. */
+internal class RsiCsrfRefresh {
+    private val pending = ConcurrentHashMap<RsiSession, FutureTask<RsiSession>>()
+
+    fun read(snapshot: RsiSession, request: () -> RsiSession): RsiSession {
+        val newRead = FutureTask(request)
+        val existing = pending.putIfAbsent(snapshot, newRead)
+        val task = existing ?: newRead
+        try {
+            if (existing == null) task.run()
+            return task.get()
+        } catch (failure: ExecutionException) {
+            throw failure.cause ?: failure
+        } finally {
+            if (existing == null) pending.remove(snapshot, task)
+        }
+    }
+}
 
 internal val rsiCredentialNames = setOf("Rsi-Token", "_rsi_device", "Rsi-Account-Auth")
 
@@ -85,6 +107,15 @@ internal fun authenticatedAccountRead(body: JSONObject, requested: RsiSession): 
     }
 }
 
+/** The RSI site redirects /account/... to /en/account/... before returning its HTML. */
+internal fun rsiPageRoute(url: HttpUrl): String? {
+    if (!isRsiOrigin(url)) return null
+    val segments = url.encodedPath.trim('/').split('/')
+    val canonical = if (segments.size >= 2 && rsiLocale.matches(segments.first())) segments.drop(1) else segments
+    return "/" + canonical.joinToString("/")
+}
+private val rsiLocale = Regex("[a-z]{2}(?:-[A-Za-z]{2})?")
+
 internal fun authenticatedRsiPage(path: String, html: String): Boolean {
     if (path != "/account/pledges" && path != "/account/buy-back-pledges") return false
     val doc = Jsoup.parse(html)
@@ -113,8 +144,8 @@ internal fun JSONObject.confirmsAnonymousAccount(): Boolean =
 
 internal class RsiGraphqlUnauthorized : IllegalStateException("RSI GraphQL 请求失败：401")
 
-// Only the signed-in, read-only catalogue may repeat a request after renewal.
-internal suspend fun readStoreCatalogWithRenewal(
+// Repeat only read-only account and catalogue queries after renewal.
+internal suspend fun readRsiCatalogOrAccountWithRenewal(
     renew: suspend () -> Unit,
     read: suspend () -> JSONObject,
 ): JSONObject {

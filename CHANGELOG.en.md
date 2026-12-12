@@ -1,5 +1,15 @@
 # Changelog
 
+## 4.6.0 (2026-12-12)
+
+- Ship entries now include scaled dimensions, orthographic views, angled renders and related artwork by vmxeo. Pinch or double-tap a full-screen image for detail. The viewer decodes the visible region from the cached original.
+- Hangar values now distinguish single items from entire packages. Ko-fi pagination was unavailable, so the gallery is partial and links back to the artist.
+- Account, hangar and buyback reads renew expired sessions. Concurrent requests share a refresh and keep the latest credentials returned by RSI.
+- Ship pickers dismiss the keyboard on drag and fade the list below the search field. Upgrade routes show concise buyback information with approximate amounts marked. Account cards and filters have more consistent spacing and contrast.
+- Ship and blueprint artwork aligns with the card edge. Blueprints show crafting time and category filters. Loadouts show grouped mounts and comparisons with stock settings. The offline set includes the Avenger Stalker, Gladius, Arrow and Galaxy.
+- Wiki details group protection, flight, cargo, fuel, stock fittings and purchase locations. Charts use available game data. Raw catalog versions are hidden from detail views.
+- Erkul returned HTTP 403 during live checks. Wiki fittings remain available. Interactive power allocation requires Erkul data. If RSI has invalidated all login credentials, sign in again.
+
 ## 4.5.0 (2026-12-12)
 
 - An expired session switches the store to its public catalog. Signing in restores account offers. Public and member snapshots are stored separately.

@@ -1,5 +1,10 @@
 import '../interface_language.dart';
 import 'dart:async';
+import 'dart:math' as math;
+import 'dart:io' show File;
+import 'dart:typed_data';
+import 'dart:ui' as ui;
+import 'package:flutter/foundation.dart' show listEquals;
 
 // The Android module uses the Cupertino widgets shipped by the pinned SDK.
 // ignore: deprecated_member_use
@@ -20,6 +25,8 @@ import 'secondary_data.dart';
 import 'secondary_loadout.dart';
 
 export 'secondary_account.dart' show ProfilePage, SettingsPage, ToolsPage;
+
+part 'ship_visuals.dart';
 
 const _categories = {
   'VEHICLES': '载具',
@@ -169,14 +176,21 @@ class _TerminalPageState extends State<TerminalPage> {
       await notice(context, '筛选', '当前分类没有可用筛选项');
       return;
     }
-    final key = await chooseItem(context, '筛选', [
-      for (final facet in facets) {'id': facet['id'], 'name': facet['label']},
-    ], null);
+    final key = facets.length == 1
+        ? field(facets.single, 'id')
+        : await chooseItem(context, '筛选', [
+            for (final facet in facets)
+              {'id': facet['id'], 'name': facet['label']},
+          ], null);
     if (!mounted || key == null) return;
     final facet = facets.firstWhere((v) => v['id'] == key);
     final value = await chooseItem(context, field(facet, 'label'), [
       {'id': '', 'name': '全部'},
-      ...records(facet['values']),
+      for (final item in records(facet['values']))
+        if (widget.kind == 'blueprints')
+          {...item, 'name': _blueprintCategory(field(item, 'name'))}
+        else
+          item,
     ], filters[key]?.toString() ?? '');
     if (!mounted || value == null) return;
     if (value.isEmpty) {
@@ -191,10 +205,6 @@ class _TerminalPageState extends State<TerminalPage> {
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: catalog,
     builder: (context, _) {
-      final source = [
-        field(catalog.metadata, 'source'),
-        field(catalog.metadata, 'version'),
-      ].where((s) => s.isNotEmpty).join('  ');
       final page = SecondaryPage(
         title: _titles[widget.kind]!,
         root: widget.root,
@@ -346,8 +356,22 @@ class _TerminalPageState extends State<TerminalPage> {
               top: 0,
               bottom: 6,
             )
-          else if (!wiki && source.isNotEmpty)
-            inset(SectionLabel(source)),
+          else if (!wiki && catalog.rows.isNotEmpty)
+            inset(
+              Row(
+                children: [
+                  Expanded(child: SectionLabel('${catalog.total} 项')),
+                  refugeCatalogTool(
+                    context,
+                    filters.isEmpty ? '筛选' : '已筛选',
+                    RefugeGlyphs.filter,
+                    chooseFilter,
+                  ),
+                ],
+              ),
+              top: 0,
+              bottom: 6,
+            ),
           SliverPadding(
             padding: EdgeInsets.symmetric(horizontal: wiki ? 24 : 16),
             sliver: SliverList.builder(
@@ -357,12 +381,7 @@ class _TerminalPageState extends State<TerminalPage> {
                     name = field(r, 'name', field(r, 'title'));
                 final metadata = [
                   field(r, 'manufacturer'),
-                  switch (field(r, 'subtitle')) {
-                    'ShipWeapons' => '舰载武器',
-                    'FPSWeapons' => '单兵武器',
-                    'Components' => '舰船组件',
-                    final other => other,
-                  },
+                  _blueprintCategory(field(r, 'subtitle')),
                   if (r['tags'] is List)
                     ...(r['tags'] as List).whereType<String>().take(3),
                 ].where((s) => s.isNotEmpty && s != name).toSet().join('  ');
@@ -462,45 +481,16 @@ class _TerminalPageState extends State<TerminalPage> {
                     ),
                   );
                 }
-                final placeholder = ColoredBox(
-                  color: prism.Theme.of(
-                    context,
-                  ).colorScheme.surfaceContainerHigh,
-                  child: SizedBox.square(
-                    dimension: 54,
-                    child: Icon(
-                      CupertinoIcons.cube_box,
-                      size: 23,
-                      color: prism.Theme.of(
-                        context,
-                      ).colorScheme.onSurfaceVariant,
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: CupertinoButton(
+                    padding: EdgeInsets.zero,
+                    onPressed: openRecord,
+                    child: _BlueprintCard(
+                      title: name,
+                      subtitle: metadata,
+                      image: image,
                     ),
-                  ),
-                );
-                return _ReferenceListRow(
-                  first: index == 0,
-                  last: index == catalog.rows.length - 1,
-                  dividerInset: image.isEmpty ? 16 : 82,
-                  child: DataRowItem(
-                    name,
-                    subtitle: metadata,
-                    leading: image.isEmpty
-                        ? null
-                        : ClipRSuperellipse(
-                            borderRadius: BorderRadius.circular(9),
-                            child: networkPhoto(
-                              image,
-                              width: 54,
-                              height: 54,
-                              fit: BoxFit.contain,
-                              cacheWidth:
-                                  (54 * MediaQuery.devicePixelRatioOf(context))
-                                      .round(),
-                              placeholder: placeholder,
-                              errorBuilder: (_, _, _) => placeholder,
-                            ),
-                          ),
-                    onTap: openRecord,
                   ),
                 );
               },
@@ -878,6 +868,23 @@ class _RecordDetailPageState extends State<RecordDetailPage> {
     final vehicle =
         widget.kind == 'terminal' &&
         (data['category'] == 'VEHICLES' || data['isVehicle'] == true);
+    final visuals = data['visuals'] as RecordMap? ?? const <String, dynamic>{};
+    final related = records(visuals['related']);
+    final photos = [
+      for (final row in related)
+        if (field(row, 'url').isNotEmpty) row,
+      if (records(visuals['views']).any((r) => r['angle'] == 'oblique'))
+        for (final r in records(visuals['views']))
+          if (r['angle'] == 'iso') {...r, 'title': title},
+      for (final url
+          in (data['images'] as List? ?? const []).whereType<String>().toSet())
+        if (url.startsWith('https://') &&
+            url != image &&
+            !url.contains('/thumb/'))
+          <String, dynamic>{'url': url, 'preview': url, 'title': title},
+      for (final row in related)
+        if (field(row, 'url').isEmpty) row,
+    ];
     return SecondaryPage(
       title: widget.kind == 'missions'
           ? '任务详情'
@@ -894,10 +901,7 @@ class _RecordDetailPageState extends State<RecordDetailPage> {
         if (widget.kind == 'missions') ...[
           inset(
             _MissionLanguageBar(
-              caption: [
-                field(data, 'source'),
-                field(data, 'version'),
-              ].where((s) => s.isNotEmpty).join('  '),
+              caption: interfaceLabel(context, '任务语言'),
               chinese: missionLanguage ?? chinese ?? true,
               onChanged: (v) {
                 setState(() => missionLanguage = v);
@@ -916,7 +920,23 @@ class _RecordDetailPageState extends State<RecordDetailPage> {
         ],
         if (error != null || (busy && data.isEmpty))
           inset(RequestStatus(error: error, busy: busy, onRetry: load)),
-        if (widget.kind == 'blueprints' || widget.kind == 'terminal')
+        if (widget.kind == 'blueprints')
+          inset(
+            _BlueprintCard(
+              title: title,
+              subtitle: field(
+                data,
+                'originalName',
+                _blueprintCategory(field(widget.seed, 'subtitle')),
+              ),
+              image: image.startsWith('https://')
+                  ? image
+                  : field(widget.seed, 'imageUrl'),
+              duration: (data['craftSeconds'] as num?)?.toInt(),
+              detail: true,
+            ),
+          )
+        else if (widget.kind == 'terminal')
           inset(
             _RecordIdentity(
               title: title,
@@ -950,6 +970,11 @@ class _RecordDetailPageState extends State<RecordDetailPage> {
               onChanged: (value) => setState(() => buying = value == 1),
             ),
           ),
+        if (vehicle && !buying && visuals.isNotEmpty)
+          inset(
+            _ShipViews(visuals: visuals, key: ValueKey(widget.id)),
+            top: 14,
+          ),
         if (widget.kind == 'missions')
           ...detailSections({
             'sections': records(
@@ -975,7 +1000,8 @@ class _RecordDetailPageState extends State<RecordDetailPage> {
                     ),
             ),
           ),
-        if (widget.kind == 'terminal' &&
+        if (!buying &&
+            widget.kind == 'terminal' &&
             (data['category'] == 'VEHICLES' || data['isVehicle'] == true))
           inset(
             DataGroup(
@@ -1014,7 +1040,7 @@ class _RecordDetailPageState extends State<RecordDetailPage> {
             ),
           ),
         if (buying) ...[
-          ...detailSections({'sections': data['shopSections']}),
+          ..._wikiFacts(records(data['shopSections']), outlets: true),
           if (records(data['shopSections']).isEmpty)
             inset(const SectionLabel('暂无商店报价')),
         ] else if (widget.kind == 'missions')
@@ -1023,7 +1049,9 @@ class _RecordDetailPageState extends State<RecordDetailPage> {
               data['sections'],
             ).where((s) => field(s, 'title') != '委托概况').toList(),
           })
-        else
+        else if (widget.kind == 'terminal')
+          ..._wikiFacts(records(data['sections']))
+        else if (widget.kind != 'blueprints')
           ...detailSections(data),
         if (field(data, 'finderUrl').isNotEmpty)
           inset(
@@ -1078,6 +1106,10 @@ class _RecordDetailPageState extends State<RecordDetailPage> {
               ],
             ),
           ),
+        if (!buying &&
+            widget.kind == 'terminal' &&
+            (vehicle || photos.isNotEmpty))
+          ..._relatedImages(context, photos, vehicle),
         if (field(data, 'externalUrl').isNotEmpty)
           inset(
             DataGroup(
@@ -1099,6 +1131,274 @@ class _RecordDetailPageState extends State<RecordDetailPage> {
             ),
           ),
       ],
+    );
+  }
+}
+
+List<Widget> _wikiFacts(List<RecordMap> groups, {bool outlets = false}) => [
+  for (final group in groups)
+    if (records(group['rows']).isNotEmpty) ...[
+      inset(SectionLabel(field(group, 'title'))),
+      inset(
+        _WikiFactGroup(
+          rows: records(group['rows']),
+          chart: const {'姿态机动', '游戏伤害衰减'}.contains(field(group, 'title')),
+          outlets: outlets,
+        ),
+        top: 2,
+      ),
+    ],
+];
+
+class _WikiFactGroup extends StatelessWidget {
+  const _WikiFactGroup({
+    required this.rows,
+    required this.chart,
+    required this.outlets,
+  });
+  final List<RecordMap> rows;
+  final bool chart, outlets;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = prism.Theme.of(context).colorScheme;
+    final labels = TextStyle(
+      fontSize: 13,
+      height: 1.25,
+      color: cs.onSurfaceVariant,
+    );
+    final values = TextStyle(
+      fontSize: 16,
+      height: 1.28,
+      fontWeight: FontWeight.w600,
+      color: cs.onSurface,
+    );
+    final speeds = [
+      for (final row in rows)
+        double.tryParse(
+          field(row, 'value').replaceAll(' °/s', '').replaceAll(',', ''),
+        ),
+    ];
+    final largest = chart
+        ? speeds.whereType<double>().fold<double>(0, (a, b) => a > b ? a : b)
+        : 0.0;
+    return LayoutBuilder(
+      builder: (c, box) {
+        final scale = MediaQuery.textScalerOf(c).scale(16) / 16;
+        final columns = outlets || scale > 1.45 || box.maxWidth < 270
+            ? 1
+            : box.maxWidth > 560
+            ? 3
+            : 2;
+        return DataGroup(
+          children: [
+            for (var start = 0; start < rows.length; start += columns)
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 9,
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    for (var col = 0; col < columns; col++) ...[
+                      if (col > 0) const SizedBox(width: 14),
+                      Expanded(
+                        child: start + col >= rows.length
+                            ? const SizedBox.shrink()
+                            : Semantics(
+                                container: true,
+                                child: Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: [
+                                    RefugeText(
+                                      field(rows[start + col], 'label'),
+                                      style: labels,
+                                    ),
+                                    const SizedBox(height: 2),
+                                    RefugeText(
+                                      field(rows[start + col], 'value'),
+                                      style: values,
+                                    ),
+                                    if (chart &&
+                                        largest > 0 &&
+                                        speeds[start + col] != null) ...[
+                                      const SizedBox(height: 6),
+                                      ClipRRect(
+                                        borderRadius: BorderRadius.circular(3),
+                                        child: SizedBox(
+                                          height: 4,
+                                          child: ColoredBox(
+                                            color: cs.surfaceContainerHigh,
+                                            child: Align(
+                                              alignment: AlignmentDirectional
+                                                  .centerStart,
+                                              child: FractionallySizedBox(
+                                                widthFactor:
+                                                    (speeds[start + col]! /
+                                                            largest)
+                                                        .clamp(0.0, 1.0),
+                                                heightFactor: 1,
+                                                child: ColoredBox(
+                                                  color: cs.primary,
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ],
+                                ),
+                              ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+String _blueprintCategory(String name) => switch (name) {
+  'ShipWeapons' => '舰载武器',
+  'FPSWeapons' => '单兵武器',
+  'FPSArmours' => '单兵护甲',
+  'Ammo' => '弹药',
+  'Components' => '舰船组件',
+  _ => name,
+};
+
+class _BlueprintCard extends StatelessWidget {
+  const _BlueprintCard({
+    required this.title,
+    required this.subtitle,
+    required this.image,
+    this.duration,
+    this.detail = false,
+  });
+  final String title, subtitle, image;
+  final bool detail;
+  final int? duration;
+  @override
+  Widget build(BuildContext context) {
+    final cs = prism.Theme.of(context).colorScheme;
+    final side = detail ? 100.0 : 76.0;
+    final seconds = duration ?? 0;
+    final time = [
+      if (seconds >= 60) '${seconds ~/ 60} ${interfaceLabel(context, '分钟')}',
+      if (seconds % 60 != 0) '${seconds % 60} ${interfaceLabel(context, '秒')}',
+    ].join(' ');
+    final fallback = ColoredBox(
+      color: cs.surfaceContainerHigh,
+      child: Center(
+        child: Icon(
+          CupertinoIcons.cube_box,
+          size: 26,
+          color: cs.onSurfaceVariant,
+        ),
+      ),
+    );
+    return ClipRSuperellipse(
+      borderRadius: BorderRadius.circular(16),
+      child: ColoredBox(
+        color: cs.surfaceContainer,
+        child: Stack(
+          children: [
+            PositionedDirectional(
+              start: 0,
+              top: 0,
+              bottom: 0,
+              width: side,
+              child: image.isEmpty
+                  ? fallback
+                  : networkPhoto(
+                      image,
+                      width: side,
+                      height: double.infinity,
+                      fit: BoxFit.cover,
+                      // A shared decode key keeps the loaded artwork through navigation.
+                      cacheWidth: (100 * MediaQuery.devicePixelRatioOf(context))
+                          .ceil(),
+                      placeholder: fallback,
+                      errorBuilder: (_, _, _) => fallback,
+                    ),
+            ),
+            ConstrainedBox(
+              constraints: BoxConstraints(minHeight: side),
+              child: Padding(
+                padding: EdgeInsetsDirectional.fromSTEB(side + 14, 10, 14, 10),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          RefugeText(
+                            title,
+                            style: TextStyle(
+                              color: cs.onSurface,
+                              fontSize: detail ? 19 : 16,
+                              height: 1.28,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          if (subtitle.isNotEmpty && subtitle != title) ...[
+                            const SizedBox(height: 3),
+                            RefugeText(
+                              subtitle,
+                              style: TextStyle(
+                                color: cs.onSurfaceVariant,
+                                fontSize: 13,
+                                height: 1.28,
+                              ),
+                            ),
+                          ],
+                          if (time.isNotEmpty) ...[
+                            const SizedBox(height: 6),
+                            Row(
+                              children: [
+                                Icon(
+                                  CupertinoIcons.clock,
+                                  size: 15,
+                                  color: cs.onSurfaceVariant,
+                                ),
+                                const SizedBox(width: 5),
+                                Flexible(
+                                  child: RefugeText(
+                                    '${interfaceLabel(context, '制造时间')}  $time',
+                                    style: TextStyle(
+                                      color: cs.onSurfaceVariant,
+                                      fontSize: 13,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                    if (!detail) ...[
+                      const SizedBox(width: 6),
+                      Icon(
+                        CupertinoIcons.chevron_right,
+                        color: cs.onSurfaceVariant,
+                        size: 15,
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -1158,18 +1458,25 @@ class _RecordIdentity extends StatelessWidget {
                 : vehicle
                 ? width * 2 / 3
                 : width;
-            final picture = networkPhoto(
-              image,
-              width: width,
-              height: height,
-              fit: BoxFit.cover,
-              cacheWidth: (width * MediaQuery.devicePixelRatioOf(c)).ceil(),
-              errorBuilder: (_, _, _) => SizedBox(
+            final picture = GestureDetector(
+              onTap: () => _viewPhoto(context, {
+                'url': image,
+                'preview': image,
+                'title': title,
+              }),
+              child: networkPhoto(
+                image,
                 width: width,
                 height: height,
-                child: Icon(
-                  vehicle ? CupertinoIcons.airplane : CupertinoIcons.cube_box,
-                  color: colors.onSurfaceVariant,
+                fit: BoxFit.cover,
+                cacheWidth: (width * MediaQuery.devicePixelRatioOf(c)).ceil(),
+                errorBuilder: (_, _, _) => SizedBox(
+                  width: width,
+                  height: height,
+                  child: Icon(
+                    vehicle ? CupertinoIcons.airplane : CupertinoIcons.cube_box,
+                    color: colors.onSurfaceVariant,
+                  ),
                 ),
               ),
             );
@@ -1229,16 +1536,21 @@ class _MaterialChoiceState extends State<MaterialChoice> {
           value: field(selected, 'name') == field(widget.slot, 'label')
               ? null
               : field(selected, 'name'),
-          onTap: () async {
-            final result = await chooseItem(
-              context,
-              '选择材料',
-              options,
-              field(selected, 'id'),
-            );
-            if (result != null && mounted)
-              widget.onChange({'option': result, 'quality': value.round()});
-          },
+          onTap: options.length < 2
+              ? null
+              : () async {
+                  final result = await chooseItem(
+                    context,
+                    '选择材料',
+                    options,
+                    field(selected, 'id'),
+                  );
+                  if (result != null && mounted)
+                    widget.onChange({
+                      'option': result,
+                      'quality': value.round(),
+                    });
+                },
         ),
         for (final stat in records(
           widget.slot['rows'],
@@ -1251,7 +1563,7 @@ class _MaterialChoiceState extends State<MaterialChoice> {
             child: Semantics(
               label: '${field(widget.slot, 'label')}品质',
               child: prism.Slider(
-                liquid: true,
+                liquid: prism.LiquidGlassScope.of(context),
                 min: min,
                 max: 1000,
                 value: value,

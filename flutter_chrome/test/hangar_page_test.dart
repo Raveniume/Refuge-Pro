@@ -475,7 +475,7 @@ void main() {
                       'package': '舰船 / 游戏包',
                       'current': i == 0 ? r'$275' : '—',
                       'price': r'$240',
-                      'priceLabel': '整包回收',
+                      'priceLabel': '整包可融',
                       'insurance': 'LTI',
                     },
                 ],
@@ -499,7 +499,7 @@ void main() {
       await t.tap(find.text('刷新'));
       await t.pumpAndSettle();
       final active = t.getSemantics(find.bySemanticsLabel('M80'));
-      expect(active.value, contains('价值 —，整包回收 \$240'));
+      expect(active.value, contains('价值 —，整包可融 \$240'));
       expect(t.getTopLeft(find.text(longTitle)), before);
       expect(find.text('2026-11-09'), findsOneWidget);
       await t.tap(find.bySemanticsLabel('赠送').last);
@@ -645,8 +645,9 @@ void main() {
       );
       // The originating list stays mounted behind the sheet.
       expect(find.text('#105').hitTestable(), findsWidgets);
-      expect(find.text('回收价值'), findsOneWidget);
-      expect(find.text('当前价值'), findsOneWidget);
+      expect(find.text('单件可融'), findsOneWidget);
+      expect(find.text('当前'), findsOneWidget);
+      expect(find.text('节约'), findsOneWidget);
       final rects = [
         for (final label in ['日志', '赠送', '官网', '升级', '回收'])
           t.getRect(find.bySemanticsLabel(label).last),
@@ -688,7 +689,7 @@ void main() {
       expect(find.text('升级规划'), findsOneWidget);
       await t.tap(find.text('起始舰船'));
       await t.pumpAndSettle();
-      expect(find.text(r'回收 $25.00'), findsOneWidget);
+      expect(find.text(r'可融 $25.00'), findsOneWidget);
       expect(find.text('参考标价'), findsOneWidget);
       await t.enterText(find.byType(EditableText), 'Aur');
       await t.pumpAndSettle();
@@ -718,15 +719,15 @@ void main() {
       expect(args['target'], '2');
       expect(args['objective'], 1);
       expect(find.text('成本明细'), findsOneWidget);
-      expect(find.text('升级后总成本'), findsOneWidget);
+      expect(find.text('CCU 链可融价值'), findsOneWidget);
       await t.tap(find.text('起始舰船'));
       await t.pumpAndSettle();
       await t.tap(find.text('Mustang Alpha').hitTestable());
       await t.pumpAndSettle();
       await t.tap(find.text('计算升级路线'));
       await t.pumpAndSettle();
-      expect(find.text('预估总成本'), findsOneWidget);
-      expect(find.text('升级后总成本'), findsNothing);
+      expect(find.text('预估 CCU 链可融价值'), findsOneWidget);
+      expect(find.text('CCU 链可融价值'), findsNothing);
     },
   );
 }

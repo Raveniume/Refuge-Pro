@@ -27,10 +27,7 @@ class RefugeOnlineRefreshTest {
         val items = try {
             repository.refreshInventory()
         } catch (failure: Exception) {
-            val account = runCatching {
-                val node = auth.accountGraphql().getJSONObject("data").getJSONObject("account")
-                when (node.opt("isAnonymous")) { true -> "anonymous"; false -> "authenticated"; else -> "unavailable" }
-            }.getOrDefault("unavailable")
+            val account = runCatching { auth.accountReadStatus() }.getOrDefault("unavailable")
             val pages = (0..1).map { page ->
                 val status = runCatching { auth.hangarPageStatus(page) }.getOrDefault("unavailable")
                 "page$page=[$status]"

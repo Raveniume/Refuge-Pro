@@ -59,14 +59,8 @@ void main() {
             'knowledge.detail' => {
               'title': 'Blueprint Detail',
               'source': 'SCM',
-              'sections': [
-                {
-                  'title': '制造',
-                  'rows': [
-                    {'label': '制造时间', 'value': '123 秒'},
-                  ],
-                },
-              ],
+              'version': '4.0.TEST',
+              'craftSeconds': 123,
             },
             'settings.info' => {'version': 'test'},
             _ => throw PlatformException(code: 'fixture', message: '无缓存'),
@@ -231,7 +225,7 @@ void main() {
     expect(t.widget<prism.Slider>(sliders.last).value,500);
   });
 
-  testWidgets('mission details show one data version, contract terms above the brief and working language selection', (t) async {
+  testWidgets('mission details hide the data version, contract terms above the brief and working language selection', (t) async {
     await start(t);
     final requests = <bool>[];
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
@@ -255,7 +249,8 @@ void main() {
     ));
     await settle(t);
     final brief = find.text('Meet the transport at [Facility].',findRichText: true);
-    expect(find.textContaining('4.4.0'), findsOneWidget);
+    expect(find.textContaining('4.4.0'), findsNothing);
+    expect(find.text('任务语言'), findsOneWidget);
     expect(t.getTopLeft(find.text('25000 UEC')).dy, lessThan(t.getTopLeft(brief).dy));
     expect(t.getTopLeft(find.text('接取与执行')).dy, greaterThan(t.getTopLeft(brief).dy));
     await t.tap(find.text('EN'));
@@ -380,7 +375,8 @@ void main() {
       expect(find.text('Test Blueprint'), findsOneWidget);
       await t.tap(find.text('Test Blueprint'));
       await settle(t);
-      expect(find.text('123 秒'), findsOneWidget);
+      expect(find.textContaining('2 分钟 3 秒'), findsOneWidget);
+      expect(find.textContaining('4.0.TEST'), findsNothing);
       await t.binding.handlePopRoute();
       await settle(t);
       expect(find.text('Test Blueprint'), findsOneWidget);

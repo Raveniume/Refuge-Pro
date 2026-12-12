@@ -331,13 +331,19 @@ class FlutterMobileUiTest {
                 while (net.getNetworkCapabilities(net.activeNetwork)?.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_VALIDATED) != true &&
                     SystemClock.uptimeMillis() < connectedBy) SystemClock.sleep(250)
             } finally { ui.dropShellPermissionIdentity() }
-            val snapshot = accountSnapshotFile(context.filesDir, "store_products_usd_v3", requireNotNull(RsiAuthDataSource(context).currentAccountSnapshotKey()))
-            val previousWrite = snapshot.lastModified()
+            val auth = RsiAuthDataSource(context)
+            val store = com.refuge.next.data.RsiLiveStoreRepository(context, auth,
+                com.refuge.next.data.ProductionCatalogStoreRepository(), com.refuge.next.data.ProductionTranslationRepository(context))
+            val owner = requireNotNull(auth.currentAccountSnapshotKey())
+            val before = listOf(owner, "public").associateWith { audience ->
+                accountSnapshotFile(context.filesDir, "store_products_usd_v3", audience).lastModified()
+            }
             val display = context.resources.displayMetrics
             val swipeX = display.widthPixels / 2
             shell("input swipe $swipeX " + (display.heightPixels*.38).toInt() + " $swipeX " + (display.heightPixels*.78).toInt() + " 610")
             awaitAppState("在线重试提交新目录", timeout = 75_000) { nodes ->
-                snapshot.lastModified() > previousWrite &&
+                val audience = store.catalogAudience()
+                accountSnapshotFile(context.filesDir, "store_products_usd_v3", audience).lastModified() > before.getValue(audience) &&
                     nodes.none { "重试" in names(it) } && visibleProducts(nodes).isNotEmpty()
             }
         }

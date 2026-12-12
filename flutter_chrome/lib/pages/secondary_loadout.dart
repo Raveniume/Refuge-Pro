@@ -111,7 +111,9 @@ class _LoadoutPageState extends State<LoadoutPage> {
         'branch': requested == 'Wiki' ? 'LIVE' : requested,
         if (requested == 'Wiki') 'source': 'Wiki',
         if (target != null && target.isNotEmpty) 'ship': target,
-        'allowDefaultShip': switching,
+        if (switching && field(data, 'originalName').isNotEmpty)
+          'shipName': field(data, 'originalName'),
+        'allowDefaultShip': target == null || target.isEmpty,
         'slot': nextSlot ?? slot,
         if (firstRead && requested == 'LIVE') 'cacheOnly': true,
         'refresh': refresh,
@@ -197,7 +199,7 @@ class _LoadoutPageState extends State<LoadoutPage> {
         records(options['rows']),
         field(row, 'item'),
       );
-      if (!mounted || item == null) return;
+      if (!mounted || item == null || item == row['item']) return;
       setState(() => mutating = false);
       await change('equip', {'path': path, 'item': item});
     } catch (e) {
@@ -222,7 +224,7 @@ class _LoadoutPageState extends State<LoadoutPage> {
       {'id': 'equip', 'name': '更换组件'},
       if (!wiki && row['item'] != null && row['parentDisabled'] != true)
         {'id': 'toggle', 'name': row['enabled'] == false ? '启用供电' : '关闭供电'},
-      {'id': 'remove', 'name': '卸下组件'},
+      if (row['item'] != null) {'id': 'remove', 'name': '卸下组件'},
       {'id': 'restoreSlot', 'name': '恢复原厂组件'},
     ], null);
     if (!mounted || action == null) return;
@@ -289,13 +291,6 @@ class _LoadoutPageState extends State<LoadoutPage> {
           ],
         ),
         PageMenuItem(
-          label: '性能数据',
-          icon: 'analytics',
-          onPressed: !enabled || data.isEmpty
-              ? null
-              : () => setState(() => performance = true),
-        ),
-        PageMenuItem(
           label: '保存方案',
           icon: 'save',
           onPressed: enabled && ship != null ? savePlan : null,
@@ -333,53 +328,12 @@ class _LoadoutPageState extends State<LoadoutPage> {
       ],
       slivers: [
         inset(
-          DataGroup(
-            children: [
-              DataRowItem(
-                name,
-                leading: field(data, 'photo').isEmpty
-                    ? null
-                    : ClipRSuperellipse(
-                        borderRadius: BorderRadius.circular(10),
-                        child: networkPhoto(
-                          field(data, 'photo'),
-                          width: 108,
-                          height: 76,
-                          fit: BoxFit.cover,
-                          cacheWidth:
-                              (108 * MediaQuery.devicePixelRatioOf(context))
-                                  .ceil(),
-                          errorBuilder: (_, _, _) => const SizedBox(
-                            width: 108,
-                            height: 76,
-                            child: Icon(CupertinoIcons.airplane),
-                          ),
-                        ),
-                      ),
-
-                subtitle: field(data, 'manufacturer'),
-                trailing: Container(
-                  decoration: BoxDecoration(
-                    color: prism.Theme.of(
-                      context,
-                    ).colorScheme.surfaceContainerHigh,
-                    borderRadius: BorderRadius.circular(7),
-                  ),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 4,
-                  ),
-                  child: RefugeText(
-                    wiki ? 'Wiki' : branch,
-                    style: const TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-                onTap: enabled && ships.isNotEmpty ? pickShip : null,
-              ),
-            ],
+          _ShipSummary(
+            name: name,
+            manufacturer: field(data, 'manufacturer'),
+            photo: field(data, 'photo'),
+            channel: wiki ? 'Wiki' : branch,
+            onTap: enabled && ships.isNotEmpty ? pickShip : null,
           ),
         ),
         if (busy || mutating || error != null)
@@ -407,20 +361,6 @@ class _LoadoutPageState extends State<LoadoutPage> {
                   onMode: (v) => change('flightMode', {'value': v}),
                   adjust: (path, value) =>
                       change('consumer', {'path': path, 'value': value}),
-                ),
-              )
-            else
-              inset(
-                DataGroup(
-                  children: [
-                    DataRowItem(
-                      '能源分配',
-                      value:
-                          Localizations.localeOf(context).languageCode == 'en'
-                          ? 'Erkul only'
-                          : '仅 Erkul',
-                    ),
-                  ],
                 ),
               ),
             ...performanceSections(
@@ -457,8 +397,18 @@ class _LoadoutPageState extends State<LoadoutPage> {
                       children: [
                         if (_groups[group] case final g?)
                           _equipmentIcon(context, g.$2)!,
+                        const SizedBox(width: 8),
                         Expanded(
-                          child: SectionLabel(_groups[group]?.$1 ?? group),
+                          child: RefugeText(
+                            _groups[group]?.$1 ?? group,
+                            style: TextStyle(
+                              color: prism.Theme.of(
+                                context,
+                              ).colorScheme.onSurface,
+                              fontSize: 16,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
                         ),
                         Text(
                           groups[group]!.values
@@ -495,7 +445,11 @@ class _LoadoutPageState extends State<LoadoutPage> {
                       for (final mount in groups[group]!.entries) ...[
                         if (mount.value.length > 1 && query.isEmpty)
                           DataRowItem(
-                            field(mount.value.first, 'label'),
+                            field(
+                              mount.value.first,
+                              'mountLabel',
+                              field(mount.value.first, 'label'),
+                            ),
                             subtitle: '${mount.value.length} 个关联挂点',
                             trailing: Icon(
                               (mountVisibility['$branch/$ship/${mount.key}'] ??
@@ -649,6 +603,140 @@ class _LoadoutPageState extends State<LoadoutPage> {
           ],
         ],
       ],
+    );
+  }
+}
+
+class _ShipSummary extends StatelessWidget {
+  const _ShipSummary({
+    required this.name,
+    required this.manufacturer,
+    required this.photo,
+    required this.channel,
+    required this.onTap,
+  });
+  final String name, manufacturer, photo, channel;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = prism.Theme.of(context).colorScheme;
+    final placeholder = ColoredBox(
+      color: colors.surfaceContainerHigh,
+      child: Center(
+        child: Icon(
+          CupertinoIcons.airplane,
+          size: 30,
+          color: colors.onSurfaceVariant,
+        ),
+      ),
+    );
+    return ClipRSuperellipse(
+      borderRadius: BorderRadius.circular(16),
+      child: CupertinoButton(
+        padding: EdgeInsets.zero,
+        onPressed: onTap,
+        child: ColoredBox(
+          color: colors.surface,
+          child: LayoutBuilder(
+            builder: (c, box) {
+              final width = (box.maxWidth * .38).clamp(76.0, 154.0);
+              return Stack(
+                children: [
+                  Positioned(
+                    left: 0,
+                    top: 0,
+                    bottom: 0,
+                    width: width,
+                    child: photo.isEmpty
+                        ? placeholder
+                        : networkPhoto(
+                            photo,
+                            fit: BoxFit.cover,
+                            cacheWidth:
+                                (width * MediaQuery.devicePixelRatioOf(c))
+                                    .ceil(),
+                            placeholder: placeholder,
+                            errorBuilder: (_, _, _) => placeholder,
+                          ),
+                  ),
+                  Padding(
+                    padding: EdgeInsetsDirectional.only(
+                      start: width + 14,
+                      end: 12,
+                    ),
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(minHeight: 108),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 12),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  DecoratedBox(
+                                    decoration: BoxDecoration(
+                                      color: colors.surfaceContainerHigh,
+                                      borderRadius: BorderRadius.circular(5),
+                                    ),
+                                    child: Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 5,
+                                        vertical: 2,
+                                      ),
+                                      child: RefugeText(
+                                        channel,
+                                        style: TextStyle(
+                                          color: colors.onSurfaceVariant,
+                                          fontSize: 11,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 5),
+                                  RefugeText(
+                                    name,
+                                    style: TextStyle(
+                                      color: colors.onSurface,
+                                      fontWeight: FontWeight.w700,
+                                      fontSize: 19,
+                                      height: 1.25,
+                                    ),
+                                  ),
+                                  if (manufacturer.isNotEmpty)
+                                    Padding(
+                                      padding: const EdgeInsets.only(top: 3),
+                                      child: RefugeText(
+                                        manufacturer,
+                                        style: TextStyle(
+                                          color: colors.onSurfaceVariant,
+                                          fontSize: 13,
+                                        ),
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            ),
+                          ),
+                          if (onTap != null) ...[
+                            const SizedBox(width: 5),
+                            Icon(
+                              CupertinoIcons.chevron_forward,
+                              size: 14,
+                              color: colors.onSurfaceVariant,
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              );
+            },
+          ),
+        ),
+      ),
     );
   }
 }

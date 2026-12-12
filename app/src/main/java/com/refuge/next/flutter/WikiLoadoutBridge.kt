@@ -22,20 +22,23 @@ internal class WikiLoadoutBridge(private val data: RefugeData) {
         val refreshShip = a["refresh"] == true && method != "erkul.component"
         // Network revalidation must not hold the draft lock while the user is editing.
         val available = if (refreshShip) data.terminal.refreshItems() else data.terminal.awaitCachedItems()
-        val rows = available.takeIf { list -> list.any { it.category == TerminalCategory.VEHICLES && it.sourceVersion != null } }
-            ?: starter
-        val fleet = rows.filter { it.category == TerminalCategory.VEHICLES && it.className?.endsWith("_Display", true) != true }
+        val liveFleet = available.filter { it.category == TerminalCategory.VEHICLES && !it.sourceVersion.isNullOrBlank() }
+        val versions = liveFleet.mapNotNullTo(mutableSetOf()) { it.sourceVersion }
+        val baseline = if (liveFleet.isEmpty()) starter else starter.filter { it.sourceVersion in versions }
+        val fleet = (baseline + liveFleet).filter { it.category == TerminalCategory.VEHICLES && it.className?.endsWith("_Display", true) != true }
+            .associateBy { it.id }.values.toList()
         val key = a.string("ship")
         val selected = (if (key.isBlank()) fleet.firstOrNull() else fleet.firstOrNull {
             it.id == key || it.className.equals(key, true) || it.name.equals(key, true)
-        }) ?: fleet.firstOrNull()?.takeIf { a["allowDefaultShip"] == true } ?: error("Wiki 未收录这艘船")
+        }) ?: fleet.singleOrNull { it.name.equals(a.string("shipName").ifBlank { key.substringAfter('_').replace('_', ' ') }, true) } ?: fleet.firstOrNull()?.takeIf { a["allowDefaultShip"] == true } ?: error("Wiki 未收录这艘船")
         val cached = lastShip?.takeIf { it.id == selected.id && it.sourceVersion == selected.sourceVersion }
             ?: selected.takeIf { it.ports.isNotEmpty() }
             ?: starter.firstOrNull { it.id == selected.id && it.sourceVersion == selected.sourceVersion }
-        val ship = if (cached != null && (!refreshShip || rows === starter)) cached else {
+        val ship = if (cached != null && !refreshShip) cached else {
             val detail = data.terminal.detail(selected)
             if (detail.ports.isEmpty() && cached != null && detail.sourceVersion == cached.sourceVersion) cached else detail
         }
+        val rows = wikiFittingDirectory(available, starter, ship.sourceVersion)
         lastShip = ship
         return if (method == "erkul.change") lock.withLock { render(method, a, rows, fleet, ship) }
             else render(method, a, rows, fleet, ship)
@@ -48,7 +51,8 @@ internal class WikiLoadoutBridge(private val data: RefugeData) {
         val byId = rows.associateBy { it.id }
         val path = a.string("path")
         val port = ship.ports.firstOrNull { it.id == path }
-        val chinese = data.settings.load().let { it.translationEnabled && !it.english }
+        val settings = data.settings.load()
+        val chinese = settings.translationEnabled && !settings.english
         fun name(i: TerminalItem) = displayName(i.name, chinese, data.translation, gameItem = true, className = i.className)
         fun selection(i: TerminalItem) = option(i.id,name(i)) + mapOf("originalName" to i.name,
             "alias" to displayName(i.name, true,data.translation,true,i.className))
@@ -59,7 +63,10 @@ internal class WikiLoadoutBridge(private val data: RefugeData) {
         when (method) {
             "erkul.options" -> {
                 requireNotNull(port)
-                return mapOf("rows" to rows.filter { terminalPortAccepts(port,it,version) }.map { selection(it) })
+                return mapOf("rows" to rows.filter { terminalPortAccepts(port,it,version) }.sortedBy { name(it) }.map {
+                    selection(it) + mapOf("subtitle" to listOfNotNull(it.size?.let { size -> "S$size" },
+                        it.manufacturer.takeIf(String::isNotBlank)?.let { maker -> if (chinese) data.translation.translate(maker) else maker }).joinToString("  "))
+                })
             }
             "erkul.component" -> {
                 val item = port?.let(::selectedPart) ?: error("该挂点没有组件")
@@ -82,7 +89,7 @@ internal class WikiLoadoutBridge(private val data: RefugeData) {
                     "finderUrl" to erkulFinderUrl(detailed.className),
                     "canReplace" to terminalPortCanEdit(port), "shopSections" to equipmentPurchaseSections(
                         prices, detailed.id, "LIVE", if (part != null) catalog.version else detailed.sourceVersion, detailed.shops),
-                    "sections" to if (part != null) listOf(section("Erkul  ${catalog.version}", erkulComponentRows(part))) + sections else sections)
+                    "sections" to if (part != null) listOf(section("Erkul", erkulComponentRows(part))) + sections else sections)
             }
             "erkul.change" -> {
                 when (a.string("op")) {
@@ -106,35 +113,47 @@ internal class WikiLoadoutBridge(private val data: RefugeData) {
                 drafts.saveDraft("WIKI",version,ship.id,slot,draft)
             }
         }
-        val stats = calculateTerminalPortPerformance(ship, draft.keys().asSequence().associateWith { key ->
+        val overrides = draft.keys().asSequence().associateWith { key ->
             if (draft.isNull(key)) null else draft.getString(key)
-        }, byId)
+        }
+        val stats = calculateTerminalPortPerformance(ship, overrides, byId)
         val groups = mapOf(TerminalCategory.SHIP_COMPONENTS to "armament",TerminalCategory.SHIELDS to "shields",
             TerminalCategory.COOLERS to "coolers",TerminalCategory.POWER_PLANTS to "power",TerminalCategory.QUANTUM_DRIVES to "flight")
-        return mapOf("source" to "Wiki", "ship" to ship.id, "className" to ship.className, "name" to name(ship), "version" to version,
+        return mapOf("source" to "Wiki", "ship" to ship.id, "className" to ship.className, "name" to name(ship), "originalName" to ship.name, "version" to version,
             "photo" to ship.imageUrl,"manufacturer" to if (chinese) data.translation.translate(ship.manufacturer) else ship.manufacturer,
             "ships" to fleet.map { selection(it) },
             "plans" to drafts.savedPlans("WIKI",version,ship.id).map { option(it.first) },
             "slots" to ship.ports.filter(::terminalPortCanEdit).map { p ->
                 val item = selectedPart(p)
                 val kind = terminalPortCategory(p)
-                val label = if (!chinese) p.name else listOfNotNull(
-                    when { p.name.contains("left",true) -> "左侧"; p.name.contains("right",true) -> "右侧"; else -> null },
-                    when(kind) {
-                        TerminalCategory.SHIP_COMPONENTS -> "武器挂点"
-                        TerminalCategory.SHIELDS -> "护盾发生器"
-                        TerminalCategory.POWER_PLANTS -> "发电机"
-                        TerminalCategory.COOLERS -> "冷却器"
-                        TerminalCategory.QUANTUM_DRIVES -> "量子引擎"
-                        else -> p.name
-                    }).joinToString("  ")
-                mapOf("id" to p.id, "label" to label, "item" to item?.id, "originalName" to item?.name, "alias" to item?.let { displayName(it.name,true,data.translation,true,it.className) }, "value" to item?.let(::name),
+                val inChinese = !settings.english
+                val kindLabel = when(kind) {
+                    TerminalCategory.SHIP_COMPONENTS -> if (inChinese) "武器挂点" else "Weapon mount"
+                    TerminalCategory.SHIELDS -> if (inChinese) "护盾发生器" else "Shield generator"
+                    TerminalCategory.POWER_PLANTS -> if (inChinese) "发电机" else "Power plant"
+                    TerminalCategory.COOLERS -> if (inChinese) "冷却器" else "Cooler"
+                    TerminalCategory.QUANTUM_DRIVES -> if (inChinese) "量子引擎" else "Quantum drive"
+                    else -> p.name
+                }
+                val root = p.id.substringBefore("/")
+                val mount = wikiMountPosition(root, inChinese)
+                val childPosition = p.id.split('/').drop(1).mapNotNull { wikiMountPosition(it, inChinese) }.distinct().joinToString("  ")
+                val label = listOfNotNull(mount, kindLabel).joinToString("  ")
+                mapOf("id" to p.id, "label" to label, "mountLabel" to (mount ?: kindLabel), "location" to childPosition, "item" to item?.id, "originalName" to item?.name, "alias" to item?.let { displayName(it.name,true,data.translation,true,it.className) }, "value" to item?.let(::name),
                     "size" to p.maxSize, "group" to (groups[terminalPortCategory(p)] ?: "other"))
             },
-            "sections" to listOf(section("舰船性能", listOf("护盾 (HP)" to stats.shieldHp, "护盾恢复" to stats.shieldRegen,
-                "驾驶员 DPS" to stats.pilotDps, "持续 DPS" to stats.sustainedDps,"质量 (kg)" to stats.massTotalKg,
-                "SCM 速度 (m/s)" to stats.scmSpeed,"最高速度 (m/s)" to stats.maxSpeed,
-                "供电" to stats.powerGeneration,"用电" to stats.powerUsage,"散热" to stats.coolingGeneration,
-                "热负荷" to stats.coolingUsage).filter { it.second != null })))
+            "sections" to wikiPerformanceSections(stats, stock = false),
+            "stock" to if (overrides.isEmpty()) emptyList() else wikiPerformanceSections(ship.performance ?: TerminalPerformance(), stock = true),
+        )
     }
 }
+
+private fun wikiPerformanceSections(stats: TerminalPerformance, stock: Boolean) = listOf(
+    section(if (stock) "原厂火力与防护" else "武器与防护", listOf(
+        "驾驶员 DPS" to stats.pilotDps, "持续 DPS" to stats.sustainedDps,
+        "护盾 (HP)" to stats.shieldHp, "护盾恢复" to stats.shieldRegen)),
+    section(if (stock) "原厂能源与航行" else "能源与航行", listOf(
+        "供电 (格)" to stats.powerGeneration, "用电" to stats.powerUsage, "散热" to stats.coolingGeneration,
+        "热负荷" to stats.coolingUsage, "质量 (kg)" to stats.massTotalKg,
+        "SCM 速度 (m/s)" to stats.scmSpeed, "最高速度 (m/s)" to stats.maxSpeed)),
+).filter { (it["rows"] as List<*>).isNotEmpty() }

@@ -57,10 +57,12 @@ class RefugeSheetPanel extends StatelessWidget {
     required this.body,
     this.trailing,
     this.footer,
+    this.edgeColor,
   });
   final String title;
   final Widget body;
   final Widget? trailing, footer;
+  final Color? edgeColor;
   @override
   Widget build(BuildContext context) => SafeArea(
     top: false,
@@ -97,7 +99,9 @@ class RefugeSheetPanel extends StatelessWidget {
             ],
           ),
         ),
-        Expanded(child: _SheetScrollEdge(child: body)),
+        Expanded(
+          child: _SheetScrollEdge(color: edgeColor, child: body),
+        ),
         if (footer != null)
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
@@ -113,7 +117,8 @@ class RefugeSheetPanel extends StatelessWidget {
 }
 
 class _SheetScrollEdge extends StatefulWidget {
-  const _SheetScrollEdge({required this.child});
+  const _SheetScrollEdge({required this.child, this.color});
+  final Color? color;
   final Widget child;
 
   @override
@@ -121,31 +126,49 @@ class _SheetScrollEdge extends StatefulWidget {
 }
 
 class _SheetScrollEdgeState extends State<_SheetScrollEdge> {
-  bool visible = false;
+  double? viewportTop;
 
   @override
   Widget build(BuildContext context) {
     final theme = prism.Theme.of(context);
-    final color = theme.brightness == Brightness.dark
-        ? const Color(0xff2c2c2e)
-        : theme.colorScheme.surfaceContainer;
+    final color =
+        widget.color ??
+        (theme.brightness == Brightness.dark
+            ? const Color(0xff2c2c2e)
+            : theme.colorScheme.surfaceContainer);
     return NotificationListener<ScrollNotification>(
       onNotification: (event) {
         if (event.depth != 0 || event.metrics.axis != Axis.vertical)
           return false;
-        final next =
-            event.metrics.pixels != event.metrics.minScrollExtent ||
+        // A picker can pin a search bar above its list. Fade the scrolling
+        // viewport only, even as the sheet changes detents or the IME opens.
+        final visible =
+            event.metrics.extentBefore > 0 ||
+            event.metrics.pixels < event.metrics.minScrollExtent ||
             (event is OverscrollNotification && event.overscroll < 0);
-        if (next != visible) setState(() => visible = next);
+        final box = event.context?.findRenderObject();
+        final host = context.findRenderObject();
+        final next =
+            visible &&
+                box is RenderBox &&
+                host is RenderBox &&
+                box.attached &&
+                host.attached
+            ? box
+                  .localToGlobal(Offset.zero, ancestor: host)
+                  .dy
+                  .clamp(0.0, host.size.height)
+            : null;
+        if (next != viewportTop) setState(() => viewportTop = next);
         return false;
       },
       child: Stack(
         fit: StackFit.expand,
         children: [
           widget.child,
-          if (visible)
+          if (viewportTop case final top?)
             Positioned(
-              top: 0,
+              top: top,
               left: 0,
               right: 0,
               height: 12,

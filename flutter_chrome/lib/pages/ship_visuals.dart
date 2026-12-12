@@ -1,0 +1,901 @@
+part of 'secondary_pages.dart';
+
+const _viewNames = {
+  'oblique': '斜视',
+  'top': '俯视',
+  'side': '侧视',
+  'front': '正视',
+  'back': '后视',
+  'iso': '轴测',
+};
+
+class _ShipViews extends StatefulWidget {
+  const _ShipViews({super.key, required this.visuals});
+  final RecordMap visuals;
+  @override
+  State<_ShipViews> createState() => _ShipViewsState();
+}
+
+class _ShipViewsState extends State<_ShipViews> {
+  String angle = '';
+  @override
+  Widget build(BuildContext context) {
+    final data = widget.visuals;
+    final cs = prism.Theme.of(context).colorScheme;
+    final dims = (data['dimensions'] as List? ?? const [])
+        .whereType<num>()
+        .map((v) => v.toDouble())
+        .toList();
+    final measured = dims.length == 3 && dims.every((v) => v > 0 && v.isFinite);
+    final entries = <String, RecordMap>{
+      if (measured) 'size': const {},
+      for (final photo in records(data['views'])) field(photo, 'angle'): photo,
+    };
+    if (entries.containsKey('oblique')) entries.remove('iso');
+    if (entries.isEmpty) return const SizedBox.shrink();
+    final current = entries.containsKey(angle) ? angle : entries.keys.first;
+    final photo = entries[current]!;
+    final size = current == 'size';
+    final mass = data['mass'] as num?;
+    final baseSource = field(data, 'source');
+    final diagram = measured ? _MeasureDrawing(dims: dims) : null;
+    void enlarge() {
+      if (size) {
+        _fullScreen(
+          context,
+          InteractiveViewer(
+            maxScale: 6,
+            child: Center(
+              child: AspectRatio(
+                aspectRatio: 1.55,
+                child: _MeasureDrawing(dims: dims, expanded: true),
+              ),
+            ),
+          ),
+        );
+      } else {
+        _viewPhoto(context, photo);
+      }
+    }
+
+    return ClipRSuperellipse(
+      borderRadius: BorderRadius.circular(20),
+      child: ColoredBox(
+        color: cs.surfaceContainer,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 4, 4, 0),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: RefugeText(
+                      '舰船视图',
+                      style: TextStyle(
+                        fontSize: 17,
+                        fontWeight: FontWeight.w700,
+                        color: cs.onSurface,
+                      ),
+                    ),
+                  ),
+                  CupertinoButton(
+                    padding: EdgeInsets.zero,
+                    onPressed: enlarge,
+                    child: Icon(
+                      CupertinoIcons.arrow_up_left_arrow_down_right,
+                      size: 18,
+                      color: cs.primary,
+                      semanticLabel: interfaceLabel(context, '查看大图'),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: enlarge,
+              onHorizontalDragEnd: (details) {
+                final speed = details.primaryVelocity ?? 0;
+                if (speed.abs() < 40) return;
+                final index = entries.keys.toList().indexOf(current);
+                setState(
+                  () => angle = entries.keys.elementAt(
+                    (index + (speed < 0 ? 1 : -1)) % entries.length,
+                  ),
+                );
+              },
+              child: AspectRatio(
+                aspectRatio: 1.85,
+                child: AnimatedSwitcher(
+                  duration: MediaQuery.disableAnimationsOf(context)
+                      ? Duration.zero
+                      : const Duration(milliseconds: 180),
+                  child: SizedBox.expand(
+                    key: ValueKey(current),
+                    child: size
+                        ? diagram
+                        : Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 18,
+                              vertical: 4,
+                            ),
+                            child: _preview(
+                              photo,
+                              fit: BoxFit.contain,
+                              width: 700,
+                            ),
+                          ),
+                  ),
+                ),
+              ),
+            ),
+            if (measured)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(14, 10, 14, 8),
+                child: Row(
+                  children: [
+                    for (final (i, label) in ['长', '宽', '高'].indexed)
+                      Expanded(
+                        child: Column(
+                          children: [
+                            RefugeText(
+                              label,
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: cs.onSurfaceVariant,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            RefugeText(
+                              '${dims[i].toString().replaceFirst(RegExp(r"\.0$"), "")} m',
+                              style: TextStyle(
+                                fontSize: 15,
+                                color: cs.onSurface,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            if (entries.length > 1)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(10, 6, 10, 0),
+                child: LayoutBuilder(
+                  builder: (ctx, b) {
+                    final narrow =
+                        b.maxWidth / entries.length <
+                        MediaQuery.textScalerOf(ctx).scale(14) *
+                            (Localizations.localeOf(ctx).languageCode == "en"
+                                ? 4.8
+                                : 3.3);
+                    final labels = [
+                      for (final name in entries.keys) _viewNames[name] ?? '尺寸',
+                    ];
+                    final picker = RefugeSegments(
+                      labels: labels,
+                      value: entries.keys.toList().indexOf(current),
+                      onChanged: (n) =>
+                          setState(() => angle = entries.keys.elementAt(n)),
+                    );
+                    if (!narrow) return picker;
+                    return Wrap(
+                      spacing: 4,
+                      runSpacing: 4,
+                      alignment: WrapAlignment.center,
+                      children: [
+                        for (final (index, label) in labels.indexed)
+                          CupertinoButton(
+                            padding: EdgeInsets.zero,
+                            minimumSize: const Size(44, 44),
+                            onPressed: () => picker.onChanged(index),
+                            child: RefugeControlCapsule(
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 6,
+                                ),
+                                child: RefugeText(
+                                  label,
+                                  style: TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w600,
+                                    color:
+                                        current == entries.keys.elementAt(index)
+                                        ? cs.primary
+                                        : cs.onSurfaceVariant,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                      ],
+                    );
+                  },
+                ),
+              ),
+            Padding(
+              padding: const EdgeInsetsDirectional.fromSTEB(16, 0, 14, 0),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: mass == null
+                        ? const SizedBox.shrink()
+                        : RefugeText(
+                            "${interfaceLabel(context, '质量')}  ${mass.round().toString().replaceAllMapped(RegExp(r'\d(?=(?:\d{3})+$)'), (m) => '${m[0]},')} kg",
+                            style: TextStyle(
+                              color: cs.onSurfaceVariant,
+                              fontSize: 12,
+                            ),
+                          ),
+                  ),
+                  CupertinoButton(
+                    padding: EdgeInsets.zero,
+                    onPressed: () => _visit(
+                      context,
+                      field(photo, 'credit') == 'Hangar.link'
+                          ? 'https://hangar.link/fleet/canvas'
+                          : baseSource,
+                    ),
+                    child: RefugeText(
+                      field(photo, 'credit', 'SC Org.Tools'),
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: cs.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _MeasureDrawing extends StatelessWidget {
+  const _MeasureDrawing({required this.dims, this.expanded = false});
+  final bool expanded;
+  final List<double> dims;
+  @override
+  Widget build(BuildContext c) {
+    final scheme = prism.Theme.of(c).colorScheme;
+    return CustomPaint(
+      painter: _HullBox(
+        dims,
+        scheme.primary,
+        expanded ? CupertinoColors.white : scheme.onSurfaceVariant,
+        [
+          for (final (i, k) in ['长', '宽', '高'].indexed)
+            if (expanded)
+              "${dims[i].toString().replaceFirst(RegExp(r'\.0$'), '')} m"
+            else
+              interfaceLabel(c, k),
+        ],
+      ),
+      size: Size.infinite,
+    );
+  }
+}
+
+/// Parallel projection: every metre on an axis uses the same scale.
+class _HullBox extends CustomPainter {
+  const _HullBox(this.dims, this.tint, this.ink, this.labels);
+  final List<double> dims;
+  final Color tint, ink;
+  final List<String> labels;
+  @override
+  void paint(Canvas canvas, Size size) {
+    final [l, w, h] = dims;
+    const x = .8660254038;
+    final scale = math.min(
+      (size.width - 72) / ((l + w) * x),
+      (size.height - 50) / ((l + w) * .5 + h),
+    );
+    if (scale <= 0) return;
+    final a = Offset(l * x, -l * .5) * scale,
+        b = Offset(w * x, w * .5) * scale,
+        z = Offset(0, -h * scale);
+    final o = Offset(
+      (size.width - a.dx - b.dx) / 2 - 9,
+      (size.height - a.dy - b.dy - z.dy) / 2 - 2,
+    );
+    final line = Paint()
+      ..strokeWidth = 1
+      ..style = PaintingStyle.stroke
+      ..color = tint.withValues(alpha: .85);
+    void face(Offset p, Offset u, Offset v, double alpha) {
+      final path = Path()..addPolygon([p, p + u, p + u + v, p + v], true);
+      canvas.drawPath(path, Paint()..color = tint.withValues(alpha: alpha));
+      canvas.drawPath(path, line);
+    }
+
+    face(o, b, z, .29);
+    face(o + b, a, z, .49);
+    face(o + z, a, b, .16);
+    line.color = ink.withValues(alpha: .66);
+    void ruler(Offset p, Offset vec, Offset shift, int index) {
+      final from = p + shift;
+      final to = from + vec;
+      canvas.drawLine(from, to, line);
+      for (final pt in [from, to])
+        canvas.drawLine(pt - shift * .30, pt + shift * .30, line);
+      final mid = from + vec * .5 + shift * 1.25;
+      final label = TextPainter(
+        text: TextSpan(
+          text: labels[index],
+          style: TextStyle(
+            color: ink,
+            fontSize: 11,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      canvas.save();
+      canvas.translate(
+        mid.dx.clamp(label.width / 2, size.width - label.width / 2),
+        mid.dy.clamp(label.height / 2, size.height - label.height / 2),
+      );
+      if (index != 2) canvas.rotate(vec.direction);
+      label.paint(canvas, Offset(-label.width / 2, -label.height / 2));
+      label.dispose();
+      canvas.restore();
+    }
+
+    ruler(o + b, a, const Offset(4, 8), 0);
+    ruler(o, b, const Offset(-4, 8), 1);
+    ruler(o + b + a, z, const Offset(10, 0), 2);
+  }
+
+  @override
+  bool shouldRepaint(_HullBox old) =>
+      old.tint != tint ||
+      old.ink != ink ||
+      !listEquals(old.dims, dims) ||
+      !listEquals(old.labels, labels);
+}
+
+Future<void> _visit(BuildContext c, String url) async {
+  if (!url.startsWith('https://')) return;
+  try {
+    await appCall('app.openUrl', {'url': url});
+  } on Exception catch (e) {
+    if (c.mounted) await notice(c, '无法打开链接', errorText(e));
+  }
+}
+
+Widget _preview(
+  RecordMap row, {
+  BoxFit fit = BoxFit.cover,
+  int width = 420,
+  Widget? fallback,
+}) {
+  final url = field(row, 'preview');
+  final blank =
+      fallback ??
+      Center(
+        child: Icon(
+          url.isEmpty ? CupertinoIcons.arrow_up_right : CupertinoIcons.photo,
+          size: 24,
+          color: CupertinoColors.systemGrey,
+        ),
+      );
+  if (url.isEmpty) return blank;
+  return networkPhoto(
+    url,
+    width: double.infinity,
+    height: double.infinity,
+    fit: fit,
+    cacheWidth: width,
+    placeholder: const Center(child: CupertinoActivityIndicator()),
+    errorBuilder: (_, _, _) => blank,
+  );
+}
+
+Future<void> _fullScreen(BuildContext c, Widget body) =>
+    Navigator.of(c, rootNavigator: true).push<void>(
+      PageRouteBuilder<void>(
+        transitionDuration: MediaQuery.disableAnimationsOf(c)
+            ? Duration.zero
+            : const Duration(milliseconds: 180),
+        reverseTransitionDuration: MediaQuery.disableAnimationsOf(c)
+            ? Duration.zero
+            : const Duration(milliseconds: 150),
+        transitionsBuilder: (_, a, _, child) =>
+            FadeTransition(opacity: a, child: child),
+        pageBuilder: (ctx, _, _) => ColoredBox(
+          color: CupertinoColors.black,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              body,
+              PositionedDirectional(
+                top: MediaQuery.paddingOf(ctx).top + 6,
+                end: 14,
+                child: CupertinoButton(
+                  padding: EdgeInsets.zero,
+                  onPressed: () => Navigator.pop(ctx),
+                  child: DecoratedBox(
+                    decoration: const BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: Color(0xb039393c),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.all(11),
+                      child: Icon(
+                        CupertinoIcons.xmark,
+                        size: 20,
+                        color: CupertinoColors.white,
+                        semanticLabel: interfaceLabel(ctx, '关闭'),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+
+Future<void> _viewPhoto(BuildContext c, RecordMap row) {
+  if (field(row, 'url').isEmpty) {
+    if (field(row, 'preview').isEmpty) return _visit(c, field(row, 'source'));
+    return _fullScreen(
+      c,
+      InteractiveViewer(
+        maxScale: 6,
+        child: _preview(
+          row,
+          fit: BoxFit.contain,
+          fallback: Center(
+            child: CupertinoButton(
+              onPressed: () => _visit(c, field(row, 'source')),
+              child: const RefugeText('查看原作'),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+  return _fullScreen(c, _PhotoCanvas(row: row));
+}
+
+class _PhotoCanvas extends StatefulWidget {
+  const _PhotoCanvas({required this.row});
+  final RecordMap row;
+  @override
+  State<_PhotoCanvas> createState() => _PhotoCanvasState();
+}
+
+class _PhotoCanvasState extends State<_PhotoCanvas> {
+  final transform = TransformationController();
+  Offset focus = Offset.zero;
+  late Future<File> file = fetch();
+  late final String key = photoCacheKey(field(widget.row, 'url'), null);
+  @override
+  void initState() {
+    super.initState();
+    RefugePhotoCache.shared.retainPhoto(key);
+  }
+
+  Future<File> fetch() async {
+    final url = field(widget.row, 'url');
+    final cache = RefugePhotoCache.shared;
+    final result = await cache.getSingleFile(
+      url,
+      key: photoCacheKey(url, null),
+    );
+    if (!mounted) unawaited(cache.trim().catchError((Object _) {}));
+    return result;
+  }
+
+  @override
+  void dispose() {
+    RefugePhotoCache.shared.releasePhoto(key);
+    transform.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext c) {
+    final preview = _preview(widget.row, fit: BoxFit.contain, width: 700);
+    final source = field(widget.row, 'source');
+    Widget failed() => Stack(
+      fit: StackFit.expand,
+      children: [
+        preview,
+        SafeArea(
+          child: Align(
+            alignment: Alignment.bottomCenter,
+            child: CupertinoButton(
+              onPressed: source.isNotEmpty
+                  ? () => _visit(c, source)
+                  : () => setState(() => file = fetch()),
+              child: RefugeText(
+                source.isNotEmpty ? '查看原作' : '重试',
+                style: const TextStyle(color: CupertinoColors.white),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+    return GestureDetector(
+      onDoubleTapDown: (d) => focus = d.localPosition,
+      onDoubleTap: () {
+        transform.value = transform.value.getMaxScaleOnAxis() > 1.01
+            ? Matrix4.identity()
+            : (Matrix4.identity()
+                ..translateByDouble(-2 * focus.dx, -2 * focus.dy, 0, 1)
+                ..scaleByDouble(3, 3, 1, 1));
+      },
+      child: InteractiveViewer(
+        transformationController: transform,
+        maxScale: 12,
+        child: FutureBuilder<File>(
+          future: file,
+          builder: (c, snap) {
+            if (snap.hasError) return failed();
+            if (!snap.hasData)
+              return Stack(
+                fit: StackFit.expand,
+                children: [
+                  preview,
+                  const Align(
+                    alignment: Alignment.bottomCenter,
+                    child: SafeArea(
+                      child: Padding(
+                        padding: EdgeInsets.all(18),
+                        child: CupertinoActivityIndicator(
+                          color: CupertinoColors.white,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              );
+            return _ZoomLayers(
+              file: snap.requireData,
+              transform: transform,
+              preview: preview,
+              title: field(widget.row, 'title'),
+              failure: failed(),
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
+
+List<Widget> _relatedImages(
+  BuildContext context,
+  List<RecordMap> items,
+  bool vehicle,
+) {
+  final colors = prism.Theme.of(context).colorScheme;
+  return [
+    inset(
+      Row(
+        children: [
+          const Expanded(child: SectionLabel('相关图片')),
+          if (vehicle)
+            CupertinoButton(
+              padding: const EdgeInsets.symmetric(horizontal: 6),
+              onPressed: () => openPage(context, const _ArtistPage()),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  RefugeText(
+                    'vmxeo  ${interfaceLabel(context, '图库')}',
+                    style: TextStyle(fontSize: 14, color: colors.primary),
+                  ),
+                  const SizedBox(width: 3),
+                  const Icon(CupertinoIcons.chevron_right, size: 14),
+                ],
+              ),
+            ),
+        ],
+      ),
+      top: 12,
+      bottom: 8,
+    ),
+    if (items.isNotEmpty) _photoGrid(items),
+  ];
+}
+
+Widget _photoGrid(List<RecordMap> items, {bool titles = false}) =>
+    SliverPadding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      sliver: SliverGrid.builder(
+        itemCount: items.length,
+        gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
+          maxCrossAxisExtent: 265,
+          mainAxisSpacing: 10,
+          crossAxisSpacing: 10,
+          childAspectRatio: titles ? 1.2 : 1.52,
+        ),
+        itemBuilder: (c, i) {
+          final row = items[i];
+          final url = field(row, 'url');
+          final title = field(row, 'title');
+          final colors = prism.Theme.of(c).colorScheme;
+          final showTitle = titles || url.isEmpty;
+          return Semantics(
+            button: true,
+            label: title,
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => _viewPhoto(c, row),
+              onLongPress: field(row, 'source').isEmpty
+                  ? null
+                  : () => _visit(c, field(row, 'source')),
+              child: ClipRSuperellipse(
+                borderRadius: BorderRadius.circular(14),
+                child: ColoredBox(
+                  color: colors.surfaceContainer,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Expanded(
+                        child: Stack(
+                          fit: StackFit.expand,
+                          children: [
+                            _preview(
+                              row,
+                              fallback: url.isEmpty
+                                  ? ColoredBox(
+                                      color: colors.surfaceContainerHigh,
+                                      child: Center(
+                                        child: RefugeText(
+                                          'Ko-fi',
+                                          style: TextStyle(
+                                            color: colors.primary,
+                                            fontSize: 16,
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                        ),
+                                      ),
+                                    )
+                                  : null,
+                            ),
+                            if (url.isEmpty)
+                              const PositionedDirectional(
+                                end: 6,
+                                top: 6,
+                                child: Icon(
+                                  CupertinoIcons.arrow_up_right_square_fill,
+                                  size: 20,
+                                  color: CupertinoColors.white,
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                      if (showTitle)
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(10, 6, 10, 8),
+                          child: RefugeText(
+                            title,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: colors.onSurface,
+                              fontSize: 13,
+                              height: 1.2,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+
+class _ArtistPage extends StatefulWidget {
+  const _ArtistPage();
+  @override
+  State<_ArtistPage> createState() => _ArtistPageState();
+}
+
+class _ArtistPageState extends State<_ArtistPage> {
+  late final works = appMap('terminal.gallery');
+  String query = '';
+  @override
+  Widget build(BuildContext context) => FutureBuilder<RecordMap>(
+    future: works,
+    builder: (context, result) {
+      final data = result.data ?? const <String, dynamic>{};
+      final shown = records(data['items'])
+          .where(
+            (r) => [
+              r['title'],
+              r['names'],
+              r['alias'],
+            ].join(' ').toLowerCase().contains(query.toLowerCase().trim()),
+          )
+          .toList();
+      return SecondaryPage(
+        title: 'vmxeo',
+        back: true,
+        searchLabel: '搜索图片',
+        onQuery: (q) => setState(() => query = q),
+        slivers: [
+          inset(
+            Row(
+              children: [
+                Expanded(child: SectionLabel('${shown.length} 项')),
+                CupertinoButton(
+                  padding: EdgeInsets.zero,
+                  onPressed: () => _visit(
+                    context,
+                    field(data, 'source', 'https://ko-fi.com/vmxeo/gallery'),
+                  ),
+                  child: const RefugeText('查看画廊'),
+                ),
+              ],
+            ),
+          ),
+          if (shown.isNotEmpty)
+            _photoGrid(shown, titles: true)
+          else if (result.connectionState == ConnectionState.done)
+            inset(const SectionLabel('没有符合条件的结果')),
+        ],
+      );
+    },
+  );
+}
+
+/// A bounded base texture continues to pan at frame rate while the stationary
+/// viewport is refined from the cached file. Stale regions never replace a new one.
+class _ZoomLayers extends StatefulWidget {
+  const _ZoomLayers({
+    required this.file,
+    required this.transform,
+    required this.preview,
+    required this.title,
+    required this.failure,
+  });
+  final File file;
+  final TransformationController transform;
+  final Widget preview, failure;
+  final String title;
+  @override
+  State<_ZoomLayers> createState() => _ZoomLayersState();
+}
+
+class _ZoomLayersState extends State<_ZoomLayers> {
+  Size? original;
+  Timer? timer;
+  (Rect, Uint8List)? region;
+  int version = 0;
+  bool decoding = false, queued = false;
+  @override
+  void initState() {
+    super.initState();
+    widget.transform.addListener(refresh);
+    unawaited(readSize());
+  }
+
+  Future<void> readSize() async {
+    try {
+      final buffer = await ui.ImmutableBuffer.fromFilePath(widget.file.path);
+      try {
+        final data = await ui.ImageDescriptor.encoded(buffer);
+        try {
+          original = Size(data.width.toDouble(), data.height.toDouble());
+        } finally {
+          data.dispose();
+        }
+      } finally {
+        buffer.dispose();
+      }
+      if (mounted) refresh();
+    } on Exception {
+      /* The base decoder owns the error view. */
+    }
+  }
+
+  void refresh() {
+    version++;
+    timer?.cancel();
+    if (widget.transform.value.getMaxScaleOnAxis() < 1.15) {
+      if (region != null && mounted) setState(() => region = null);
+      return;
+    }
+    timer = Timer(const Duration(milliseconds: 150), decode);
+  }
+
+  Future<void> decode() async {
+    if (!mounted || original == null || original!.longestSide <= 2560) return;
+    if (decoding) {
+      queued = true;
+      return;
+    }
+    final size = context.size;
+    if (size == null || size.isEmpty) return;
+    final plane = Alignment.center.inscribe(
+      applyBoxFit(BoxFit.contain, original!, size).destination,
+      Offset.zero & size,
+    );
+    final viewport = Rect.fromPoints(
+      widget.transform.toScene(Offset.zero),
+      widget.transform.toScene(size.bottomRight(Offset.zero)),
+    );
+    final crop = plane.intersect(viewport);
+    if (crop.isEmpty) return;
+    final id = version;
+    decoding = true;
+    try {
+      final bytes = await appCall<Uint8List?>('terminal.region', {
+        'file': widget.file.uri.pathSegments.last,
+        'area': [
+          (crop.left - plane.left) / plane.width,
+          (crop.top - plane.top) / plane.height,
+          (crop.right - plane.left) / plane.width,
+          (crop.bottom - plane.top) / plane.height,
+        ],
+      });
+      if (mounted && version == id && bytes != null)
+        setState(() => region = (crop, bytes));
+    } on Exception {
+      /* Keep the bounded texture if the platform cannot tile this format. */
+    } finally {
+      decoding = false;
+      if (mounted && queued) {
+        queued = false;
+        refresh();
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    timer?.cancel();
+    widget.transform.removeListener(refresh);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext c) => Stack(
+    fit: StackFit.expand,
+    children: [
+      Image(
+        image: ResizeImage(
+          FileImage(widget.file),
+          width: 2560,
+          height: 2560,
+          policy: ResizeImagePolicy.fit,
+        ),
+        fit: BoxFit.contain,
+        filterQuality: FilterQuality.medium,
+        semanticLabel: widget.title,
+        frameBuilder: (_, child, frame, _) =>
+            frame == null ? widget.preview : child,
+        errorBuilder: (_, _, _) => widget.failure,
+      ),
+      if (region case (final bounds, final bytes))
+        Positioned.fromRect(
+          rect: bounds,
+          child: Image.memory(
+            bytes,
+            fit: BoxFit.fill,
+            excludeFromSemantics: true,
+            filterQuality: FilterQuality.high,
+            errorBuilder: (_, _, _) => const SizedBox.shrink(),
+          ),
+        ),
+    ],
+  );
+}

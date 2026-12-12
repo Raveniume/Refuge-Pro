@@ -35,10 +35,15 @@ internal fun terminalIntroduction(description: String): Pair<List<Pair<String, S
 }
 
 internal class SecondaryUiBridge(private val data: RefugeData) {
+    private val illustrations by lazy { ShipGallery.read(data.context) }
     private val knowledge by lazy { KnowledgeUiBridge(data) }
     private val erkul by lazy { ErkulUiBridge(data) }
     private val updater by lazy { GitHubUpdateRepository(data.context) }
     suspend fun call(method: String, a: Args): Any? = when (method) {
+        "terminal.gallery" -> illustrations.gallery(data.translation::translate)
+        "terminal.region" -> withContext(Dispatchers.IO) {
+            GalleryRegion.read(data.context.cacheDir, a.string("file"), a["area"] as? List<*> ?: emptyList<Any>())
+        }
         "terminal.list", "terminal.detail" -> terminal(method, a)
         "knowledge.list", "knowledge.detail" -> knowledge.call(method, a)
         "erkul.get", "erkul.options", "erkul.change", "erkul.component" -> erkul.call(method, a)
@@ -130,7 +135,7 @@ internal class SecondaryUiBridge(private val data: RefugeData) {
             }
             val item = record.localizedNames(chinese, data.translation)
             val part = catalog?.referenceEquipment(record)
-            val parameters = if (part == null) emptyList() else listOf(section("Erkul  ${catalog.version}", erkulComponentRows(part)))
+            val quotes = equipmentPurchaseSections(shops, record.id, "LIVE", if (part != null) catalog.version else record.sourceVersion, item.shops)
             val description = if (data.settings.load().english) item.englishDescription ?: item.description else item.description
             val (facts, prose) = terminalIntroduction(description)
             val overview = buildList {
@@ -138,14 +143,19 @@ internal class SecondaryUiBridge(private val data: RefugeData) {
                 if (facts.none { it.first in setOf("制造商", "厂商", "Manufacturer") }) add("厂商" to item.manufacturer)
                 if (facts.none { it.first in setOf("物品类型", "类型", "Item type", "Type") }) add("类型" to item.category.label)
                 if (item.usd != "—") add("价格" to item.usd)
-                if (item.value != "—") add("游戏内价格" to item.value)
+                val cheapest = item.shops.minOfOrNull { it.price }
+                if (cheapest != null)
+                    add("游戏内最低价" to (java.text.NumberFormat.getNumberInstance(java.util.Locale.US).format(cheapest) + " aUEC"))
+                else if (item.value != "—") add("游戏内价格" to item.value)
             }
             return mapOf("id" to item.id, "originalName" to source.name, "title" to item.name, "description" to prose, "imageUrl" to item.imageUrl,
-                "category" to item.category.name, "images" to item.imageUrls, "className" to item.className, "version" to item.sourceVersion,
-                "hasShopTab" to canHaveShops,
+                "category" to item.category.name, "images" to item.imageUrls,
+                "visuals" to if (record.category == TerminalCategory.VEHICLES) illustrations.forShip(record) else null,
+                "className" to item.className, "source" to "Star Citizen Wiki",
+                "hasShopTab" to (canHaveShops || quotes.isNotEmpty()),
                 "finderUrl" to if (canHaveShops) erkulFinderUrl(part?.optString("className") ?: item.className) else null,
-                "shopSections" to equipmentPurchaseSections(shops, record.id, "LIVE", if (part != null) catalog.version else record.sourceVersion, item.shops),
-                "sections" to listOf(section("资料",overview)) + parameters + item.componentWikiSections())
+                "shopSections" to quotes.map { it + ("title" to stripCatalogVersion(it["title"].toString())) },
+                "sections" to wikiReferenceSections(item, overview, part?.let(::erkulComponentRows).orEmpty()))
         }
         val subset = rows.filter { cat == null || it.category == cat }
         val keys = cat?.let(::terminalFacetKeys).orEmpty()
@@ -166,4 +176,55 @@ internal class SecondaryUiBridge(private val data: RefugeData) {
                 })
             })
     }
+}
+
+private val catalogVersionPattern = Regex("""(?i)\b(?:scm[- ]*)?\d+\.\d+(?:\.\d+)*(?:[-\s]+(?:LIVE|PTU)\.\d+)?\b""")
+private fun stripCatalogVersion(s: String) = s.replace(catalogVersionPattern, "").replace(Regex(" {2,}"), " ").trim()
+
+internal fun wikiReferenceSections(item: TerminalItem, overview: List<Pair<String, String>>, equipment: List<Pair<String,String>>): List<Map<String,Any>> {
+    val groups = linkedMapOf<String, MutableList<Pair<String,String>>>()
+    val seen = mutableSetOf<String>()
+    val provided = item.details.map { it.first }.toSet()
+    val priced = overview.any { it.first == "游戏内最低价" || it.first == "游戏内价格" }
+    fun collect(group: String, label: String, value: String) {
+        if (label.isBlank() || value.isBlank() || value == "—" || label in setOf("Star Citizen Wiki","游戏版本","版本","Version")) return
+        if (label in setOf("UUID", "内部名称", "可飞行版本", "Class name")) return
+        if (label == "乘员" && "最低船员" in provided && "最大船员" in provided) return
+        if (label == "可购买" && priced || label == "可租赁" && value == "—") return
+        if (label == "质量" && "船体质量" in provided) return
+        if (label == "工作站" && "船员席位" in provided) return
+        val key = when (label) {
+            "Internal cargo" -> if ("货舱容量" in provided && "外部货物" !in provided) return else "舰内货舱"
+            "Weapon racks" -> "装备架"
+            "Warbond 售价" -> "战争债券价"
+            "可购买时间" -> "发售方式"
+            "制造商", "Manufacturer" -> "厂商"
+            "Item type", "物品类型" -> "类型"
+            "索赔时间" -> "理赔时间"
+            "加快索赔" -> "加急时间"
+            "货舱" -> "货舱容量"
+            "标准售价" -> "价格"
+            else -> label
+        }
+        val target = when (key) {
+            "发布年份", "公布日期", "概念销售", "发售方式", "战争债券价" -> "舰船档案"
+            "舰内货舱", "储物", "装备架", "床位", "货舱容量", "最大货箱" -> "船员与载运"
+            else -> group
+        }
+        val display = when (value) {
+            "Heavy Gunship" -> "重型炮艇"
+            else -> value
+        }
+        if (seen.add(key)) groups.getOrPut(target) { mutableListOf() }.add(key.removePrefix("原厂组件／") to display)
+    }
+    for ((label,value) in overview) collect("资料",label,value)
+    for (group in item.terminalSpecificationSections()) for ((label,value) in group.rows) {
+        collect(terminalGameGroup(label) ?: group.title,label,value)
+    }
+    for ((label,value) in equipment) collect("Erkul",label,value)
+    val order = listOf("资料", "生命与防护", "飞行性能", "姿态机动", "基本信息", "船员与载运", "燃料与量子航行", "原厂配置", "原厂组件", "信号与系统", "保险理赔", "物理属性", "舰船档案")
+    val entries = if (item.category == TerminalCategory.VEHICLES)
+        groups.entries.sortedBy { order.indexOf(it.key).takeIf { index -> index >= 0 } ?: order.size }
+        else groups.entries
+    return entries.map { (title,rows) -> section(title,rows) }
 }

@@ -40,7 +40,7 @@ internal class HangarUiBridge(private val data: RefugeData) {
                 }, "heroes" to heroes.map { mapOf("id" to it.sourceItemId, "name" to translate(it.name),
                     "heroKey" to "${it.sourceItemId}:${it.name}:${it.entryIndex}",
                     "package" to translate(it.packageName), "price" to it.pledgeValue, "current" to it.currentValue,
-                    "priceLabel" to if (it.standalone) "回收" else "整包回收",
+                    "priceLabel" to if (it.standalone) "可融" else "整包可融",
                     "insurance" to it.insurance, "image" to it.imageUrl) })
             }
             "hangar.detail" -> {

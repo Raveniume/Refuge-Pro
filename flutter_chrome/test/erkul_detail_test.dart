@@ -69,15 +69,30 @@ void main() {
         };
       });
       addTearDown(() => messenger.setMockMethodCallHandler(refugeApi, null));
+      t.view.physicalSize = const Size(320, 760);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.reset);
       await openLoadout(t);
       await t.pumpAndSettle();
+      final heroIcon = find.byIcon(CupertinoIcons.airplane).first;
+      final imageBox = t.getRect(
+        find.ancestor(of: heroIcon, matching: find.byType(Positioned)).first,
+      );
+      final cardBox = t.getRect(
+        find
+            .ancestor(of: heroIcon, matching: find.byType(ClipRSuperellipse))
+            .first,
+      );
+      expect(imageBox.topLeft, cardBox.topLeft);
+      expect(imageBox.height, cardBox.height);
+      expect(imageBox.width, lessThan(cardBox.width / 2));
       expect(calls.first.arguments['cacheOnly'], true);
       expect(find.text('Wiki'), findsOneWidget);
       expect(find.text('Gladius'), findsOneWidget);
       await t.tap(find.text('性能'));
       await t.pumpAndSettle();
       expect(find.text('280'), findsOneWidget);
-      expect(find.text('仅 Erkul'), findsOneWidget);
+      expect(find.text('仅 Erkul'), findsNothing);
       void selectLive() {
         t
             .widget<SecondaryPage>(find.byType(SecondaryPage))
@@ -271,8 +286,14 @@ void main() {
       of: find.text('组件百科'),
       matching: find.byType(DataGroup),
     );
-    expect(find.descendant(of: references, matching: find.text('Erkul Finder')), findsOneWidget);
-    expect(find.descendant(of: references, matching: find.text('查看制造蓝图与获取任务')), findsOneWidget);
+    expect(
+      find.descendant(of: references, matching: find.text('Erkul Finder')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: references, matching: find.text('查看制造蓝图与获取任务')),
+      findsOneWidget,
+    );
     await t.tap(find.text('购买地点'));
     await t.pumpAndSettle();
     expect(find.text('198,000 aUEC'), findsOneWidget);

@@ -80,9 +80,18 @@ class RsiAuthDataSource(context: Context) : RsiAuthRepository, CatalogCartGatewa
         .cookieJar(cookieJar)
         .addNetworkInterceptor { chain ->
             val request = chain.request()
-            val outgoing = if (isRsiOrigin(request.url)) request else request.newBuilder()
-                .removeHeader("Cookie").removeHeader("x-rsi-token").removeHeader("x-rsi-device")
-                .removeHeader("x-csrf-token").build()
+            val captured = request.tag(RsiSession::class.java)
+            val outgoing = when {
+                !isRsiOrigin(request.url) -> request.newBuilder()
+                    .removeHeader("Cookie").removeHeader("x-rsi-token").removeHeader("x-rsi-device")
+                    .removeHeader("x-csrf-token").build()
+                captured != null -> {
+                    if (session()?.generation != captured.generation) throw java.io.IOException("RSI 账户已切换")
+                    val cookies = cookieJar.forSession(request.url, captured)
+                    request.newBuilder().header("Cookie", cookies.joinToString("; ") { "${it.name}=${it.value}" }).build()
+                }
+                else -> request
+            }
             chain.proceed(outgoing)
         }
         .build() }
@@ -178,9 +187,8 @@ class RsiAuthDataSource(context: Context) : RsiAuthRepository, CatalogCartGatewa
         val variables = catalogCartVariables(sku)
         check(currentAccountSnapshotKey() == account) { "账户已变更，请重新登录" }
         val active = refreshCsrfToken()
-        val response = executeGraphql(catalogCartOfferQuery, variables, active)
+        val response = accountReadWithRenewal(active, catalogCartOfferQuery, variables)
         check(currentAccountSnapshotKey() == account) { "账户已变更，请重新打开商品" }
-        if (response.confirmsAnonymousAccount()) throw RsiWebSessionExpired()
         check(authenticatedAccountRead(response, active)) { "官网购物车账户未确认，请重新登录 RSI" }
         parseCatalogCartOffer(response, account, sku).copy(needsCartReview = prefs.contains("catalog_cart_pending:$account:$sku"))
     }
@@ -366,26 +374,33 @@ class RsiAuthDataSource(context: Context) : RsiAuthRepository, CatalogCartGatewa
         }
     }
 
-    suspend fun getPage(endpoint: String): String = withPageResponse(endpoint) { response, requested ->
+    suspend fun getPage(endpoint: String): String {
+        val protectedPage = endpoint.substringBefore('?').trim('/') in setOf("account/pledges", "account/buy-back-pledges")
+        return if (protectedPage) readProtectedPage(endpoint, session()?.generation ?: error("需要先登录 RSI"))
+            else getPageOnce(endpoint, false)
+    }
+
+    private suspend fun getPageOnce(endpoint: String, protectedPage: Boolean): String = withPageResponse(endpoint) { response, requested ->
         val html = response.body?.string().orEmpty()
         val url = response.request.url
         val original = (BASE_URL + endpoint.trimStart('/')).toHttpUrl()
-        if (original.encodedPath == "/account/pledges" && isRsiOrigin(url) && response.header("cf-mitigated") != "challenge") {
+        val route = rsiPageRoute(original)
+        val expectedPage = route != null && rsiPageRoute(url) == route
+        if (protectedPage && isRsiOrigin(url) && response.header("cf-mitigated") != "challenge") {
             val directedToLogin = url.pathSegments.any { it.equals("login", true) || it.equals("sign-in", true) }
-            if (directedToLogin || (url == original && (response.code == 401 ||
-                response.code == 403 && isRestrictedRsiPage(org.jsoup.Jsoup.parse(html))))) throw RsiHangarRestricted()
+            if (directedToLogin || (expectedPage && (response.code == 401 ||
+                (response.code == 403 || html.contains("Restricted Area", true) || html.contains("Access denied", true))
+                    && isRestrictedRsiPage(org.jsoup.Jsoup.parse(html))))) throw RsiHangarRestricted()
         }
         check(response.isSuccessful) { "RSI 请求失败：${response.code}" }
-        if (url == (BASE_URL + endpoint.trimStart('/')).toHttpUrl()) {
-            acceptReadCredentials(requested, response) { authenticatedRsiPage(url.encodedPath, html) }
+        if (expectedPage) {
+            acceptReadCredentials(requested, response) { authenticatedRsiPage(route!!, html) }
         }
         html
     }
 
-    internal suspend fun hangarPage(page: Int, generation: Long): String = retryInterruptedRead {
-        check(session()?.generation == generation) { "RSI 账户已变更，请重试" }
-        getPage("account/pledges?page=$page")
-    }
+    internal suspend fun hangarPage(page: Int, generation: Long): String =
+        readProtectedPage("account/pledges?page=$page", generation)
 
     // Only used for idempotent reads. On Android the first connection after a network
     // change can close during TLS negotiation before any HTTP response is available.
@@ -399,9 +414,17 @@ class RsiAuthDataSource(context: Context) : RsiAuthRepository, CatalogCartGatewa
         read()
     }
 
-    internal suspend fun hangarIndexPageCount(generation: Long): Int = withContext(Dispatchers.IO) {
+    internal suspend fun hangarIndexPageCount(generation: Long): Int =
+        hangarPageCount(hangarPage(0, generation))
+
+    private suspend fun readProtectedPage(endpoint: String, generation: Long): String = withContext(Dispatchers.IO) {
         readHangarIndex(
-            read = { hangarPageCount(hangarPage(0, generation)) },
+            read = {
+                retryInterruptedRead {
+                    check(session()?.generation == generation) { "RSI 账户已变更，请重试" }
+                    getPageOnce(endpoint, true).also { check(session()?.generation == generation) { "账户已切换" } }
+                }
+            },
             renew = { renewReadSession(generation) },
             isAnonymous = {
                 val response = graphql(refreshCsrfToken(), "query { account { isAnonymous } }")
@@ -412,7 +435,23 @@ class RsiAuthDataSource(context: Context) : RsiAuthRepository, CatalogCartGatewa
     }
 
     /** Diagnostics expose only fixed categories. Never include URLs, headers, HTML, or item attributes. */
-    internal suspend fun hangarPageStatus(page: Int): String = withPageResponse("account/pledges?page=$page") { response, _ ->
+    internal suspend fun accountReadStatus(): String = withContext(Dispatchers.IO) {
+        try {
+            val current = refreshCsrfToken()
+            val answer = graphql(current, "query { account { isAnonymous ... on RsiAuthenticatedAccount { email nickname username } } }")
+            when {
+                answer.confirmsAnonymousAccount() -> "anonymous"
+                authenticatedAccountRead(answer, current) -> "authenticated"
+                (answer.optJSONArray("errors")?.length() ?: 0) > 0 -> "query-rejected"
+                else -> "unconfirmed"
+            }
+        } catch (_: RsiGraphqlUnauthorized) { "unauthorized" }
+        catch (_: java.io.IOException) { "network-unavailable" }
+        catch (_: org.json.JSONException) { "non-json" }
+        catch (_: RsiStoreThrottled) { "rate-limited" }
+    }
+
+    internal suspend fun hangarPageStatus(page: Int): String = withPageResponse("account/pledges?page=$page") { response, requested ->
         val url = response.request.url
         val path = url.encodedPath.trimEnd('/')
         val route = when {
@@ -429,13 +468,15 @@ class RsiAuthDataSource(context: Context) : RsiAuthRepository, CatalogCartGatewa
         val hasRows = doc.selectFirst(".js-pledge-name, .js-pledge-id") != null
         val hasPager = doc.selectFirst(".raquo.btn, a[href*='pledges?page=']") != null
         val hasHangarHeading = doc.select("title,h1,h2").any { it.text().contains("hangar", ignoreCase = true) }
-        "HTTP=${response.code}, route=$route, restricted=${isRestrictedRsiPage(doc)}, challenge=$hasChallenge, loginForm=$hasLogin, " +
+        val grantApplies = rsiRequestCookies(url, requested, emptyList()).any { it.name == "Rsi-Account-Auth" }
+        "HTTP=${response.code}, route=$route, grantApplies=$grantApplies, restricted=${isRestrictedRsiPage(doc)}, challenge=$hasChallenge, loginForm=$hasLogin, " +
             "list=$hasList, pledgeFields=$hasRows, pager=$hasPager, hangarHeading=$hasHangarHeading"
     }
 
     private suspend fun <T> withPageResponse(endpoint: String, read: (okhttp3.Response, RsiSession) -> T): T = withContext(Dispatchers.IO) {
         val session = session() ?: error("需要先登录 RSI")
         val request = Request.Builder()
+            .tag(RsiSession::class.java, session)
             .url(BASE_URL + endpoint.trimStart('/'))
             .get()
             .headers(okhttp3.Headers.headersOf(
@@ -505,8 +546,17 @@ class RsiAuthDataSource(context: Context) : RsiAuthRepository, CatalogCartGatewa
 
     /** Initial Spectrum friend state. This endpoint is read-only despite using POST. */
     suspend fun spectrumIdentify(): JSONObject = withContext(Dispatchers.IO) {
-        val session = refreshCsrfToken()
-        authenticatedPost("api/spectrum/auth/identify", JSONObject(), session)
+        val initial = refreshCsrfToken()
+        val first = try {
+            authenticatedPost("api/spectrum/auth/identify", JSONObject(), initial)
+        } catch (_: RsiGraphqlUnauthorized) { null }
+        if (first != null && (first.optInt("success") != 1 || first.optJSONObject("data")?.optJSONObject("member")?.isNull("id") == false)) {
+            return@withContext first
+        }
+        renewReadSession(initial.generation)
+        val current = refreshCsrfToken()
+        check(current.generation == initial.generation) { "账户已切换" }
+        authenticatedPost("api/spectrum/auth/identify", JSONObject(), current)
     }
 
     /**
@@ -576,7 +626,7 @@ class RsiAuthDataSource(context: Context) : RsiAuthRepository, CatalogCartGatewa
             }
         } else {
             check(active != null && accountSnapshotKey(active.email) == owner) { "账户已变更，请刷新商店" }
-            val response = readStoreCatalogWithRenewal(
+            val response = readRsiCatalogOrAccountWithRenewal(
                 renew = { renewReadSession(active.generation) },
                 read = {
                     retryInterruptedRead {
@@ -708,43 +758,39 @@ class RsiAuthDataSource(context: Context) : RsiAuthRepository, CatalogCartGatewa
     }
 
     /** RSI exchanges launcher credentials for a site cookie before protected web requests. */
-    private val readRenewal = RepositoryRefresh<Unit>(10_000)
+    private val readRenewal = RepositoryRefresh<Unit>()
 
     private suspend fun renewReadSession(generation: Long) =
         readRenewal.await(generation.toString()) {
             check(session()?.generation == generation) { "RSI 账户已变更" }
             val active = session() ?: error("请登录 RSI")
-            val restored = try {
+            try {
                 restoreCheckoutRotation(active)
             } catch (_: java.io.IOException) {
-                false
+                // A browser handoff is optional. The native launcher pair can still renew.
             } catch (_: org.json.JSONException) {
-                false
             }
-            if (!restored) {
-                try {
-                    renewWebSession()
-                } catch (rejected: RsiWebGrantRejected) {
-                    val latest = refreshCsrfToken()
-                    check(latest.generation == generation) { "账户已切换" }
-                    val answer = graphql(latest, "query { account { isAnonymous } }")
-                    check(session()?.generation == generation) { "账户已切换" }
-                    if (answer.confirmsAnonymousAccount()) throw RsiWebSessionExpired()
-                    throw rejected
-                }
+            try {
+                renewWebSession(generation)
+            } catch (rejected: RsiWebGrantRejected) {
+                val latest = refreshCsrfToken()
+                check(latest.generation == generation) { "账户已切换" }
+                val answer = graphql(latest, "query { account { isAnonymous } }")
+                check(session()?.generation == generation) { "账户已切换" }
+                if (answer.confirmsAnonymousAccount()) throw RsiWebSessionExpired()
+                throw rejected
             }
         }
 
-    private suspend fun accountReadWithRenewal(active: RsiSession, query: String): JSONObject {
-        val initial = graphql(active, query)
-        if (!initial.confirmsAnonymousAccount()) return initial
-        renewReadSession(active.generation)
-        val current = refreshCsrfToken()
-        check(current.generation == active.generation) { "RSI 账户已变更" }
-        val result = graphql(current, query)
-        check(session()?.generation == active.generation) { "账户已切换" }
-        if (result.confirmsAnonymousAccount()) throw RsiWebSessionExpired()
-        return result
+    private suspend fun accountReadWithRenewal(active: RsiSession, query: String, variables: JSONObject = JSONObject()): JSONObject {
+        var current = active
+        return readRsiCatalogOrAccountWithRenewal(renew = {
+            renewReadSession(active.generation)
+            current = refreshCsrfToken()
+        }, read = {
+            check(current.generation == active.generation && session()?.generation == active.generation) { "账户已切换" }
+            executeGraphql(query, variables, current).also { check(session()?.generation == active.generation) { "账户已切换" } }
+        })
     }
 
     /** The WebView cookie store outlives the Activity and may rotate the launcher pair.
@@ -763,7 +809,7 @@ class RsiAuthDataSource(context: Context) : RsiAuthRepository, CatalogCartGatewa
         OkHttpClient.Builder().followRedirects(false).followSslRedirects(false).build()
     }
 
-    private fun verifyRotation(candidate: RsiSession, csrf: String): Boolean {
+    private fun verifiedProbeCookies(candidate: RsiSession, csrf: String): List<Cookie>? {
         val url = (BASE_URL + "graphql").toHttpUrl()
         val payload = JSONObject().put("query",
             "query { account { isAnonymous ... on RsiAuthenticatedAccount { email nickname username } } }")
@@ -774,7 +820,8 @@ class RsiAuthDataSource(context: Context) : RsiAuthRepository, CatalogCartGatewa
             .header("x-csrf-token", csrf)
             .post(payload.toString().toRequestBody(jsonType)).build()
         return identityClient.newCall(request).execute().use { response ->
-            response.isSuccessful && authenticatedAccountRead(JSONObject(response.body?.string().orEmpty()), candidate)
+            if (response.isSuccessful && authenticatedAccountRead(JSONObject(response.body?.string().orEmpty()), candidate))
+                Cookie.parseAll(response.request.url, response.headers) else null
         }
     }
 
@@ -791,18 +838,22 @@ class RsiAuthDataSource(context: Context) : RsiAuthRepository, CatalogCartGatewa
         if (rotated == active) return false
         // Prove ownership using just the browser's pair. A still-valid API site
         // grant could otherwise authenticate the probe on behalf of another pair.
-        if (!verifyRotation(rotated.copy(accountAuth = "", siteCookies = emptyMap()), active.csrf)) return false
+        val probe = verifiedProbeCookies(rotated.copy(accountAuth = "", siteCookies = emptyMap()), active.csrf) ?: return false
         return synchronized(prefs) {
             val current = session() ?: return@synchronized false
             if (current != active) return@synchronized false
-            persistCredentials(rotated)
-            markCheckoutSeeded(rotated)
+            val latest = mergeIssuedRsiCredentials(active, active, url, issued + probe) ?: return@synchronized false
+            persistCredentials(latest)
+            // The WebView may still hold the pre-probe pair. Seeding it with the
+            // newly issued credentials is what establishes the next recovery point.
+            if (latest.token == rotated.token && latest.device == rotated.device) markCheckoutSeeded(latest)
             true
         }
     }
 
-    private fun renewWebSession() {
+    private fun renewWebSession(generation: Long) {
         val active = refreshCsrfToken()
+        check(active.generation == generation) { "账户已切换" }
         val exchange = authenticatedPost(WEB_AUTH_ENDPOINT, JSONObject(), active)
         if (exchange.opt("success") == false || exchange.opt("success") == 0) throw RsiWebGrantRejected()
         check(exchange.optInt("success") == 1 || exchange.optBoolean("success")) { "RSI 未确认会话续期" }
@@ -811,6 +862,7 @@ class RsiAuthDataSource(context: Context) : RsiAuthRepository, CatalogCartGatewa
 
     private fun authenticatedPost(endpoint: String, body: JSONObject, session: RsiSession): JSONObject {
         val request = Request.Builder()
+            .tag(RsiSession::class.java, session)
             .url(BASE_URL + endpoint)
             .post(body.toString().toRequestBody(jsonType))
             .header("Content-Type", jsonType.toString())
@@ -822,6 +874,7 @@ class RsiAuthDataSource(context: Context) : RsiAuthRepository, CatalogCartGatewa
             .build()
         client.newCall(request).execute().use { response ->
             if (endpoint == WEB_AUTH_ENDPOINT && response.code == 401) throw RsiWebGrantRejected()
+            if (endpoint == "api/spectrum/auth/identify" && response.code == 401 && !response.header("cf-mitigated").equals("challenge", true)) throw RsiGraphqlUnauthorized()
             if (!response.isSuccessful) error("RSI 上下文请求失败：${response.code}")
             val result = JSONObject(response.body?.string().orEmpty().ifBlank { "{}" })
             if (endpoint == WEB_AUTH_ENDPOINT) {
@@ -903,7 +956,15 @@ class RsiAuthDataSource(context: Context) : RsiAuthRepository, CatalogCartGatewa
     /** RSI's authenticated GraphQL endpoint requires a token embedded in the home page. */
     private fun refreshCsrfToken(): RsiSession {
         val active = session() ?: error("需要先登录 RSI")
+        return csrfRefresh.read(active) { requestCsrf(active) }.also {
+            check(it.generation == session()?.generation) { "账户已切换" }
+        }
+    }
+
+    private val csrfRefresh = RsiCsrfRefresh()
+    private fun requestCsrf(active: RsiSession): RsiSession {
         val request = Request.Builder()
+            .tag(RsiSession::class.java, active)
             .url(BASE_URL)
             .get()
             .header("User-Agent", USER_AGENT)
@@ -918,19 +979,21 @@ class RsiAuthDataSource(context: Context) : RsiAuthRepository, CatalogCartGatewa
             value to Cookie.parseAll(response.request.url, response.headers)
         }
         val candidate = mergeIssuedRsiCredentials(active, active, request.url, issued)
-        val verified = candidate != null && candidate != active && try {
-            verifyRotation(candidate, csrf)
+        val verified = if (candidate != null && candidate != active) try {
+            val probeIdentity = if (candidate.token != active.token || candidate.device != active.device)
+                candidate.copy(accountAuth = "", siteCookies = emptyMap()) else candidate
+            verifiedProbeCookies(probeIdentity, csrf)
         } catch (_: java.io.IOException) {
-            false
+            null
         } catch (_: org.json.JSONException) {
-            false
-        }
+            null
+        } else null
         return synchronized(prefs) {
             var current = session() ?: error("需要先登录 RSI")
             check(current.email == active.email && current.generation == active.generation) { "RSI 会话已变更，请重试" }
             val sameCredentials = current.tokenRevision == active.tokenRevision && current.deviceRevision == active.deviceRevision
-            if (verified) {
-                val next = mergeIssuedRsiCredentials(active, current, request.url, issued)
+            if (verified != null) {
+                val next = mergeIssuedRsiCredentials(active, current, request.url, issued + verified)
                 if (next != null && next != current) {
                     persistCredentials(next)
                     current = next
@@ -957,7 +1020,7 @@ class RsiAuthDataSource(context: Context) : RsiAuthRepository, CatalogCartGatewa
             .header("User-Agent", USER_AGENT)
             .header("Referer", BASE_URL)
         if (session != null) {
-            request.header("x-rsi-token", session.token)
+            request.tag(RsiSession::class.java, session).header("x-rsi-token", session.token)
                 .header("x-rsi-device", session.device)
                 .header("x-csrf-token", session.csrf)
         }
@@ -1187,6 +1250,10 @@ internal class RsiCookieJar(
     @Synchronized
     override fun loadForRequest(url: HttpUrl): List<Cookie> =
         rsiRequestCookies(url, sessionProvider(), jar.values.toList())
+
+    /** OkHttp's bridge may have loaded newer cookies since this request built its auth headers. */
+    @Synchronized fun forSession(url: HttpUrl, captured: RsiSession): List<Cookie> =
+        rsiRequestCookies(url, captured, jar.values.toList())
 
     @Synchronized
     fun clear() = jar.clear()

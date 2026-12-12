@@ -203,10 +203,14 @@ class _DetailState extends State<_Detail> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           for (final m in [
-                            ('回收价值', r['price'], _text(c)),
-                            ('当前价值', r['current'], _text(c)),
                             (
-                              '节省',
+                              members.length > 1 ? '单件可融' : '可融',
+                              r['price'],
+                              _text(c),
+                            ),
+                            ('当前', r['current'], _text(c)),
+                            (
+                              '节约',
                               r['savings'],
                               CupertinoColors.systemGreen.resolveFrom(c),
                             ),
@@ -465,7 +469,7 @@ class _BuybackDetail extends StatelessWidget {
   @override
   Widget build(BuildContext c) => _screen(
     c,
-    '回购物品',
+    '回购详情',
     ListView(
       padding: const EdgeInsets.all(16),
       children: [
@@ -474,8 +478,9 @@ class _BuybackDetail extends StatelessWidget {
         _title(_s(row['name'])),
         _group(c, [
           _value(c, '原名', row['original']),
-          _value(c, '日期', row['date']),
-          _value(c, '价格', row['price']),
+          _value(c, '回购日期', row['date']),
+          if (_s(row['price']) != '—')
+            _value(c, row['upgrade'] == true ? '升级价' : '回购价', row['price']),
           _value(c, '数量', row['quantity']),
           _value(c, '物品编号', (row['ids'] as List? ?? []).join('、')),
         ]),

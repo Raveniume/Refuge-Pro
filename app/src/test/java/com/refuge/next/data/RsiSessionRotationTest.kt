@@ -11,6 +11,66 @@ class RsiSessionRotationTest {
     private val initial = RsiSession("fixture@example.invalid", "device-a", "token-a", generation = 5)
     private fun issued(vararg cookies: String) = cookies.map { Cookie.parse(url, it)!! }
 
+    @Test fun localizedHangarRedirectKeepsTheProtectedRouteButAnotherOriginOrPageCannotMatch() {
+        assertEquals("/account/pledges", rsiPageRoute(url.resolve("/en/account/pledges?page=0")!!))
+        assertEquals(rsiPageRoute(url), rsiPageRoute(url.resolve("/fr/account/pledges")!!))
+        assertEquals("/account/buy-back-pledges", rsiPageRoute(url.resolve("/en/account/buy-back-pledges")!!))
+        assertNotEquals(rsiPageRoute(url), rsiPageRoute(url.resolve("/en/connect")!!))
+        assertNull(rsiPageRoute("https://example.org/en/account/pledges".toHttpUrl()))
+    }
+
+    @Test fun capturedRequestCannotMixItsHeadersWithAnotherLoginsCookies() {
+        val switched = initial.copy(generation = 6, token = "other", device = "other-device")
+        val jar = RsiCookieJar { switched }
+        val sent = jar.forSession(url, initial).associate { it.name to it.value }
+        assertEquals(initial.token, sent["Rsi-Token"])
+        assertEquals(initial.device, sent["_rsi_device"])
+        assertFalse(sent.containsValue(switched.token))
+    }
+
+    @Test fun identityProbeMayRotateTheTokenItJustAuthenticated() {
+        val home = issued("Rsi-Token=intermediate; Path=/; Secure")
+        val verified = issued("Rsi-Token=verified; Path=/; Secure", "_rsi_device=renewed; Path=/; Secure")
+        val accepted = mergeIssuedRsiCredentials(initial, initial, url, home + verified)!!
+        assertEquals("verified", accepted.token)
+        assertEquals("renewed", accepted.device)
+        assertEquals(1L, accepted.tokenRevision)
+    }
+
+    @Test fun concurrentCsrfReadsShareOnlyAnIdenticalLoginSnapshot() {
+        val refresh = RsiCsrfRefresh()
+        val entered = java.util.concurrent.CountDownLatch(1)
+        val release = java.util.concurrent.CountDownLatch(1)
+        val reads = java.util.concurrent.atomic.AtomicInteger()
+        val result = initial.copy(csrf = "csrf")
+        val call = {
+            refresh.read(initial) {
+                reads.incrementAndGet()
+                entered.countDown()
+                check(release.await(5, java.util.concurrent.TimeUnit.SECONDS))
+                result
+            }
+        }
+        val first = java.util.concurrent.FutureTask(call)
+        val second = java.util.concurrent.FutureTask(call)
+        Thread(first).start()
+        assertTrue(entered.await(5, java.util.concurrent.TimeUnit.SECONDS))
+        val follower = Thread(second).apply { start() }
+        try {
+            val end = System.nanoTime() + java.util.concurrent.TimeUnit.SECONDS.toNanos(3)
+            while (follower.state != Thread.State.WAITING && System.nanoTime() < end) Thread.yield()
+            assertEquals(Thread.State.WAITING, follower.state)
+            val other = initial.copy(generation = 6)
+            assertSame(other, refresh.read(other) { other })
+        } finally {
+            release.countDown()
+        }
+        assertSame(result, first.get())
+        assertSame(result, second.get())
+        assertEquals(1, reads.get())
+        assertSame(initial, refresh.read(initial) { initial })
+    }
+
     @Test fun checkoutRecoveryOnlyUsesAnUnambiguousLauncherPairAtTheRsiRoot() {
         val root = url.resolve("/")!!
         val header = "_rsi_device=d; Rsi-Token=t; Rsi-Account-Auth=site; unrelated=q"

@@ -1599,7 +1599,7 @@ class WikiTerminalRepository(
                     description = remote.description.ifBlank { item.description },
                     imageUrl = terminalImage(entry, preferOriginal = true) ?: remote.imageUrl ?: item.imageUrl,
                     imageUrls = (TerminalWikiParser.imageUrls(entry.terminalMap(), preferOriginal = true) + item.imageUrls).distinct(),
-                    details = (remote.details + item.details).distinct(),
+                    details = remote.details + item.details.filterNot { old -> remote.details.any { it.first == old.first } },
                 )
             }
         }.getOrElse { item }
@@ -1921,7 +1921,7 @@ class WikiTerminalRepository(
             },
             description = localized(entry.opt("description")).ifBlank { localized(entry.opt("game_description")) },
             imageUrl = terminalImage(entry),
-            details = terminalDetails(entry, category),
+            details = terminalDetails(entry, category) + if (fullPorts) wikiDetailFacts(entry, category == TerminalCategory.VEHICLES) else emptyList(),
         ), entry.terminalMap(), fullPorts = fullPorts).withComponentArtwork()
     }
 
@@ -2106,9 +2106,10 @@ class WikiTerminalRepository(
         }
         entry.optJSONObject("dimension")?.let { dimension ->
             add("体积", dimension.opt("volume"), " SCU")
-            add("长度", dimension.opt("length"), " m")
-            add("宽度", dimension.opt("width"), " m")
-            add("高度", dimension.opt("height"), " m")
+            val measured = dimension.optJSONObject("true_dimension") ?: dimension
+            add("长度", measured.opt("length"), " m")
+            add("宽度", measured.opt("width"), " m")
+            add("高度", measured.opt("height"), " m")
         }
         return details.distinct()
     }

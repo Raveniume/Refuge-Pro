@@ -359,9 +359,7 @@ class _PlannerState extends State<_Planner> {
                       runSpacing: 3,
                       children: [
                         RefugeText(
-                          step['missingBuybackQuote'] == true
-                              ? '回购价待确认'
-                              : _originLabel(step),
+                          _originLabel(step),
                           style: TextStyle(
                             color: _stepColor(c, step),
                             fontWeight: FontWeight.w600,
@@ -374,7 +372,8 @@ class _PlannerState extends State<_Planner> {
                             c,
                             "${interfaceLabel(c, '机库')} ×${step['hangarCopies']}",
                           ),
-                        if ((step['buybackCopies'] ?? 0) > 0)
+                        if ((step['buybackCopies'] ?? 0) > 0 &&
+                            step['origin'] != 'BUYBACK')
                           _muted(
                             c,
                             "${interfaceLabel(c, '回购')} ×${step['buybackCopies']}",
@@ -390,13 +389,13 @@ class _PlannerState extends State<_Planner> {
           _group(c, [
             _value(
               c,
-              route['estimatedTotal'] == true ? '预估总成本' : '升级后总成本',
+              route['estimatedTotal'] == true ? '预估 CCU 链可融价值' : 'CCU 链可融价值',
               _usd(route['total']),
             ),
             if (start?['owned'] == true) ...[
               _value(c, '起始舰船现价', _usd(start!['price'])),
               if (start!['paid'] is int) ...[
-                _value(c, '起始舰船回收价值', _usd(start!['paid'])),
+                _value(c, '起点认购可融价', _usd(start!['paid'])),
                 _value(
                   c,
                   '起始舰船优惠',
@@ -411,7 +410,7 @@ class _PlannerState extends State<_Planner> {
             ),
             _value(
               c,
-              '还需支付',
+              '补入金额',
               "${route['estimatedRemaining'] == true ? '≈' : ''}${_usd(route['remaining'])}",
             ),
             _value(c, '标准差价', _usd(route['standard'])),
@@ -429,11 +428,6 @@ class _PlannerState extends State<_Planner> {
                 "${route['estimatedTotal'] == true ? '≈' : ''}${_usd((target!['price'] as int) - (route['total'] as int))}",
               ),
           ]),
-          if (route['estimatedRemaining'] == true)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 8),
-              child: _muted(c, '待购差价为估算，价格和库存以 RSI 报价为准。'),
-            ),
         ],
       ],
     );
@@ -443,7 +437,7 @@ class _PlannerState extends State<_Planner> {
     final estimate = step['runningEstimate'] == true ? '≈' : '';
     final values = [
       ('MSRP', _routeAmount(step['msrp'])),
-      ('累计成本', '$estimate${_routeAmount(step['melt'])}'),
+      ('预计累计可融价', '$estimate${_routeAmount(step['melt'])}'),
       (
         '累计优惠',
         '$estimate${_routeAmount(step['savings'])}${_percentage(step['savings'], step['msrp'])}',
@@ -507,9 +501,6 @@ class _PlannerState extends State<_Planner> {
     );
   }
 
-  String _routeAmount(dynamic cents) =>
-      _usd(cents).replaceFirst(RegExp(r'\.00$'), '');
-
   String _percentage(dynamic savings, dynamic msrp) =>
       savings is num && msrp is num && msrp > 0
       ? ' (${(100 * savings / msrp).toStringAsFixed(1)}%)'
@@ -517,7 +508,10 @@ class _PlannerState extends State<_Planner> {
 
   String _originLabel(_Row step) => switch (step['origin']) {
     'STORE' => step['storeQuoteVerified'] == true ? '商店在售' : '商店候选',
-    'BUYBACK' => '可回购',
+    'BUYBACK' =>
+      (step['buybackCopies'] ?? 0) > 1
+          ? "${interfaceLabel(context, '回购')} ×${step['buybackCopies']}"
+          : '回购',
     'MISSING' => '缺少',
     'UNKNOWN' => '库存待确认',
     _ => step['owned'] == true ? '机库已有' : '待购买',
@@ -589,7 +583,12 @@ class _ShipPickerState extends State<_ShipPicker>
             padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
             child: CupertinoSearchTextField(
               placeholder: interfaceLabel(c, '搜索舰船'),
-              onChanged: (v) => setState(() => query = v),
+              onChanged: (v) {
+                final scroll = PrimaryScrollController.maybeOf(c);
+                if (scroll != null && scroll.positions.length == 1)
+                  scroll.jumpTo(0);
+                setState(() => query = v);
+              },
             ),
           ),
           Expanded(
@@ -597,7 +596,9 @@ class _ShipPickerState extends State<_ShipPicker>
                 ? const Center(child: RefugeText('没有符合条件的舰船'))
                 : ListView.builder(
                     scrollCacheExtent: arrivalCacheExtent,
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+                    keyboardDismissBehavior:
+                        ScrollViewKeyboardDismissBehavior.onDrag,
                     itemCount: rows.length,
                     itemBuilder: (c, i) {
                       final value = rows[i];
@@ -614,24 +615,30 @@ class _ShipPickerState extends State<_ShipPicker>
                             leading: _image(c, r['image'], side: 52),
                             subtitle: r['owned'] == true
                                 ? (r['paid'] is num
-                                      ? '回收 ${_usd(r['paid'])}${r['inventoryKey'] == null ? '' : "  #${r['inventoryKey'].toString().split('/').first}"}'
+                                      ? '可融 ${_usd(r['paid'])}${r['inventoryKey'] == null ? '' : "  #${r['inventoryKey'].toString().split('/').first}"}'
                                       : '参考标价')
                                 : null,
                             selected: chosen,
                             trailing: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                _muted(c, _usd(r['price'])),
-                                SizedBox(
-                                  width: 26,
-                                  child: chosen
-                                      ? Icon(
-                                          CupertinoIcons.check_mark,
-                                          size: 19,
-                                          color: _accent(c),
-                                        )
-                                      : null,
+                                RefugeText(
+                                  _routeAmount(r['price']),
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.w600,
+                                    fontSize: 16,
+                                    color: chosen ? _accent(c) : _text(c),
+                                  ),
                                 ),
+                                if (chosen)
+                                  Padding(
+                                    padding: const EdgeInsets.only(left: 6),
+                                    child: Icon(
+                                      CupertinoIcons.check_mark,
+                                      size: 18,
+                                      color: _accent(c),
+                                    ),
+                                  ),
                               ],
                             ),
                             tap: () => Navigator.pop(c, r),
@@ -715,11 +722,11 @@ class _OwnedUpgradesState extends State<_OwnedUpgrades> {
                   spacing: 6,
                   runSpacing: 4,
                   children: [
-                    _pill(c, ['来源', '目标', '回收价值'][order], () async {
+                    _pill(c, ['来源', '目标', '可融价'][order], () async {
                       final n = await _choose(c, '排序', {
                         0: '来源',
                         1: '目标',
-                        2: '回收价值',
+                        2: '可融价',
                       }, order);
                       if (mounted && n != null) setState(() => order = n);
                     }),
@@ -743,7 +750,7 @@ class _OwnedUpgradesState extends State<_OwnedUpgrades> {
                       return _tile(
                         c,
                         '${_s(r['from'])} → ${_s(r['to'])}',
-                        subtitle: '#${r['id']}  回收 ${r['price']}',
+                        subtitle: '#${r['id']}  可融 ${r['price']}',
                         tap: () => _showHangarSheet(
                           c,
                           _Detail(
@@ -762,3 +769,6 @@ class _OwnedUpgradesState extends State<_OwnedUpgrades> {
     );
   }
 }
+
+String _routeAmount(dynamic cents) =>
+    _usd(cents).replaceFirst(RegExp(r'\.00$'), '');

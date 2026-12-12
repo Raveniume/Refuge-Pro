@@ -759,7 +759,8 @@ class _UpgradePicker extends StatefulWidget {
 
 class _PickerState extends State<_UpgradePicker> {
   late final search = TextEditingController(text: widget.preferences.query);
-  late final scroll = ScrollController(
+  late final scroll = prism.sheetScrollController(
+    context,
     initialScrollOffset: widget.preferences.offset,
   );
   static const sorts = ['价格从低到高', '价格从高到低', '折扣优先', '按名称'];
@@ -876,7 +877,9 @@ class _PickerState extends State<_UpgradePicker> {
                 },
                 child: ListView.builder(
                   controller: scroll,
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  keyboardDismissBehavior:
+                      ScrollViewKeyboardDismissBehavior.onDrag,
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
                   itemCount: rows.length,
                   itemBuilder: (c, i) {
                     final r = rows[i], discount = saving(r);

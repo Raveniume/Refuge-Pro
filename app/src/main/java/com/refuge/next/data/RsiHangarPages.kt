@@ -8,11 +8,11 @@ internal class RsiWebGrantRejected : IllegalStateException("RSI 未接受会话�
 
 internal class RsiWebSessionExpired : IllegalStateException("RSI 登录已失效")
 
-internal suspend fun readHangarIndex(
-    read: suspend () -> Int,
+internal suspend fun <T> readHangarIndex(
+    read: suspend () -> T,
     renew: suspend () -> Unit,
     isAnonymous: suspend () -> Boolean,
-): Int {
+): T {
     try {
         return read()
     } catch (_: RsiHangarRestricted) {

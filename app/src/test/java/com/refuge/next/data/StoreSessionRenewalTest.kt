@@ -14,7 +14,7 @@ class StoreSessionRenewalTest {
             var reads = 0
             var renewals = 0
             val catalog = account(false)
-            val result = readStoreCatalogWithRenewal({ renewals++ }) {
+            val result = readRsiCatalogOrAccountWithRenewal({ renewals++ }) {
                 if (++reads == 2) catalog else if (initial401) throw RsiGraphqlUnauthorized() else account(true)
             }
             assertSame(catalog, result)
@@ -28,7 +28,7 @@ class StoreSessionRenewalTest {
             var reads = 0
             var renewals = 0
             val failure = runCatching {
-                readStoreCatalogWithRenewal({ renewals++ }) {
+                readRsiCatalogOrAccountWithRenewal({ renewals++ }) {
                     if (++reads == 1 || second401) throw RsiGraphqlUnauthorized()
                     account(true)
                 }
@@ -43,7 +43,7 @@ class StoreSessionRenewalTest {
         for (error in listOf(RsiStoreThrottled(), IllegalStateException("HTTP 503"))) {
             var reads = 0
             val failure = runCatching {
-                readStoreCatalogWithRenewal({ fail("no renewal") }) { reads++; throw error }
+                readRsiCatalogOrAccountWithRenewal({ fail("no renewal") }) { reads++; throw error }
             }.exceptionOrNull()
             assertSame(error, failure)
             assertEquals(1, reads)

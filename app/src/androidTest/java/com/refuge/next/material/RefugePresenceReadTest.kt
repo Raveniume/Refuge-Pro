@@ -18,7 +18,13 @@ class RefugePresenceReadTest {
         org.junit.Assume.assumeTrue(auth.session()?.isAuthenticated == true)
         val reply = auth.spectrumIdentify()
         val status = com.refuge.next.data.spectrumPreference(reply)
-        assertTrue("Spectrum did not return the current presence preference", status != null)
+        if (status == null) {
+            val data = reply.optJSONObject("data")
+            val member = data?.optJSONObject("member")?.isNull("id") == false
+            val setting = data?.optJSONObject("settings")?.isNull("presence_status") == false
+            val account = runCatching { auth.accountReadStatus() }.getOrDefault("unavailable")
+            throw AssertionError("Spectrum preference unavailable; account=$account success=${reply.optInt("success", -1)} member=$member setting=$setting")
+        }
         InstrumentationRegistry.getArguments().getString("expectedPresence")?.let {
             org.junit.Assert.assertEquals(it, status?.remoteValue)
         }

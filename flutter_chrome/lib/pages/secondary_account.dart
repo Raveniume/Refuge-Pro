@@ -356,6 +356,7 @@ class _ProfilePageState extends State<ProfilePage> {
                 ),
               ],
             ),
+            top: 16,
             horizontal: 24,
           ),
         ],
