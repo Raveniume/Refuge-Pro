@@ -1,12 +1,12 @@
 part of 'secondary_pages.dart';
 
 const _viewNames = {
-  'oblique': '斜视',
+  'oblique': '总览',
   'top': '俯视',
   'side': '侧视',
   'front': '正视',
   'back': '后视',
-  'iso': '轴测',
+  'iso': '总览',
 };
 
 class _ShipViews extends StatefulWidget {
@@ -27,18 +27,29 @@ class _ShipViewsState extends State<_ShipViews> {
         .map((v) => v.toDouble())
         .toList();
     final measured = dims.length == 3 && dims.every((v) => v > 0 && v.isFinite);
-    final entries = <String, RecordMap>{
-      if (measured) 'size': const {},
+    final angles = <String, RecordMap>{
       for (final photo in records(data['views'])) field(photo, 'angle'): photo,
     };
-    if (entries.containsKey('oblique')) entries.remove('iso');
+    final render = angles['oblique'] ?? angles['iso'];
+    final entries = <String, RecordMap>{
+      if (measured) 'size': render ?? const {},
+      for (final entry in angles.entries)
+        if (entry.key != 'oblique' && entry.key != 'iso' ||
+            !measured && entry.value == render)
+          entry.key: entry.value,
+    };
     if (entries.isEmpty) return const SizedBox.shrink();
     final current = entries.containsKey(angle) ? angle : entries.keys.first;
     final photo = entries[current]!;
     final size = current == 'size';
     final mass = data['mass'] as num?;
     final baseSource = field(data, 'source');
-    final diagram = measured ? _MeasureDrawing(dims: dims) : null;
+    Widget diagram({bool expanded = false}) => _MeasuredShip(
+      dims: dims,
+      render: render,
+      alternate: angles['oblique'] == null ? null : angles['iso'],
+      expanded: expanded,
+    );
     void enlarge() {
       if (size) {
         _fullScreen(
@@ -47,8 +58,8 @@ class _ShipViewsState extends State<_ShipViews> {
             maxScale: 6,
             child: Center(
               child: AspectRatio(
-                aspectRatio: 1.55,
-                child: _MeasureDrawing(dims: dims, expanded: true),
+                aspectRatio: 1.32,
+                child: diagram(expanded: true),
               ),
             ),
           ),
@@ -99,14 +110,13 @@ class _ShipViewsState extends State<_ShipViews> {
                 final speed = details.primaryVelocity ?? 0;
                 if (speed.abs() < 40) return;
                 final index = entries.keys.toList().indexOf(current);
-                setState(
-                  () => angle = entries.keys.elementAt(
-                    (index + (speed < 0 ? 1 : -1)) % entries.length,
-                  ),
-                );
+                final next = index + (speed < 0 ? 1 : -1);
+                if (next >= 0 && next < entries.length) {
+                  setState(() => angle = entries.keys.elementAt(next));
+                }
               },
               child: AspectRatio(
-                aspectRatio: 1.85,
+                aspectRatio: measured ? 1.38 : 1.85,
                 child: AnimatedSwitcher(
                   duration: MediaQuery.disableAnimationsOf(context)
                       ? Duration.zero
@@ -114,53 +124,68 @@ class _ShipViewsState extends State<_ShipViews> {
                   child: SizedBox.expand(
                     key: ValueKey(current),
                     child: size
-                        ? diagram
-                        : Padding(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 18,
-                              vertical: 4,
-                            ),
-                            child: _preview(
-                              photo,
-                              fit: BoxFit.contain,
-                              width: 700,
-                            ),
+                        ? diagram()
+                        : Column(
+                            children: [
+                              Expanded(
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 18,
+                                    vertical: 4,
+                                  ),
+                                  child: _preview(
+                                    photo,
+                                    fit: BoxFit.contain,
+                                    width: 700,
+                                  ),
+                                ),
+                              ),
+                              if (measured)
+                                Padding(
+                                  padding: const EdgeInsets.fromLTRB(
+                                    14,
+                                    10,
+                                    14,
+                                    12,
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      for (final (i, k) in [
+                                        '长',
+                                        '宽',
+                                        '高',
+                                      ].indexed)
+                                        Expanded(
+                                          child: Column(
+                                            children: [
+                                              RefugeText(
+                                                k,
+                                                style: TextStyle(
+                                                  fontSize: 12,
+                                                  color: cs.onSurfaceVariant,
+                                                ),
+                                              ),
+                                              const SizedBox(height: 2),
+                                              RefugeText(
+                                                _metres(dims[i]),
+                                                style: TextStyle(
+                                                  fontSize: 15,
+                                                  color: cs.onSurface,
+                                                  fontWeight: FontWeight.w600,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                    ],
+                                  ),
+                                ),
+                            ],
                           ),
                   ),
                 ),
               ),
             ),
-            if (measured)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(14, 10, 14, 8),
-                child: Row(
-                  children: [
-                    for (final (i, label) in ['长', '宽', '高'].indexed)
-                      Expanded(
-                        child: Column(
-                          children: [
-                            RefugeText(
-                              label,
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: cs.onSurfaceVariant,
-                              ),
-                            ),
-                            const SizedBox(height: 2),
-                            RefugeText(
-                              '${dims[i].toString().replaceFirst(RegExp(r"\.0$"), "")} m',
-                              style: TextStyle(
-                                fontSize: 15,
-                                color: cs.onSurface,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                  ],
-                ),
-              ),
             if (entries.length > 1)
               Padding(
                 padding: const EdgeInsets.fromLTRB(10, 6, 10, 0),
@@ -173,7 +198,7 @@ class _ShipViewsState extends State<_ShipViews> {
                                 ? 4.8
                                 : 3.3);
                     final labels = [
-                      for (final name in entries.keys) _viewNames[name] ?? '尺寸',
+                      for (final name in entries.keys) _viewNames[name] ?? '总览',
                     ];
                     final picker = RefugeSegments(
                       labels: labels,
@@ -241,7 +266,9 @@ class _ShipViewsState extends State<_ShipViews> {
                           : baseSource,
                     ),
                     child: RefugeText(
-                      field(photo, 'credit', 'SC Org.Tools'),
+                      field(photo, 'credit') == 'Hangar.link'
+                          ? 'STARJUMP'
+                          : field(photo, 'credit', 'SC Org.Tools'),
                       style: TextStyle(
                         fontSize: 12,
                         color: cs.onSurfaceVariant,
@@ -256,109 +283,6 @@ class _ShipViewsState extends State<_ShipViews> {
       ),
     );
   }
-}
-
-class _MeasureDrawing extends StatelessWidget {
-  const _MeasureDrawing({required this.dims, this.expanded = false});
-  final bool expanded;
-  final List<double> dims;
-  @override
-  Widget build(BuildContext c) {
-    final scheme = prism.Theme.of(c).colorScheme;
-    return CustomPaint(
-      painter: _HullBox(
-        dims,
-        scheme.primary,
-        expanded ? CupertinoColors.white : scheme.onSurfaceVariant,
-        [
-          for (final (i, k) in ['长', '宽', '高'].indexed)
-            if (expanded)
-              "${dims[i].toString().replaceFirst(RegExp(r'\.0$'), '')} m"
-            else
-              interfaceLabel(c, k),
-        ],
-      ),
-      size: Size.infinite,
-    );
-  }
-}
-
-/// Parallel projection: every metre on an axis uses the same scale.
-class _HullBox extends CustomPainter {
-  const _HullBox(this.dims, this.tint, this.ink, this.labels);
-  final List<double> dims;
-  final Color tint, ink;
-  final List<String> labels;
-  @override
-  void paint(Canvas canvas, Size size) {
-    final [l, w, h] = dims;
-    const x = .8660254038;
-    final scale = math.min(
-      (size.width - 72) / ((l + w) * x),
-      (size.height - 50) / ((l + w) * .5 + h),
-    );
-    if (scale <= 0) return;
-    final a = Offset(l * x, -l * .5) * scale,
-        b = Offset(w * x, w * .5) * scale,
-        z = Offset(0, -h * scale);
-    final o = Offset(
-      (size.width - a.dx - b.dx) / 2 - 9,
-      (size.height - a.dy - b.dy - z.dy) / 2 - 2,
-    );
-    final line = Paint()
-      ..strokeWidth = 1
-      ..style = PaintingStyle.stroke
-      ..color = tint.withValues(alpha: .85);
-    void face(Offset p, Offset u, Offset v, double alpha) {
-      final path = Path()..addPolygon([p, p + u, p + u + v, p + v], true);
-      canvas.drawPath(path, Paint()..color = tint.withValues(alpha: alpha));
-      canvas.drawPath(path, line);
-    }
-
-    face(o, b, z, .29);
-    face(o + b, a, z, .49);
-    face(o + z, a, b, .16);
-    line.color = ink.withValues(alpha: .66);
-    void ruler(Offset p, Offset vec, Offset shift, int index) {
-      final from = p + shift;
-      final to = from + vec;
-      canvas.drawLine(from, to, line);
-      for (final pt in [from, to])
-        canvas.drawLine(pt - shift * .30, pt + shift * .30, line);
-      final mid = from + vec * .5 + shift * 1.25;
-      final label = TextPainter(
-        text: TextSpan(
-          text: labels[index],
-          style: TextStyle(
-            color: ink,
-            fontSize: 11,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-        textDirection: TextDirection.ltr,
-      )..layout();
-      canvas.save();
-      canvas.translate(
-        mid.dx.clamp(label.width / 2, size.width - label.width / 2),
-        mid.dy.clamp(label.height / 2, size.height - label.height / 2),
-      );
-      if (index != 2) canvas.rotate(vec.direction);
-      label.paint(canvas, Offset(-label.width / 2, -label.height / 2));
-      label.dispose();
-      canvas.restore();
-    }
-
-    ruler(o + b, a, const Offset(4, 8), 0);
-    ruler(o, b, const Offset(-4, 8), 1);
-    ruler(o + b + a, z, const Offset(10, 0), 2);
-  }
-
-  @override
-  bool shouldRepaint(_HullBox old) =>
-      old.tint != tint ||
-      old.ink != ink ||
-      !listEquals(old.dims, dims) ||
-      !listEquals(old.labels, labels);
 }
 
 Future<void> _visit(BuildContext c, String url) async {
@@ -579,6 +503,7 @@ List<Widget> _relatedImages(
   BuildContext context,
   List<RecordMap> items,
   bool vehicle,
+  List<RecordMap> works,
 ) {
   final colors = prism.Theme.of(context).colorScheme;
   return [
@@ -607,6 +532,74 @@ List<Widget> _relatedImages(
       top: 12,
       bottom: 8,
     ),
+    if (works.isNotEmpty)
+      SliverPadding(
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        sliver: SliverList.builder(
+          itemCount: works.length,
+          itemBuilder: (c, i) {
+            final work = works[i];
+            final width = (work['width'] as num?) ?? 0;
+            final height = (work['height'] as num?) ?? 0;
+            final title = field(work, 'title');
+            final first = i == 0 || works[i - 1]['postId'] != work['postId'];
+            final source = field(work, 'source');
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (first)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(4, 4, 4, 8),
+                      child: RefugeText(
+                        title,
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                          color: colors.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                  Semantics(
+                    label: title,
+                    button: true,
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: () => _viewPhoto(c, work),
+                      onLongPress: source.isEmpty
+                          ? null
+                          : () => _visit(c, source),
+                      child: ClipRSuperellipse(
+                        borderRadius: BorderRadius.circular(16),
+                        child: ColoredBox(
+                          color: colors.surfaceContainer,
+                          child: AspectRatio(
+                            aspectRatio: width > 0 && height > 0
+                                ? width / height
+                                : 16 / 9,
+                            child: _preview(
+                              work,
+                              width: 1080,
+                              fit: BoxFit.contain,
+                              fallback: Center(
+                                child: RefugeText(
+                                  '查看原作',
+                                  style: TextStyle(color: colors.primary),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            );
+          },
+        ),
+      ),
     if (items.isNotEmpty) _photoGrid(items),
   ];
 }

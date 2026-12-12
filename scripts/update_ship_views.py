@@ -125,6 +125,25 @@ def hangar_image(record, variant, angle, sizes):
     return None
 
 
+def calibrate(ship, variant):
+    # The public canvas scales each angle independently. A PNG's rectangular
+    # bounds are not the projection of the ship's entire bounding cuboid.
+    span = float(variant["scaleIso"])
+    length = float(variant["scaleTop"])
+    if span <= 0 or length <= 0:
+        raise ValueError("Invalid render scale for " + ship["name"])
+    ship["isoToTop"] = round(span / length, 6)
+    # SC Org's labels are transposed on these records. Guard the exact tuples
+    # so an upstream correction is not transposed twice. Wide hulls stay wide.
+    raw = tuple(ship.get(k) for k in ("length", "width", "height"))
+    if ship["name"] == "Caterpillar" and raw == (13, 40, 112):
+        ship.update(length=112, width=40, height=13)
+    elif ship["name"] in ("Nox", "Nox Kue", "HoverQuad") and raw == (1.5, 1.3, 5.2):
+        ship.update(length=5.2, width=1.5, height=1.3)
+    elif ship["name"] in ("X1", "X1 Velocity", "X1 Force") and raw == (1.6, 5.2, 1.9):
+        ship.update(length=5.2, width=1.9, height=1.6)
+
+
 def add_oblique(ships, manifest):
     by_key = defaultdict(list)
     for record in manifest["ships"]:
@@ -138,8 +157,22 @@ def add_oblique(ships, manifest):
     jobs = []
     for ship in ships:
         models = [identity(ship["name"]), identity(ship["displayName"])]
+        # Resolve only known naming differences within the same manufacturer.
+        aliases = {
+            "600iexecutive": "600iexecutiveedition", "x1": "x1base",
+            "genesis": "genesisstarliner", "mercury": "mercurystarrunner",
+            "ursa": "ursarover", "ursafortuna": "ursaroverfortuna",
+            "gladiuspirateedition": "pirategladius",
+            "c1spirit": "spiritc1", "a1spirit": "spirita1", "e1spirit": "spirite1",
+            "f8clightningexecutiveedition": "f8clightningexecutive",
+        }
+        if models[0] in aliases:
+            models.append(aliases[models[0]])
+        if ship["name"].startswith("F7C") and ship["name"].endswith(" Mk I"):
+            models.append(identity(ship["name"].removesuffix(" Mk I")))
         matches = {record["slug"]: record
-                   for maker in (identity(ship["manufacturerCode"]), identity(ship["manufacturer"]))
+                   for maker in (identity(ship["manufacturerCode"]), identity(ship["manufacturer"]),
+                                 {"CRSD": "crus", "AEGS": "aegi"}.get(ship["manufacturerCode"], ""))
                    for model in models for record in by_key[maker, model]}
         if len(matches) != 1:
             continue
@@ -160,12 +193,15 @@ def add_oblique(ships, manifest):
             full = hangar_image(record, variant, angle, ("xl", "l", "s", "xs"))
             if not full:
                 continue
-            preview = hangar_image(record, variant, angle, ("xs", "s")) or full
+            # The dimension panel uses the oblique art across the full card.
+            sizes = ("s", "xs") if key == "oblique" else ("xs", "s")
+            preview = hangar_image(record, variant, angle, sizes) or full
             ship["views"][key] = full[0]
             ship["previews"][key] = preview[0]
             if key == "oblique":
                 ship["obliquePixels"] = full[1]
                 ship["obliquePreviewPixels"] = preview[1]
+                calibrate(ship, variant)
         return "oblique" in ship["views"]
 
     with ThreadPoolExecutor(max_workers=4) as pool:

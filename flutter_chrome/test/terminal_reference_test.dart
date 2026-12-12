@@ -25,6 +25,15 @@ void main() {
                 'visuals': {
                   'dimensions': [100, 50, 25],
                   'mass': 4037000,
+                  'related': [
+                    for (final title in ['Cross Section', 'Profile'])
+                      {
+                        'title': title,
+                        'postId': 'a',
+                        'width': 10240,
+                        'height': 4320,
+                      },
+                  ],
                   'views': [
                     for (final key in [
                       'oblique',
@@ -88,7 +97,7 @@ void main() {
       expect(find.text('后视').hitTestable(), findsOneWidget);
       await t.tap(find.text('后视'));
       await t.pumpAndSettle();
-      await t.tap(find.text('尺寸'));
+      await t.tap(find.text('总览'));
       await t.pumpAndSettle();
       await t.tap(find.bySemanticsLabel('查看大图'));
       await t.pumpAndSettle();
@@ -112,6 +121,17 @@ void main() {
       await t.tap(find.text('参数'));
       await t.pumpAndSettle();
       expect(find.text('改船'), findsOneWidget);
+      await t.drag(find.byType(CustomScrollView).last, const Offset(0, -1800));
+      await t.pumpAndSettle();
+      final first = find.byWidgetPredicate(
+        (w) => w is Semantics && w.properties.label == 'Cross Section',
+      );
+      final second = find.byWidgetPredicate(
+        (w) => w is Semantics && w.properties.label == 'Profile',
+      );
+      expect(t.getSize(first).width, 358);
+      expect(t.getSize(second).width, 358);
+      expect(t.getTopLeft(second).dy, greaterThan(t.getBottomLeft(first).dy));
       expect(t.takeException(), isNull);
     },
   );

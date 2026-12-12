@@ -7,7 +7,8 @@
   "coverage": {
     "hubPages": 5,
     "hubImagePosts": 47,
-    "koFiComplete": false
+    "koFiComplete": false,
+    "redditImagePosts": 10
   },
   "works": [
     {
@@ -202,6 +203,37 @@
       "imageUrl": "https://robertsspaceindustries.com/i/6e59ff8587aeb9185701c8235abae9686ea6b6ee/JLypLpqVPBaNxs8FRN3D3vuTrjntZTaECi8ToQLLZiEgiUjcwEzuY511JgyJBk2nwU4KBWPC3t64FJzEsV4pZ3115oZfpGgRkLhh844pHiyb8TvZUcwWtt9Lma3qTsghHvCvubEyPyZSPURpx2kdZZwjUVNhXonVLhT3m8sG41vCM79JFWfoCBCZQtX2yxj2qc/e7d8154f-bb2b-47b0-bef5-660fbd6fb9a3.png"
     },
     {
+      "id": "kofi-e7e7fbc2-bd6e-4d2a-b099-3b735cb8c20f",
+      "title": "Drake Clipper - Cross Section and Profile",
+      "kind": "crossSection",
+      "shipNames": [
+        "Clipper"
+      ],
+      "matchBasis": "title",
+      "sourceUrl": "https://www.reddit.com/r/starcitizen/comments/1up0qew/drake_clipper_cross_section_and_profile/",
+      "hubUrl": null,
+      "publishedAt": "2026-07-06T15:32:46.000Z",
+      "mediaSource": "Reddit",
+      "media": [
+        {
+          "imageUrl": "https://preview.redd.it/d8hm5u2vombh1.jpg?width=7680&format=pjpg&auto=webp&s=c0eb1d887471373b16e676ad0ce1c795ddced40b",
+          "thumbnailUrl": "https://preview.redd.it/d8hm5u2vombh1.jpg?width=640&crop=smart&auto=webp&s=5372063ff3a708c62fc782c643cc8b9640ae1aad",
+          "width": 7680,
+          "height": 5120
+        },
+        {
+          "imageUrl": "https://preview.redd.it/bhjp0d9xombh1.jpg?width=7680&format=pjpg&auto=webp&s=01707e33c0c09cc4650a22f2ad0a304bf3de4792",
+          "thumbnailUrl": "https://preview.redd.it/bhjp0d9xombh1.jpg?width=640&crop=smart&auto=webp&s=d84969666362d14efd96b109b70b0e8d7bd500d4",
+          "width": 7680,
+          "height": 5120
+        }
+      ],
+      "thumbnailUrl": "https://preview.redd.it/d8hm5u2vombh1.jpg?width=640&crop=smart&auto=webp&s=5372063ff3a708c62fc782c643cc8b9640ae1aad",
+      "imageUrl": "https://preview.redd.it/d8hm5u2vombh1.jpg?width=7680&format=pjpg&auto=webp&s=c0eb1d887471373b16e676ad0ce1c795ddced40b",
+      "koFiThumbnailUrl": "https://storage.ko-fi.com/cdn/useruploads/post/e7e7fbc2-bd6e-4d2a-b099-3b735cb8c20f_drak_clipper_cutaway_final.png",
+      "redditUrl": "https://www.reddit.com/r/starcitizen/comments/1up0qew/drake_clipper_cross_section_and_profile/"
+    },
+    {
       "id": "rsi-utT576eapwthO",
       "title": "MISC Starlite - Cutaway and profile",
       "kind": "crossSection",
@@ -225,6 +257,96 @@
       ],
       "thumbnailUrl": "https://robertsspaceindustries.com/i/97c061a37c0364fc91a064c6eca55a98907422ef/resize(296,166,cover,JLypLpqVPBaNxs8FRN3D3vuTrjntZTaECi8ToQLLZiEgiUjcwEzuY511JgyJBk2nwU4KBWPC3t64FJzEsV4pZ3115nHaywoBGQ55Fybj58Kh5WfUgMGBBfGqx6hskZynHJYaank7HiMPLGZHacdnNbmXpRndvLEbsiNwpMpauQn7CCYa57BsxSDq8zKPNbf8pN)/f2a04512-3762-4fb3-acd6-1624d88cb6c9.jpg",
       "imageUrl": "https://robertsspaceindustries.com/i/2d53dde44563e6c3e2beafa2654955dda7b42890/JLypLpqVPBaNxs8FRN3D3vuTrjntZTaECi8ToQLLZiEgiUjcwEzuY511JgyJBk2nwU4KBWPC3t64FJzEsV4pZ3115nHaywoBGQ55Fybj58Kh5WfUgMGBBfGqx6hskZynHJYaank7HiMPLGZHacdnNbmXpRndvLEbsiNwpMpauQn7CCYa57BsxSDq8zKPNbf8pN/f2a04512-3762-4fb3-acd6-1624d88cb6c9.jpg"
+    },
+    {
+      "id": "reddit-1tfqhhk",
+      "hubUrl": null,
+      "title": "Drake Command Module - Cross Section and Profile",
+      "kind": "crossSection",
+      "shipNames": [
+        "Command Module"
+      ],
+      "matchBasis": "title",
+      "sourceUrl": "https://www.reddit.com/r/starcitizen/comments/1tfqhhk/drake_command_module_cross_section_and_profile/",
+      "redditUrl": "https://www.reddit.com/r/starcitizen/comments/1tfqhhk/drake_command_module_cross_section_and_profile/",
+      "publishedAt": "2026-05-17T14:04:48.000Z",
+      "mediaSource": "Reddit",
+      "media": [
+        {
+          "imageUrl": "https://preview.redd.it/3s0xksfifp1h1.jpg?width=7680&format=pjpg&auto=webp&s=5b0b0274dc0a9a18a2e4674246c87755c6adc2d3",
+          "thumbnailUrl": "https://preview.redd.it/3s0xksfifp1h1.jpg?width=640&crop=smart&auto=webp&s=813e4feeb3458462bcc27b3135839e2072c7bc40",
+          "width": 7680,
+          "height": 5120
+        },
+        {
+          "imageUrl": "https://preview.redd.it/x333t6tjfp1h1.jpg?width=7680&format=pjpg&auto=webp&s=1bbea9a0b6d561a35090e0a6f18a234207841c44",
+          "thumbnailUrl": "https://preview.redd.it/x333t6tjfp1h1.jpg?width=640&crop=smart&auto=webp&s=0a95d0257fade4b27c2df0975d2a4b333bc0d85f",
+          "width": 7680,
+          "height": 5120
+        }
+      ],
+      "imageUrl": "https://preview.redd.it/3s0xksfifp1h1.jpg?width=7680&format=pjpg&auto=webp&s=5b0b0274dc0a9a18a2e4674246c87755c6adc2d3",
+      "thumbnailUrl": "https://preview.redd.it/3s0xksfifp1h1.jpg?width=640&crop=smart&auto=webp&s=813e4feeb3458462bcc27b3135839e2072c7bc40"
+    },
+    {
+      "id": "reddit-1svbfcw",
+      "hubUrl": null,
+      "title": "MISC Hull B - Cross Section and Profile",
+      "kind": "crossSection",
+      "shipNames": [
+        "Hull B"
+      ],
+      "matchBasis": "title",
+      "sourceUrl": "https://www.reddit.com/r/starcitizen/comments/1svbfcw/misc_hull_b_cross_section_and_profile/",
+      "redditUrl": "https://www.reddit.com/r/starcitizen/comments/1svbfcw/misc_hull_b_cross_section_and_profile/",
+      "publishedAt": "2026-04-25T12:54:13.000Z",
+      "mediaSource": "Reddit",
+      "media": [
+        {
+          "imageUrl": "https://preview.redd.it/2bdi4t3v2cxg1.jpg?width=10240&format=pjpg&auto=webp&s=f0f50b7ad76e7b8f640406e6991a0370074c58b9",
+          "thumbnailUrl": "https://preview.redd.it/2bdi4t3v2cxg1.jpg?width=640&crop=smart&auto=webp&s=6953108d5c86adacd4c5ee47bbfc15530139d0a8",
+          "width": 10240,
+          "height": 4320
+        },
+        {
+          "imageUrl": "https://preview.redd.it/6f0v7y0x2cxg1.jpg?width=10240&format=pjpg&auto=webp&s=e641b27b09ba1b38901cb45234604b929a818f15",
+          "thumbnailUrl": "https://preview.redd.it/6f0v7y0x2cxg1.jpg?width=640&crop=smart&auto=webp&s=29aae00047a370953fe21df62301eefd231106ff",
+          "width": 10240,
+          "height": 4320
+        }
+      ],
+      "imageUrl": "https://preview.redd.it/2bdi4t3v2cxg1.jpg?width=10240&format=pjpg&auto=webp&s=f0f50b7ad76e7b8f640406e6991a0370074c58b9",
+      "thumbnailUrl": "https://preview.redd.it/2bdi4t3v2cxg1.jpg?width=640&crop=smart&auto=webp&s=6953108d5c86adacd4c5ee47bbfc15530139d0a8"
+    },
+    {
+      "id": "IX8X51WV8TJ",
+      "title": "RSI Aurora MK2 - Cross Section and Profile",
+      "kind": "crossSection",
+      "shipNames": [
+        "Aurora Mk II"
+      ],
+      "matchBasis": "title",
+      "sourceUrl": "https://ko-fi.com/i/IX8X51WV8TJ",
+      "hubUrl": null,
+      "publishedAt": "2026-03-29T12:53:26.000Z",
+      "mediaSource": "Reddit",
+      "media": [
+        {
+          "imageUrl": "https://preview.redd.it/830updg3ezrg1.jpg?width=10240&format=pjpg&auto=webp&s=c87adaf48acfddac7dd1e625e8c7ab4133cae0f5",
+          "thumbnailUrl": "https://preview.redd.it/830updg3ezrg1.jpg?width=640&crop=smart&auto=webp&s=2bd9c51a1406fb3f9afcef6ea53d43b429a8d311",
+          "width": 10240,
+          "height": 4320
+        },
+        {
+          "imageUrl": "https://preview.redd.it/01kyxrl4ezrg1.jpg?width=10240&format=pjpg&auto=webp&s=5105617816e91ead3ec8c2b3d616abcc9da8565f",
+          "thumbnailUrl": "https://preview.redd.it/01kyxrl4ezrg1.jpg?width=640&crop=smart&auto=webp&s=c415264ced2f0c923ad2da7f61d0bde43953ac6e",
+          "width": 10240,
+          "height": 4320
+        }
+      ],
+      "thumbnailUrl": "https://preview.redd.it/830updg3ezrg1.jpg?width=640&crop=smart&auto=webp&s=2bd9c51a1406fb3f9afcef6ea53d43b429a8d311",
+      "imageUrl": "https://preview.redd.it/830updg3ezrg1.jpg?width=10240&format=pjpg&auto=webp&s=c87adaf48acfddac7dd1e625e8c7ab4133cae0f5",
+      "redditUrl": "https://www.reddit.com/r/starcitizen/comments/1s6ubbv/rsi_aurora_mk2_cross_section_and_profile/"
     },
     {
       "id": "rsi-ALOQk7kGCLs1z",
@@ -271,6 +393,66 @@
       ],
       "thumbnailUrl": "https://robertsspaceindustries.com/i/e0c851af08581ca50881017418cfdf0164115747/resize(296,166,cover,JLypLpqVPBaNxs8FRN3D3vuTrjntZTaECi8ToQLLZiEgiUjcwEzuY511JgyJBk2nwU4KBWPC3t64FJzEsV4pZ31169GJEoDiEA9U9dVbskyELuw8orbNXQZPpwMayS5BM2otx3HuqA7hW3HmF1sadUmDfT1KbamvUCXZnpTna4cz6uN9wWk4YVmVEcfubMBrii)/c969deac-5a47-41ad-9a44-474d116afcb2.jpg",
       "imageUrl": "https://robertsspaceindustries.com/i/8f5b32e7f6fbdb76e6f999ba1f4cc79651170f7b/JLypLpqVPBaNxs8FRN3D3vuTrjntZTaECi8ToQLLZiEgiUjcwEzuY511JgyJBk2nwU4KBWPC3t64FJzEsV4pZ31169GJEoDiEA9U9dVbskyELuw8orbNXQZPpwMayS5BM2otx3HuqA7hW3HmF1sadUmDfT1KbamvUCXZnpTna4cz6uN9wWk4YVmVEcfubMBrii/c969deac-5a47-41ad-9a44-474d116afcb2.jpg"
+    },
+    {
+      "id": "reddit-1oeysra",
+      "hubUrl": null,
+      "title": "GLSN Shiv - Cross Section and Profile",
+      "kind": "crossSection",
+      "shipNames": [
+        "Shiv"
+      ],
+      "matchBasis": "title",
+      "sourceUrl": "https://www.reddit.com/r/starcitizen/comments/1oeysra/glsn_shiv_cross_section_and_profile/",
+      "redditUrl": "https://www.reddit.com/r/starcitizen/comments/1oeysra/glsn_shiv_cross_section_and_profile/",
+      "publishedAt": "2025-10-24T14:11:13.000Z",
+      "mediaSource": "Reddit",
+      "media": [
+        {
+          "imageUrl": "https://preview.redd.it/0fmw1drvh2xf1.jpg?width=10240&format=pjpg&auto=webp&s=810c8b18a22d6691a80de917f6b6443ad69f1f4a",
+          "thumbnailUrl": "https://preview.redd.it/0fmw1drvh2xf1.jpg?width=640&crop=smart&auto=webp&s=1d6dded300923b04bf0bd779f22c641a44e24c69",
+          "width": 10240,
+          "height": 4320
+        },
+        {
+          "imageUrl": "https://preview.redd.it/6f4u1xkwh2xf1.jpg?width=10240&format=pjpg&auto=webp&s=13a19353533aee1786296e5beb382bb849537ac5",
+          "thumbnailUrl": "https://preview.redd.it/6f4u1xkwh2xf1.jpg?width=640&crop=smart&auto=webp&s=699fdb84143045ac0b054338d9821c95b4ca21f1",
+          "width": 10240,
+          "height": 4320
+        }
+      ],
+      "imageUrl": "https://preview.redd.it/0fmw1drvh2xf1.jpg?width=10240&format=pjpg&auto=webp&s=810c8b18a22d6691a80de917f6b6443ad69f1f4a",
+      "thumbnailUrl": "https://preview.redd.it/0fmw1drvh2xf1.jpg?width=640&crop=smart&auto=webp&s=1d6dded300923b04bf0bd779f22c641a44e24c69"
+    },
+    {
+      "id": "reddit-1obioqp",
+      "hubUrl": null,
+      "title": "ANVL Paladin - Cross section and Profile",
+      "kind": "crossSection",
+      "shipNames": [
+        "Paladin"
+      ],
+      "matchBasis": "title",
+      "sourceUrl": "https://www.reddit.com/r/starcitizen/comments/1obioqp/anvl_paladin_cross_section_and_profile/",
+      "redditUrl": "https://www.reddit.com/r/starcitizen/comments/1obioqp/anvl_paladin_cross_section_and_profile/",
+      "publishedAt": "2025-10-20T13:14:37.000Z",
+      "mediaSource": "Reddit",
+      "media": [
+        {
+          "imageUrl": "https://preview.redd.it/adp9vchxn9wf1.jpg?width=10240&format=pjpg&auto=webp&s=87f3c8e906aa6244ac31e6b2d041a9680ecf0845",
+          "thumbnailUrl": "https://preview.redd.it/adp9vchxn9wf1.jpg?width=640&crop=smart&auto=webp&s=dffba083f11157f008336643ac89e7606b94bb47",
+          "width": 10240,
+          "height": 4320
+        },
+        {
+          "imageUrl": "https://preview.redd.it/ffpzipfyn9wf1.jpg?width=10240&format=pjpg&auto=webp&s=c349501161b8539f0ecc42319df0c2226691b21e",
+          "thumbnailUrl": "https://preview.redd.it/ffpzipfyn9wf1.jpg?width=640&crop=smart&auto=webp&s=bba282ad9f964d91be19e076c8b503c0bfb8fac6",
+          "width": 10240,
+          "height": 4320
+        }
+      ],
+      "imageUrl": "https://preview.redd.it/adp9vchxn9wf1.jpg?width=10240&format=pjpg&auto=webp&s=87f3c8e906aa6244ac31e6b2d041a9680ecf0845",
+      "thumbnailUrl": "https://preview.redd.it/adp9vchxn9wf1.jpg?width=640&crop=smart&auto=webp&s=dffba083f11157f008336643ac89e7606b94bb47"
     },
     {
       "id": "IR6R81JJAC7",
@@ -323,6 +505,36 @@
       "imageUrl": "https://robertsspaceindustries.com/i/80882711e2e17f188f63f31a6e7c41a2c9524969/JLypLpqVPBaNxs8FRN3D3vuTrjntZTaECi8ToQLLZiEgiUjcwEzuY511JgyJBk2nwU4KBWPC3t64FJzEsV4pZ3115mSXHcdm3xMD9xcbQDFw43MLrLiQuoTd4Ro4j684k2LR4tymLRLJ1NTAFx7MizsRf2qwtqz4rjsd5aDqVbp1b1NeSDX9F5XBKiLq2kuhDY/a285c327-ab06-4938-9ff8-46249fde4fd5.jpg"
     },
     {
+      "id": "IV7V61GJZYB",
+      "title": "Mirai Guardian - Cross Section and Profile",
+      "kind": "crossSection",
+      "shipNames": [
+        "Guardian"
+      ],
+      "matchBasis": "title",
+      "sourceUrl": "https://ko-fi.com/i/IV7V61GJZYB",
+      "hubUrl": null,
+      "publishedAt": "2025-06-16T11:56:33.000Z",
+      "mediaSource": "Reddit",
+      "media": [
+        {
+          "imageUrl": "https://preview.redd.it/c9azk2792a7f1.jpg?width=10240&format=pjpg&auto=webp&s=b99b7658dde7403513d500db2708c740c41c1fd4",
+          "thumbnailUrl": "https://preview.redd.it/c9azk2792a7f1.jpg?width=640&crop=smart&auto=webp&s=fb6725fa76beee70bfdb5abe6d956772000006d8",
+          "width": 10240,
+          "height": 4320
+        },
+        {
+          "imageUrl": "https://preview.redd.it/1rr2va3b2a7f1.jpg?width=10240&format=pjpg&auto=webp&s=49058b9aceedc068bb78115e9a035c5bcdb8c0fd",
+          "thumbnailUrl": "https://preview.redd.it/1rr2va3b2a7f1.jpg?width=640&crop=smart&auto=webp&s=ce1da8bfc394e982eb0c124d53ba4dbf7671266d",
+          "width": 10240,
+          "height": 4320
+        }
+      ],
+      "thumbnailUrl": "https://preview.redd.it/c9azk2792a7f1.jpg?width=640&crop=smart&auto=webp&s=fb6725fa76beee70bfdb5abe6d956772000006d8",
+      "imageUrl": "https://preview.redd.it/c9azk2792a7f1.jpg?width=10240&format=pjpg&auto=webp&s=b99b7658dde7403513d500db2708c740c41c1fd4",
+      "redditUrl": "https://www.reddit.com/r/starcitizen/comments/1lcqv91/mirai_guardian_cross_section_and_profile/"
+    },
+    {
       "id": "IC0C51FZ7KP",
       "title": "Starlancer MAX // Home Port",
       "kind": "art",
@@ -367,6 +579,99 @@
       ],
       "thumbnailUrl": "https://robertsspaceindustries.com/i/fc96a6f71e17a012592d2d40954fcc6ff0808ccc/resize(296,166,cover,JLypLpqVPBaNxs8FRN3D3vuTrjntZTaECi8ToQLLZiEgiUjcwEzuY511JgyJBk2nwU4KBWPC3t64FJzEsV4pZ3115pVsUGUA3ueKhV1NEjqbrXb6nkh7NoFQPJmRZif7aje7CoZWTt5TQy4PHdPZYzCTv61RY9F84ARCCZMehcMwc4GFVebqB4L4YSeVSpzN38)/e8c9e334-3110-4ca8-890f-bb8a80983305.jpg",
       "imageUrl": "https://robertsspaceindustries.com/i/371f8d8ab1832f26d056bcd708f1c8a2251d5839/JLypLpqVPBaNxs8FRN3D3vuTrjntZTaECi8ToQLLZiEgiUjcwEzuY511JgyJBk2nwU4KBWPC3t64FJzEsV4pZ3115pVsUGUA3ueKhV1NEjqbrXb6nkh7NoFQPJmRZif7aje7CoZWTt5TQy4PHdPZYzCTv61RY9F84ARCCZMehcMwc4GFVebqB4L4YSeVSpzN38/e8c9e334-3110-4ca8-890f-bb8a80983305.jpg"
+    },
+    {
+      "id": "IM4M819R8WK",
+      "title": "Anvil C8R Pisces - Cross Section and Profile",
+      "kind": "crossSection",
+      "shipNames": [
+        "C8R Pisces",
+        "C8R Pisces Rescue"
+      ],
+      "matchBasis": "title",
+      "sourceUrl": "https://ko-fi.com/i/IM4M819R8WK",
+      "hubUrl": null,
+      "publishedAt": "2025-02-02T19:46:15.000Z",
+      "mediaSource": "Reddit",
+      "media": [
+        {
+          "imageUrl": "https://preview.redd.it/jq0hiomv4sge1.jpg?width=10240&format=pjpg&auto=webp&s=1fed329ac9f900baeaa09225b091e16b7fe4e2b7",
+          "thumbnailUrl": "https://preview.redd.it/jq0hiomv4sge1.jpg?width=640&crop=smart&auto=webp&s=bc6fcc063f8a75ab2048bc6eb9b4d3f8468cf091",
+          "width": 10240,
+          "height": 4320
+        },
+        {
+          "imageUrl": "https://preview.redd.it/b31tfu6x4sge1.jpg?width=10240&format=pjpg&auto=webp&s=5500fd190f6f0b1ee7119693778736f4fc90beed",
+          "thumbnailUrl": "https://preview.redd.it/b31tfu6x4sge1.jpg?width=640&crop=smart&auto=webp&s=49bf172d48773f8bde289c000ac7c8fb588996e5",
+          "width": 10240,
+          "height": 4320
+        }
+      ],
+      "thumbnailUrl": "https://preview.redd.it/jq0hiomv4sge1.jpg?width=640&crop=smart&auto=webp&s=bc6fcc063f8a75ab2048bc6eb9b4d3f8468cf091",
+      "imageUrl": "https://preview.redd.it/jq0hiomv4sge1.jpg?width=10240&format=pjpg&auto=webp&s=1fed329ac9f900baeaa09225b091e16b7fe4e2b7",
+      "redditUrl": "https://www.reddit.com/r/starcitizen/comments/1ig5rhg/anvil_c8r_pisces_cross_section_and_profile/"
+    },
+    {
+      "id": "IA0A817HQ0K",
+      "hubUrl": null,
+      "title": "ORIG 600i Explorer - Cross Section and Profile",
+      "kind": "crossSection",
+      "shipNames": [
+        "600i Explorer",
+        "600i Exploration Module",
+        "600i"
+      ],
+      "matchBasis": "title",
+      "sourceUrl": "https://ko-fi.com/i/IA0A817HQ0K",
+      "redditUrl": "https://www.reddit.com/r/starcitizen/comments/1heybsw/orig_600i_explorer_cross_section_and_profile/",
+      "publishedAt": "2024-12-15T18:04:02.000Z",
+      "mediaSource": "Reddit",
+      "media": [
+        {
+          "imageUrl": "https://preview.redd.it/f4pu8dj2y17e1.jpg?width=10240&format=pjpg&auto=webp&s=c5c81e092f7d2d1ed69b87816219650dd8abc49a",
+          "thumbnailUrl": "https://preview.redd.it/f4pu8dj2y17e1.jpg?width=640&crop=smart&auto=webp&s=b4a61f91892a779a2d51be429a92a21f5721e7b3",
+          "width": 10240,
+          "height": 4320
+        },
+        {
+          "imageUrl": "https://preview.redd.it/i4ppjwl3y17e1.jpg?width=10240&format=pjpg&auto=webp&s=d38746f3dcb9f6a0d3ce05b2ba5dfac421b6f544",
+          "thumbnailUrl": "https://preview.redd.it/i4ppjwl3y17e1.jpg?width=640&crop=smart&auto=webp&s=4ff7d00e325419f20f3482b3dfadaf05afb42af5",
+          "width": 10240,
+          "height": 4320
+        }
+      ],
+      "imageUrl": "https://preview.redd.it/f4pu8dj2y17e1.jpg?width=10240&format=pjpg&auto=webp&s=c5c81e092f7d2d1ed69b87816219650dd8abc49a",
+      "thumbnailUrl": "https://preview.redd.it/f4pu8dj2y17e1.jpg?width=640&crop=smart&auto=webp&s=b4a61f91892a779a2d51be429a92a21f5721e7b3"
+    },
+    {
+      "id": "II2I517ATCY",
+      "title": "ORIG 300i - Cross Section and Profile",
+      "kind": "crossSection",
+      "shipNames": [
+        "300i"
+      ],
+      "matchBasis": "title",
+      "sourceUrl": "https://ko-fi.com/i/II2I517ATCY",
+      "hubUrl": null,
+      "publishedAt": "2024-12-11T13:35:49.000Z",
+      "mediaSource": "Reddit",
+      "media": [
+        {
+          "imageUrl": "https://preview.redd.it/t4dnxr5n286e1.jpg?width=10240&format=pjpg&auto=webp&s=636ee508c9fd5a07589a5d4b683ab39c823587f9",
+          "thumbnailUrl": "https://preview.redd.it/t4dnxr5n286e1.jpg?width=640&crop=smart&auto=webp&s=63a09fe266217f9945205b5f9ac71287ef4a4fa4",
+          "width": 10240,
+          "height": 4320
+        },
+        {
+          "imageUrl": "https://preview.redd.it/qrkgq01o286e1.jpg?width=10240&format=pjpg&auto=webp&s=4e7007ceab7bcc3f9d745ad5430cd8fc59f358c2",
+          "thumbnailUrl": "https://preview.redd.it/qrkgq01o286e1.jpg?width=640&crop=smart&auto=webp&s=25fb893d59c5517184fb47c754b54f863308dd3e",
+          "width": 10240,
+          "height": 4320
+        }
+      ],
+      "thumbnailUrl": "https://preview.redd.it/t4dnxr5n286e1.jpg?width=640&crop=smart&auto=webp&s=63a09fe266217f9945205b5f9ac71287ef4a4fa4",
+      "imageUrl": "https://preview.redd.it/t4dnxr5n286e1.jpg?width=10240&format=pjpg&auto=webp&s=636ee508c9fd5a07589a5d4b683ab39c823587f9",
+      "redditUrl": "https://www.reddit.com/r/starcitizen/comments/1hbtlg9/orig_300i_cross_section_and_profile/"
     },
     {
       "id": "rsi-GcaSnlbnPMEgv",
@@ -1113,8 +1418,10 @@
       "id": "kofi-25607c7f-01b0-4878-83df-3c0c2af74b4b",
       "title": "RSI Constellation Taurus - Cross Section",
       "kind": "crossSection",
-      "shipNames": [],
-      "matchBasis": "unmatched",
+      "shipNames": [
+        "Constellation Mk IV Taurus"
+      ],
+      "matchBasis": "title",
       "sourceUrl": "https://ko-fi.com/vmxeo/gallery",
       "hubUrl": null,
       "publishedAt": null,
@@ -1133,8 +1440,10 @@
       "id": "kofi-640af3ab-5905-4e11-a175-db4d36ffa321",
       "title": "RSI Constellation Phoenix - Cross Section",
       "kind": "crossSection",
-      "shipNames": [],
-      "matchBasis": "unmatched",
+      "shipNames": [
+        "Constellation Mk IV Phoenix"
+      ],
+      "matchBasis": "title",
       "sourceUrl": "https://ko-fi.com/vmxeo/gallery",
       "hubUrl": null,
       "publishedAt": null,
@@ -1148,38 +1457,6 @@
       "thumbnailUrl": "https://storage.ko-fi.com/cdn/useruploads/post/640af3ab-5905-4e11-a175-db4d36ffa321_rsi_constellation_phoenix_gsfinal.png",
       "imageUrl": null,
       "koFiThumbnailUrl": "https://storage.ko-fi.com/cdn/useruploads/post/640af3ab-5905-4e11-a175-db4d36ffa321_rsi_constellation_phoenix_gsfinal.png"
-    },
-    {
-      "id": "IX8X51WV8TJ",
-      "title": "RSI Aurora MK2 - Cross Section and Profile",
-      "kind": "crossSection",
-      "shipNames": [
-        "Aurora Mk II"
-      ],
-      "matchBasis": "title",
-      "sourceUrl": "https://ko-fi.com/i/IX8X51WV8TJ",
-      "hubUrl": null,
-      "publishedAt": null,
-      "mediaSource": "Ko-fi",
-      "media": [],
-      "thumbnailUrl": null,
-      "imageUrl": null
-    },
-    {
-      "id": "II2I517ATCY",
-      "title": "ORIG 300i - Cross Section and Profile",
-      "kind": "crossSection",
-      "shipNames": [
-        "300i"
-      ],
-      "matchBasis": "title",
-      "sourceUrl": "https://ko-fi.com/i/II2I517ATCY",
-      "hubUrl": null,
-      "publishedAt": null,
-      "mediaSource": "Ko-fi",
-      "media": [],
-      "thumbnailUrl": null,
-      "imageUrl": null
     },
     {
       "id": "kofi-6e024e04-d4b0-47ac-95e8-9783001ef402",
@@ -1200,22 +1477,6 @@
       "thumbnailUrl": "https://storage.ko-fi.com/cdn/useruploads/post/6e024e04-d4b0-47ac-95e8-9783001ef402_nyx1_planetary_biome_overview_8k.png",
       "imageUrl": null,
       "koFiThumbnailUrl": "https://storage.ko-fi.com/cdn/useruploads/post/6e024e04-d4b0-47ac-95e8-9783001ef402_nyx1_planetary_biome_overview_8k.png"
-    },
-    {
-      "id": "IV7V61GJZYB",
-      "title": "Mirai Guardian - Cross Section and Profile",
-      "kind": "crossSection",
-      "shipNames": [
-        "Guardian"
-      ],
-      "matchBasis": "title",
-      "sourceUrl": "https://ko-fi.com/i/IV7V61GJZYB",
-      "hubUrl": null,
-      "publishedAt": null,
-      "mediaSource": "Ko-fi",
-      "media": [],
-      "thumbnailUrl": null,
-      "imageUrl": null
     },
     {
       "id": "kofi-8f1ee2da-0385-4b59-9ca8-8d0331ac239a",
@@ -1306,28 +1567,6 @@
       "koFiThumbnailUrl": "https://storage.ko-fi.com/cdn/useruploads/post/27040bea-b388-4e4e-9098-9a0204cecf56_drak_ironclorthocutaway02copy.png"
     },
     {
-      "id": "kofi-e7e7fbc2-bd6e-4d2a-b099-3b735cb8c20f",
-      "title": "Drake Clipper - Cross Section and Profile",
-      "kind": "crossSection",
-      "shipNames": [
-        "Clipper"
-      ],
-      "matchBasis": "title",
-      "sourceUrl": "https://ko-fi.com/vmxeo/gallery",
-      "hubUrl": null,
-      "publishedAt": null,
-      "mediaSource": "Ko-fi",
-      "media": [
-        {
-          "imageUrl": null,
-          "thumbnailUrl": "https://storage.ko-fi.com/cdn/useruploads/post/e7e7fbc2-bd6e-4d2a-b099-3b735cb8c20f_drak_clipper_cutaway_final.png"
-        }
-      ],
-      "thumbnailUrl": "https://storage.ko-fi.com/cdn/useruploads/post/e7e7fbc2-bd6e-4d2a-b099-3b735cb8c20f_drak_clipper_cutaway_final.png",
-      "imageUrl": null,
-      "koFiThumbnailUrl": "https://storage.ko-fi.com/cdn/useruploads/post/e7e7fbc2-bd6e-4d2a-b099-3b735cb8c20f_drak_clipper_cutaway_final.png"
-    },
-    {
       "id": "kofi-6bcd1342-fe86-40d6-8075-6b5eca96c0b4",
       "title": "CRUS Intrepid - Cross section",
       "kind": "crossSection",
@@ -1348,23 +1587,6 @@
       "thumbnailUrl": "https://storage.ko-fi.com/cdn/useruploads/post/6bcd1342-fe86-40d6-8075-6b5eca96c0b4_crusintrepidcutawayfinal.png",
       "imageUrl": null,
       "koFiThumbnailUrl": "https://storage.ko-fi.com/cdn/useruploads/post/6bcd1342-fe86-40d6-8075-6b5eca96c0b4_crusintrepidcutawayfinal.png"
-    },
-    {
-      "id": "IM4M819R8WK",
-      "title": "Anvil C8R Pisces - Cross Section and Profile",
-      "kind": "crossSection",
-      "shipNames": [
-        "C8R Pisces",
-        "C8R Pisces Rescue"
-      ],
-      "matchBasis": "title",
-      "sourceUrl": "https://ko-fi.com/i/IM4M819R8WK",
-      "hubUrl": null,
-      "publishedAt": null,
-      "mediaSource": "Ko-fi",
-      "media": [],
-      "thumbnailUrl": null,
-      "imageUrl": null
     }
   ]
 }

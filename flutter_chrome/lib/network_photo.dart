@@ -4,6 +4,8 @@ import 'dart:ui' as ui;
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/widgets.dart';
+import 'package:http/io_client.dart';
+import 'app_api.dart';
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 
 String photoCacheKey(String url, String? owner) => owner == null
@@ -17,6 +19,7 @@ Widget networkPhoto(
   String? avatarOwner,
   required ImageErrorWidgetBuilder errorBuilder,
   Widget? placeholder,
+  ImageFrameBuilder? frameBuilder,
   BoxFit? fit,
   double? width,
   double? height,
@@ -47,12 +50,50 @@ Widget networkPhoto(
     width: width,
     height: height,
     fit: fit,
-    frameBuilder: placeholder == null
-        ? null
-        : (_, child, frame, synchronous) =>
-              synchronous || frame != null ? child : placeholder,
+    frameBuilder:
+        frameBuilder ??
+        (placeholder == null
+            ? null
+            : (_, child, frame, synchronous) =>
+                  synchronous || frame != null ? child : placeholder),
     errorBuilder: errorBuilder,
   );
+}
+
+// Resolve Android's configured route for public illustration CDNs only.
+// Keep the normal file service for RSI, user avatars and all other hosts.
+class _PhotoService extends HttpFileService {
+  final _routes = <String, HttpFileService>{};
+  @override
+  Future<FileServiceResponse> get(
+    String url, {
+    Map<String, String>? headers,
+  }) async {
+    final uri = Uri.parse(url);
+    if (Platform.isAndroid &&
+        uri.scheme == 'https' &&
+        const {
+          'preview.redd.it',
+          'cdn1.fleetviewer.link',
+          'scorg.tools',
+          'storage.ko-fi.com',
+          'media.starcitizen.tools',
+        }.contains(uri.host)) {
+      final route = await appCall<String?>('terminal.imageProxy', {
+        'host': uri.host,
+      });
+      if (route != null) {
+        final service = _routes.putIfAbsent(
+          route,
+          () => HttpFileService(
+            httpClient: IOClient(HttpClient()..findProxy = (_) => route),
+          ),
+        );
+        return service.get(url, headers: headers);
+      }
+    }
+    return super.get(url, headers: headers);
+  }
 }
 
 class RefugePhotoCache extends CacheManager with ImageCacheManager {
@@ -61,6 +102,7 @@ class RefugePhotoCache extends CacheManager with ImageCacheManager {
   static final shared = RefugePhotoCache(
     Config(
       name,
+      fileService: _PhotoService(),
       stalePeriod: const Duration(days: 21),
       maxNrOfCacheObjects: objectLimit,
     ),

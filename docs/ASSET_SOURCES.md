@@ -55,3 +55,11 @@ The concierge eagle comes from the official [Orion ConciergeIcon](https://cdn.ro
 The [vmxeo gallery](https://ko-fi.com/vmxeo/gallery) and [the artist’s RSI Community Hub profile](https://robertsspaceindustries.com/community-hub/user/vmxeo) are the artwork sources. The [Perseus post](https://ko-fi.com/i/IA0A11RIG9C) is linked to the artist’s corresponding Hub media. Run `python scripts/update_vmxeo_gallery.py` to refresh the index. The public Hub feed had five pages. The Ko-fi feed could not be fully enumerated. Its 480 px previews are separate from original files.
 
 Only link metadata ships with the app. Artwork stays on the original hosts. Hold a gallery tile to open the source. Small previews are loaded as needed, and tapping a high-resolution item downloads the original to the local image cache. Large textures use a bounded base image and a region decoder for the current zoom viewport. Open images are protected from cache eviction until dismissal.
+
+### Artwork matching and scale
+
+The default official variant’s `scaleIso / scaleTop` on [Hangar Link](https://hangar.link/ships.json) sets the image span relative to the vessel length. The projection uses a 45° azimuth and 30° elevation. The result is a visual estimate. Wiki measurements form one complete triplet. When absent, all three dimensions come from SC Org.Tools. The index corrects specific transpositions by exact model and raw values.
+
+The [600i Explorer pair](https://ko-fi.com/i/IA0A817HQ0K) is also available in [vmxeo’s two-image post](https://www.reddit.com/r/starcitizen/comments/1heybsw/). The index uses author-posted media in order. Credits and original post links are retained for each group. The browser entry remains available from the gallery.
+
+[Best in Show artwork](https://starcitizen.tools/Ship_Showdown) is indexed by `scripts/update_bis_art.py`. The bundled `bis_art.json` records individual file pages, artists and licenses. The [2951 600i](https://starcitizen.tools/File:600i_BIS2951_in_space_-_Isometric.jpg) image is by Weehamster, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). A paint does not change the base hull's projection.

@@ -247,10 +247,10 @@ class RefugePinnedHeader extends StatelessWidget {
           end: Alignment.bottomCenter,
           colors: [
             color,
-            color.withValues(alpha: .86),
+            color.withValues(alpha: .98),
             color.withValues(alpha: 0),
           ],
-          stops: const [0, .48, 1],
+          stops: const [0, .78, 1],
         ),
       ),
       child: child,

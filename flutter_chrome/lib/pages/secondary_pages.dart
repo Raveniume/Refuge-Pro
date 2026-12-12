@@ -4,7 +4,6 @@ import 'dart:math' as math;
 import 'dart:io' show File;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
-import 'package:flutter/foundation.dart' show listEquals;
 
 // The Android module uses the Cupertino widgets shipped by the pinned SDK.
 // ignore: deprecated_member_use
@@ -27,6 +26,7 @@ import 'secondary_loadout.dart';
 export 'secondary_account.dart' show ProfilePage, SettingsPage, ToolsPage;
 
 part 'ship_visuals.dart';
+part 'ship_measure.dart';
 
 const _categories = {
   'VEHICLES': '载具',
@@ -871,19 +871,16 @@ class _RecordDetailPageState extends State<RecordDetailPage> {
     final visuals = data['visuals'] as RecordMap? ?? const <String, dynamic>{};
     final related = records(visuals['related']);
     final photos = [
-      for (final row in related)
-        if (field(row, 'url').isNotEmpty) row,
-      if (records(visuals['views']).any((r) => r['angle'] == 'oblique'))
-        for (final r in records(visuals['views']))
-          if (r['angle'] == 'iso') {...r, 'title': title},
+      for (final r in records(visuals['views']))
+        if (const {'oblique', 'iso'}.contains(r['angle']) &&
+            field(r, 'url').isNotEmpty)
+          {...r, 'title': title},
       for (final url
           in (data['images'] as List? ?? const []).whereType<String>().toSet())
         if (url.startsWith('https://') &&
             url != image &&
             !url.contains('/thumb/'))
           <String, dynamic>{'url': url, 'preview': url, 'title': title},
-      for (final row in related)
-        if (field(row, 'url').isEmpty) row,
     ];
     return SecondaryPage(
       title: widget.kind == 'missions'
@@ -1109,7 +1106,7 @@ class _RecordDetailPageState extends State<RecordDetailPage> {
         if (!buying &&
             widget.kind == 'terminal' &&
             (vehicle || photos.isNotEmpty))
-          ..._relatedImages(context, photos, vehicle),
+          ..._relatedImages(context, photos, vehicle, related),
         if (field(data, 'externalUrl').isNotEmpty)
           inset(
             DataGroup(
@@ -1470,6 +1467,11 @@ class _RecordIdentity extends StatelessWidget {
                 height: height,
                 fit: BoxFit.cover,
                 cacheWidth: (width * MediaQuery.devicePixelRatioOf(c)).ceil(),
+                placeholder: SizedBox(
+                  width: width,
+                  height: height,
+                  child: const Center(child: CupertinoActivityIndicator()),
+                ),
                 errorBuilder: (_, _, _) => SizedBox(
                   width: width,
                   height: height,

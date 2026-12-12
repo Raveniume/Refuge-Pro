@@ -47,7 +47,7 @@ class ErkulEquipmentMergeTest {
         )
         val sections = com.refuge.next.flutter.equipmentPurchaseSections(prices, "ref", "LIVE", "4.10.3-live.13220821", rows)
         val combined = sections.single { " / " in it["title"].toString() }
-        assertTrue(listOf("13220821", "13165946", "2026-12-10", "2026-12-07").all { it in combined["title"].toString() })
+        assertEquals("Erkul Finder / UEX", combined["title"])
         assertEquals(4, sections.sumOf { (it["rows"] as List<*>).size })
     }
 

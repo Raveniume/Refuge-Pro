@@ -282,15 +282,8 @@ List<Widget> detailSections(RecordMap data) => [
       ),
     ),
   ],
-  if (field(data, 'source').isNotEmpty || field(data, 'version').isNotEmpty)
-    inset(
-      SectionLabel(
-        [
-          field(data, 'source'),
-          field(data, 'version'),
-        ].where((s) => s.isNotEmpty).join('  '),
-      ),
-    ),
+  if (field(data, 'source').isNotEmpty)
+    inset(SectionLabel(field(data, 'source'))),
 ];
 
 class _DetailField extends StatelessWidget {

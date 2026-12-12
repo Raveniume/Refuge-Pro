@@ -705,11 +705,11 @@ class _SettingsPageState extends State<SettingsPage> {
                 }),
               ),
               DataRowItem(
-                '数据来源与版本',
+                '数据来源',
                 onTap: () => notice(
                   context,
                   '数据来源',
-                  '机库与账户　RSI\n终端资料　Star Citizen Wiki\n舰船配装　Erkul LIVE / PTU\n制造蓝图　SCM\n任务数据库　SCMDB',
+                  '机库与账户　RSI\n终端资料　Star Citizen Wiki\n舰船配装　Erkul\n制造蓝图　SCM\n任务数据库　SCMDB',
                 ),
               ),
             ],

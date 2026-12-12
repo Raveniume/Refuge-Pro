@@ -1,0 +1,627 @@
+{
+  "source": "https://starcitizen.tools/Ship_Showdown",
+  "entries": [
+    {
+      "year": 2949,
+      "model": "Hammerhead",
+      "models": [
+        "Hammerhead"
+      ],
+      "classes": [],
+      "vehicleIds": [],
+      "image": "https://media.starcitizen.tools/e/e4/Hammerhead_Best_In_Show_Edition_2949.jpg?phim0",
+      "preview": "https://media.starcitizen.tools/thumb/e/e4/Hammerhead_Best_In_Show_Edition_2949.jpg/640px-Hammerhead_Best_In_Show_Edition_2949.jpg.webp?phim0",
+      "fileTitle": "File:Hammerhead Best In Show Edition 2949.jpg",
+      "source": "https://starcitizen.tools/File:Hammerhead_Best_In_Show_Edition_2949.jpg",
+      "width": 3840,
+      "height": 1280,
+      "artist": "Cloud Imperium",
+      "license": "Cloud Imperium IP",
+      "licenseUrl": "https://robertsspaceindustries.com/tos#intellectual_property"
+    },
+    {
+      "year": 2949,
+      "model": "Reclaimer",
+      "models": [
+        "Reclaimer"
+      ],
+      "classes": [
+        "AEGS_Reclaimer_Showdown"
+      ],
+      "vehicleIds": [
+        "94d31d2e-5fa8-460c-9fa4-2942b6f0ce33"
+      ],
+      "image": "https://media.starcitizen.tools/2/2d/Reclaimer_Best_In_Show_Edition_2949.jpg?lskv1",
+      "preview": "https://media.starcitizen.tools/thumb/2/2d/Reclaimer_Best_In_Show_Edition_2949.jpg/640px-Reclaimer_Best_In_Show_Edition_2949.jpg.webp?lskv1",
+      "fileTitle": "File:Reclaimer Best In Show Edition 2949.jpg",
+      "source": "https://starcitizen.tools/File:Reclaimer_Best_In_Show_Edition_2949.jpg",
+      "width": 3840,
+      "height": 1280,
+      "artist": "Cloud Imperium",
+      "license": "Cloud Imperium IP",
+      "licenseUrl": "https://robertsspaceindustries.com/tos#intellectual_property",
+      "wikiName": "Reclaimer 2949 Best In Show Edition",
+      "shipMatrixName": "Reclaimer Best In Show Edition 2949",
+      "vehicleSource": "https://api.star-citizen.wiki/api/vehicles/AEGS_Reclaimer_Showdown"
+    },
+    {
+      "year": 2949,
+      "model": "Caterpillar",
+      "models": [
+        "Caterpillar"
+      ],
+      "classes": [],
+      "vehicleIds": [],
+      "image": "https://media.starcitizen.tools/6/61/Caterpillar_Best_In_Show_Edition_2949.jpg?rzdjy",
+      "preview": "https://media.starcitizen.tools/thumb/6/61/Caterpillar_Best_In_Show_Edition_2949.jpg/640px-Caterpillar_Best_In_Show_Edition_2949.jpg.webp?rzdjy",
+      "fileTitle": "File:Caterpillar Best In Show Edition 2949.jpg",
+      "source": "https://starcitizen.tools/File:Caterpillar_Best_In_Show_Edition_2949.jpg",
+      "width": 3840,
+      "height": 1280,
+      "artist": "Cloud Imperium",
+      "license": "Cloud Imperium IP",
+      "licenseUrl": "https://robertsspaceindustries.com/tos#intellectual_property"
+    },
+    {
+      "year": 2949,
+      "model": "Cutlass Black",
+      "models": [
+        "Cutlass Black"
+      ],
+      "classes": [],
+      "vehicleIds": [],
+      "image": "https://media.starcitizen.tools/0/09/Cutlass_Black_Best_In_Show_Edition_2949.jpg?bhe48",
+      "preview": "https://media.starcitizen.tools/thumb/0/09/Cutlass_Black_Best_In_Show_Edition_2949.jpg/640px-Cutlass_Black_Best_In_Show_Edition_2949.jpg.webp?bhe48",
+      "fileTitle": "File:Cutlass Black Best In Show Edition 2949.jpg",
+      "source": "https://starcitizen.tools/File:Cutlass_Black_Best_In_Show_Edition_2949.jpg",
+      "width": 3840,
+      "height": 1280,
+      "artist": "Cloud Imperium",
+      "license": "Cloud Imperium IP",
+      "licenseUrl": "https://robertsspaceindustries.com/tos#intellectual_property"
+    },
+    {
+      "year": 2950,
+      "model": "Eclipse",
+      "models": [
+        "Eclipse"
+      ],
+      "classes": [
+        "AEGS_Eclipse_BIS2950"
+      ],
+      "vehicleIds": [
+        "57bd0ed2-4360-4205-b35e-a89db92fc491"
+      ],
+      "image": "https://media.starcitizen.tools/5/5b/Eclipse_BIS2950_in_space_-_Isometric.jpg?lfz6m",
+      "preview": "https://media.starcitizen.tools/thumb/5/5b/Eclipse_BIS2950_in_space_-_Isometric.jpg/640px-Eclipse_BIS2950_in_space_-_Isometric.jpg.webp?lfz6m",
+      "fileTitle": "File:Eclipse BIS2950 in space - Isometric.jpg",
+      "source": "https://starcitizen.tools/File:Eclipse_BIS2950_in_space_-_Isometric.jpg",
+      "width": 3840,
+      "height": 2160,
+      "artist": "Weehamster",
+      "license": "CC BY SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "wikiName": "Eclipse",
+      "shipMatrixName": "Eclipse",
+      "vehicleSource": "https://api.star-citizen.wiki/api/vehicles/AEGS_Eclipse_BIS2950"
+    },
+    {
+      "year": 2950,
+      "model": "Valkyrie",
+      "models": [
+        "Valkyrie"
+      ],
+      "classes": [
+        "ANVL_Valkyrie_BIS2950"
+      ],
+      "vehicleIds": [
+        "6f0e14a9-cb6c-4b71-ae92-376867bb1be8"
+      ],
+      "image": "https://media.starcitizen.tools/3/39/Valkyrie_BIS2950_in_space_-_Isometric.jpg?53sjt",
+      "preview": "https://media.starcitizen.tools/thumb/3/39/Valkyrie_BIS2950_in_space_-_Isometric.jpg/640px-Valkyrie_BIS2950_in_space_-_Isometric.jpg.webp?53sjt",
+      "fileTitle": "File:Valkyrie BIS2950 in space - Isometric.jpg",
+      "source": "https://starcitizen.tools/File:Valkyrie_BIS2950_in_space_-_Isometric.jpg",
+      "width": 3840,
+      "height": 2160,
+      "artist": "Weehamster",
+      "license": "CC BY SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "wikiName": "Valkyrie",
+      "shipMatrixName": "Valkyrie",
+      "vehicleSource": "https://api.star-citizen.wiki/api/vehicles/ANVL_Valkyrie_BIS2950"
+    },
+    {
+      "year": 2950,
+      "model": "Carrack",
+      "models": [
+        "Carrack"
+      ],
+      "classes": [
+        "ANVL_Carrack_BIS2950"
+      ],
+      "vehicleIds": [
+        "1c5ffd9c-92d5-4922-a0dd-826a2bcebf02"
+      ],
+      "image": "https://media.starcitizen.tools/9/9a/Carrack_BIS2950_in_space_-_Isometric.jpg?bzexy",
+      "preview": "https://media.starcitizen.tools/thumb/9/9a/Carrack_BIS2950_in_space_-_Isometric.jpg/640px-Carrack_BIS2950_in_space_-_Isometric.jpg.webp?bzexy",
+      "fileTitle": "File:Carrack BIS2950 in space - Isometric.jpg",
+      "source": "https://starcitizen.tools/File:Carrack_BIS2950_in_space_-_Isometric.jpg",
+      "width": 3840,
+      "height": 2160,
+      "artist": "Weehamster",
+      "license": "CC BY SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "wikiName": "Carrack",
+      "shipMatrixName": "Carrack",
+      "vehicleSource": "https://api.star-citizen.wiki/api/vehicles/ANVL_Carrack_BIS2950"
+    },
+    {
+      "year": 2950,
+      "model": "Cutlass Black",
+      "models": [
+        "Cutlass Black"
+      ],
+      "classes": [
+        "DRAK_Cutlass_Black_BIS2950"
+      ],
+      "vehicleIds": [
+        "c926495d-3775-4fbf-88cc-bd243431a82f"
+      ],
+      "image": "https://media.starcitizen.tools/2/2b/Cutlass_BIS2950_in_space_-_Isometric.jpg?1y96b",
+      "preview": "https://media.starcitizen.tools/thumb/2/2b/Cutlass_BIS2950_in_space_-_Isometric.jpg/640px-Cutlass_BIS2950_in_space_-_Isometric.jpg.webp?1y96b",
+      "fileTitle": "File:Cutlass BIS2950 in space - Isometric.jpg",
+      "source": "https://starcitizen.tools/File:Cutlass_BIS2950_in_space_-_Isometric.jpg",
+      "width": 3840,
+      "height": 2160,
+      "artist": "Weehamster",
+      "license": "CC BY SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "wikiName": "Cutlass Black",
+      "shipMatrixName": "Cutlass Black",
+      "vehicleSource": "https://api.star-citizen.wiki/api/vehicles/DRAK_Cutlass_Black_BIS2950"
+    },
+    {
+      "year": 2951,
+      "model": "600i Explorer",
+      "models": [
+        "600i Explorer"
+      ],
+      "classes": [
+        "ORIG_600i_BIS2951"
+      ],
+      "vehicleIds": [
+        "fdb1e6be-8de7-44a0-8359-ad1c5eb6a9fc"
+      ],
+      "image": "https://media.starcitizen.tools/6/6c/600i_BIS2951_in_space_-_Isometric.jpg?dxzst",
+      "preview": "https://media.starcitizen.tools/thumb/6/6c/600i_BIS2951_in_space_-_Isometric.jpg/640px-600i_BIS2951_in_space_-_Isometric.jpg.webp?dxzst",
+      "fileTitle": "File:600i BIS2951 in space - Isometric.jpg",
+      "source": "https://starcitizen.tools/File:600i_BIS2951_in_space_-_Isometric.jpg",
+      "width": 3840,
+      "height": 2160,
+      "artist": "Weehamster",
+      "license": "CC BY SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "wikiName": "600i 2951 BIS",
+      "shipMatrixName": "600i Explorer",
+      "vehicleSource": "https://api.star-citizen.wiki/api/vehicles/ORIG_600i_BIS2951"
+    },
+    {
+      "year": 2951,
+      "model": "MPUV-1C",
+      "models": [
+        "MPUV-1C",
+        "MPUV Cargo"
+      ],
+      "classes": [],
+      "vehicleIds": [],
+      "image": "https://media.starcitizen.tools/0/00/MPUV_1C_BIS2951_in_space_-_Isometric.jpg?fpwb8",
+      "preview": "https://media.starcitizen.tools/thumb/0/00/MPUV_1C_BIS2951_in_space_-_Isometric.jpg/640px-MPUV_1C_BIS2951_in_space_-_Isometric.jpg.webp?fpwb8",
+      "fileTitle": "File:MPUV 1C BIS2951 in space - Isometric.jpg",
+      "source": "https://starcitizen.tools/File:MPUV_1C_BIS2951_in_space_-_Isometric.jpg",
+      "width": 3840,
+      "height": 2160,
+      "artist": "Weehamster",
+      "license": "CC BY SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+    },
+    {
+      "year": 2951,
+      "model": "Mercury Star Runner",
+      "models": [
+        "Mercury Star Runner"
+      ],
+      "classes": [],
+      "vehicleIds": [],
+      "image": "https://media.starcitizen.tools/3/31/Mercury_BIS2951_in_space_-_Isometric.jpg?bqyl9",
+      "preview": "https://media.starcitizen.tools/thumb/3/31/Mercury_BIS2951_in_space_-_Isometric.jpg/640px-Mercury_BIS2951_in_space_-_Isometric.jpg.webp?bqyl9",
+      "fileTitle": "File:Mercury BIS2951 in space - Isometric.jpg",
+      "source": "https://starcitizen.tools/File:Mercury_BIS2951_in_space_-_Isometric.jpg",
+      "width": 3840,
+      "height": 2160,
+      "artist": "Weehamster",
+      "license": "CC BY SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+    },
+    {
+      "year": 2951,
+      "model": "C2 Hercules Starlifter",
+      "models": [
+        "C2 Hercules Starlifter",
+        "C2 Hercules"
+      ],
+      "classes": [],
+      "vehicleIds": [],
+      "image": "https://media.starcitizen.tools/0/0f/Hercules_C2_BIS2951_in_space_-_Isometric.jpg?dys55",
+      "preview": "https://media.starcitizen.tools/thumb/0/0f/Hercules_C2_BIS2951_in_space_-_Isometric.jpg/640px-Hercules_C2_BIS2951_in_space_-_Isometric.jpg.webp?dys55",
+      "fileTitle": "File:Hercules C2 BIS2951 in space - Isometric.jpg",
+      "source": "https://starcitizen.tools/File:Hercules_C2_BIS2951_in_space_-_Isometric.jpg",
+      "width": 3840,
+      "height": 2160,
+      "artist": "Weehamster",
+      "license": "CC BY SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+    },
+    {
+      "year": 2952,
+      "model": "Carrack",
+      "models": [
+        "Carrack"
+      ],
+      "classes": [],
+      "vehicleIds": [],
+      "image": "https://media.starcitizen.tools/e/e5/Carrack_Red_Alert_in_space_-_Isometric.jpg?1x9i6",
+      "preview": "https://media.starcitizen.tools/thumb/e/e5/Carrack_Red_Alert_in_space_-_Isometric.jpg/640px-Carrack_Red_Alert_in_space_-_Isometric.jpg.webp?1x9i6",
+      "fileTitle": "File:Carrack Red Alert in space - Isometric.jpg",
+      "source": "https://starcitizen.tools/File:Carrack_Red_Alert_in_space_-_Isometric.jpg",
+      "width": 3840,
+      "height": 2160,
+      "artist": "Weehamster",
+      "license": "CC BY SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+    },
+    {
+      "year": 2952,
+      "model": "Scorpius",
+      "models": [
+        "Scorpius"
+      ],
+      "classes": [],
+      "vehicleIds": [],
+      "image": "https://media.starcitizen.tools/3/36/Scorpius_Red_Alert_in_space_-_Isometric.jpg?04wrm",
+      "preview": "https://media.starcitizen.tools/thumb/3/36/Scorpius_Red_Alert_in_space_-_Isometric.jpg/640px-Scorpius_Red_Alert_in_space_-_Isometric.jpg.webp?04wrm",
+      "fileTitle": "File:Scorpius Red Alert in space - Isometric.jpg",
+      "source": "https://starcitizen.tools/File:Scorpius_Red_Alert_in_space_-_Isometric.jpg",
+      "width": 3840,
+      "height": 2160,
+      "artist": "Weehamster",
+      "license": "CC BY SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+    },
+    {
+      "year": 2952,
+      "model": "C8X Pisces Expedition",
+      "models": [
+        "C8X Pisces Expedition",
+        "C8X Pisces"
+      ],
+      "classes": [],
+      "vehicleIds": [],
+      "image": "https://media.starcitizen.tools/4/4a/C8X_Red_Alert_in_space_-_Isometric.jpg?ti1ok",
+      "preview": "https://media.starcitizen.tools/thumb/4/4a/C8X_Red_Alert_in_space_-_Isometric.jpg/640px-C8X_Red_Alert_in_space_-_Isometric.jpg.webp?ti1ok",
+      "fileTitle": "File:C8X Red Alert in space - Isometric.jpg",
+      "source": "https://starcitizen.tools/File:C8X_Red_Alert_in_space_-_Isometric.jpg",
+      "width": 3840,
+      "height": 2160,
+      "artist": "Weehamster",
+      "license": "CC BY SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+    },
+    {
+      "year": 2952,
+      "model": "Mercury Star Runner",
+      "models": [
+        "Mercury Star Runner"
+      ],
+      "classes": [],
+      "vehicleIds": [],
+      "image": "https://media.starcitizen.tools/c/c4/Mercury_Red_Alert_in_space_-_Isometric.jpg?9mxha",
+      "preview": "https://media.starcitizen.tools/thumb/c/c4/Mercury_Red_Alert_in_space_-_Isometric.jpg/640px-Mercury_Red_Alert_in_space_-_Isometric.jpg.webp?9mxha",
+      "fileTitle": "File:Mercury Red Alert in space - Isometric.jpg",
+      "source": "https://starcitizen.tools/File:Mercury_Red_Alert_in_space_-_Isometric.jpg",
+      "width": 3840,
+      "height": 2160,
+      "artist": "Weehamster",
+      "license": "CC BY SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+    },
+    {
+      "year": 2953,
+      "model": "600i Explorer",
+      "models": [
+        "600i Explorer"
+      ],
+      "classes": [],
+      "vehicleIds": [],
+      "image": "https://media.starcitizen.tools/2/20/600i_BIS2953_in_space_-_Isometric.jpg?j93mq",
+      "preview": "https://media.starcitizen.tools/thumb/2/20/600i_BIS2953_in_space_-_Isometric.jpg/640px-600i_BIS2953_in_space_-_Isometric.jpg.webp?j93mq",
+      "fileTitle": "File:600i BIS2953 in space - Isometric.jpg",
+      "source": "https://starcitizen.tools/File:600i_BIS2953_in_space_-_Isometric.jpg",
+      "width": 3840,
+      "height": 2160,
+      "artist": "Weehamster",
+      "license": "CC BY SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+    },
+    {
+      "year": 2953,
+      "model": "Redeemer",
+      "models": [
+        "Redeemer"
+      ],
+      "classes": [],
+      "vehicleIds": [],
+      "image": "https://media.starcitizen.tools/1/1e/Redeemer_BIS2953_in_space_-_Isometric.jpg?7vprw",
+      "preview": "https://media.starcitizen.tools/thumb/1/1e/Redeemer_BIS2953_in_space_-_Isometric.jpg/640px-Redeemer_BIS2953_in_space_-_Isometric.jpg.webp?7vprw",
+      "fileTitle": "File:Redeemer BIS2953 in space - Isometric.jpg",
+      "source": "https://starcitizen.tools/File:Redeemer_BIS2953_in_space_-_Isometric.jpg",
+      "width": 3840,
+      "height": 2160,
+      "artist": "Weehamster",
+      "license": "CC BY SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+    },
+    {
+      "year": 2953,
+      "model": "Corsair",
+      "models": [
+        "Corsair"
+      ],
+      "classes": [],
+      "vehicleIds": [],
+      "image": "https://media.starcitizen.tools/f/f7/Corsair_BIS2953_in_space_-_Isometric.jpg?2srsw",
+      "preview": "https://media.starcitizen.tools/thumb/f/f7/Corsair_BIS2953_in_space_-_Isometric.jpg/640px-Corsair_BIS2953_in_space_-_Isometric.jpg.webp?2srsw",
+      "fileTitle": "File:Corsair BIS2953 in space - Isometric.jpg",
+      "source": "https://starcitizen.tools/File:Corsair_BIS2953_in_space_-_Isometric.jpg",
+      "width": 3840,
+      "height": 2160,
+      "artist": "Weehamster",
+      "license": "CC BY SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+    },
+    {
+      "year": 2953,
+      "model": "Vulture",
+      "models": [
+        "Vulture"
+      ],
+      "classes": [],
+      "vehicleIds": [],
+      "image": "https://media.starcitizen.tools/7/70/Vulture_BIS2953_in_space_-_Isometric.jpg?5fu5f",
+      "preview": "https://media.starcitizen.tools/thumb/7/70/Vulture_BIS2953_in_space_-_Isometric.jpg/640px-Vulture_BIS2953_in_space_-_Isometric.jpg.webp?5fu5f",
+      "fileTitle": "File:Vulture BIS2953 in space - Isometric.jpg",
+      "source": "https://starcitizen.tools/File:Vulture_BIS2953_in_space_-_Isometric.jpg",
+      "width": 3840,
+      "height": 2160,
+      "artist": "Weehamster",
+      "license": "CC BY SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+    },
+    {
+      "year": 2954,
+      "model": "F8C Lightning",
+      "models": [
+        "F8C Lightning"
+      ],
+      "classes": [],
+      "vehicleIds": [],
+      "image": "https://media.starcitizen.tools/6/65/F8C_Best_In_Show_2954_in_space_-_Isometric.jpg?kh1mk",
+      "preview": "https://media.starcitizen.tools/thumb/6/65/F8C_Best_In_Show_2954_in_space_-_Isometric.jpg/640px-F8C_Best_In_Show_2954_in_space_-_Isometric.jpg.webp?kh1mk",
+      "fileTitle": "File:F8C Best In Show 2954 in space - Isometric.jpg",
+      "source": "https://starcitizen.tools/File:F8C_Best_In_Show_2954_in_space_-_Isometric.jpg",
+      "width": 3840,
+      "height": 2160,
+      "artist": "Weehamster",
+      "license": "CC BY SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+    },
+    {
+      "year": 2954,
+      "model": "Reclaimer",
+      "models": [
+        "Reclaimer"
+      ],
+      "classes": [],
+      "vehicleIds": [],
+      "image": "https://media.starcitizen.tools/1/12/Reclaimer_BIS2954_landed_in_hangar_-_cropped_and_adjusted.jpg?5jq2q",
+      "preview": "https://media.starcitizen.tools/thumb/1/12/Reclaimer_BIS2954_landed_in_hangar_-_cropped_and_adjusted.jpg/640px-Reclaimer_BIS2954_landed_in_hangar_-_cropped_and_adjusted.jpg.webp?5jq2q",
+      "fileTitle": "File:Reclaimer BIS2954 landed in hangar - cropped and adjusted.jpg",
+      "source": "https://starcitizen.tools/File:Reclaimer_BIS2954_landed_in_hangar_-_cropped_and_adjusted.jpg",
+      "width": 2608,
+      "height": 1467,
+      "artist": "Cloud Imperium",
+      "license": "Cloud Imperium IP",
+      "licenseUrl": "https://robertsspaceindustries.com/tos#intellectual_property"
+    },
+    {
+      "year": 2954,
+      "model": "C1 Spirit",
+      "models": [
+        "C1 Spirit"
+      ],
+      "classes": [],
+      "vehicleIds": [],
+      "image": "https://media.starcitizen.tools/6/68/Spirit_C1_BIS2954_landed_in_hangar_-_cropped_and_adjusted.png?d410i",
+      "preview": "https://media.starcitizen.tools/thumb/6/68/Spirit_C1_BIS2954_landed_in_hangar_-_cropped_and_adjusted.png/640px-Spirit_C1_BIS2954_landed_in_hangar_-_cropped_and_adjusted.png.webp?d410i",
+      "fileTitle": "File:Spirit C1 BIS2954 landed in hangar - cropped and adjusted.png",
+      "source": "https://starcitizen.tools/File:Spirit_C1_BIS2954_landed_in_hangar_-_cropped_and_adjusted.png",
+      "width": 2320,
+      "height": 1305,
+      "artist": "Cloud Imperium",
+      "license": "Cloud Imperium IP",
+      "licenseUrl": "https://robertsspaceindustries.com/tos#intellectual_property"
+    },
+    {
+      "year": 2954,
+      "model": "Terrapin",
+      "models": [
+        "Terrapin"
+      ],
+      "classes": [],
+      "vehicleIds": [],
+      "image": "https://media.starcitizen.tools/6/68/Terrapin_BIS2954_in_space_-_Isometric.jpg?hr8g7",
+      "preview": "https://media.starcitizen.tools/thumb/6/68/Terrapin_BIS2954_in_space_-_Isometric.jpg/640px-Terrapin_BIS2954_in_space_-_Isometric.jpg.webp?hr8g7",
+      "fileTitle": "File:Terrapin BIS2954 in space - Isometric.jpg",
+      "source": "https://starcitizen.tools/File:Terrapin_BIS2954_in_space_-_Isometric.jpg",
+      "width": 3840,
+      "height": 2160,
+      "artist": "Weehamster",
+      "license": "CC BY SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+    },
+    {
+      "year": 2955,
+      "model": "Asgard",
+      "models": [
+        "Asgard"
+      ],
+      "classes": [],
+      "vehicleIds": [],
+      "image": "https://media.starcitizen.tools/8/84/Asgard_BIS2955_landed_in_hangar_-_cropped.png?3knkh",
+      "preview": "https://media.starcitizen.tools/thumb/8/84/Asgard_BIS2955_landed_in_hangar_-_cropped.png/640px-Asgard_BIS2955_landed_in_hangar_-_cropped.png.webp?3knkh",
+      "fileTitle": "File:Asgard BIS2955 landed in hangar - cropped.png",
+      "source": "https://starcitizen.tools/File:Asgard_BIS2955_landed_in_hangar_-_cropped.png",
+      "width": 2544,
+      "height": 1430,
+      "artist": "Cloud Imperium",
+      "license": "Cloud Imperium IP",
+      "licenseUrl": "https://robertsspaceindustries.com/tos#intellectual_property"
+    },
+    {
+      "year": 2955,
+      "model": "Gladiator",
+      "models": [
+        "Gladiator"
+      ],
+      "classes": [],
+      "vehicleIds": [],
+      "image": "https://media.starcitizen.tools/1/19/Gladiator_BIS2955_landed_in_hangar_-_cropped.png?7m7zp",
+      "preview": "https://media.starcitizen.tools/thumb/1/19/Gladiator_BIS2955_landed_in_hangar_-_cropped.png/640px-Gladiator_BIS2955_landed_in_hangar_-_cropped.png.webp?7m7zp",
+      "fileTitle": "File:Gladiator BIS2955 landed in hangar - cropped.png",
+      "source": "https://starcitizen.tools/File:Gladiator_BIS2955_landed_in_hangar_-_cropped.png",
+      "width": 2592,
+      "height": 1458,
+      "artist": "Cloud Imperium",
+      "license": "Cloud Imperium IP",
+      "licenseUrl": "https://robertsspaceindustries.com/tos#intellectual_property"
+    },
+    {
+      "year": 2955,
+      "model": "Polaris",
+      "models": [
+        "Polaris"
+      ],
+      "classes": [],
+      "vehicleIds": [],
+      "image": "https://media.starcitizen.tools/9/99/Polaris_BIS2955_landed_in_hangar_-_cropped.jpg?402us",
+      "preview": "https://media.starcitizen.tools/thumb/9/99/Polaris_BIS2955_landed_in_hangar_-_cropped.jpg/640px-Polaris_BIS2955_landed_in_hangar_-_cropped.jpg.webp?402us",
+      "fileTitle": "File:Polaris BIS2955 landed in hangar - cropped.jpg",
+      "source": "https://starcitizen.tools/File:Polaris_BIS2955_landed_in_hangar_-_cropped.jpg",
+      "width": 2672,
+      "height": 1503,
+      "artist": "Cloud Imperium",
+      "license": "Cloud Imperium IP",
+      "licenseUrl": "https://robertsspaceindustries.com/tos#intellectual_property"
+    },
+    {
+      "year": 2955,
+      "model": "Zeus Mk II ES",
+      "models": [
+        "Zeus Mk II ES",
+        "Zeus MkII ES"
+      ],
+      "classes": [],
+      "vehicleIds": [],
+      "image": "https://media.starcitizen.tools/4/48/Zeus_MkII_BIS2955_landed_in_hangar_-_cropped.jpg?9z63w",
+      "preview": "https://media.starcitizen.tools/thumb/4/48/Zeus_MkII_BIS2955_landed_in_hangar_-_cropped.jpg/640px-Zeus_MkII_BIS2955_landed_in_hangar_-_cropped.jpg.webp?9z63w",
+      "fileTitle": "File:Zeus MkII BIS2955 landed in hangar - cropped.jpg",
+      "source": "https://starcitizen.tools/File:Zeus_MkII_BIS2955_landed_in_hangar_-_cropped.jpg",
+      "width": 2592,
+      "height": 1458,
+      "artist": "Cloud Imperium",
+      "license": "Cloud Imperium IP",
+      "licenseUrl": "https://robertsspaceindustries.com/tos#intellectual_property"
+    },
+    {
+      "year": 2956,
+      "model": "Perseus",
+      "models": [
+        "Perseus"
+      ],
+      "classes": [],
+      "vehicleIds": [],
+      "image": "https://media.starcitizen.tools/6/6c/Iae-2956-bis-rsi-perseus.webp?nglyb",
+      "preview": "https://media.starcitizen.tools/thumb/6/6c/Iae-2956-bis-rsi-perseus.webp/640px-Iae-2956-bis-rsi-perseus.webp?nglyb",
+      "fileTitle": "File:Iae-2956-bis-rsi-perseus.webp",
+      "source": "https://starcitizen.tools/File:Iae-2956-bis-rsi-perseus.webp",
+      "width": 3641,
+      "height": 2048,
+      "artist": "Cloud Imperium Games",
+      "license": "Cloud Imperium IP",
+      "licenseUrl": "https://robertsspaceindustries.com/tos#intellectual_property"
+    },
+    {
+      "year": 2956,
+      "model": "Ironclad Assault",
+      "models": [
+        "Ironclad Assault"
+      ],
+      "classes": [],
+      "vehicleIds": [],
+      "image": "https://media.starcitizen.tools/7/7c/Iae-2956-bis-drake-ironclad-assault.webp?l5zy1",
+      "preview": "https://media.starcitizen.tools/thumb/7/7c/Iae-2956-bis-drake-ironclad-assault.webp/640px-Iae-2956-bis-drake-ironclad-assault.webp?l5zy1",
+      "fileTitle": "File:Iae-2956-bis-drake-ironclad-assault.webp",
+      "source": "https://starcitizen.tools/File:Iae-2956-bis-drake-ironclad-assault.webp",
+      "width": 3641,
+      "height": 2048,
+      "artist": "Cloud Imperium Games",
+      "license": "Cloud Imperium IP",
+      "licenseUrl": "https://robertsspaceindustries.com/tos#intellectual_property"
+    },
+    {
+      "year": 2956,
+      "model": "M80",
+      "models": [
+        "M80"
+      ],
+      "classes": [],
+      "vehicleIds": [],
+      "image": "https://media.starcitizen.tools/6/65/Iae-2956-bis-origin-m80.webp?cmux1",
+      "preview": "https://media.starcitizen.tools/thumb/6/65/Iae-2956-bis-origin-m80.webp/640px-Iae-2956-bis-origin-m80.webp?cmux1",
+      "fileTitle": "File:Iae-2956-bis-origin-m80.webp",
+      "source": "https://starcitizen.tools/File:Iae-2956-bis-origin-m80.webp",
+      "width": 3641,
+      "height": 2048,
+      "artist": "Cloud Imperium Games",
+      "license": "Cloud Imperium IP",
+      "licenseUrl": "https://robertsspaceindustries.com/tos#intellectual_property"
+    },
+    {
+      "year": 2956,
+      "model": "Corsair",
+      "models": [
+        "Corsair"
+      ],
+      "classes": [],
+      "vehicleIds": [],
+      "image": "https://media.starcitizen.tools/8/8d/Iae-2956-bis-drake-corsair.webp?trv10",
+      "preview": "https://media.starcitizen.tools/thumb/8/8d/Iae-2956-bis-drake-corsair.webp/640px-Iae-2956-bis-drake-corsair.webp?trv10",
+      "fileTitle": "File:Iae-2956-bis-drake-corsair.webp",
+      "source": "https://starcitizen.tools/File:Iae-2956-bis-drake-corsair.webp",
+      "width": 3641,
+      "height": 2048,
+      "artist": "Cloud Imperium Games",
+      "license": "Cloud Imperium IP",
+      "licenseUrl": "https://robertsspaceindustries.com/tos#intellectual_property"
+    }
+  ]
+}

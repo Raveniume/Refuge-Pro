@@ -11,7 +11,7 @@ const englishInterface = <String, String>{
   "尺寸图": "Dimensions",
   "图库": "Gallery",
   "轴测": "Isometric",
-  "斜视": "Angle",
+  "总览": "Overview",
   "后视": "Rear",
   "正视": "Front",
   "侧视": "Side",
@@ -683,7 +683,6 @@ const englishInterface = <String, String>{
   "散热": "Cooling",
   "数据": "Data",
   "数据来源": "Data sources",
-  "数据来源与版本": "Data sources and versions",
   "数量": "Quantity",
   "整包回收": "Package melt value",
   "文档": "Document",
@@ -718,8 +717,8 @@ const englishInterface = <String, String>{
   "机库": "Hangar",
   "机库 CCU": "Hangar CCUs",
   "机库 CCU 成本": "Owned CCU cost",
-  "机库与账户　RSI\n终端资料　Star Citizen Wiki\n舰船配装　Erkul LIVE / PTU\n制造蓝图　SCM\n任务数据库　SCMDB":
-      "Hangar and account  RSI\nTerminal  Star Citizen Wiki\nLoadouts  Erkul LIVE / PTU\nBlueprints  SCM\nMissions  SCMDB",
+  "机库与账户　RSI\n终端资料　Star Citizen Wiki\n舰船配装　Erkul\n制造蓝图　SCM\n任务数据库　SCMDB":
+      "Hangar and account  RSI\nTerminal  Star Citizen Wiki\nLoadouts  Erkul\nBlueprints  SCM\nMissions  SCMDB",
   "机库中没有物品": "Your hangar is empty",
   "机库价值": "Hangar value",
   "机库已有": "In hangar",

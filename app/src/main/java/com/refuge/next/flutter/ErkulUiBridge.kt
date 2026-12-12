@@ -284,14 +284,14 @@ internal fun erkulFinderUrl(className: String?): String? = className?.takeIf { i
 }
 
 internal fun TerminalItem.componentWikiSections() = terminalSpecificationSections().map {
-    section(listOfNotNull(it.title, sourceVersion?.let { v -> "Wiki  $v" }).joinToString("  "), it.rows)
+    section(it.title, it.rows)
 }
     .ifEmpty {
         val p = performance ?: return@ifEmpty emptyList()
         val rows = listOf("质量 (kg)" to p.massKg, "护盾 (HP)" to p.shieldHp, "护盾恢复" to p.shieldRegen,
             "爆发 DPS" to p.burstDps, "持续 DPS" to p.sustainedDps, "供电" to p.powerGeneration, "散热" to p.coolingGeneration)
             .filter { it.second != null }
-        if (rows.isEmpty()) emptyList() else listOf(section("Wiki  ${sourceVersion.orEmpty()}".trim(), rows))
+        if (rows.isEmpty()) emptyList() else listOf(section("Wiki", rows))
     }
 
 private data class EquipmentQuote(
@@ -311,11 +311,9 @@ internal fun erkulPurchaseSections(prices: JSONObject?, ref: String, branch: Str
 
 internal fun equipmentPurchaseSections(prices: JSONObject?, ref: String, branch: String, version: String?, wiki: List<ComponentShop>): List<Map<String, Any>> {
     val quotes = mutableListOf<EquipmentQuote>()
-    fun credit(source: String, build: String, date: String?): String =
-        listOfNotNull(source, build, date?.substringBefore('T')?.takeIf(String::isNotBlank)).joinToString("  ")
     val finderBuild = prices?.obj("catalog")?.optString(branch)
     if (prices != null && sameEquipmentBuild(version, finderBuild) && ref.isNotBlank()) {
-        val attribution = credit("Erkul Finder", finderBuild!!, prices.optString("generatedAt"))
+        val attribution = "Erkul Finder"
         val vendors = prices.obj("terminals")
         for (listing in prices.obj("items").objects(ref)) {
             val buy = listing.number("buy")?.takeIf { it > 0 } ?: continue
@@ -330,7 +328,7 @@ internal fun equipmentPurchaseSections(prices: JSONObject?, ref: String, branch:
     if (branch == "LIVE") for (shop in wiki) {
         if (!shop.version.contains("LIVE", true) || shop.price <= 0) continue
         val path = listOfNotNull(shop.location, shop.terminal).distinct().joinToString("  ")
-        quotes += EquipmentQuote(path, shop.terminal, shop.location, shop.price, credit("UEX", shop.version, shop.updated))
+        quotes += EquipmentQuote(path, shop.terminal, shop.location, shop.price, "UEX")
     }
     return quotes.sortedBy { it.price }.groupBy(EquipmentQuote::identity).values
         .groupBy { listings -> listings.map { it.attribution }.distinct().joinToString(" / ") }

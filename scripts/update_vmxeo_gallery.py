@@ -55,6 +55,8 @@ KOFI_IMAGES = {
 # The author uses common abbreviations, spellings and variants in titles. Map
 # only model names explicitly present, keeping ambiguous model families distinct.
 TITLE_MODELS = {
+    "constellation taurus": "Constellation Mk IV Taurus",
+    "constellation phoenix": "Constellation Mk IV Phoenix",
     "constellation mk5 centaurus": "Constellation Mk V Centaurus",
     "aurora mkii": "Aurora Mk II", "aurora mk2": "Aurora Mk II",
     "saber raven": "Sabre Raven", "syulen": "Syulen", "s 65 stingray": "S-65 Stingray",
@@ -66,7 +68,137 @@ TITLE_MODELS = {
 ID_RE = re.compile(r"I[A-Z0-9]{6,24}\Z")
 KO_LINK = re.compile(r"(?:https?://)?(?:www\.)?ko-fi\.com/(?:i/|(?:vmxeo|Y8Y2GYVU8)(?:/gallery)?\?viewimage=)(I[A-Za-z0-9]{6,24})",re.I)
 SHORT_LINK = re.compile(r"https://t\.co/[A-Za-z0-9]+")
-SAFE_CDN = {"robertsspaceindustries.com", "theverse.robertsspaceindustries.com", "media.robertsspaceindustries.com", "storage.ko-fi.com", "cdn.ko-fi.com", "dto9r5vaiz7bu.cloudfront.net"}
+SAFE_CDN = {"robertsspaceindustries.com", "theverse.robertsspaceindustries.com", "media.robertsspaceindustries.com", "storage.ko-fi.com", "cdn.ko-fi.com", "dto9r5vaiz7bu.cloudfront.net", "preview.redd.it"}
+
+# vmxeo's public Reddit gallery_data order and media_metadata URLs. Where
+# identified, the key is the matching public Ko-fi work. Otherwise the
+# original artist's Reddit post is the source. Signatures are published URLs.
+REDDIT_GALLERIES = {
+    "kofi-e7e7fbc2-bd6e-4d2a-b099-3b735cb8c20f": {
+        "title": "Drake Clipper - Cross Section and Profile",
+        "shipNames": ["Clipper"],
+        "post": "1up0qew/drake_clipper_cross_section_and_profile",
+        "publishedAt": "2026-07-06T15:32:46.000Z",
+        "images": [
+            ("d8hm5u2vombh1", 7680, 5120, 640, "c0eb1d887471373b16e676ad0ce1c795ddced40b", "5372063ff3a708c62fc782c643cc8b9640ae1aad"),
+            ("bhjp0d9xombh1", 7680, 5120, 640, "01707e33c0c09cc4650a22f2ad0a304bf3de4792", "d84969666362d14efd96b109b70b0e8d7bd500d4"),
+        ],
+    },
+    "reddit-1tfqhhk": {
+        "title": "Drake Command Module - Cross Section and Profile",
+        "shipNames": ["Command Module"],
+        "post": "1tfqhhk/drake_command_module_cross_section_and_profile",
+        "publishedAt": "2026-05-17T14:04:48.000Z",
+        "images": [
+            ("3s0xksfifp1h1", 7680, 5120, 640, "5b0b0274dc0a9a18a2e4674246c87755c6adc2d3", "813e4feeb3458462bcc27b3135839e2072c7bc40"),
+            ("x333t6tjfp1h1", 7680, 5120, 640, "1bbea9a0b6d561a35090e0a6f18a234207841c44", "0a95d0257fade4b27c2df0975d2a4b333bc0d85f"),
+        ],
+    },
+    "reddit-1svbfcw": {
+        "title": "MISC Hull B - Cross Section and Profile",
+        "shipNames": ["Hull B"],
+        "post": "1svbfcw/misc_hull_b_cross_section_and_profile",
+        "publishedAt": "2026-04-25T12:54:13.000Z",
+        "images": [
+            ("2bdi4t3v2cxg1", 10240, 4320, 640, "f0f50b7ad76e7b8f640406e6991a0370074c58b9", "6953108d5c86adacd4c5ee47bbfc15530139d0a8"),
+            ("6f0v7y0x2cxg1", 10240, 4320, 640, "e641b27b09ba1b38901cb45234604b929a818f15", "29aae00047a370953fe21df62301eefd231106ff"),
+        ],
+    },
+    "reddit-1oeysra": {
+        "title": "GLSN Shiv - Cross Section and Profile",
+        "shipNames": ["Shiv"],
+        "post": "1oeysra/glsn_shiv_cross_section_and_profile",
+        "publishedAt": "2025-10-24T14:11:13.000Z",
+        "images": [
+            ("0fmw1drvh2xf1", 10240, 4320, 640, "810c8b18a22d6691a80de917f6b6443ad69f1f4a", "1d6dded300923b04bf0bd779f22c641a44e24c69"),
+            ("6f4u1xkwh2xf1", 10240, 4320, 640, "13a19353533aee1786296e5beb382bb849537ac5", "699fdb84143045ac0b054338d9821c95b4ca21f1"),
+        ],
+    },
+    "reddit-1obioqp": {
+        "title": "ANVL Paladin - Cross section and Profile",
+        "shipNames": ["Paladin"],
+        "post": "1obioqp/anvl_paladin_cross_section_and_profile",
+        "publishedAt": "2025-10-20T13:14:37.000Z",
+        "images": [
+            ("adp9vchxn9wf1", 10240, 4320, 640, "87f3c8e906aa6244ac31e6b2d041a9680ecf0845", "dffba083f11157f008336643ac89e7606b94bb47"),
+            ("ffpzipfyn9wf1", 10240, 4320, 640, "c349501161b8539f0ecc42319df0c2226691b21e", "bba282ad9f964d91be19e076c8b503c0bfb8fac6"),
+        ],
+    },
+    "IX8X51WV8TJ": {
+        "title": "RSI Aurora MK2 - Cross Section and Profile",
+        "shipNames": ["Aurora Mk II"],
+        "post": "1s6ubbv/rsi_aurora_mk2_cross_section_and_profile",
+        "publishedAt": "2026-03-29T12:53:26.000Z",
+        "images": [
+            ("830updg3ezrg1", 10240, 4320, 640, "c87adaf48acfddac7dd1e625e8c7ab4133cae0f5", "2bd9c51a1406fb3f9afcef6ea53d43b429a8d311"),
+            ("01kyxrl4ezrg1", 10240, 4320, 640, "5105617816e91ead3ec8c2b3d616abcc9da8565f", "c415264ced2f0c923ad2da7f61d0bde43953ac6e"),
+        ],
+    },
+    "IV7V61GJZYB": {
+        "title": "Mirai Guardian - Cross Section and Profile",
+        "shipNames": ["Guardian"],
+        "post": "1lcqv91/mirai_guardian_cross_section_and_profile",
+        "publishedAt": "2025-06-16T11:56:33.000Z",
+        "images": [
+            ("c9azk2792a7f1", 10240, 4320, 640, "b99b7658dde7403513d500db2708c740c41c1fd4", "fb6725fa76beee70bfdb5abe6d956772000006d8"),
+            ("1rr2va3b2a7f1", 10240, 4320, 640, "49058b9aceedc068bb78115e9a035c5bcdb8c0fd", "ce1da8bfc394e982eb0c124d53ba4dbf7671266d"),
+        ],
+    },
+    "IM4M819R8WK": {
+        "title": "Anvil C8R Pisces - Cross Section and Profile",
+        "shipNames": ["C8R Pisces","C8R Pisces Rescue"],
+        "post": "1ig5rhg/anvil_c8r_pisces_cross_section_and_profile",
+        "publishedAt": "2025-02-02T19:46:15.000Z",
+        "images": [
+            ("jq0hiomv4sge1", 10240, 4320, 640, "1fed329ac9f900baeaa09225b091e16b7fe4e2b7", "bc6fcc063f8a75ab2048bc6eb9b4d3f8468cf091"),
+            ("b31tfu6x4sge1", 10240, 4320, 640, "5500fd190f6f0b1ee7119693778736f4fc90beed", "49bf172d48773f8bde289c000ac7c8fb588996e5"),
+        ],
+    },
+    "II2I517ATCY": {
+        "title": "ORIG 300i - Cross Section and Profile",
+        "shipNames": ["300i"],
+        "post": "1hbtlg9/orig_300i_cross_section_and_profile",
+        "publishedAt": "2024-12-11T13:35:49.000Z",
+        "images": [
+            ("t4dnxr5n286e1", 10240, 4320, 640, "636ee508c9fd5a07589a5d4b683ab39c823587f9", "63a09fe266217f9945205b5f9ac71287ef4a4fa4"),
+            ("qrkgq01o286e1", 10240, 4320, 640, "4e7007ceab7bcc3f9d745ad5430cd8fc59f358c2", "25fb893d59c5517184fb47c754b54f863308dd3e"),
+        ],
+    },
+    "IA0A817HQ0K": {
+        "title": "ORIG 600i Explorer - Cross Section and Profile",
+        "shipNames": ["600i Explorer", "600i Exploration Module", "600i"],
+        "post": "1heybsw/orig_600i_explorer_cross_section_and_profile",
+        "publishedAt": "2024-12-15T18:04:02.000Z",
+        "images": [
+            ("f4pu8dj2y17e1", 10240, 4320, 640, "c5c81e092f7d2d1ed69b87816219650dd8abc49a", "b4a61f91892a779a2d51be429a92a21f5721e7b3"),
+            ("i4ppjwl3y17e1", 10240, 4320, 640, "d38746f3dcb9f6a0d3ce05b2ba5dfac421b6f544", "4ff7d00e325419f20f3482b3dfadaf05afb42af5"),
+        ],
+    },
+}
+
+
+def add_reddit_galleries(entries):
+    for code, album in REDDIT_GALLERIES.items():
+        entry = next((row for row in entries if row["id"] == code), None)
+        if entry is None:
+            entry = {"id": code, "hubUrl": None}
+            entries.append(entry)
+        media = []
+        for ident, width, height, thumb_width, original_sig, preview_sig in album["images"]:
+            base = f"https://preview.redd.it/{ident}.jpg"
+            media.append({
+                "imageUrl": f"{base}?width={width}&format=pjpg&auto=webp&s={original_sig}",
+                "thumbnailUrl": f"{base}?width={thumb_width}&crop=smart&auto=webp&s={preview_sig}",
+                "width": width, "height": height,
+            })
+        reddit_url = f"https://www.reddit.com/r/starcitizen/comments/{album['post']}/"
+        entry.update(
+            title=album["title"], kind=kind(album["title"]), shipNames=album["shipNames"],
+            matchBasis="title", sourceUrl=f"https://ko-fi.com/i/{code}" if ID_RE.fullmatch(code) else reddit_url,
+            redditUrl=reddit_url,
+            publishedAt=album["publishedAt"], mediaSource="Reddit", media=media,
+            imageUrl=media[0]["imageUrl"], thumbnailUrl=media[0]["thumbnailUrl"],
+        )
 
 def key(s):
     return " ".join(re.findall(r"[a-z0-9]+",unicodedata.normalize("NFKD",s).encode("ascii","ignore").decode().lower()))
@@ -203,10 +335,12 @@ def main():
                         "matchBasis":basis, "sourceUrl":GALLERY, "hubUrl":None, "publishedAt":None,
                         "mediaSource":"Ko-fi", "koFiThumbnailUrl":preview,
                         "media":[{"imageUrl":None,"thumbnailUrl":preview}], "thumbnailUrl":preview, "imageUrl":None})
+    add_reddit_galleries(entries)
     entries.sort(key=lambda row: (row["publishedAt"] or "",row["title"]),reverse=True)
     if not entries or len({r['id'] for r in entries})!=len(entries): raise RuntimeError("Empty or duplicate work index")
     output={"schemaVersion":1,"artist":ARTIST,"galleryUrl":GALLERY,"albumUrl":ALBUM,"hubUrl":HUB,
-        "coverage":{"hubPages":pages,"hubImagePosts":len(links),"koFiComplete":False},"works":entries}
+        "coverage":{"hubPages":pages,"hubImagePosts":len(links),"koFiComplete":False,
+                    "redditImagePosts":len(REDDIT_GALLERIES)},"works":entries}
     temp=args.output.with_suffix(".json.tmp")
     temp.write_text(json.dumps(output,ensure_ascii=False,indent=2)+"\n",encoding="utf8")
     temp.replace(args.output)

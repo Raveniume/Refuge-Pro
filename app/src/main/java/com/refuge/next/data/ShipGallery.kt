@@ -4,8 +4,53 @@ import android.content.Context
 import org.json.JSONObject
 
 /** Only the index is bundled. An artwork URL is never an RSI account request. */
-internal class ShipGallery(private val catalog: JSONObject, private val art: JSONObject) {
+internal class ShipGallery(private val catalog: JSONObject, private val art: JSONObject, editions: JSONObject = JSONObject()) {
     private fun key(value: String) = shipAlias(value).filter(Char::isLetterOrDigit)
+    private val edition = Regex("""(?i)\b(?:best[ -]in[ -]show|bis|showdown)\b""")
+    private val year = Regex("""\b29\d\d\b""")
+    private fun base(name: String): String {
+        val clean = if (edition.containsMatchIn(name)) name.replace(edition, "").replace(year, "")
+            .replace(Regex("(?i)\\bEdition\\b"), "") else name
+        return when (val id = key(clean)) {
+            "600i" -> "600iexplorer"
+            "600iexecutiveedition", "600iexe" -> "600iexecutive"
+            "constellationtaurus", "constellationmk4taurus" -> "constellationmkivtaurus"
+            "constellationphoenix", "constellationmk4phoenix" -> "constellationmkivphoenix"
+            "constellationmk5centaurus", "constellationcentaurus" -> "constellationmkvcentaurus"
+            else -> id
+        }
+    }
+
+    // Share artwork within a series. Never use a family key to select geometry or a paint.
+    private val families = listOf(
+        "600iexplorer 600itouring 600iexecutive", "300i 315p 325a 350r",
+        "avenger avengertitan avengertitanrenegade avengerwarlock avengerstalker",
+        "c8pisces c8xpisces c8xpiscesexpedition c8rpisces c8rpiscesrescue",
+        "guardian guardianqi guardianmx", "cutter cutterscout cutterrambler",
+        "cutlass cutlassblack cutlassred cutlassblue cutlasssteel",
+        "freelancer freelancermax freelancermis freelancerdur",
+        "reliantkore reliantsen reliantmako relianttana", "ironclad ironcladassault",
+        "kraken krakenprivateer", "pulse pulselx", "valkyrie valkyrieliberatoredition",
+        "sabre sabreraven sabrecomet sabrefirebird sabreperegrine",
+        "mpuvpersonnel mpuvcargo mpuvtractor mpuv1c mpuv1p",
+        "starlancermax starlancertac starlancerbld", "zeusmkiicl zeusmkiies zeusmkiimr",
+        "constellationmkivphoenix constellationphoenixemerald",
+        "c1spirit e1spirit a1spirit d1spirit spiritd1",
+    ).flatMap { group -> group.split(" ").map { it to group.substringBefore(" ") } }.toMap()
+
+    private val paints = editions.objects("entries")
+    private fun paint(item: TerminalItem): JSONObject? {
+        if (item.category != TerminalCategory.VEHICLES) return null
+        paints.singleOrNull { item.id in it.strings("vehicleIds") || item.className in it.strings("classes") }?.let { return it }
+        if (!edition.containsMatchIn(item.name)) return null
+        val stamp = year.find(item.name)?.value ?: return null
+        val model = base(item.name)
+        return paints.singleOrNull { it.optString("year") == stamp && it.strings("models").any { name -> base(name) == model } }
+    }
+
+    fun hero(item: TerminalItem, preview: Boolean = false): String? =
+        asset(paint(item)?.opt(if (preview) "preview" else "image")) ?: item.imageUrl
+
     private val ships = catalog.objects("ships").groupBy { key(it.optString("name")) }
     private val angles = listOf("oblique","top","side","front","back","iso")
 
@@ -20,13 +65,15 @@ internal class ShipGallery(private val catalog: JSONObject, private val art: JSO
         media.mapNotNull { picture ->
             val url = asset(picture.opt("imageUrl"))
             if (url == null && source == null) null else mapOf(
+                "kind" to work.optString("kind"), "postId" to work.optString("id"),
+                "width" to picture.optInt("width"), "height" to picture.optInt("height"),
                 "title" to work.optString("title"), "names" to names, "source" to source,
                 "url" to url, "preview" to asset(picture.opt("thumbnailUrl")), "artist" to "vmxeo",
             )
         }
     }.distinctBy { it["url"] ?: it["preview"] ?: it["source"] }
     private val byModel = works.flatMap { work ->
-        (work["names"] as List<*>).filterIsInstance<String>().map { key(it) to work }
+        (work["names"] as List<*>).filterIsInstance<String>().map { base(it) }.map { (families[it] ?: it) to work }
     }.groupBy({ it.first }, { it.second })
 
     fun gallery(translate: (String) -> String) = mapOf("items" to works.map { row ->
@@ -35,7 +82,7 @@ internal class ShipGallery(private val catalog: JSONObject, private val art: JSO
 
     fun forShip(item: TerminalItem): Map<String,Any?> {
         if (item.category != TerminalCategory.VEHICLES) return emptyMap()
-        val model = key(item.name)
+        val model = base(paint(item)?.strings("models")?.firstOrNull() ?: item.name)
         if (model.isEmpty()) return emptyMap()
         val candidates = ships[model].orEmpty()
         val ship = candidates.singleOrNull() ?: candidates.singleOrNull {
@@ -46,6 +93,7 @@ internal class ShipGallery(private val catalog: JSONObject, private val art: JSO
             val link = asset(ship?.optJSONObject("views")?.opt(angle)) ?: return@mapNotNull null
             val preview = asset(ship?.optJSONObject("previews")?.opt(angle)) ?: return@mapNotNull null
             mapOf("angle" to angle,"url" to link,"preview" to preview,
+                "isoToTop" to if (angle == "oblique") (ship?.opt("isoToTop") as? Number)?.toDouble() else null,
                 "credit" to if ("fleetviewer.link/" in link) "Hangar.link" else "SC Org.Tools")
         }
         fun measurement(label: String): Double? = item.details.firstOrNull { it.first == label }?.second
@@ -53,7 +101,7 @@ internal class ShipGallery(private val catalog: JSONObject, private val art: JSO
         fun JSONObject?.metric(k: String): Double? = (this?.opt(k) as? Number)?.toDouble()?.takeIf { it.isFinite() && it > 0 }
         val wiki = listOf("长度","宽度","高度").map { measurement(it) }
         val dims = if (wiki.all { it != null }) wiki else listOf("length","width","height").map { ship.metric(it) }
-        val related = byModel[model].orEmpty() + if (model in setOf("600iexplorer","600itouring","600iexecutive")) byModel["600i"].orEmpty() else emptyList()
+        val related = byModel[families[model] ?: model].orEmpty().sortedBy { it["kind"] != "crossSection" }
         // The two individual Ko-fi previews are the exterior and cutaway
         // of the same two-image set. Keep both source listings in the gallery.
         val hasPerseusSet = related.count { it["source"].toString().endsWith("/IA0A11RIG9C") && it["url"] != null } == 2
@@ -70,7 +118,7 @@ internal class ShipGallery(private val catalog: JSONObject, private val art: JSO
     companion object {
         fun read(context: Context): ShipGallery {
             fun json(name: String) = context.assets.open("data/$name.json").bufferedReader().use { JSONObject(it.readText()) }
-            return ShipGallery(json("ship_views"),json("vmxeo_gallery"))
+            return ShipGallery(json("ship_views"),json("vmxeo_gallery"),json("bis_art"))
         }
     }
 }

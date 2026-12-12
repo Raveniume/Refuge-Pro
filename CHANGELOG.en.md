@@ -1,5 +1,13 @@
 # Changelog
 
+## 4.6.1 (2026-12-12)
+
+- Overview now combines ship art and measurements. Each ship uses its own Hangar Link scale. Dimension lines and arrows sit behind the hull. Corrected several fallback axes and stopped view swipes at the first and last angles.
+- The plain 600i maps to the Explorer. Executive Edition, Touring and Explorer use their own model entries. Best in Show entries pair the winning paint with the base model’s projections.
+- Variants share related artwork. Multi-image posts such as the 600i now show each image at full column width. The vmxeo gallery includes 93 images across 68 works. Some are previews only. Ko-fi pagination remains incomplete.
+- Wiki and vendor credits show source names without build numbers or dates. Scrolling content fades behind the page title.
+- During verification RSI treated the current session as anonymous. Private hangar and Spectrum reads require sign-in. The Erkul catalog returned HTTP 403. Wiki and cached data remain available.
+
 ## 4.6.0 (2026-12-12)
 
 - Ship entries now include scaled dimensions, orthographic views, angled renders and related artwork by vmxeo. Pinch or double-tap a full-screen image for detail. The viewer decodes the visible region from the cached original.

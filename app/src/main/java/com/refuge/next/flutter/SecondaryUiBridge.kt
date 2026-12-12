@@ -40,6 +40,15 @@ internal class SecondaryUiBridge(private val data: RefugeData) {
     private val erkul by lazy { ErkulUiBridge(data) }
     private val updater by lazy { GitHubUpdateRepository(data.context) }
     suspend fun call(method: String, a: Args): Any? = when (method) {
+        "terminal.imageProxy" -> withContext(Dispatchers.IO) {
+            // Dart IO does not inherit the Android network's proxy selector.
+            val host = a.string("host")
+            require(host in setOf("preview.redd.it", "cdn1.fleetviewer.link", "scorg.tools", "storage.ko-fi.com", "media.starcitizen.tools"))
+            val route = java.net.ProxySelector.getDefault()?.select(java.net.URI("https://$host/"))?.firstOrNull()
+            val address = route?.address() as? java.net.InetSocketAddress
+            if (route?.type() == java.net.Proxy.Type.HTTP && address != null)
+                "PROXY ${address.hostString}:${address.port}" else null
+        }
         "terminal.gallery" -> illustrations.gallery(data.translation::translate)
         "terminal.region" -> withContext(Dispatchers.IO) {
             GalleryRegion.read(data.context.cacheDir, a.string("file"), a["area"] as? List<*> ?: emptyList<Any>())
@@ -148,13 +157,14 @@ internal class SecondaryUiBridge(private val data: RefugeData) {
                     add("游戏内最低价" to (java.text.NumberFormat.getNumberInstance(java.util.Locale.US).format(cheapest) + " aUEC"))
                 else if (item.value != "—") add("游戏内价格" to item.value)
             }
-            return mapOf("id" to item.id, "originalName" to source.name, "title" to item.name, "description" to prose, "imageUrl" to item.imageUrl,
+            return mapOf("id" to item.id, "originalName" to source.wikiName(false), "title" to item.wikiName(chinese), "description" to prose,
+                "imageUrl" to if (record.category == TerminalCategory.VEHICLES) illustrations.hero(record) else item.imageUrl,
                 "category" to item.category.name, "images" to item.imageUrls,
                 "visuals" to if (record.category == TerminalCategory.VEHICLES) illustrations.forShip(record) else null,
                 "className" to item.className, "source" to "Star Citizen Wiki",
                 "hasShopTab" to (canHaveShops || quotes.isNotEmpty()),
                 "finderUrl" to if (canHaveShops) erkulFinderUrl(part?.optString("className") ?: item.className) else null,
-                "shopSections" to quotes.map { it + ("title" to stripCatalogVersion(it["title"].toString())) },
+                "shopSections" to quotes,
                 "sections" to wikiReferenceSections(item, overview, part?.let(::erkulComponentRows).orEmpty()))
         }
         val subset = rows.filter { cat == null || it.category == cat }
@@ -164,11 +174,13 @@ internal class SecondaryUiBridge(private val data: RefugeData) {
         val visible = subset.filter { item ->
             keys.all { k -> filters?.get(k).let { it == null || it == "" || item.facetValue(k) == it } } &&
                 (query.empty || item.localizedNames(true, data.translation).let { translated ->
-                    query.matches(listOf(item.name, item.className, item.manufacturer, translated.name, translated.manufacturer) + item.tags + translated.tags)
+                    query.matches(listOf(item.wikiName(false), item.wikiName(true), item.name, item.className, item.manufacturer, translated.name, translated.manufacturer) + item.tags + translated.tags)
                 })
         }.sortedWith(if (a["descending"] == true) compareByDescending { it.name } else compareBy { it.name })
-        return mapOf("rows" to visible.page(a).map { it.localizedNames(chinese, data.translation) }.map { mapOf("id" to it.id, "name" to it.name, "manufacturer" to it.manufacturer,
-            "imageUrl" to it.imageUrl, "className" to it.className, "tags" to it.tags, "value" to it.value, "usd" to it.usd) }, "total" to visible.size,
+        return mapOf("rows" to visible.page(a).map { original ->
+            val it = original.localizedNames(chinese, data.translation)
+            mapOf("id" to it.id, "name" to it.wikiName(chinese), "manufacturer" to it.manufacturer,
+            "imageUrl" to if (original.category == TerminalCategory.VEHICLES) illustrations.hero(original, preview = true) else it.imageUrl, "className" to it.className, "tags" to it.tags, "value" to it.value, "usd" to it.usd) }, "total" to visible.size,
             "version" to subset.firstOrNull()?.sourceVersion, "facets" to keys.map { key ->
                 val values = subset.mapNotNull { it.facetValue(key) }.filter(String::isNotBlank).distinct().sorted()
                 mapOf("id" to key, "label" to key, "values" to values.map { value ->
@@ -178,8 +190,10 @@ internal class SecondaryUiBridge(private val data: RefugeData) {
     }
 }
 
-private val catalogVersionPattern = Regex("""(?i)\b(?:scm[- ]*)?\d+\.\d+(?:\.\d+)*(?:[-\s]+(?:LIVE|PTU)\.\d+)?\b""")
-private fun stripCatalogVersion(s: String) = s.replace(catalogVersionPattern, "").replace(Regex(" {2,}"), " ").trim()
+private fun TerminalItem.wikiName(chinese: Boolean) =
+    if (category == TerminalCategory.VEHICLES && name.equals("600i", true))
+        (if (chinese) "600i 探索版" else "600i Explorer") else name
+
 
 internal fun wikiReferenceSections(item: TerminalItem, overview: List<Pair<String, String>>, equipment: List<Pair<String,String>>): List<Map<String,Any>> {
     val groups = linkedMapOf<String, MutableList<Pair<String,String>>>()
