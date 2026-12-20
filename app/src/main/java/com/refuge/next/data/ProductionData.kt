@@ -5,7 +5,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
-import java.util.PriorityQueue
 
 data class TerminalItem(
     val id: String,
@@ -407,6 +406,7 @@ data class PlannerMarket(
     val unverifiedTargets: Set<String> = emptySet(),
     val quotedSources: Map<String,Map<String,Int>> = emptyMap(),
     val unconfirmedPairs: Set<Pair<String,String>> = emptySet(),
+    val cashOnly: Map<Pair<String,String>,Boolean> = emptyMap(),
 )
 
 data class CcuRouteStep(
@@ -455,10 +455,7 @@ private data class PlannerEdge(
 
 private data class PlannerScore(val remainingSpend: Int, val purchaseCost: Int, val steps: Int, val missingCost: Int = 0)
 
-private data class PlannerQueueEntry(val shipId: String, val score: PlannerScore)
-
-private fun comparePlannerScore(left: PlannerScore, right: PlannerScore): Int =
-    compareValuesBy(left, right, PlannerScore::missingCost, PlannerScore::remainingSpend, PlannerScore::purchaseCost, PlannerScore::steps)
+private class RoutePrefix(val score: PlannerScore, val previous: RoutePrefix?, val edge: PlannerEdge?)
 
 /**
  * Offline remaining-spend planner. Normal upgrades cost the MSRP delta while
@@ -474,11 +471,25 @@ fun planCcuRoute(
     owned: Iterable<OwnedCcu>,
     optimization: CcuOptimization = CcuOptimization.NEW_SPEND,
     market: PlannerMarket = PlannerMarket(),
-): CcuRoutePlan? {
-    if (target.purchasePrice <= seed.purchasePrice) return null
-    fun compare(left: PlannerScore, right: PlannerScore): Int = if (optimization == CcuOptimization.TOTAL_COST)
-        compareValuesBy(left, right, PlannerScore::missingCost, PlannerScore::purchaseCost, PlannerScore::remainingSpend, PlannerScore::steps)
-    else comparePlannerScore(left, right)
+): CcuRoutePlan? = planCcuRoutes(seed,target,ships,owned,optimization,market, limit=1).firstOrNull()
+
+/** MSRP is strictly increasing, so each node needs only the best K prefixes.
+ * Two physical copies of the same upgrade do not create duplicate routes. */
+internal fun planCcuRoutes(
+    seed: CcuShip, target: CcuShip, ships: Iterable<CcuShip>, owned: Iterable<OwnedCcu>,
+    optimization: CcuOptimization = CcuOptimization.NEW_SPEND,
+    market: PlannerMarket = PlannerMarket(),
+    pinned: Set<String> = emptySet(), excluded: Set<String> = emptySet(), limit: Int = 3,
+    stockFirst: Boolean = true,
+): List<CcuRoutePlan> {
+    require(limit in 1..3)
+    if (target.purchasePrice <= seed.purchasePrice) return emptyList()
+    fun compare(left: PlannerScore, right: PlannerScore): Int {
+        if (stockFirst && left.missingCost!=right.missingCost) return left.missingCost.compareTo(right.missingCost)
+        return if (optimization == CcuOptimization.TOTAL_COST)
+            compareValuesBy(left, right, PlannerScore::purchaseCost, PlannerScore::remainingSpend, PlannerScore::missingCost, PlannerScore::steps)
+        else compareValuesBy(left, right, PlannerScore::remainingSpend, PlannerScore::purchaseCost, PlannerScore::missingCost, PlannerScore::steps)
+    }
     val orderedShips = (listOf(seed, target) + ships)
         .distinctBy { it.id }
         .filter { it.purchasePrice > 0 }
@@ -492,18 +503,17 @@ fun planCcuRoute(
         PlannerEdge(from, to, if (ccu.priceKnown) ccu.purchasePrice.coerceAtLeast(0) else to.purchasePrice - from.purchasePrice, 0, ccu)
     }.groupBy { it.from.id }
 
-    val startScore = PlannerScore(0, 0, 0)
-    val scores = mutableMapOf(seed.id to startScore)
-    val previous = mutableMapOf<String, PlannerEdge>()
-    val queue = PriorityQueue<PlannerQueueEntry> { left, right -> compare(left.score, right.score) }
-    queue += PlannerQueueEntry(seed.id, startScore)
-
-    while (queue.isNotEmpty()) {
-        val current = queue.remove()
-        val accepted = scores[current.shipId] ?: continue
-        if (comparePlannerScore(current.score, accepted) != 0) continue
-        if (current.shipId == target.id) break
-        val from = shipById[current.shipId] ?: continue
+    val required = pinned.map { key ->
+        val from = shipById[key.substringBefore('>')] ?: return emptyList()
+        val to = shipById[key.substringAfter('>')] ?: return emptyList()
+        if (from.purchasePrice < seed.purchasePrice || to.purchasePrice > target.purchasePrice ||
+            from.purchasePrice >= to.purchasePrice) return emptyList()
+        from to to
+    }
+    val routes = mutableMapOf(seed.id to mutableListOf(RoutePrefix(PlannerScore(0,0,0),null,null)))
+    for (from in orderedShips) {
+        val prefixes = routes[from.id] ?: continue
+        if (from.purchasePrice >= target.purchasePrice) continue
         val normalEdges = orderedShips.asSequence()
             .filter { it.purchasePrice > from.purchasePrice && it.purchasePrice <= target.purchasePrice }
             .map { to ->
@@ -525,35 +535,45 @@ fun planCcuRoute(
             }
         val candidates = normalEdges + ownedEdges[from.id].orEmpty().asSequence()
             .filter { it.to.purchasePrice <= target.purchasePrice }
-        candidates.forEach { edge ->
-            val next = PlannerScore(
-                remainingSpend = accepted.remainingSpend + edge.remainingSpend,
-                purchaseCost = accepted.purchaseCost + edge.purchasePrice,
-                steps = accepted.steps + 1,
-                missingCost = accepted.missingCost + if (edge.origin == CcuOrigin.MISSING) edge.remainingSpend else 0,
-            )
-            val existing = scores[edge.to.id]
-            if (existing == null || compare(next, existing) < 0) {
-                scores[edge.to.id] = next
-                previous[edge.to.id] = edge
-                queue += PlannerQueueEntry(edge.to.id, next)
+        for (edge in candidates) {
+            val to = edge.to
+            if ("${from.id}>${to.id}" in excluded) continue
+            if (required.any { (a,b) ->
+                (from.id != a.id || to.id != b.id) &&
+                !(to.purchasePrice < a.purchasePrice || to.id == a.id ||
+                    from.purchasePrice > b.purchasePrice || from.id == b.id)
+            }) continue
+            val best = routes.getOrPut(to.id) { mutableListOf() }
+            for (prefix in prefixes) {
+                val accepted = prefix.score
+                val next = PlannerScore(
+                    accepted.remainingSpend + edge.remainingSpend,
+                    accepted.purchaseCost + edge.purchasePrice,
+                    accepted.steps + 1,
+                    accepted.missingCost + if (edge.origin == CcuOrigin.MISSING) edge.remainingSpend else 0,
+                )
+                val duplicate = best.indexOfFirst { it.previous === prefix }
+                if (duplicate >= 0) {
+                    if (compare(next,best[duplicate].score)>=0) continue
+                    best.removeAt(duplicate)
+                }
+                if (best.size==limit && compare(next,best.last().score)>=0) continue
+                val at = best.indexOfFirst { compare(next,it.score)<0 }
+                best.add(if (at<0) best.size else at, RoutePrefix(next,prefix,edge))
+                if (best.size > limit) best.removeAt(limit)
             }
         }
     }
-
-    if (target.id !in scores) return null
-    val steps = mutableListOf<CcuRouteStep>()
-    var cursor = target.id
-    while (cursor != seed.id) {
-        val edge = previous[cursor] ?: return null
-        steps += CcuRouteStep(edge.from, edge.to, edge.purchasePrice, edge.owned, edge.origin,
-            ownedEdges[edge.from.id].orEmpty().count { it.to.id == edge.to.id },
-            market.buybackCopies[edge.from.id to edge.to.id] ?: 0,
-            edge.origin == CcuOrigin.BUYBACK && (edge.from.id to edge.to.id) !in market.buybackPrices,
-            edge.origin == CcuOrigin.STORE && market.quotedSources[edge.from.id]?.containsKey(edge.to.id) == true)
-        cursor = edge.from.id
+    return routes[target.id].orEmpty().map { last ->
+        val steps = generateSequence(last) { it.previous }.mapNotNull { it.edge }.map { edge ->
+            val pair = edge.from.id to edge.to.id
+            CcuRouteStep(edge.from, edge.to, edge.purchasePrice, edge.owned, edge.origin,
+                ownedEdges[edge.from.id].orEmpty().count { it.to.id == edge.to.id },
+                market.buybackCopies[pair] ?: 0, edge.origin == CcuOrigin.BUYBACK && pair !in market.buybackPrices,
+                edge.origin == CcuOrigin.STORE && market.quotedSources[edge.from.id]?.containsKey(edge.to.id) == true)
+        }.toList().asReversed()
+        CcuRoutePlan(seed,target,steps)
     }
-    return CcuRoutePlan(seed, target, steps.asReversed())
 }
 
 fun calculateRemainingPayment(

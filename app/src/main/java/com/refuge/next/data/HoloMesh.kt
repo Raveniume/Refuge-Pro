@@ -2,6 +2,10 @@ package com.refuge.next.data
 
 import android.content.Context
 import android.graphics.BitmapFactory
+import android.graphics.Bitmap
+import java.util.concurrent.CompletableFuture
+import java.util.concurrent.Executors
+import java.lang.ref.SoftReference
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.tukaani.xz.LZMAInputStream
@@ -13,83 +17,124 @@ import java.util.concurrent.TimeUnit
 import kotlin.math.*
 
 /** Read only the geometry streams of the public OpenCTM v5 files. All buffers
- * are bounded. Texture maps and normals are unused by the phone renderer. */
+ * are bounded. Compute normals on the source topology before uploading once to GL. */
 internal object HoloMesh {
     private const val LIMIT = 16 * 1024 * 1024
     private val client by lazy {
         OkHttpClient.Builder().followRedirects(false).callTimeout(45, TimeUnit.SECONDS).build()
     }
 
-    @Synchronized
-    fun load(context: Context, model: org.json.JSONObject, paintUrl: String?): ByteArray {
-        val id = model.getInt("id")
-        val url = model.getString("url")
-        require(id > 0 && (url.startsWith("https://media.robertsspaceindustries.com/") || url.startsWith("https://robertsspaceindustries.com/media/")) && url.endsWith(".ctm"))
-        val directory = File(context.cacheDir, "ship-mesh").apply { mkdirs() }
-        val file = File(directory, "v3-$id-" + url.hashCode())
-        if (file.length() in 48..480000 && file.length()%48 == 0L) return file.readBytes()
-        val bytes = client.newCall(Request.Builder().url(url).build()).execute().use { response ->
+    class Geometry(val vertices: ByteBuffer, val indices: ByteBuffer, val baked: Boolean)
+    class Model(val geometry: Geometry, val paint: List<CompletableFuture<Bitmap?>>)
+
+    private fun download(url: String, limit: Int, seconds: Long): ByteArray {
+        val call = client.newCall(Request.Builder().url(url).build())
+        call.timeout().timeout(seconds, TimeUnit.SECONDS)
+        return call.execute().use { response ->
             require(response.isSuccessful)
             val body = requireNotNull(response.body)
-            require(body.contentLength() <= LIMIT)
-            val stream = body.source()
-            require(!stream.request(LIMIT + 1L)) { "模型过大" }
-            stream.readByteArray()
+            require(body.contentLength() <= limit && !body.source().request(limit + 1L))
+            body.source().readByteArray()
         }
-        val small = paint(decode(bytes), paintUrl, id)
-        file.writeBytes(small)
-        directory.listFiles()?.sortedByDescending { it.lastModified() }?.drop(16)?.forEach { it.delete() }
-        return small
     }
 
-    // Bake a top-view palette into the simplified mesh. This is a projection,
-    // not a UV texture. The caller supplies a trusted thumbnail from the index.
-    private fun paint(raw: ByteArray, url: String?, modelId: Int): ByteArray {
-        val image = if (url == null) null else runCatching {
-            val request = client.newCall(Request.Builder().url(url).build())
-            request.timeout().timeout(6, TimeUnit.SECONDS)
-            request.execute().use { response ->
-                if (response.isSuccessful) BitmapFactory.decodeStream(response.body?.byteStream()) else null
+    private fun buffer(size: Int) = ByteBuffer.allocateDirect(size).order(ByteOrder.LITTLE_ENDIAN)
+
+    private fun local(context: Context, id: Int): Geometry? {
+        val stream = try { context.assets.open("ships/$id.mesh") } catch (_: java.io.FileNotFoundException) { return null }
+        return stream.use { zip ->
+            val input = ByteBuffer.wrap(zip.readBytes()).order(ByteOrder.LITTLE_ENDIAN)
+            val n = input.int
+            require(n in 3..1100000 && input.remaining() > n*20 && (input.remaining()-n*20)%12 == 0)
+            val end = input.limit()
+            input.limit(4+n*20)
+            val vertices = buffer(n*20).apply { put(input); rewind() }
+            input.limit(end)
+            val indices = buffer(input.remaining()).apply { put(input); rewind() }
+            Geometry(vertices,indices,true)
+        }
+    }
+
+    private val paintPool = Executors.newFixedThreadPool(2)
+    private var recent: SoftReference<Pair<Int,Model>>? = null
+
+    // A speculative fetch must never occupy the GL queue or both download lanes.
+    private val downloads = Executors.newFixedThreadPool(2)
+    private val pending = mutableMapOf<Int, CompletableFuture<Model>>()
+    private val decodeLock = Any()
+    private var requested = 0
+
+    @Synchronized
+    fun warm(context: Context, id: Int) {
+        if (pending.isEmpty()) load(context, id)
+    }
+
+    @Synchronized
+    fun load(context: Context, id: Int): CompletableFuture<Model> {
+        requested = id
+        recent?.get()?.takeIf { it.first == id }?.let { return CompletableFuture.completedFuture(it.second) }
+        pending[id]?.let { return it }
+        val app = context.applicationContext
+        val task = CompletableFuture.supplyAsync({ read(app, id) }, downloads)
+        pending[id] = task
+        task.whenComplete { model, failure ->
+            synchronized(this) {
+                pending.remove(id)
+                if (requested == id && failure == null) recent = SoftReference(id to model)
             }
-        }.getOrNull()
-        val source = ByteBuffer.wrap(raw).order(ByteOrder.LITTLE_ENDIAN)
-        val n = raw.size / 12
-        val out = ByteBuffer.allocate(n*16).order(ByteOrder.LITTLE_ENDIAN).put(raw)
-        var minX = 1f
-        var maxX = -1f
-        var minZ = 1f
-        var maxZ = -1f
-        for (i in 0 until n) {
-            val x = source.getFloat(i*12)
-            val z = source.getFloat(i*12+8)
-            minX = min(minX,x)
-            maxX = max(maxX,x)
-            minZ = min(minZ,z)
-            maxZ = max(maxZ,z)
         }
-        for (i in 0 until n) {
-            val pixel = if (image != null && maxX > minX && maxZ > minZ) {
-                val u = (source.getFloat(i*12+8)-minZ)/(maxZ-minZ)
-                val v = (source.getFloat(i*12)-minX)/(maxX-minX)
-                image.getPixel((u*(image.width-1)).roundToInt(),(v*(image.height-1)).roundToInt())
-            } else 0
-            // The M80 has a graphite finish, unlike the usual Origin pearl white.
-            val fallback = if (modelId == 315 && maxX > minX && maxZ > minZ) {
-                val span = abs((source.getFloat(i*12+8)-minZ)/(maxZ-minZ) - .5f) * 2
-                val station = (source.getFloat(i*12)-minX)/(maxX-minX)
-                when {
-                    span in 0.58f..0.64f && station in 0.15f..0.65f -> 0xffda7224.toInt()
-                    span < .13f && station in 0.55f..0.77f -> 0xff142937.toInt()
-                    else -> 0xff444956.toInt()
-                }
-            } else 0
-            out.putInt(if (pixel ushr 24 > 128) pixel else fallback)
-        }
-        image?.recycle()
-        return out.array()
+        return task
     }
 
-    internal fun decode(bytes: ByteArray): ByteArray {
+    private fun read(context: Context, id: Int): Model {
+        val gallery = ShipGallery.read(context)
+        val url = gallery.model(id).getString("url")
+        require(id > 0 && (url.startsWith("https://media.robertsspaceindustries.com/") ||
+            url.startsWith("https://robertsspaceindustries.com/media/")) && url.endsWith(".ctm"))
+        val directory = File(context.cacheDir, "ship-mesh").apply { mkdirs() }
+        fun cached(key: String, uri: String, limit: Int, seconds: Long): ByteArray {
+            val file = File(directory,"v4-$id-$key-" + uri.hashCode())
+            if (file.length() in 1..limit.toLong()) return file.readBytes()
+            val bytes = download(uri,limit,seconds)
+            val tmp = File.createTempFile("asset-", ".tmp", directory)
+            try { tmp.writeBytes(bytes); tmp.renameTo(file) } finally { tmp.delete() }
+            return bytes
+        }
+        val sources = listOf("top","side").map { angle ->
+            CompletableFuture.supplyAsync({
+                fun fetch(small: Boolean): Bitmap? {
+                    val link = gallery.modelPaint(id,angle,small) ?: return null
+                    val bytes = cached(angle,link,6*1024*1024,if (small) 4 else 6)
+                    val opts = BitmapFactory.Options().apply { inJustDecodeBounds=true }
+                    BitmapFactory.decodeByteArray(bytes,0,bytes.size,opts)
+                    opts.inSampleSize = 1
+                    while (max(opts.outWidth,opts.outHeight)/opts.inSampleSize > 2048) opts.inSampleSize *= 2
+                    opts.inJustDecodeBounds=false
+                    return BitmapFactory.decodeByteArray(bytes,0,bytes.size,opts)
+                }
+                runCatching { fetch(false) }.getOrNull() ?: runCatching { fetch(true) }.getOrNull()
+            },paintPool)
+        }
+        val geo = local(context,id) ?: run {
+            try {
+                val data = cached("model",url,LIMIT,42)
+                // Bound the peak memory used by CTM expansion and normal reconstruction.
+                synchronized(decodeLock) { decode(data) }
+            }
+            catch (failure: Exception) {
+                File(directory,"v4-$id-model-" + url.hashCode()).delete()
+                throw failure
+            }
+        }
+        var space = 0L
+        directory.listFiles()?.sortedByDescending { it.lastModified() }?.forEach {
+            space += it.length()
+            if (!it.name.endsWith(".tmp") && (space > 96L*1024*1024 || !it.name.startsWith("v4-"))) it.delete()
+        }
+        return Model(geo,sources)
+    }
+
+    internal fun decode(bytes: ByteArray): Geometry {
         val b = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN)
         fun marker(label: String) {
             require(label.all { it.code == b.get().toInt() })
@@ -97,8 +142,8 @@ internal object HoloMesh {
         marker("OCTM")
         require(b.int == 5)
         val mode = b.int
-        val count = b.int.also { require(it in 3..850000) }
-        val faces = b.int.also { require(it in 1..1500000) }
+        val count = b.int.also { require(it in 3..1100000) }
+        val faces = b.int.also { require(it in 1..1700000) }
         b.position(32)
         val comment = b.int.also { require(it in 0..65536) }
         b.position(b.position()+comment)
@@ -191,41 +236,81 @@ internal object HoloMesh {
         require(extent.isFinite() && extent > 0)
         for (i in pts.indices) pts[i] = ((pts[i]-lo[i%3]) - (hi[i%3]-lo[i%3])*.5f)/extent
 
-        // Merge each occupied cell at its centroid, preserving connectivity.
-        // Use a separate output array so subsequent passes see the same vertices.
-        var resolution = 64
-        val ids = IntArray(count)
-        while (resolution >= 4) {
-            val pitch = resolution+1
-            val cells = IntArray(pitch*pitch*pitch) { -1 }
-            val centers = FloatArray(pts.size)
-            val countAt = IntArray(count)
-            for (i in ids.indices) {
-                var key = 0
-                for (axis in 0..2) key = key*pitch + ((pts[3*i+axis]+.5f)*resolution).toInt().coerceIn(0,resolution)
-                if (cells[key] < 0) cells[key] = i
-                val id = cells[key]
-                ids[i] = id
-                countAt[id]++
-                for (axis in 0..2) centers[3*id+axis] += pts[3*i+axis]
+        return surface(pts,idx)
+    }
+
+    // A UV seam often has two vertex IDs with identical coordinates. Share the
+    // shading normal across such seams, but split the index again at hard edges.
+    // Positions are never moved. Cap extra vertices on very dense assets.
+    internal fun surface(pts: FloatArray, idx: IntArray): Geometry {
+        val count = pts.size / 3
+        val maxGroups = count + min(count + 2048, 480000)
+        val heads = IntArray(Integer.highestOneBit(count)*2) { -1 }
+        val source = IntArray(maxGroups)
+        val next = IntArray(maxGroups)
+        val normals = FloatArray(maxGroups*3)
+        val lengths = FloatArray(maxGroups)
+        var groups = 0
+        var splits = 0
+        var written = 0
+        for (i in idx.indices step 3) {
+            val a = idx[i]*3
+            val b = idx[i+1]*3
+            val c = idx[i+2]*3
+            val x = pts[b]-pts[a]; val y = pts[b+1]-pts[a+1]; val z = pts[b+2]-pts[a+2]
+            val u = pts[c]-pts[a]; val v = pts[c+1]-pts[a+1]; val w = pts[c+2]-pts[a+2]
+            val nx = y*w-z*v; val ny = z*u-x*w; val nz = x*v-y*u
+            val area = sqrt(nx*nx+ny*ny+nz*nz)
+            if (area < 1e-12f) continue
+            // Square-root area weights suppress small slivers without letting
+            // large panels dominate smooth highlights along a curved hull.
+            val weight = 1f/sqrt(area)
+            for (j in i..i+2) {
+                val original = idx[j]*3
+                val hash = ((pts[original]*1000000).roundToInt()*73856093 xor
+                    ((pts[original+1]*1000000).roundToInt()*19349663) xor
+                    ((pts[original+2]*1000000).roundToInt()*83492791)) and (heads.size-1)
+                var g = heads[hash]
+                var previous = -1
+                while (g>=0) {
+                    val at = source[g]
+                    if (pts[at]==pts[original] && pts[at+1]==pts[original+1] && pts[at+2]==pts[original+2]) {
+                        previous = g
+                        val k = 3*g
+                        val dot = normals[k]*nx+normals[k+1]*ny+normals[k+2]*nz
+                        if (dot >= .707107f*area*lengths[g]) break
+                    }
+                    g = next[g]
+                }
+                if (g<0 && previous>=0 && splits >= maxGroups-count) {
+                    // Preserve space for all yet-unseen positions.
+                    g = previous
+                }
+                if (g<0) {
+                    if (previous>=0) splits++
+                    g = groups++
+                    source[g] = original
+                    next[g] = heads[hash]
+                    heads[hash] = g
+                }
+                val k = 3*g
+                normals[k]+=nx*weight; normals[k+1]+=ny*weight; normals[k+2]+=nz*weight
+                lengths[g]=sqrt(normals[k]*normals[k]+normals[k+1]*normals[k+1]+normals[k+2]*normals[k+2])
+                idx[written++] = g
             }
-            val out = ByteBuffer.allocate(360000).order(ByteOrder.LITTLE_ENDIAN)
-            val seen = HashSet<Long>()
-            for (i in idx.indices step 3) {
-                val a = ids[idx[i]]
-                val c = ids[idx[i+1]]
-                val d = ids[idx[i+2]]
-                if (a == c || a == d || c == d) continue
-                val first = minOf(a,c,d)
-                val last = maxOf(a,c,d)
-                val mid = a+c+d-first-last
-                if (!seen.add((first.toLong() shl 40) or (mid.toLong() shl 20) or last.toLong())) continue
-                if (seen.size > 10000) break
-                for (k in intArrayOf(a,c,d)) for (axis in 0..2) out.putFloat(centers[k*3+axis]/countAt[k])
-            }
-            if (seen.size in 1..10000) return out.array().copyOf(out.position())
-            resolution = (resolution * .76).toInt()
         }
-        error("Empty CTM")
+        require(written>0)
+        val vertices = buffer(groups*20)
+        for (i in 0 until groups) {
+            val pos = source[i]
+            for (k in pos..pos+2) vertices.putFloat(pts[k])
+            val length = max(.0000001f,lengths[i])
+            for (k in 3*i..3*i+2) vertices.put((127*normals[k]/length).roundToInt().toByte())
+            vertices.put(0).putInt(-1)
+        }
+        vertices.rewind()
+        val indices = buffer(written*4)
+        indices.asIntBuffer().put(idx,0,written)
+        return Geometry(vertices,indices,false)
     }
 }

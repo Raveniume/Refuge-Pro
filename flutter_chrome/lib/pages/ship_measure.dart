@@ -228,6 +228,7 @@ class _ProjectionFloor extends CustomPainter {
     final a = g.along, b = g.across, z = g.rise, o = g.base;
     final center = g.artwork.center;
     final extent = size.longestSide * .54;
+    canvas.saveLayer(Offset.zero & size, Paint());
     canvas.drawRect(
       Offset.zero & size,
       Paint()
@@ -260,6 +261,25 @@ class _ProjectionFloor extends CustomPainter {
         );
       }
     }
+    canvas.restore();
+    // Fade only the atmospheric wash and grid into the actual parent material.
+    // Dimensions and the ship keep full opacity, including in the full-screen view.
+    canvas.drawRect(
+      Offset.zero & size,
+      Paint()
+        ..blendMode = BlendMode.dstIn
+        ..shader = ui.Gradient.linear(
+          Offset.zero,
+          Offset(0, size.height),
+          const [
+            Color(0x00000000),
+            Color(0xff000000),
+            Color(0xff000000),
+            Color(0x00000000),
+          ],
+          const [0, .22, .78, 1],
+        ),
+    );
     canvas.restore();
     Path face(Offset p, Offset u, Offset v) =>
         Path()..addPolygon([p, p + u, p + u + v, p + v], true);

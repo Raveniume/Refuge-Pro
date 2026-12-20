@@ -68,7 +68,10 @@ internal class ErkulUiBridge(private val data: RefugeData) {
             if (method == "erkul.options") {
                 requireNotNull(target) { "挂点已变更" }
                 return@withLock mapOf("rows" to cat.components.values.filter { erkulSlotAccepts(target,it) }.sortedBy { it.itemName() }.map {
-                    selection(it)
+                    val base = selection(it)
+                    val facts = moduleFacts(it, settings.english)
+                    base + ("subtitle" to listOf(base["subtitle"].toString(),facts)
+                        .filter { text -> text.isNotBlank() }.joinToString("\n"))
                 })
             }
             if (method == "erkul.change") {
@@ -121,6 +124,7 @@ internal class ErkulUiBridge(private val data: RefugeData) {
                         next.put(path, if (value >= member.minimum) value else 0)
                         draft.put("powerSegments", next)
                     }
+                    "autoPower" -> draft.remove("powerSegments")
                     "control" -> {
                         val allocation = allocateErkulPower(ship,slots,draft)
                         require(allocation.consumers.any { it.group == path })
@@ -168,6 +172,17 @@ internal class ErkulUiBridge(private val data: RefugeData) {
                     }
                 },
                 "capacity" to power.capacity, "used" to power.used,
+                "coolingRatio" to if (m.cooling > 0) m.coolingUsed / m.cooling else null,
+                "shieldActive" to metric(m.shield), "regenActive" to metric(m.shieldRegen),
+                "aim" to power.consumers.mapNotNull { c ->
+                    val aim = c.item?.obj("radar")?.optJSONObject("aimAssist") ?: return@mapNotNull null
+                    val high = aim.number("distanceMaxAssignment") ?: return@mapNotNull null
+                    val low = aim.number("distanceMinAssignment") ?: 0.0
+                    val amount = power.supplied(c.path)
+                    val actual = if (amount == 0) 0.0 else low + (high-low).coerceAtLeast(0.0) * powerOutputRatio(c.item, amount)
+                    mapOf("meters" to actual, "max" to high)
+                }.maxByOrNull { it.getValue("meters") },
+
                 "consumers" to power.consumers.map { member ->
                     mapOf("id" to member.path, "label" to member.group, "name" to member.item?.itemName(),
                         "max" to member.maximum, "threshold" to member.minimum,
@@ -178,6 +193,9 @@ internal class ErkulUiBridge(private val data: RefugeData) {
                     mapOf("id" to s.path, "label" to erkulPortLabel(s, !settings.english),
                         "editable" to erkulSlotCanEdit(s), "removable" to erkulSlotCanRemove(s),
                         "changed" to overrides.has(s.path), "depth" to s.depth,
+                        "facts" to s.item?.let { moduleFacts(it, settings.english) },
+                        "grade" to s.item?.optString("grade"),
+                        "manufacturer" to s.item?.let { cat.manufacturerOf(it) },
                         "powerable" to (s.item?.let { item -> item.has("resource") && item.optString("type") in
                             setOf("WeaponGun","Shield","QuantumDrive","PowerPlant","Radar","Cooler","LifeSupportGenerator") } == true), "originalName" to s.item?.itemName(), "alias" to s.item?.let { displayName(it.itemName(), true,data.translation,true,it.optString("className")) }, "value" to (s.item?.let(::name) ?: "未安装"),
                         "item" to s.item?.optString("className"), "size" to (s.item?.number("size") ?: s.port.number("maxSize"))?.toInt(),
@@ -208,8 +226,7 @@ internal class ErkulUiBridge(private val data: RefugeData) {
                         "散热" to metric(reference.cooling),"热负荷" to metric(reference.coolingUsed),"质量 (kg)" to metric(reference.mass),
                         "量子速度 (km/s)" to metric(reference.quantumSpeed?.div(1000)),"量子航程 (Gm)" to metric(reference.quantumRange)))),
                 "plans" to repo.savedPlans(branch,cat.version,id).map { option(it.first) },
-                "controls" to power.consumers.groupBy { it.group }.map { (group,items) -> mapOf("id" to group,"label" to group,
-                    "min" to 0, "max" to minOf(power.capacity,items.sumOf { it.maximum }),"value" to items.sumOf { power.supplied(it.path) }) },
+                "controls" to groupedPowerColumns(power),
                 "sections" to listOf(section("武器与防护",listOf("爆发 DPS" to metric(m.burst), "持续 DPS" to metric(m.sustained),
                     "驾驶员 DPS" to metric(m.pilotBurst), "护盾" to metric(m.shield), "护盾恢复" to metric(m.shieldRegen))),
                     section("能源与航行",listOf("供电" to metric(m.power),"用电" to metric(m.powerUsed),"散热" to metric(m.cooling),
@@ -412,4 +429,34 @@ internal fun erkulComponentRows(item: JSONObject): List<Pair<String, String>> = 
     if (cooling > 0) add("冷却能力" to cooling.display(" /s"))
     value("瞄准辅助下限", item.obj("radar").obj("aimAssist"), "distanceMinAssignment", " m")
     value("瞄准辅助上限", item.obj("radar").obj("aimAssist"), "distanceMaxAssignment", " m")
+}
+
+internal fun groupedPowerColumns(power: PowerAllocation) =
+    power.consumers.groupBy { it.group }.map { (group,items) ->
+        val total = items.sumOf { power.supplied(it.path) }
+        mapOf("id" to group, "label" to group, "threshold" to items.minOf { it.minimum },
+            "steps" to items.map { it.minimum }, "members" to items.size,
+            "max" to items.sumOf { it.maximum }, "value" to total)
+    }
+
+internal fun moduleFacts(item: JSONObject, english: Boolean): String {
+    val preferred = when (item.optString("type")) {
+        "WeaponGun" -> listOf("爆发 DPS","射程","射速")
+        "Shield" -> listOf("护盾容量","护盾回复","受击回复延迟")
+        "Missile","Bomb" -> listOf("单枚伤害","制导方式","速度")
+        "QuantumDrive" -> listOf("量子速度","量子燃耗")
+        "PowerPlant" -> listOf("发电量","组件生命值")
+        "Cooler" -> listOf("冷却能力","组件生命值")
+        "Radar" -> listOf("瞄准辅助上限","组件生命值")
+        "FlightController" -> return item.obj("params").number("scmSpeed")?.let { "SCM " + it.display(" m/s") }.orEmpty()
+        else -> return ""
+    }
+    val stats = erkulComponentRows(item).toMap()
+    val labels = mapOf("爆发 DPS" to "DPS","发电量" to if (english) "Output" else "发电",
+        "冷却能力" to if (english) "Cooling" else "冷却", "单枚伤害" to if (english) "DMG" else "伤害",
+        "瞄准辅助上限" to if (english) "Aim" else "辅助")
+    return preferred.mapNotNull { key -> stats[key]?.takeIf { it.isNotBlank() }?.let { value ->
+        val shown = if (english) value.replace(" 格", " pips") else value
+        labels[key]?.let { "$it $shown" } ?: shown
+    } }.take(2).joinToString("    ")
 }

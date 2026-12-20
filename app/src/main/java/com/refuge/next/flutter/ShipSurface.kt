@@ -1,0 +1,240 @@
+package com.refuge.next.flutter
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.opengl.EGL14.*
+import android.opengl.GLES30.*
+import android.opengl.GLUtils
+import android.os.Handler
+import android.os.HandlerThread
+import android.view.Surface
+import com.refuge.next.data.HoloMesh
+import io.flutter.plugin.common.MethodChannel
+import io.flutter.view.TextureRegistry
+import java.nio.ByteBuffer
+import kotlin.math.max
+import kotlin.math.min
+
+/** One GL context per open preview. Flutter owns all gestures and compositing. */
+internal class ShipSurface(private val context: Context, private val registry: TextureRegistry) {
+    private val thread = HandlerThread("Ship preview").apply { start() }
+    private val worker = Handler(thread.looper)
+    private val main = Handler(context.mainLooper)
+    private var texture: TextureRegistry.SurfaceTextureEntry? = null
+    private var renderer: Scene? = null
+    @Volatile private var generation = 0
+    fun open(id: Int, color: Int, result: MethodChannel.Result) {
+        close()
+        val ticket = generation
+        val entry = registry.createSurfaceTexture()
+        texture = entry
+        val size = if (context.getSystemService(android.app.ActivityManager::class.java).isLowRamDevice) 960 else 1536
+        entry.surfaceTexture().setDefaultBufferSize(size,size)
+        HoloMesh.load(context,id).whenComplete { model, failure ->
+            main.post {
+                if (ticket != generation || failure != null) {
+                    if (ticket == generation) close()
+                    result.error("preview","暂时无法载入模型",null)
+                    return@post
+                }
+                val surface = Surface(entry.surfaceTexture())
+                worker.post {
+                    try {
+                        check(ticket == generation)
+                        val scene = Scene()
+                        renderer = scene
+                        scene.init(surface, size, model, color)
+                        scene.render(2.29f, .57f, 1f)
+                        result.success(entry.id())
+                        // Late textures update the current angle without blocking first interaction.
+                        model.paint.forEachIndexed { index, future ->
+                            future.thenAccept { bitmap ->
+                                if (bitmap != null && ticket == generation) worker.post {
+                                    if (ticket == generation && scene === renderer) scene.replacePaint(index,bitmap)
+                                }
+                            }
+                        }
+                    } catch (e: Exception) {
+                        main.post { if (ticket == generation) close() }
+                        result.error("preview","暂时无法载入模型",null)
+                    } finally { surface.release() }
+                }
+            }
+        }
+    }
+
+    private var frame: Runnable? = null
+    fun rotate(id: Long, yaw: Float, pitch: Float, zoom: Float) {
+        if (texture?.id() != id) return
+        frame?.let { worker.removeCallbacks(it) }
+        frame = Runnable { renderer?.render(yaw,pitch,zoom) }.also { worker.post(it) }
+    }
+
+    fun close(id: Long? = null) {
+        val old = texture ?: return
+        if (id != null && id != old.id()) return
+        generation++
+        texture = null
+        frame?.let { worker.removeCallbacks(it) }
+        worker.post {
+            renderer?.close()
+            renderer = null
+            main.post { old.release() }
+        }
+    }
+    fun dispose() { close(); thread.quitSafely() }
+}
+
+private class Scene {
+    private val display = eglGetDisplay(EGL_DEFAULT_DISPLAY)
+    private var ctx = EGL_NO_CONTEXT
+    private var target = EGL_NO_SURFACE
+    private var program = 0
+    private var count = 0
+    private var fit = 1f
+    private val names = IntArray(2)
+    fun init(surface: Surface, size: Int, model: HoloMesh.Model, color: Int) {
+        check(eglInitialize(display,null,0,null,0))
+        val configs = arrayOfNulls<android.opengl.EGLConfig>(1)
+        val attrs = intArrayOf(EGL_RED_SIZE,8,EGL_GREEN_SIZE,8,EGL_BLUE_SIZE,8,EGL_ALPHA_SIZE,8,
+            EGL_DEPTH_SIZE,24,EGL_RENDERABLE_TYPE,0x40,EGL_SURFACE_TYPE,EGL_WINDOW_BIT,EGL_NONE)
+        check(eglChooseConfig(display,attrs,0,configs,0,1,IntArray(1),0) && configs[0]!=null)
+        ctx = eglCreateContext(display,configs[0],EGL_NO_CONTEXT,intArrayOf(EGL_CONTEXT_CLIENT_VERSION,3,EGL_NONE),0)
+        target = eglCreateWindowSurface(display,configs[0],surface,intArrayOf(EGL_NONE),0)
+        check(eglMakeCurrent(display,target,target,ctx))
+        glViewport(0,0,size,size)
+        glEnable(GL_DEPTH_TEST)
+        glClearColor(0f,0f,0f,0f)
+        program = glCreateProgram()
+        for ((type,source) in listOf(GL_VERTEX_SHADER to VERT, GL_FRAGMENT_SHADER to FRAG)) {
+            val shader = glCreateShader(type)
+            glShaderSource(shader,source)
+            glCompileShader(shader)
+            val ok = IntArray(1)
+            glGetShaderiv(shader,GL_COMPILE_STATUS,ok,0)
+            check(ok[0]==1) { glGetShaderInfoLog(shader) }
+            glAttachShader(program,shader)
+            glDeleteShader(shader)
+        }
+        glLinkProgram(program)
+        val ok = IntArray(1)
+        glGetProgramiv(program,GL_LINK_STATUS,ok,0)
+        check(ok[0]==1)
+        glUseProgram(program)
+        val geo = model.geometry
+        val buffers = IntArray(2)
+        glGenBuffers(2,buffers,0)
+        glBindBuffer(GL_ARRAY_BUFFER,buffers[0])
+        glBufferData(GL_ARRAY_BUFFER,geo.vertices.remaining(),geo.vertices,GL_STATIC_DRAW)
+        glBindBuffer(GL_ELEMENT_ARRAY_BUFFER,buffers[1])
+        glBufferData(GL_ELEMENT_ARRAY_BUFFER,geo.indices.remaining(),geo.indices,GL_STATIC_DRAW)
+        count = geo.indices.remaining()/4
+        glVertexAttribPointer(0,3,GL_FLOAT,false,20,0)
+        glVertexAttribPointer(1,3,GL_BYTE,true,20,12)
+        glVertexAttribPointer(2,3,GL_UNSIGNED_BYTE,true,20,16)
+        for (i in 0..2) glEnableVertexAttribArray(i)
+        val lo = FloatArray(3) { 1f }
+        val hi = FloatArray(3) { -1f }
+        var radius2 = 0f
+        for (i in 0 until geo.vertices.limit() step 20) {
+            var distance2 = 0f
+            for (j in 0..2) {
+                val v = geo.vertices.getFloat(i+4*j)
+                distance2 += v*v
+                lo[j] = min(lo[j],v); hi[j] = max(hi[j],v)
+            }
+            radius2 = max(radius2,distance2)
+        }
+        fit = min(1f, .52f / kotlin.math.sqrt(radius2))
+        glUniform3fv(loc("lower"),1,lo,0)
+        glUniform3fv(loc("span"),1,FloatArray(3){max(.001f,hi[it]-lo[it])},0)
+        glUniform3f(loc("base"),(color shr 16 and 255)/255f,(color shr 8 and 255)/255f,(color and 255)/255f)
+        glUniform1f(loc("baked"),if (geo.baked) 1f else 0f)
+        glGenTextures(2,names,0)
+        model.paint.indices.forEach { index ->
+            glActiveTexture(GL_TEXTURE0+index)
+            glBindTexture(GL_TEXTURE_2D,names[index])
+            glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,GL_LINEAR_MIPMAP_LINEAR)
+            glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MAG_FILTER,GL_LINEAR)
+            glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_S,GL_CLAMP_TO_EDGE)
+            glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_T,GL_CLAMP_TO_EDGE)
+            glTexImage2D(GL_TEXTURE_2D,0,GL_RGBA,1,1,0,GL_RGBA,GL_UNSIGNED_BYTE,ByteBuffer.allocateDirect(4))
+            glGenerateMipmap(GL_TEXTURE_2D)
+            glUniform1i(loc(if (index==0) "plan" else "profile"),index)
+        }
+        check(glGetError()==GL_NO_ERROR)
+    }
+    private fun loc(name: String) = glGetUniformLocation(program,name)
+    fun replacePaint(index: Int, bitmap: Bitmap) {
+        glActiveTexture(GL_TEXTURE0+index)
+        glBindTexture(GL_TEXTURE_2D,names[index])
+        GLUtils.texImage2D(GL_TEXTURE_2D,0,bitmap,0)
+        glGenerateMipmap(GL_TEXTURE_2D)
+        draw()
+    }
+    fun render(yaw: Float,pitch: Float,zoom: Float) {
+        glUniform3f(loc("turn"),yaw,pitch,zoom*fit)
+        draw()
+    }
+    private fun draw() {
+        glClear(GL_COLOR_BUFFER_BIT or GL_DEPTH_BUFFER_BIT)
+        glDrawElements(GL_TRIANGLES,count,GL_UNSIGNED_INT,0)
+        eglSwapBuffers(display,target)
+    }
+    fun close() {
+        eglMakeCurrent(display,EGL_NO_SURFACE,EGL_NO_SURFACE,EGL_NO_CONTEXT)
+        if (target!=EGL_NO_SURFACE) eglDestroySurface(display,target)
+        if (ctx!=EGL_NO_CONTEXT) eglDestroyContext(display,ctx)
+        eglReleaseThread()
+        eglTerminate(display)
+    }
+
+    companion object {
+        private const val VERT = """#version 300 es
+layout(location=0) in vec3 position;
+layout(location=1) in vec3 normal;
+layout(location=2) in vec3 paint;
+uniform vec3 lower,span,turn;
+out vec3 uvw,albedo,n,vn;
+vec3 orbit(vec3 p) {
+    vec2 c=cos(turn.xy),s=sin(turn.xy);
+    float d=p.z*c.x-p.x*s.x;
+    return vec3(p.x*c.x+p.z*s.x,p.y*c.y-d*s.y,p.y*s.y+d*c.y);
+}
+void main() {
+    vec3 p=orbit(position);
+    gl_Position=vec4(p.xy*1.84*turn.z,-p.z,1.);
+    n=normal;
+    vn=orbit(normal);
+    uvw=(position-lower)/span;
+    albedo=paint;
+}
+"""
+        private const val FRAG = """#version 300 es
+precision highp float;
+in vec3 uvw,albedo,n,vn;
+uniform vec3 base;
+uniform float baked;
+uniform sampler2D plan,profile;
+out vec4 frag;
+void main() {
+    vec3 N=normalize(vn+vec3(0.,0.,.000001));
+    if(N.z<0.) N=-N;
+    vec4 a=texture(plan,vec2(uvw.z,1.-uvw.x));
+    vec4 b=texture(profile,vec2(uvw.z,1.-uvw.y));
+    float f=smoothstep(.22,.78,abs(n.y));
+    vec4 sampleColor=mix(b,a,f);
+    vec3 pigment=mix(base*.76,albedo,baked);
+    float weight=smoothstep(.6,.98,sampleColor.a)*mix(.92,.42,baked);
+    pigment=mix(pigment,sampleColor.rgb,weight);
+    vec3 L=normalize(vec3(-.4,.76,.55));
+    float key=.57+.42*max(dot(N,L),0.)+.10*max(N.y,0.);
+    float rim=pow(1.-max(N.z,0.),3.);
+    float spec=pow(max(0.,dot(N,normalize(L+vec3(0.,0.,1.)))),42.);
+    vec3 col=pigment*key+vec3(.70,.85,1.)*(.15*rim+.18*spec);
+    col+=vec3(.09,.135,.18)*max(0.,dot(N,normalize(vec3(1.,.3,-.35))));
+    frag=vec4(col,1.);
+}
+"""
+    }
+}

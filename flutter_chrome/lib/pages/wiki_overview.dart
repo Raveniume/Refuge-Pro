@@ -9,10 +9,19 @@ Widget _modelButton(BuildContext c, RecordMap visuals) {
     'ANVL' => const Color(0xffa0b39e),
     _ => const Color(0xff93abc9),
   };
+  final preview = records(
+    visuals['views'],
+  ).where((v) => v['angle'] == 'oblique').firstOrNull;
   return CupertinoButton(
     padding: const EdgeInsets.symmetric(horizontal: 8),
-    onPressed: () =>
-        _fullScreen(c, _HoloView(visuals['modelId'] as int, paint)),
+    onPressed: () => _fullScreen(
+      c,
+      _HoloView(
+        visuals['modelId'] as int,
+        visuals['modelId'] == 315 ? const Color(0xff505862) : paint,
+        preview?['preview'] as String?,
+      ),
+    ),
     child: Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -217,6 +226,7 @@ List<Widget> _wikiOverview(BuildContext c, RecordMap data) {
       inset(const SectionLabel('舰船版本')),
       inset(_RelatedRows(rows: variants, kind: 'variant'), top: 2),
     ],
+    if (data['charts'] case final RecordMap info) ..._shipCharts(c, info),
     if (equipment.isNotEmpty) ...[
       inset(const SectionLabel('原厂配置')),
       inset(_RelatedRows(rows: equipment, kind: 'equipment'), top: 2),
@@ -249,12 +259,60 @@ class _RelatedRows extends StatefulWidget {
 
 class _RelatedRowsState extends State<_RelatedRows> {
   bool expanded = false;
+  final openMakers = <String>{};
   @override
   Widget build(BuildContext c) {
     final cs = prism.Theme.of(c).colorScheme;
     final part = widget.kind == 'equipment', store = widget.kind == 'store';
     final rows = widget.rows;
-    final limit = part ? 5 : 3;
+    if (widget.kind == 'ships') {
+      final groups = <String, List<RecordMap>>{};
+      for (final row in rows) {
+        (groups[field(row, 'manufacturer', '未知')] ??= []).add(row);
+      }
+      return DataGroup(
+        children: [
+          for (final group in groups.entries) ...[
+            Semantics(
+              expanded: openMakers.contains(group.key),
+              child: DataRowItem(
+                group.key,
+                trailing: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    RefugeText(
+                      '${group.value.length}',
+                      style: TextStyle(
+                        color: cs.onSurfaceVariant,
+                        fontSize: 15,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Icon(
+                      openMakers.contains(group.key)
+                          ? CupertinoIcons.chevron_down
+                          : CupertinoIcons.chevron_right,
+                      size: 15,
+                      color: cs.primary,
+                    ),
+                  ],
+                ),
+                onTap: () => setState(() {
+                  if (!openMakers.add(group.key)) openMakers.remove(group.key);
+                }),
+              ),
+            ),
+            if (openMakers.contains(group.key))
+              _RelatedRows(rows: group.value, kind: 'fleet'),
+          ],
+        ],
+      );
+    }
+    final limit = widget.kind == 'fleet'
+        ? rows.length
+        : part
+        ? 5
+        : 3;
     return DataGroup(
       children: [
         for (final row in rows.take(expanded ? rows.length : limit))
@@ -295,7 +353,11 @@ class _RelatedRowsState extends State<_RelatedRows> {
                       ),
                     ),
                   ),
-            subtitle: part ? field(row, 'group') : field(row, 'manufacturer'),
+            subtitle: part
+                ? field(row, 'group')
+                : widget.kind == 'fleet'
+                ? null
+                : field(row, 'manufacturer'),
             value: part ? '×${row['count']}' : field(row, 'price'),
             trailing: row['selected'] == true
                 ? Icon(CupertinoIcons.check_mark, color: cs.primary)

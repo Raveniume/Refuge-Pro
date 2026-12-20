@@ -159,10 +159,7 @@ void main() {
       await t.pumpAndSettle();
       await t.tap(find.text('性能'));
       await t.pumpAndSettle();
-      final bars = find.byWidgetPredicate(
-        (w) => w is GestureDetector && w.onTapUp != null,
-      );
-      final chart = t.getRect(bars.last);
+      final chart = t.getRect(find.byKey(const ValueKey('allocation-right')));
       await t.tapAt(Offset(chart.center.dx, chart.center.dy));
       await t.pumpAndSettle();
       expect(changes.single.arguments, containsPair('path', 'right'));

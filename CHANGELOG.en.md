@@ -1,5 +1,13 @@
 # Changelog
 
+## 4.8.0 (2026-12-21)
+
+- Inspect packed cargo bays for 143 ship variants. Rotate the layout, zoom in full screen and highlight a crate size to see its count and dimensions. Flight charts compare normal and boosted speed, directional acceleration and turn rates where data is available.
+- Ship view backgrounds fade at the edges. The 3D viewer keeps the source triangles, rebuilds normals at seams and hard edges, and uses GPU depth testing. Unmetered connections can preload geometry. Projected colors can arrive later. Initial loading and detail depend on the network and source model.
+- Expand factory fleets by manufacturer. Loadout cards show component statistics. Multiple shields share one power column with individual generator segments. Switch between SCM and NAV, check cooling load and aim assist range, or auto-allocate power.
+- Compare up to three CCU routes, pin or exclude steps and refresh the store to recalculate. Review owned value, additional payment, chain cost and savings separately. Improved 600i and Hercules matching and marked unverified payment restrictions.
+- Public store, upgrade quotes and offline loadouts were checked on the shared emulator. The live Erkul catalog returned 403. The RSI session expired, so private hangar and Spectrum reads failed. No cart edits, purchases or other account changes were made.
+
 ## 4.7.0 (2026-12-20)
 
 - Automatic sign-in is optional. Android Keystore protects the locally encrypted password. The app retries after a confirmed session expiry and prompts for verification codes. Disabling the option or signing out removes the saved password.

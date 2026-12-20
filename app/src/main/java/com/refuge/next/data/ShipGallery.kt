@@ -40,10 +40,12 @@ internal class ShipGallery(private val catalog: JSONObject, private val art: JSO
 
     private val models = holo.objects("models")
     fun model(id: Int) = models.single { it.getInt("id") == id }
-    fun modelPaint(id: Int): String? {
+    fun modelPaint(id: Int, angle: String = "top", small: Boolean = false): String? {
         val name = base(model(id).getString("name"))
-        return ships[name]?.singleOrNull()?.optJSONObject("previews")?.optString("top")
-            ?.takeIf { it.startsWith("https://scorg.tools/media/ships/") && it.endsWith("-500.webp") }
+        val source = catalog.objects("ships").singleOrNull { it.optInt("id")==id } ?: ships[name]?.singleOrNull()
+        return source?.optJSONObject(if (small) "previews" else "views")?.optString(angle)
+            ?.takeIf { (it.startsWith("https://scorg.tools/media/ships/") && it.endsWith(".webp")) ||
+                (it.startsWith("https://cdn1.fleetviewer.link/") && it.endsWith(".png")) }
     }
     private val paints = editions.objects("entries")
     private fun paint(item: TerminalItem): JSONObject? {
@@ -125,7 +127,8 @@ internal class ShipGallery(private val catalog: JSONObject, private val art: JSO
         } else related
         return mapOf(
             "manufacturer" to item.className?.substringBefore('_'),
-            "modelId" to models.singleOrNull { base(it.optString("name")) == model }?.optInt("id"),
+            "modelId" to (models.singleOrNull { it.optInt("id") == ship?.optInt("id") }
+                ?: models.singleOrNull { base(it.optString("name")) == model })?.optInt("id"),
             "views" to views, "related" to unique.distinct(), "dimensions" to dims.takeIf { v -> v.all { it != null } },
             "mass" to (measurement("整舰质量") ?: measurement("质量") ?: ship.metric("mass")),
             "source" to asset(ship?.opt("page")),

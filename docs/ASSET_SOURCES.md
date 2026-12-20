@@ -66,10 +66,20 @@ The [600i Explorer pair](https://ko-fi.com/i/IA0A817HQ0K) is also available in [
 
 ## Public ship models and factory loadouts
 
-The [RSI 400i page](https://robertsspaceindustries.com/en/pledge/ships/400i/400i) is an example of an official holoviewer. The public ship catalog supplies media.ctm URLs. Run `python scripts/update_holoviews.py` to rebuild the link index. Geometry is streamed on demand. The phone caches only the reduced mesh with vertex colors, up to 16 entries. Projected colors use the indexed SC Org.Tools top view where available. Material tints fill gaps. These are approximations, not original game textures.
+The [RSI 400i page](https://robertsspaceindustries.com/en/pledge/ships/400i/400i) is an example of an official holoviewer. The public ship catalog supplies media.ctm URLs. Run `python scripts/update_holoviews.py` to rebuild the link index. The public app downloads the original compressed geometry on demand and can prefetch on unmetered connections. The cache trims older geometry and directional image files to a 96 MiB target. The last requested model has a soft memory reference. Projected top and side views with material tints approximate the paintwork. The public release contains no game meshes or original game textures.
 
 The Kotlin reader follows the OpenCTM v5 format. [js-openctm](https://github.com/jcmellado/js-openctm/blob/master/src/ctm.js) was consulted as a format reference. [XZ for Java](https://tukaani.org/xz/java.html) provides the LZMA reader in org.tukaani:xz 1.10.
 
 The [Erkul LIVE catalog](https://cdn.erkul.games/LIVE/catalog.bin) supplies the offline ship and component snapshot. Run `python scripts/update_stock_fittings.py` to rebuild stock_fittings.zip. It contains ship records, mount hierarchies, components and their reverse index, with no account data. Dimensions use positive stock extents from matching ships where the older data is unreliable.
 
 The upstream [RefugeNext account code](https://github.com/summerkirakira/RefugeNext/blob/85a08127457dec125c6837f120f44521a0a51780/lib/src/funcs/rsi_web_session.dart) and its promotion and Luminalia operations were reviewed for behavior. This app uses an optional local Android Keystore envelope and requires confirmation for each claim.
+
+## Packed cargo and flight data
+
+[Erec's original charts](https://robertsspaceindustries.com/community-hub/post/ship-cargo-grid-reference-sheets-fTX3VoNJNa2qQ) are retired. The [D5.0 community guide](https://github.com/frosty024/Cargo_Grid_Reference_Guide/releases/tag/5.0.0) is the carton-count reference for the named layouts in `scripts/cargo_layouts.py`. The app draws its own diagram. It includes no pages from the guide.
+
+Run `python scripts/update_ship_charts.py` with requests to rebuild `ship_charts.json`. [Star Citizen Wiki vehicles](https://api.star-citizen.wiki/api/vehicles) supply UUIDs, total mass and validated grid dimensions. [sc-cargo.space secured grids](https://github.com/sccargospace/sc-cargo.space/tree/1a09a8e32a105fe0ea65c24b8319a006b3b74ffe/src/grids) provide relative bay locations. The MIT notice ships in `assets/notices/sc-cargo.space.txt`. The generator adapts bay orientation and loading limits and checks occupancy, capacity and reference mixes. MPUV Cargo and Galaxy Cargo use the updated capacities from the guide. The results describe one secured loading arrangement. They do not model free stacking, door clearance or a guaranteed loading sequence.
+
+The [Erkul calculator](https://www.erkul.games/live/calculator) informed the power controls. Flight estimates use the stock controller and thrust data. The [upstream planner](https://github.com/summerkirakira/RefugeNext/blob/85a08127457dec125c6837f120f44521a0a51780/lib/src/services/ccu_planning_service.dart) was consulted for upgrade planning behavior.
+
+For private builds only, `scripts/bake_local_ship.py` accepts a user's [StarBreaker GLB export](https://starbreaker.app/wiki/exporting-ships/). It uses NumPy and ModernGL for transform, material and occlusion processing. The generated geometry lives under ignored personal build assets and stays out of Git and public releases.

@@ -388,8 +388,11 @@ class _LoadoutPageState extends State<LoadoutPage> {
                   data: data,
                   enabled: enabled,
                   onMode: (v) => change('flightMode', {'value': v}),
-                  adjust: (path, value) =>
-                      change('consumer', {'path': path, 'value': value}),
+                  adjust: (path, value) => change(
+                    records(data['controls']).isEmpty ? 'consumer' : 'control',
+                    {'path': path, 'value': value},
+                  ),
+                  auto: () => change('autoPower'),
                 ),
               ),
             ...performanceSections(
@@ -581,6 +584,11 @@ class _LoadoutPageState extends State<LoadoutPage> {
         if (p['changed'] == true) interfaceLabel(context, '已更换'),
         if (p['enabled'] == false) interfaceLabel(context, '已断电'),
       ].join('  ');
+      final facts = field(p, 'facts');
+      final meta = [
+        field(p, 'manufacturer'),
+        field(p, 'grade'),
+      ].where((t) => t.isNotEmpty && t != 'null').join('  ');
       final size = p['size'];
       final icon = size == null
           ? _equipmentIcon(context, _groups[group]?.$2)
@@ -632,6 +640,33 @@ class _LoadoutPageState extends State<LoadoutPage> {
                           : FittedBox(fit: BoxFit.scaleDown, child: icon),
                     ),
                     subtitle: subtitle,
+                    caption: facts.isEmpty
+                        ? null
+                        : Padding(
+                            padding: const EdgeInsets.only(top: 4, bottom: 3),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                if (meta.isNotEmpty)
+                                  RefugeText(
+                                    meta,
+                                    style: TextStyle(
+                                      color: colors.onSurfaceVariant,
+                                      fontSize: 12,
+                                    ),
+                                  ),
+                                const SizedBox(height: 2),
+                                RefugeText(
+                                  facts,
+                                  style: TextStyle(
+                                    color: colors.primary,
+                                    fontWeight: FontWeight.w600,
+                                    fontSize: 13,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
                     trailing: parent && !searching
                         ? Icon(
                             expanded
@@ -818,12 +853,14 @@ class _PowerBank extends StatelessWidget {
     required this.data,
     required this.enabled,
     required this.adjust,
+    required this.auto,
     required this.onMode,
   });
   final RecordMap data;
   final ValueChanged<String> onMode;
   final bool enabled;
   final Future<void> Function(String, int) adjust;
+  final VoidCallback auto;
 
   void allocate(RecordMap row, int requested) {
     final current = row['value'] as int;
@@ -842,7 +879,9 @@ class _PowerBank extends StatelessWidget {
   @override
   Widget build(BuildContext c) {
     final colors = prism.Theme.of(c).colorScheme;
-    final rows = records(data['consumers']).indexed.toList();
+    final groups = records(data['controls']);
+    final rows = (groups.isEmpty ? records(data['consumers']) : groups).indexed
+        .toList();
     int rank(RecordMap r) {
       final i = _powerIcons.keys.toList().indexOf(field(r, 'label'));
       return i < 0 ? _powerIcons.length : i;
@@ -858,142 +897,321 @@ class _PowerBank extends StatelessWidget {
       1,
       (n, r) => (r['max'] as int) > n ? r['max'] as int : n,
     );
+    final aim = data['aim'];
+    Widget meter(String label, String value, double progress) => Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+      child: Row(
+        children: [
+          SizedBox(
+            width: 76,
+            child: RefugeText(
+              label,
+              style: TextStyle(fontSize: 13, color: colors.onSurfaceVariant),
+            ),
+          ),
+          Expanded(
+            child: Container(
+              height: 6,
+              decoration: BoxDecoration(
+                color: colors.outlineVariant,
+                borderRadius: BorderRadius.circular(4),
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: FractionallySizedBox(
+                  widthFactor: progress.clamp(0, 1),
+                  child: ColoredBox(
+                    color: progress > 1
+                        ? CupertinoColors.systemOrange
+                        : colors.primary,
+                    child: const SizedBox.expand(),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 12),
+          RefugeText(
+            value,
+            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+          ),
+        ],
+      ),
+    );
+    final available =
+        (data['capacity'] as int? ?? 0) - (data['used'] as int? ?? 0);
+    const height = 142.0;
     return DataGroup(
       children: [
         DataRowItem(
           '能源分配',
-          value: "${data['used']} / ${data['capacity']} 格",
-          subtitle: data['used'] == data['capacity'] ? '供电已满，点设备图标可断电' : null,
+          value: "${interfaceLabel(c, '剩余')} $available / ${data['capacity']}",
         ),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-          child: RefugeSegments(
-            labels: const ['SCM', 'NAV'],
-            value: field(data, 'flightMode') == 'NAV' ? 1 : 0,
-            onChanged: (i) {
-              if (enabled) onMode(i == 0 ? 'SCM' : 'NAV');
-            },
+        if (data['coolingRatio'] case final num cooling)
+          meter('冷却负载', '${(cooling * 100).round()}%', cooling.toDouble()),
+        if (aim is Map && (aim['max'] as num) > 0)
+          meter(
+            '瞄准辅助',
+            '${(aim['meters'] as num).round()} m',
+            (aim['meters'] as num) / (aim['max'] as num),
           ),
-        ),
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.all(10),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              for (final row in consumers)
-                Semantics(
-                  slider: true,
-                  onIncrease: enabled
-                      ? () => allocate(
-                          row,
-                          (row['value'] as int) == 0
-                              ? row['threshold'] as int
-                              : (row['value'] as int) + 1,
-                        )
-                      : null,
-                  onDecrease: enabled
-                      ? () => allocate(row, (row['value'] as int) - 1)
-                      : null,
-                  label:
-                      "${field(row, 'label')} ${field(row, 'name')}，${row['value']} / ${row['max']} 格",
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 3),
-                    child: SizedBox(
-                      width: 43,
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          RefugeText(
-                            "${row['value']}",
-                            style: TextStyle(
-                              color: colors.onSurface,
-                              fontSize: 14,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          SizedBox(
-                            height: 88 * (row['max'] as int) / highest,
-                            child: GestureDetector(
-                              behavior: HitTestBehavior.opaque,
-                              onTapUp: enabled
-                                  ? (details) {
-                                      final max = row['max'] as int;
-                                      final hit =
-                                          (max -
-                                                  details.localPosition.dy *
-                                                      highest /
-                                                      88)
-                                              .ceil()
-                                              .clamp(1, max);
-                                      allocate(
-                                        row,
-                                        hit == row['value'] ? hit - 1 : hit,
-                                      );
-                                    }
+        if (data['shieldActive'] != null && data['shieldActive'] != '0.0')
+          Padding(
+            padding: const EdgeInsets.fromLTRB(14, 8, 14, 0),
+            child: Wrap(
+              spacing: 12,
+              runSpacing: 4,
+              children: [
+                RefugeText(
+                  "${interfaceLabel(c, '护盾')}  ${data['shieldActive']} HP",
+                  style: const TextStyle(fontSize: 13),
+                ),
+                RefugeText(
+                  "+${data['regenActive']} HP/s",
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: colors.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        Padding(
+          padding: const EdgeInsets.only(top: 18, bottom: 4),
+          child: LayoutBuilder(
+            builder: (c, box) {
+              final width =
+                  ((box.maxWidth - 12) / consumers.length.clamp(1, 99)).clamp(
+                    43.0,
+                    65.0,
+                  );
+              return SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: 6),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    for (final row in consumers)
+                      SizedBox(
+                        width: width,
+                        child: Builder(
+                          builder: (c) {
+                            final assigned = row['value'] as int;
+                            final max = row['max'] as int;
+                            final label = field(row, 'label');
+                            final steps =
+                                (row['steps'] as List?)?.cast<int>() ??
+                                [row['threshold'] as int];
+                            final sizes = [
+                              ...steps,
+                              for (
+                                int i = steps.fold(0, (a, b) => a + b);
+                                i < max;
+                                i++
+                              )
+                                1,
+                            ];
+                            final tint = assigned == 0
+                                ? colors.onSurfaceVariant
+                                : colors.primary;
+                            void hit(double y) {
+                              final target = (max - y * highest / height)
+                                  .ceil()
+                                  .clamp(1, max);
+                              allocate(
+                                row,
+                                target == assigned ? target - 1 : target,
+                              );
+                            }
+
+                            return Semantics(
+                              slider: true,
+                              label:
+                                  "${interfaceLabel(c, label)} ${field(row, 'name')}",
+                              value: '$assigned / $max',
+                              increasedValue:
+                                  '${(assigned + 1).clamp(0, max)} / $max',
+                              decreasedValue:
+                                  '${(assigned - 1).clamp(0, max)} / $max',
+                              onIncrease: enabled
+                                  ? () => allocate(row, assigned + 1)
                                   : null,
-                              child: Column(
-                                children: [
-                                  for (var i = row['max'] as int; i > 0; i--)
-                                    Expanded(
-                                      child: Padding(
-                                        padding: const EdgeInsets.only(
-                                          bottom: 1,
+                              onDecrease: enabled
+                                  ? () => allocate(row, assigned - 1)
+                                  : null,
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 2,
+                                ),
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    RefugeText(
+                                      '$assigned',
+                                      style: TextStyle(
+                                        color: tint,
+                                        fontSize: 16,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 4),
+                                    SizedBox(
+                                      height: height * max / highest,
+                                      child: GestureDetector(
+                                        behavior: HitTestBehavior.opaque,
+                                        key: ValueKey(
+                                          'allocation-${row['id']}',
                                         ),
-                                        child: DecoratedBox(
-                                          decoration: BoxDecoration(
-                                            color: i <= (row['value'] as int)
-                                                ? colors.primary
-                                                : colors.outlineVariant,
-                                            borderRadius: BorderRadius.circular(
-                                              3,
-                                            ),
-                                          ),
-                                          child: const SizedBox.expand(),
+                                        onTapUp: enabled
+                                            ? (d) => hit(d.localPosition.dy)
+                                            : null,
+                                        child: Column(
+                                          children: [
+                                            for (
+                                              int i = sizes.length - 1;
+                                              i >= 0;
+                                              i--
+                                            )
+                                              Expanded(
+                                                flex: sizes[i],
+                                                child: Container(
+                                                  margin: const EdgeInsets.only(
+                                                    bottom: 2,
+                                                  ),
+                                                  alignment: Alignment.center,
+                                                  decoration: BoxDecoration(
+                                                    color:
+                                                        assigned >=
+                                                            sizes
+                                                                .take(i + 1)
+                                                                .fold<int>(
+                                                                  0,
+                                                                  (a, b) =>
+                                                                      a + b,
+                                                                )
+                                                        ? colors.primary
+                                                              .withValues(
+                                                                alpha:
+                                                                    i >=
+                                                                        steps
+                                                                            .length
+                                                                    ? .91
+                                                                    : .68,
+                                                              )
+                                                        : colors.outlineVariant
+                                                              .withValues(
+                                                                alpha: .53,
+                                                              ),
+                                                    borderRadius:
+                                                        BorderRadius.circular(
+                                                          3,
+                                                        ),
+                                                  ),
+                                                  child: sizes[i] > 1
+                                                      ? FittedBox(
+                                                          child: RefugeText(
+                                                            '${sizes[i]}',
+                                                            style: TextStyle(
+                                                              fontSize: 12,
+                                                              fontWeight:
+                                                                  FontWeight
+                                                                      .w600,
+                                                              color:
+                                                                  assigned >=
+                                                                      sizes
+                                                                          .take(
+                                                                            i + 1,
+                                                                          )
+                                                                          .fold<
+                                                                            int
+                                                                          >(
+                                                                            0,
+                                                                            (
+                                                                              a,
+                                                                              b,
+                                                                            ) =>
+                                                                                a +
+                                                                                b,
+                                                                          )
+                                                                  ? colors
+                                                                        .onPrimary
+                                                                  : colors
+                                                                        .onSurfaceVariant,
+                                                            ),
+                                                          ),
+                                                        )
+                                                      : null,
+                                                ),
+                                              ),
+                                          ],
                                         ),
                                       ),
                                     ),
-                                ],
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 6),
-                          CupertinoButton(
-                            padding: EdgeInsets.zero,
-                            minimumSize: const Size(43, 44),
-                            onPressed: enabled
-                                ? () => allocate(
-                                    row,
-                                    row['value'] == 0
-                                        ? row['threshold'] as int
-                                        : 0,
-                                  )
-                                : null,
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                if (_powerIcons[field(row, 'label')]
-                                    case final icon?)
-                                  _equipmentIcon(c, icon)!,
-                                RefugeText(
-                                  field(row, 'label'),
-                                  style: TextStyle(
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w600,
-                                    color: row['value'] == 0
-                                        ? colors.onSurfaceVariant
-                                        : colors.primary,
-                                  ),
+                                    CupertinoButton(
+                                      padding: EdgeInsets.zero,
+                                      minimumSize: const Size(42, 46),
+                                      onPressed: enabled
+                                          ? () => allocate(
+                                              row,
+                                              assigned > 0 ? 0 : steps.first,
+                                            )
+                                          : null,
+                                      child: Semantics(
+                                        label: interfaceLabel(c, label),
+                                        child: Opacity(
+                                          opacity: assigned == 0 ? .42 : 1,
+                                          child:
+                                              _equipmentIcon(
+                                                c,
+                                                _powerIcons[label],
+                                              ) ??
+                                              const Icon(
+                                                CupertinoIcons.bolt_fill,
+                                                size: 21,
+                                              ),
+                                        ),
+                                      ),
+                                    ),
+                                  ],
                                 ),
-                              ],
-                            ),
-                          ),
-                        ],
+                              ),
+                            );
+                          },
+                        ),
                       ),
-                    ),
-                  ),
+                  ],
                 ),
+              );
+            },
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(12, 6, 12, 10),
+          child: Row(
+            children: [
+              Expanded(
+                child: RefugeSegments(
+                  labels: const ['SCM', 'NAV'],
+                  value: field(data, 'flightMode') == 'NAV' ? 1 : 0,
+                  onChanged: (i) {
+                    if (enabled) onMode(i == 0 ? 'SCM' : 'NAV');
+                  },
+                ),
+              ),
+              const SizedBox(width: 10),
+              CupertinoButton(
+                padding: const EdgeInsets.symmetric(horizontal: 10),
+                onPressed: enabled ? auto : null,
+                child: const Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(CupertinoIcons.wand_stars, size: 17),
+                    SizedBox(width: 5),
+                    RefugeText('自动'),
+                  ],
+                ),
+              ),
             ],
           ),
         ),

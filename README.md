@@ -73,6 +73,8 @@ Refuge Pro 是一款采用 Flutter 界面、Kotlin 账户与数据服务的《St
 
 ## 本地构建
 
+**4.8.0（37）** 在终端查看 143 个舰船版本的分舱装箱图，点选箱型、旋转或放大货舱。飞行图比较常规与加力数据。3D 预览保留公开模型的完整几何，支持预载和 GPU 渲染。按制造商查看原厂搭载舰船，在改船中统一分配多面护盾的电力。升级规划可比较三条路线、固定或排除步骤。
+
 **4.7.0（36）** 可选在本机加密保存密码并在会话失效后自动登录。终端支持舰船与组件双向查询、涂装和商店跳转、自动续页与实验性 3D 预览。改船保留原厂挂架层级。机库 CCU 可按节约金额排序。商店的限量舰船页面支持按公告时间导出多轮日历提醒。
 
 当前正式版为 **4.3.0（31）**。支持中英文界面、独立的物品译名和双语搜索。商店按账号显示目录，升级规划区分机库、商店和回购来源；工具统一收录在「我的 → 工具目录」。正式 APK 由 GitHub Releases 提供。参与开发前请阅读 [全局规则](AGENTS.md)、[文件管理](docs/FILE_MANAGEMENT.md)、[构建与验收](docs/BUILD.md) 和 [当前审查](docs/CURRENT_AUDIT.md)。
@@ -180,6 +182,8 @@ Download the latest APK from [GitHub Releases](https://github.com/Raveniume/Refu
 - [AndroidLiquidGlass](https://github.com/Kyant0/AndroidLiquidGlass): Reference for drag behavior and glass optics.
 
 ## Build from source
+
+**4.8.0 (37)** adds rotatable cargo layouts for 143 ship variants, crate highlighting and flight charts. The GPU viewer preserves source geometry and supports preloading. Browse factory fleets by manufacturer and manage multiple shields in a single power column. Compare up to three CCU plans and pin or exclude steps.
 
 **4.7.0 (36)** adds optional encrypted sign-in recovery, links between ships, components and store offers, continuous scrolling and an experimental 3D viewer. Loadouts preserve mount hierarchies. Sort owned upgrades by savings. Export a calendar for multiple announced sale waves under Limited-stock ships.
 

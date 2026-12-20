@@ -39,9 +39,25 @@ class _ShipViewsState extends State<_ShipViews> {
         .map((r) => field(r, 'preview'))
         .where((url) => url.startsWith('https://'))
         .toSet();
-    final key = urls.join('|');
+    final key = "${widget.visuals['modelId']}|${urls.join('|')}";
     if (_preloadKey == key) return;
     _preloadKey = key;
+    final model = widget.visuals['modelId'];
+    if (model is int) {
+      Future<void>.delayed(const Duration(milliseconds: 650), () async {
+        if (!mounted ||
+            _preloadKey != key ||
+            ModalRoute.of(context)?.isCurrent != true)
+          return;
+        try {
+          await refugeApi.invokeMethod<void>('terminal.warmModel', {
+            'id': model,
+          });
+        } on Exception {
+          /* Demand loading retains its own retry control. */
+        }
+      });
+    }
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       for (final url in urls) {
         if (!mounted || _preloadKey != key) return;

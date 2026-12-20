@@ -24,6 +24,7 @@ class MainActivity : FlutterFragmentActivity() {
             onDictionaryUpdated = { version -> runOnUiThread { api?.invokeMethod("dictionary.updated", version) } },
             onPublicCatalog = { owner -> runOnUiThread { api?.invokeMethod("store.publicCatalog", owner) } })
     }
+    private var scene: com.refuge.next.flutter.ShipSurface? = null
     private var api: MethodChannel? = null
 
     override fun getDartEntrypointArgs(): List<String> {
@@ -53,6 +54,21 @@ class MainActivity : FlutterFragmentActivity() {
                     return@setMethodCallHandler
                 }
                 val arguments = call.arguments<Map<String, Any?>>() ?: emptyMap()
+                if (call.method.startsWith("terminal.model")) {
+                    val view = scene ?: com.refuge.next.flutter.ShipSurface(applicationContext, flutterEngine.renderer)
+                        .also { scene = it }
+                    fun arg(k: String) = arguments[k] as Number
+                    when (call.method) {
+                        "terminal.model" -> view.open(arg("id").toInt(),arg("color").toInt(),result)
+                        "terminal.model.turn" -> {
+                            view.rotate(arg("texture").toLong(),arg("yaw").toFloat(),arg("pitch").toFloat(),arg("zoom").toFloat())
+                            result.success(null)
+                        }
+                        "terminal.model.close" -> { view.close(arg("texture").toLong()); result.success(null) }
+                        else -> result.notImplemented()
+                    }
+                    return@setMethodCallHandler
+                }
                 val timeCache = benchmark && call.method == "hangar.list" && arguments["cacheOnly"] == true
                 val received = if (timeCache) SystemClock.elapsedRealtime() else 0L
                 lifecycleScope.launch(Dispatchers.IO) {
@@ -83,6 +99,8 @@ class MainActivity : FlutterFragmentActivity() {
     }
 
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
+        scene?.dispose()
+        scene = null
         api?.setMethodCallHandler(null)
         api = null
         super.cleanUpFlutterEngine(flutterEngine)

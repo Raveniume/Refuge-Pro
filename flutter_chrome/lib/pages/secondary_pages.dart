@@ -30,6 +30,7 @@ part 'ship_visuals.dart';
 part 'ship_measure.dart';
 part 'holo_view.dart';
 part 'wiki_overview.dart';
+part 'ship_charts.dart';
 
 const _categories = {
   'VEHICLES': '载具',

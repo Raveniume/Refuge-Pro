@@ -21,6 +21,55 @@ class _PlannerState extends State<_Planner> {
   Map<int, _Row> upgradePrices = {};
   _Row? start, target, plan;
   int objective = 0, epoch = 0;
+  final pinned = <String, String>{}, excluded = <String, String>{};
+  String? selection;
+  String fingerprint(_Row v) =>
+      _rows(v['steps']).map((step) => step['key']).join('/');
+  Future<void> _constrain(_Row step, bool pin) async {
+    if (calculating) return;
+    final id = _s(step['key']);
+    final changed = pin ? pinned : excluded;
+    final original = Map<String, String>.of(changed);
+    final other = pin ? excluded : pinned;
+    final before = other.remove(id);
+    if (changed.remove(id) == null)
+      changed[id] = "${step['from']} → ${step['to']}";
+    final ticket = ++epoch;
+    await _calculate();
+    if (mounted && ticket == epoch && error.isNotEmpty) {
+      setState(() {
+        changed
+          ..clear()
+          ..addAll(original);
+        if (before != null) other[id] = before;
+      });
+    }
+  }
+
+  Future<void> refreshQuotes() async {
+    if (calculating || loading) return;
+    final stamp = ++epoch;
+    setState(() {
+      loading = true;
+      error = '';
+    });
+    try {
+      final status = await appMap('hangar.plannerSources');
+      if (!mounted || stamp != epoch) return;
+      await _calculate();
+      if (mounted &&
+          stamp == epoch &&
+          status['storeUpdated'] != true &&
+          error.isEmpty) {
+        setState(() => error = '未能刷新商店，保留已有报价');
+      }
+    } on Exception catch (e) {
+      if (mounted && stamp == epoch) setState(() => error = _error(e));
+    } finally {
+      if (mounted && stamp == epoch) setState(() => loading = false);
+    }
+  }
+
   bool loading = true, calculating = false;
   String error = '';
   @override
@@ -127,6 +176,10 @@ class _PlannerState extends State<_Planner> {
     );
     if (mounted && selected != null)
       setState(() {
+        epoch++;
+        pinned.clear();
+        excluded.clear();
+        selection = null;
         if (from) {
           start = selected;
         } else {
@@ -151,12 +204,14 @@ class _PlannerState extends State<_Planner> {
           'inventoryKey': start!['inventoryKey'],
         'target': target!['id'],
         'objective': objective,
+        'pinned': pinned.keys.toList(),
+        'excluded': excluded.keys.toList(),
         'translate': widget.translate,
       };
       final data = await appMap('hangar.plan', args);
       if (!mounted || stamp != epoch) return;
       setState(() => plan = data);
-      if (_rows(data['steps']).any((step) => step['owned'] != true)) {
+      if ([data,..._rows(data['routes'])].any((row)=>_rows(row['steps']).any((step) => step['owned'] != true))) {
         unawaited(_verifyRoute(args, data, stamp));
       }
     } catch (e) {
@@ -189,7 +244,32 @@ class _PlannerState extends State<_Planner> {
         .where((g) => _rows(g['members']).firstOrNull?['upgrade'] == true)
         .toList();
     final count = upgrades.fold<int>(0, (n, g) => n + (g['quantity'] as int));
-    final route = plan;
+    final routes = _rows(plan?['routes']);
+    final route =
+        routes.where((r) => fingerprint(r) == selection).firstOrNull ??
+        routes.firstOrNull ??
+        plan;
+    final canEdit = !loading && !calculating;
+    Widget constraintButton(_Row step, bool pin) {
+      final active = (pin ? pinned : excluded).containsKey(step['key']);
+      final label = pin
+          ? (active ? '取消固定' : '固定此步')
+          : (active ? '取消排除' : '排除此步');
+      return CupertinoButton(
+        minimumSize: const Size(44, 44),
+        padding: EdgeInsets.zero,
+        onPressed: canEdit ? () => _constrain(step, pin) : null,
+        child: Icon(
+          pin
+              ? (active ? CupertinoIcons.pin_fill : CupertinoIcons.pin)
+              : CupertinoIcons.nosign,
+          size: 18,
+          semanticLabel: interfaceLabel(c, label),
+          color: active ? _accent(c) : _sub(c),
+        ),
+      );
+    }
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -250,16 +330,18 @@ class _PlannerState extends State<_Planner> {
         ]),
         _title('路线偏好'),
         _group(c, [
-          for (final (i, name) in ['最低总成本', '最少追加支出'].indexed)
+          for (final (i, name) in ['最低总成本', '最少追加支出','优先在售'].indexed)
             _tile(
               c,
               name,
-              subtitle: i == 0 ? null : '仅计算还需购买的 CCU',
+              subtitle: i == 0 ? null : i==1?'仅计算还需购买的 CCU':'优先减少未开放购买的差价',
               selected: objective == i,
               tap: calculating
                   ? null
                   : () => setState(() {
                       objective = i;
+                      epoch++;
+                      selection = null;
                       plan = null;
                     }),
             ),
@@ -313,10 +395,67 @@ class _PlannerState extends State<_Planner> {
                   style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600),
                 ),
               ),
-              refugeCatalogTool(c, '重新计算', RefugeGlyphs.refresh, _calculate),
+              refugeCatalogTool(
+                c,
+                '刷新商店并重算',
+                RefugeGlyphs.refresh,
+                refreshQuotes,
+              ),
             ],
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 8),
+          if (pinned.isNotEmpty || excluded.isNotEmpty) ...[
+            _group(c, [
+              for (final group in [pinned, excluded])
+                for (final entry in group.entries)
+                  _tile(
+                    c,
+                    entry.value,
+                    subtitle: group == pinned ? '已固定' : '已排除',
+                    trailing: Icon(
+                      CupertinoIcons.xmark_circle,
+                      size: 19,
+                      color: _accent(c),
+                    ),
+                    tap: canEdit
+                        ? () => _constrain({'key': entry.key}, group == pinned)
+                        : null,
+                  ),
+            ]),
+            const SizedBox(height: 10),
+          ],
+          if (routes.isNotEmpty) ...[
+            _group(c, [
+              for (final (i, option) in routes.indexed)
+                _tile(
+                  c,
+                  "${interfaceLabel(c, '方案')} ${i + 1}    ${interfaceLabel(c, '补入')} ${_usd(option['remaining'])}",
+                  subtitle: _routeSummary(c, option),
+                  selected: identical(option, route),
+                  tap: canEdit
+                      ? () => setState(() => selection = fingerprint(option))
+                      : null,
+                ),
+            ]),
+            const SizedBox(height: 10),
+            _group(c, [
+              Padding(padding:const EdgeInsets.symmetric(vertical:12,horizontal:14),child:Wrap(spacing:14,runSpacing:10,children:[
+                for(final entry in [('机库已有','owned'),('升级链成本','chain'),('升级链节省','chainDiscount')])
+                  Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.start,children:[
+                    _muted(c,interfaceLabel(c,entry.$1)),
+                    const SizedBox(height:4),
+                    RefugeText(_usd(route[entry.$2]),style:const TextStyle(fontSize:16,fontWeight:FontWeight.w600))
+                  ])
+              ])),
+              if ((route['credit'] ?? 0) > 0)
+                _value(c, '可用信用点', _usd(route['credit'])),
+              if ((route['cash'] ?? 0) > 0)
+                _value(c, '仅现金', _usd(route['cash'])),
+              if ((route['pending'] ?? 0) > 0)
+                _value(c, '支付方式待核实', _usd(route['pending'])),
+            ]),
+            const SizedBox(height: 10),
+          ],
           _group(c, [
             if (start != null)
               _tile(
@@ -389,6 +528,24 @@ class _PlannerState extends State<_Planner> {
                           ),
                       ],
                     ),
+                    if (step['key'] != null)
+                      Row(
+                        children: [
+                          Expanded(
+                            child: (step['saving'] ?? 0) > 0
+                                ? RefugeText(
+                                    "${interfaceLabel(c, '本步节省')} ${_usd(step['saving'])}",
+                                    style: TextStyle(
+                                      color: _accent(c),
+                                      fontSize: 14,
+                                    ),
+                                  )
+                                : const SizedBox.shrink(),
+                          ),
+                          constraintButton(step, false),
+                          constraintButton(step, true),
+                        ],
+                      ),
                     if (step['msrp'] != null) _stepTotals(c, step),
                   ],
                 ),
@@ -416,6 +573,25 @@ class _PlannerState extends State<_Planner> {
         ],
       ],
     );
+  }
+
+  String _routeSummary(BuildContext c, _Row option) {
+    final steps = _rows(option['steps']);
+    final labels = {
+      'HANGAR': '机库中',
+      'BUYBACK': '回购',
+      'STORE': '可购买',
+      'MISSING': '未开放购买',
+      'UNKNOWN': '库存待确认',
+    };
+    return [
+      "${steps.length} ${interfaceLabel(c, '步')}    ${interfaceLabel(c, '总计')} ${_usd(option['chain'])}",
+      [
+        for (final e in labels.entries)
+          if (steps.any((s) => s['origin'] == e.key))
+            "${interfaceLabel(c, e.value)} ${steps.where((s) => s['origin'] == e.key).length}",
+      ].join('    '),
+    ].join('\n');
   }
 
   Widget _stepTotals(BuildContext c, _Row step) {

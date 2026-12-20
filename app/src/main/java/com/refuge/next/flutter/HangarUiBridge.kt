@@ -97,11 +97,11 @@ internal class HangarUiBridge(private val data: RefugeData) {
                 true
             }
             "hangar.plannerSources" -> coroutineScope {
-                val store = async { runCatching { data.purchases.catalog() }.isSuccess }
-                val buyback = async { runCatching { data.buyback.items() }.isSuccess }
+                val store = async { try { data.purchases.catalog(); true } catch (e:CancellationException) { throw e } catch (_:Exception) { false } }
+                val buyback = async { try { data.buyback.items(); true } catch (e:CancellationException) { throw e } catch (_:Exception) { false } }
                 val results = listOf(store.await(), buyback.await())
                 verifyOwner()
-                mapOf("updated" to results.any { it })
+                mapOf("updated" to results.any { it },"storeUpdated" to results.first())
             }
             "hangar.catalog", "hangar.plan" -> {
                 val catalog = if (cache || method == "hangar.plan") data.ccu.awaitCachedShips() else data.ccu.ships()
@@ -136,9 +136,13 @@ internal class HangarUiBridge(private val data: RefugeData) {
                     val optimization = if (args["objective"] == 1) CcuOptimization.NEW_SPEND else CcuOptimization.TOTAL_COST
                     val market = plannerMarket(data.purchases.awaitCachedCatalog(), data.buyback.plannerItems())
                     val upgrades = data.ccu.ownedFrom(inventory)
-                    var plan = planCcuRoute(start, target, ships, upgrades, optimization, market) ?: error("没有可用的升级路线")
+                    fun constraints(key: String) = (args[key] as? List<*>)?.filterIsInstance<String>()?.toSet().orEmpty()
+                    fun solve(prices: PlannerMarket) = planCcuRoutes(start,target,ships,upgrades,optimization,prices,
+                        constraints("pinned"),constraints("excluded"),stockFirst=args["objective"]==2).also { check(it.isNotEmpty()) { "当前条件下没有升级路线" } }
+                    var prices = market
+                    var plans = solve(prices)
                     if (args["verifyStore"] == true) {
-                        val ids = plan.steps.filter { it.owned == null }.mapNotNull { it.from.id.toIntOrNull() }.distinct()
+                        val ids = plans.flatMap { it.steps }.filter { it.owned == null }.mapNotNull { it.from.id.toIntOrNull() }.distinct().take(12)
                         val checked = coroutineScope {
                             ids.chunked(2).flatMap { batch -> batch.map { id -> async {
                                 val offers = try { data.purchases.targetsFrom(id) }
@@ -147,26 +151,41 @@ internal class HangarUiBridge(private val data: RefugeData) {
                                 offers?.takeIf { it.terms == UpgradePriceTerms("USD", false) }?.let { id.toString() to it }
                             } }.awaitAll().filterNotNull() }
                         }.toMap()
-                        val verified = market.copy(quotedSources = checked.mapValues { (_, offers) ->
+                        prices = market.copy(cashOnly = checked.flatMap { (from, result) ->
+                            result.cashOnly.map { (to,cash) -> (from to to.toString()) to cash }
+                        }.toMap(), quotedSources = checked.mapValues { (_, offers) ->
                             offers.byTarget.mapNotNull { (to, skus) -> skus.values.minOrNull()?.let { to.toString() to it } }.toMap()
                         }, unconfirmedPairs = checked.flatMap { (from, offers) -> offers.uncertain.map { from to it.toString() } }.toSet())
-                        plan = planCcuRoute(start,target,ships,upgrades,optimization,verified) ?: error("没有可用的升级路线")
+                        plans = solve(prices)
                     }
                     verifyOwner()
-                    var melt = start.paidPrice ?: start.purchasePrice
-                    var runningEstimate = start.paidPrice == null
-                    mapOf("total" to plan.shipValue, "estimatedTotal" to plan.estimatedTotal,
-                        "owned" to plan.ownedPurchasePrice, "remaining" to plan.remainingPayment,
-                        "estimatedOwned" to plan.steps.any { it.owned != null && it.estimatedCost },
-                        "estimatedRemaining" to plan.steps.any { it.owned == null && it.estimatedCost },
-                        "standard" to plan.standardPayment, "savings" to plan.maximumSavings, "steps" to plan.steps.map {
-                            melt += it.purchasePrice
-                            runningEstimate = runningEstimate || it.estimatedCost
-                            mapOf("from" to translate(it.from.name), "to" to translate(it.to.name),
-                                "price" to it.purchasePrice, "owned" to (it.owned != null), "origin" to it.origin.name,
-                                "hangarCopies" to it.hangarCopies, "buybackCopies" to it.buybackCopies,
-                                "storeQuoteVerified" to it.storeQuoteVerified, "missingBuybackQuote" to it.missingBuybackQuote, "estimated" to it.estimatedCost, "runningEstimate" to runningEstimate, "msrp" to it.to.purchasePrice, "melt" to melt, "savings" to it.to.purchasePrice - melt)
-                        })
+                    val variants = plans.map { plan ->
+                        var melt = start.paidPrice ?: start.purchasePrice
+                        var runningEstimate = start.paidPrice == null
+                        val chain = plan.ownedPurchasePrice + plan.remainingPayment
+                        fun payment(cash: Boolean) = plan.steps.filter { step ->
+                            step.storeQuoteVerified && prices.cashOnly[step.from.id to step.to.id]==cash
+                        }.sumOf { it.purchasePrice }
+                        val credit = payment(false)
+                        val cash = payment(true)
+                        mapOf("chain" to chain, "chainDiscount" to plan.standardPayment-chain,
+                            "credit" to credit,"cash" to cash,"pending" to plan.remainingPayment-credit-cash,
+                            "total" to plan.shipValue, "estimatedTotal" to plan.estimatedTotal,
+                            "owned" to plan.ownedPurchasePrice, "remaining" to plan.remainingPayment,
+                            "estimatedOwned" to plan.steps.any { it.owned != null && it.estimatedCost },
+                            "estimatedRemaining" to plan.steps.any { it.owned == null && it.estimatedCost },
+                            "standard" to plan.standardPayment, "savings" to plan.maximumSavings, "steps" to plan.steps.map {
+                                melt += it.purchasePrice
+                                runningEstimate = runningEstimate || it.estimatedCost
+                                mapOf("key" to "${it.from.id}>${it.to.id}",
+                                    "saving" to it.to.purchasePrice-it.from.purchasePrice-it.purchasePrice,
+                                    "image" to it.to.imageUrl, "from" to translate(it.from.name), "to" to translate(it.to.name),
+                                    "price" to it.purchasePrice, "owned" to (it.owned != null), "origin" to it.origin.name,
+                                    "hangarCopies" to it.hangarCopies, "buybackCopies" to it.buybackCopies,
+                                    "storeQuoteVerified" to it.storeQuoteVerified, "missingBuybackQuote" to it.missingBuybackQuote, "estimated" to it.estimatedCost, "runningEstimate" to runningEstimate, "msrp" to it.to.purchasePrice, "melt" to melt, "savings" to it.to.purchasePrice - melt)
+                            })
+                    }
+                    variants.first() + ("routes" to variants)
                 }
             }
             "hangar.targets" -> {

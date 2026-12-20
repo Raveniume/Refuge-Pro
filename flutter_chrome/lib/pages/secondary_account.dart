@@ -713,7 +713,7 @@ class _SettingsPageState extends State<SettingsPage> {
                 onTap: () => notice(
                   context,
                   '数据来源',
-                  '机库与账户　RSI\n终端资料　Star Citizen Wiki / UEX\n舰船视图　STARJUMP / SC Org.Tools\n舰船模型　RSI\n相关图片　vmxeo\n舰船配装　Erkul\n制造蓝图　SCM\n任务数据库　SCMDB',
+                  '机库与账户　RSI\n终端资料　Star Citizen Wiki / UEX\n舰船视图　STARJUMP / SC Org.Tools\n舰船模型　RSI\n相关图片　vmxeo\n舰船配装　Erkul\n货物网格　sc-cargo.space / Erec / Fros\n制造蓝图　SCM\n任务数据库　SCMDB',
                 ),
               ),
             ],

@@ -36,6 +36,7 @@ internal fun terminalIntroduction(description: String): Pair<List<Pair<String, S
 
 internal class SecondaryUiBridge(private val data: RefugeData) {
     private val illustrations by lazy { ShipGallery.read(data.context) }
+    private val charts by lazy { ShipCharts(data.context) }
     private val knowledge by lazy { KnowledgeUiBridge(data) }
     private val erkul by lazy { ErkulUiBridge(data) }
     private val updater by lazy { GitHubUpdateRepository(data.context) }
@@ -49,8 +50,11 @@ internal class SecondaryUiBridge(private val data: RefugeData) {
             if (route?.type() == java.net.Proxy.Type.HTTP && address != null)
                 "PROXY ${address.hostString}:${address.port}" else null
         }
-        "terminal.model" -> withContext(Dispatchers.IO) {
-            HoloMesh.load(data.context, illustrations.model(a.int("id")), illustrations.modelPaint(a.int("id")))
+        "terminal.warmModel" -> {
+            val connection = data.context.getSystemService(android.net.ConnectivityManager::class.java)
+            val id = a.int("id")
+            if (!connection.isActiveNetworkMetered && id>0) HoloMesh.warm(data.context,id)
+            null
         }
         "terminal.gallery" -> illustrations.gallery(data.translation::translate)
         "terminal.region" -> withContext(Dispatchers.IO) {
@@ -166,13 +170,16 @@ internal class SecondaryUiBridge(private val data: RefugeData) {
             val variants = if (visuals != null) wiki.filter {
                 it.wikiFamilyKey() == record.wikiFamilyKey() && !it.className.orEmpty().endsWith("_Display", true)
             }.distinctBy { it.className ?: it.id } else emptyList()
-            val defaults = factoryStatsFor(record, data.context)
+            val chartData = if (visuals == null) null else charts.forShip(record, repo)
+            val defaults = factoryStatsFor(record, data.context).toMutableMap()
+            (chartData?.get("capacity") as? Int)?.let { defaults["货舱容量"] = "$it SCU" }
             val specs = wikiReferenceSections(item, overview, part?.let(::erkulComponentRows).orEmpty(), defaults)
             val equipmentRows = factoryEquipmentFor(record, directory, catalog, chinese, data.translation, data.context)
             return mapOf("id" to item.id, "originalName" to source.wikiName(false), "title" to item.wikiName(chinese), "description" to prose,
                 "imageUrl" to if (record.category == TerminalCategory.VEHICLES) illustrations.hero(record) else item.imageUrl,
                 "category" to item.category.name, "images" to item.imageUrls,
                 "visuals" to visuals,
+                "charts" to chartData,
                 "variants" to if (variants.size <= 1) emptyList() else variants.map {
                     mapOf("id" to it.id, "name" to it.variantLabel(!data.settings.load().english),
                         "imageUrl" to illustrations.hero(it, preview = true), "selected" to (it.id == record.id))
@@ -271,6 +278,9 @@ internal fun wikiReferenceSections(item: TerminalItem, overview: List<Pair<Strin
         else -> "飞行性能"
     }, label, value)
     for ((label,value) in overview) collect("资料",label,value)
+    // Give matched LIVE weapon figures the same precedence as the fitting calculator.
+    for ((label,value) in equipment) if (label in setOf("爆发 DPS","射程","单发伤害","射速","护盾容量","护盾回复"))
+        collect("组件性能",label,value)
     for (group in item.terminalSpecificationSections()) for ((label,value) in group.rows) {
         collect(terminalGameGroup(label) ?: group.title,label,value)
     }

@@ -165,6 +165,7 @@ class DataRowItem extends StatelessWidget {
     this.title, {
     super.key,
     this.subtitle,
+    this.caption,
     this.value,
     this.leading,
     this.trailing,
@@ -172,7 +173,7 @@ class DataRowItem extends StatelessWidget {
   });
   final String title;
   final String? subtitle, value;
-  final Widget? leading, trailing;
+  final Widget? leading, trailing, caption;
   final VoidCallback? onTap;
   @override
   Widget build(BuildContext context) {
@@ -188,7 +189,19 @@ class DataRowItem extends StatelessWidget {
           fontWeight: FontWeight.w600,
         ),
       ),
-      subtitle: subtitle?.isNotEmpty == true
+      subtitle: caption != null
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (subtitle?.isNotEmpty == true)
+                  RefugeText(
+                    subtitle!,
+                    style: TextStyle(fontSize: 13, color: cs.onSurfaceVariant),
+                  ),
+                caption!,
+              ],
+            )
+          : subtitle?.isNotEmpty == true
           ? RefugeText(subtitle!, style: TextStyle(color: cs.onSurfaceVariant))
           : null,
       trailing:

@@ -89,6 +89,7 @@ internal data class SourceUpgradeOffers(
     val terms: UpgradePriceTerms,
     val byTarget: Map<Int, Map<Int, Int>>,
     val uncertain: Set<Int>,
+    val cashOnly: Map<Int,Boolean> = emptyMap(),
 )
 
 internal fun sourceUpgradeOffers(response: JSONObject): SourceUpgradeOffers {
@@ -111,5 +112,17 @@ internal fun sourceUpgradeOffers(response: JSONObject): SourceUpgradeOffers {
             }
         }
     }
-    return SourceUpgradeOffers(terms,offers,uncertain)
+    val cashOnly = buildMap<Int,Boolean> {
+        for (ship in rows) {
+            val id = ship.getInt("id")
+            val valid = offers[id] ?: continue
+            val best = valid.values.minOrNull() ?: continue
+            val titles = ship.optJSONArray("skus").objects().filter { valid[it.optInt("id")]==best }.map { it.optString("title") }
+            when {
+                titles.any { it.contains("standard",true) && !it.contains("warbond",true) } -> put(id,false)
+                titles.isNotEmpty() && titles.all { it.contains("warbond",true) } -> put(id,true)
+            }
+        }
+    }
+    return SourceUpgradeOffers(terms,offers,uncertain,cashOnly)
 }

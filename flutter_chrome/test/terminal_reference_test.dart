@@ -1,5 +1,3 @@
-import 'dart:typed_data';
-
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:prism_ui/prism_ui.dart' as prism;
@@ -70,20 +68,7 @@ void main() {
       messenger.setMockMethodCallHandler(
         refugeApi,
         (call) async => call.method == 'terminal.model'
-            ? (Float32List.fromList([
-                -.4,
-                0,
-                0,
-                .4,
-                0,
-                0,
-                .3,
-                .7,
-                -.2,
-                0,
-                0,
-                0,
-              ]).buffer.asUint8List())
+            ? 42
             : call.method != 'terminal.detail'
             ? <String, dynamic>{}
             : {
@@ -214,4 +199,70 @@ void main() {
       expect(t.takeException(), isNull);
     },
   );
+  testWidgets('cargo packing rotates and stock fleets start collapsed', (
+    t,
+  ) async {
+    t.view.physicalSize = const Size(360, 1100);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(
+      refugeApi,
+      (call) async => call.method != 'terminal.detail'
+          ? <String, dynamic>{}
+          : {
+              'title': 'Ship',
+              'category': 'VEHICLES',
+              'charts': {
+                'capacity': 34,
+                'boxes': [
+                  [0, 0, 0, 2, 8, 2],
+                  [0, 8, 0, 2, 1, 1],
+                ],
+              },
+              'stockShips': [
+                {'manufacturer': 'Origin', 'name': '600i'},
+                {'manufacturer': 'Origin', 'name': 'M80'},
+              ],
+            },
+    );
+    addTearDown(() => messenger.setMockMethodCallHandler(refugeApi, null));
+    await t.pumpWidget(
+      const RefugeShell(
+        initial: {'authenticated': true, 'motion': false, 'glass': false},
+      ),
+    );
+    await t.pumpAndSettle();
+    final nav = t.state<NavigatorState>(find.byType(Navigator).first);
+    nav.push(
+      prism.CardPageRoute(
+        builder: (_) => const RecordDetailPage(
+          kind: 'terminal',
+          id: 'test-id',
+          title: 'Perseus',
+        ),
+      ),
+    );
+    await t.pumpAndSettle();
+    expect(find.text('34 SCU'), findsOneWidget);
+    await t.tap(find.bySemanticsLabel('旋转货舱'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('32 SCU × 1'));
+    await t.pumpAndSettle();
+    expect(find.text('1 × 32 SCU'), findsOneWidget);
+    await t.tap(find.bySemanticsLabel('放大货舱'));
+    await t.pumpAndSettle();
+    expect(find.byType(InteractiveViewer), findsOneWidget);
+    await t.binding.handlePopRoute();
+    await t.pumpAndSettle();
+    expect(find.text('M80'), findsNothing);
+    await t.ensureVisible(find.text('Origin'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Origin'));
+    await t.pumpAndSettle();
+    expect(find.text('M80'), findsOneWidget);
+    expect(find.text('600i'), findsOneWidget);
+    expect(t.takeException(), isNull);
+  });
 }

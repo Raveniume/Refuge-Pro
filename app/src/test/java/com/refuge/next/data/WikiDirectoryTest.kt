@@ -48,8 +48,9 @@ class WikiDirectoryTest {
         file.put("VERT".toByteArray())
         for(v in listOf(0f,0f,0f,2f,0f,0f,0f,1f,0f))file.putFloat(v)
         val xyz=HoloMesh.decode(file.array())
-        assertEquals(36,xyz.size)
-        assertEquals(-.5f,ByteBuffer.wrap(xyz).order(ByteOrder.LITTLE_ENDIAN).float)
+        assertEquals(60,xyz.vertices.remaining())
+        assertEquals(12,xyz.indices.remaining())
+        assertEquals(-.5f,xyz.vertices.getFloat(0))
         file.putInt(48,99)
         assertThrows(IllegalArgumentException::class.java){HoloMesh.decode(file.array())}
     }

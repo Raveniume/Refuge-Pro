@@ -5,9 +5,25 @@ internal fun formatHangarCents(value: Int): String = if (value % 100 == 0) "$${v
 internal fun shipAlias(name: String): String = name.lowercase(java.util.Locale.US)
         .replace(Regex("(?i)\\b(origin|rsi|aegis|anvil|drake|crusader|argo|banu|cnou|esperia)\\b"), "")
         .replace("600i exploration module", "600i explorer")
+        .replace("600i explorer module", "600i explorer")
         .replace("600i touring module", "600i touring")
         .replace(Regex("[^\\p{L}\\p{N}]+"), " ")
         .trim()
+        .let { key ->
+            // RSI's pledge contents and the upgrade matrix use different
+            // word orders. Keep the actual variant and never collapse A2/M2/C2.
+            when (key) {
+                "600i" -> "600i explorer"
+                "hercules starlifter m2", "m2 hercules starlifter", "hercules m2 starlifter", "hercules m2", "m2 starlifter" -> "m2 hercules"
+                "hercules starlifter c2", "c2 hercules starlifter", "hercules c2 starlifter", "hercules c2", "c2 starlifter" -> "c2 hercules"
+                "hercules starlifter a2", "a2 hercules starlifter", "hercules a2 starlifter", "hercules a2", "a2 starlifter" -> "a2 hercules"
+                "ares star fighter ion" -> "ares ion"
+                "ares star fighter inferno" -> "ares inferno"
+                "mercury star runner" -> "mercury"
+                "m50 interceptor" -> "m50"
+                else -> key.removePrefix("misc ")
+            }
+        }
 
 private val upgradeRouteTitle = Regex(
     """^(?:Upgrade|升级)\s*[-–—:]\s*(.+?)\s+(?:to|到)\s+(.+)$""",
