@@ -19,6 +19,7 @@ import '../network_photo.dart';
 import '../page_header.dart';
 import '../refuge_preferences.dart';
 import '../root_tab_actions.dart';
+import 'store_page.dart' show openCatalogProduct;
 import 'secondary_components.dart';
 import 'secondary_data.dart';
 import 'secondary_loadout.dart';
@@ -27,6 +28,8 @@ export 'secondary_account.dart' show ProfilePage, SettingsPage, ToolsPage;
 
 part 'ship_visuals.dart';
 part 'ship_measure.dart';
+part 'holo_view.dart';
+part 'wiki_overview.dart';
 
 const _categories = {
   'VEHICLES': '载具',
@@ -377,6 +380,19 @@ class _TerminalPageState extends State<TerminalPage> {
             sliver: SliverList.builder(
               itemCount: catalog.rows.length,
               itemBuilder: (context, index) {
+                if (catalog.hasMore &&
+                    !catalog.busy &&
+                    catalog.error == null &&
+                    index == math.max(0, catalog.rows.length - 6)) {
+                  final snapshot = catalog.rows;
+                  WidgetsBinding.instance.addPostFrameCallback((_) {
+                    if (mounted &&
+                        identical(snapshot, catalog.rows) &&
+                        catalog.error == null) {
+                      unawaited(catalog.next());
+                    }
+                  });
+                }
                 final r = catalog.rows[index],
                     name = field(r, 'name', field(r, 'title'));
                 final metadata = [
@@ -496,15 +512,8 @@ class _TerminalPageState extends State<TerminalPage> {
               },
             ),
           ),
-          if (catalog.hasMore)
-            inset(
-              CupertinoButton(
-                onPressed: catalog.busy ? null : catalog.next,
-                child: RefugeText(
-                  '加载更多（${catalog.rows.length} / ${catalog.total}）',
-                ),
-              ),
-            ),
+          if (catalog.hasMore && catalog.busy)
+            inset(const Center(child: CupertinoActivityIndicator())),
         ],
       );
       return widget.root
@@ -978,6 +987,8 @@ class _RecordDetailPageState extends State<RecordDetailPage> {
               data['sections'],
             ).where((s) => field(s, 'title') == '委托概况').toList(),
           }),
+        if (!buying && widget.kind == 'terminal')
+          ..._wikiOverview(context, data),
         if (!buying && field(data, 'description').isNotEmpty)
           inset(
             Padding(
@@ -991,10 +1002,7 @@ class _RecordDetailPageState extends State<RecordDetailPage> {
                       ),
                       style: const TextStyle(fontSize: 16, height: 1.40),
                     )
-                  : RefugeText(
-                      field(data, 'description'),
-                      style: const TextStyle(height: 1.45),
-                    ),
+                  : _ExpandableProse(field(data, 'description')),
             ),
           ),
         if (!buying &&
@@ -1047,27 +1055,9 @@ class _RecordDetailPageState extends State<RecordDetailPage> {
             ).where((s) => field(s, 'title') != '委托概况').toList(),
           })
         else if (widget.kind == 'terminal')
-          ..._wikiFacts(records(data['sections']))
+          ..._wikiFacts(_remainingFacts(data))
         else if (widget.kind != 'blueprints')
           ...detailSections(data),
-        if (field(data, 'finderUrl').isNotEmpty)
-          inset(
-            DataGroup(
-              children: [
-                DataRowItem(
-                  'Erkul Finder',
-                  onTap: () async {
-                    try {
-                      await appCall('app.openUrl', {'url': data['finderUrl']});
-                    } catch (e) {
-                      if (context.mounted)
-                        await notice(context, '无法打开链接', errorText(e));
-                    }
-                  },
-                ),
-              ],
-            ),
-          ),
         if (records(data['materials']).isNotEmpty)
           inset(const SectionLabel('材料')),
         for (final slot in records(data['materials']))
@@ -1284,116 +1274,138 @@ class _BlueprintCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cs = prism.Theme.of(context).colorScheme;
-    final side = detail ? 100.0 : 76.0;
     final seconds = duration ?? 0;
     final time = [
-      if (seconds >= 60) '${seconds ~/ 60} ${interfaceLabel(context, '分钟')}',
-      if (seconds % 60 != 0) '${seconds % 60} ${interfaceLabel(context, '秒')}',
+      if (seconds >= 3600)
+        '${seconds ~/ 3600} ${interfaceLabel(context, '小时')}',
+      if (seconds ~/ 60 % 60 > 0)
+        '${seconds ~/ 60 % 60} ${interfaceLabel(context, '分钟')}',
+      if (seconds % 60 > 0) '${seconds % 60} ${interfaceLabel(context, '秒')}',
     ].join(' ');
+    final caption = subtitle.trim();
     final fallback = ColoredBox(
       color: cs.surfaceContainerHigh,
-      child: Center(
-        child: Icon(
-          CupertinoIcons.cube_box,
-          size: 26,
-          color: cs.onSurfaceVariant,
-        ),
+      child: Icon(
+        CupertinoIcons.cube_box,
+        size: detail ? 32 : 24,
+        color: cs.onSurfaceVariant,
       ),
     );
     return ClipRSuperellipse(
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(detail ? 22 : 18),
       child: ColoredBox(
         color: cs.surfaceContainer,
-        child: Stack(
-          children: [
-            PositionedDirectional(
-              start: 0,
-              top: 0,
-              bottom: 0,
-              width: side,
-              child: image.isEmpty
-                  ? fallback
-                  : networkPhoto(
-                      image,
-                      width: side,
-                      height: double.infinity,
-                      fit: BoxFit.cover,
-                      // A shared decode key keeps the loaded artwork through navigation.
-                      cacheWidth: (100 * MediaQuery.devicePixelRatioOf(context))
-                          .ceil(),
-                      placeholder: fallback,
-                      errorBuilder: (_, _, _) => fallback,
+        child: Padding(
+          padding: EdgeInsets.all(detail ? 14 : 10),
+          child: LayoutBuilder(
+            builder: (context, bounds) {
+              final scale = MediaQuery.textScalerOf(context).scale(16) / 16;
+              final side = math.min(
+                detail ? 112.0 : 66.0,
+                bounds.maxWidth * (detail ? .34 : .23) / scale.clamp(1, 1.4),
+              );
+              return Row(
+                children: [
+                  ClipRSuperellipse(
+                    borderRadius: BorderRadius.circular(detail ? 16 : 12),
+                    child: SizedBox.square(
+                      dimension: side,
+                      child: image.startsWith('https://')
+                          ? networkPhoto(
+                              image,
+                              fit: BoxFit.contain,
+                              // One decoded image is shared between the row and the detail page.
+                              cacheWidth:
+                                  (112 * MediaQuery.devicePixelRatioOf(context))
+                                      .ceil(),
+                              placeholder: fallback,
+                              errorBuilder: (_, _, _) => fallback,
+                            )
+                          : fallback,
                     ),
-            ),
-            ConstrainedBox(
-              constraints: BoxConstraints(minHeight: side),
-              child: Padding(
-                padding: EdgeInsetsDirectional.fromSTEB(side + 14, 10, 14, 10),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
+                  ),
+                  SizedBox(width: detail ? 14 : 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        RefugeText(
+                          title,
+                          style: TextStyle(
+                            color: cs.onSurface,
+                            fontSize: detail ? 21 : 16,
+                            height: 1.24,
+                            fontWeight: detail
+                                ? FontWeight.w700
+                                : FontWeight.w600,
+                          ),
+                        ),
+                        if (caption.isNotEmpty &&
+                            caption != title &&
+                            caption != 'null') ...[
+                          const SizedBox(height: 4),
                           RefugeText(
-                            title,
+                            caption,
                             style: TextStyle(
-                              color: cs.onSurface,
-                              fontSize: detail ? 19 : 16,
-                              height: 1.28,
-                              fontWeight: FontWeight.w600,
+                              color: cs.onSurfaceVariant,
+                              fontSize: 14,
+                              height: 1.25,
                             ),
                           ),
-                          if (subtitle.isNotEmpty && subtitle != title) ...[
-                            const SizedBox(height: 3),
-                            RefugeText(
-                              subtitle,
-                              style: TextStyle(
-                                color: cs.onSurfaceVariant,
-                                fontSize: 13,
-                                height: 1.28,
-                              ),
-                            ),
-                          ],
-                          if (time.isNotEmpty) ...[
-                            const SizedBox(height: 6),
-                            Row(
-                              children: [
-                                Icon(
-                                  CupertinoIcons.clock,
-                                  size: 15,
-                                  color: cs.onSurfaceVariant,
-                                ),
-                                const SizedBox(width: 5),
-                                Flexible(
-                                  child: RefugeText(
-                                    '${interfaceLabel(context, '制造时间')}  $time',
-                                    style: TextStyle(
-                                      color: cs.onSurfaceVariant,
-                                      fontSize: 13,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ],
                         ],
-                      ),
+                        if (time.isNotEmpty) ...[
+                          const SizedBox(height: 12),
+                          Row(
+                            children: [
+                              Icon(
+                                CupertinoIcons.timer,
+                                size: 17,
+                                color: cs.primary,
+                              ),
+                              const SizedBox(width: 5),
+                              Expanded(
+                                child: Wrap(
+                                  spacing: 6,
+                                  runSpacing: 3,
+                                  children: [
+                                    RefugeText(
+                                      '制造时间',
+                                      style: TextStyle(
+                                        color: cs.onSurfaceVariant,
+                                        fontSize: 13,
+                                      ),
+                                    ),
+                                    RefugeText(
+                                      time,
+                                      style: TextStyle(
+                                        color: cs.onSurface,
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ],
                     ),
-                    if (!detail) ...[
-                      const SizedBox(width: 6),
-                      Icon(
-                        CupertinoIcons.chevron_right,
-                        color: cs.onSurfaceVariant,
-                        size: 15,
-                      ),
-                    ],
+                  ),
+                  if (!detail) ...[
+                    const SizedBox(width: 8),
+                    Icon(
+                      CupertinoIcons.chevron_right,
+                      color: cs.onSurfaceVariant,
+                      size: 14,
+                    ),
+                    const SizedBox(width: 4),
                   ],
-                ),
-              ),
-            ),
-          ],
+                ],
+              );
+            },
+          ),
         ),
       ),
     );
@@ -1516,6 +1528,9 @@ class MaterialChoice extends StatefulWidget {
 
 class _MaterialChoiceState extends State<MaterialChoice> {
   double? editing;
+  double _minimum(RecordMap option) =>
+      (option['minQuality'] as num? ?? 0).toDouble().clamp(0, 1000);
+
   @override
   Widget build(BuildContext context) {
     final options = records(widget.slot['options']);
@@ -1524,67 +1539,192 @@ class _MaterialChoiceState extends State<MaterialChoice> {
       (o) => o['id'] == widget.choice?['option'],
       orElse: () => options.first,
     );
-    final min = (selected['minQuality'] as num? ?? 0).toDouble().clamp(
-      0.0,
-      1000.0,
-    );
+    final min = _minimum(selected);
     final value =
         (editing ?? (widget.choice?['quality'] as num? ?? 500).toDouble())
             .clamp(min, 1000.0);
-    return DataGroup(
+    final cs = prism.Theme.of(context).colorScheme;
+    final slot = field(widget.slot, 'label');
+    final material = field(selected, 'name', slot);
+    final stats = records(widget.slot['rows']);
+    final quantities = stats.where((r) => r['label'] == '数量');
+    final modifiers = stats.where((r) => r['label'] != '数量');
+    final labelStyle = TextStyle(
+      color: cs.onSurfaceVariant,
+      fontSize: 13,
+      height: 1.24,
+    );
+    final amountStyle = TextStyle(
+      color: cs.onSurface,
+      fontSize: 16,
+      fontWeight: FontWeight.w600,
+      fontFeatures: const [ui.FontFeature.tabularFigures()],
+    );
+
+    final heading = Row(
       children: [
-        DataRowItem(
-          field(widget.slot, 'label'),
-          value: field(selected, 'name') == field(widget.slot, 'label')
-              ? null
-              : field(selected, 'name'),
-          onTap: options.length < 2
-              ? null
-              : () async {
-                  final result = await chooseItem(
-                    context,
-                    '选择材料',
-                    options,
-                    field(selected, 'id'),
-                  );
-                  if (result != null && mounted)
-                    widget.onChange({
-                      'option': result,
-                      'quality': value.round(),
-                    });
-                },
-        ),
-        for (final stat in records(
-          widget.slot['rows'],
-        ).where((r) => r['label'] == '数量'))
-          DataRowItem(field(stat, 'label'), value: field(stat, 'value')),
-        DataRowItem('品质', value: value.round().toString()),
-        if (min < 1000)
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            child: Semantics(
-              label: '${field(widget.slot, 'label')}品质',
-              child: prism.Slider(
-                liquid: prism.LiquidGlassScope.of(context),
-                min: min,
-                max: 1000,
-                value: value,
-                onChanged: (v) => setState(() => editing = v),
-                onChangeEnd: (v) {
-                  setState(() => editing = null);
-                  widget.onChange({
-                    'option': selected['id'],
-                    'quality': v.round(),
-                  });
-                },
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (slot.isNotEmpty && slot != material) ...[
+                RefugeText(slot, style: labelStyle),
+                const SizedBox(height: 3),
+              ],
+              Row(
+                children: [
+                  Flexible(
+                    child: RefugeText(
+                      material,
+                      style: amountStyle.copyWith(fontSize: 17),
+                    ),
+                  ),
+                  if (options.length > 1) ...[
+                    const SizedBox(width: 6),
+                    Icon(
+                      CupertinoIcons.chevron_up_chevron_down,
+                      size: 15,
+                      color: cs.primary,
+                    ),
+                  ],
+                ],
               ),
+            ],
+          ),
+        ),
+        for (final row in quantities) ...[
+          const SizedBox(width: 12),
+          ConstrainedBox(
+            constraints: BoxConstraints(
+              maxWidth: MediaQuery.sizeOf(context).width * .35,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                RefugeText('数量', style: labelStyle),
+                const SizedBox(height: 3),
+                RefugeText(
+                  field(row, 'value'),
+                  style: amountStyle,
+                  textAlign: TextAlign.end,
+                ),
+              ],
             ),
           ),
-        for (final stat in records(
-          widget.slot['rows'],
-        ).where((r) => r['label'] != '数量'))
-          DataRowItem(field(stat, 'label'), value: field(stat, 'value')),
+        ],
       ],
+    );
+
+    return ClipRSuperellipse(
+      borderRadius: BorderRadius.circular(18),
+      child: ColoredBox(
+        color: cs.surfaceContainer,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (options.length < 2)
+                heading
+              else
+                CupertinoButton(
+                  minimumSize: const Size(48, 48),
+                  padding: EdgeInsets.zero,
+                  onPressed: () async {
+                    final result = await chooseItem(
+                      context,
+                      '选择材料',
+                      options,
+                      field(selected, 'id'),
+                    );
+                    if (result == null || !mounted || result == selected['id'])
+                      return;
+                    final next = options.firstWhere((o) => o['id'] == result);
+                    widget.onChange({
+                      'option': result,
+                      'quality': value.clamp(_minimum(next), 1000).round(),
+                    });
+                  },
+                  child: heading,
+                ),
+              const SizedBox(height: 12),
+              SizedBox(
+                height: 1 / MediaQuery.devicePixelRatioOf(context),
+                child: ColoredBox(color: cs.outlineVariant),
+              ),
+              const SizedBox(height: 10),
+              OverflowBar(
+                alignment: MainAxisAlignment.spaceBetween,
+                spacing: 8,
+                overflowSpacing: 4,
+                children: [
+                  Wrap(
+                    spacing: 6,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      RefugeText(
+                        '品质',
+                        style: labelStyle.copyWith(fontSize: 14),
+                      ),
+                      RefugeText(
+                        value.round().toString(),
+                        style: amountStyle.copyWith(color: cs.primary),
+                      ),
+                    ],
+                  ),
+                  if (min > 0 && min < 1000)
+                    RefugeText(
+                      "${interfaceLabel(context, '最低品质')} ${min.round()}",
+                      style: labelStyle,
+                    ),
+                ],
+              ),
+              if (min < 1000)
+                Semantics(
+                  label:
+                      "${interfaceLabel(context, slot)} ${interfaceLabel(context, '品质')}",
+                  child: prism.Slider(
+                    liquid: prism.LiquidGlassScope.of(context),
+                    min: min,
+                    max: 1000,
+                    value: value,
+                    onChanged: (v) => setState(() => editing = v),
+                    onChangeEnd: (v) {
+                      setState(() => editing = null);
+                      widget.onChange({
+                        'option': selected['id'],
+                        'quality': v.round(),
+                      });
+                    },
+                  ),
+                ),
+              for (final stat in modifiers)
+                Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: OverflowBar(
+                    alignment: MainAxisAlignment.spaceBetween,
+                    overflowAlignment: OverflowBarAlignment.end,
+                    spacing: 12,
+                    overflowSpacing: 3,
+                    children: [
+                      RefugeText(
+                        field(stat, 'label'),
+                        style: labelStyle.copyWith(fontSize: 14),
+                      ),
+                      RefugeText(
+                        field(stat, 'value'),
+                        style: amountStyle.copyWith(fontSize: 14),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

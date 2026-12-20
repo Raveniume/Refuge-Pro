@@ -1,3 +1,7 @@
+import 'package:flutter/foundation.dart' show Factory;
+import 'package:flutter/gestures.dart'
+    show OneSequenceGestureRecognizer, EagerGestureRecognizer;
+import 'secondary_pages.dart' show RecordDetailPage;
 import '../catalog_query.dart';
 import '../interface_language.dart';
 import '../refuge_dialogs.dart';
@@ -23,9 +27,34 @@ import '../root_tab_actions.dart';
 import 'store_controller.dart';
 
 part 'store_cart.dart';
+part 'store_sale_calendar.dart';
 part 'store_product.dart';
 
 part 'store_upgrade.dart';
+
+Future<void> openCatalogProduct(BuildContext c, String id) async {
+  final vm = StoreController();
+  try {
+    final cache = await appMap('store.products', {'mode': 'cache'});
+    if (!c.mounted) return;
+    vm.audience = cache['audience'] as String?;
+    vm.products = storeRows(cache['products']);
+    final offer = vm.products.where((row) => row['id'] == id).firstOrNull;
+    if (offer == null) {
+      await _notice(c, '商品详情', '该商品已下架');
+      return;
+    }
+    await refugeOptionsSheet<void>(
+      c,
+      (_) => _ProductPage(product: offer, catalog: vm),
+      height: .86,
+    );
+  } catch (e) {
+    if (c.mounted) await _notice(c, '商品详情', storeError(e));
+  } finally {
+    vm.dispose();
+  }
+}
 
 Color _paper(BuildContext c) =>
     prism.Theme.of(c).colorScheme.surfaceContainerLowest;

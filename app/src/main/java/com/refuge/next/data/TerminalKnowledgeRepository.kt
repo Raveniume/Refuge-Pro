@@ -46,7 +46,7 @@ internal class TerminalKnowledgeRepository(context: Context) {
         if (!sourceFile.isFile) return@runCatching null
         val source = readMissionSource(sourceFile, version)
         val language = File(directory, "mission-zh.json").takeIf { it.isFile }
-            ?.let { runCatching { readMissionLanguage(it, version) }.getOrNull() }
+            ?.let { runCatching { readMissionLanguage(it) }.getOrNull() }
         MissionCatalog(version, source, language).also { missionSnapshot = it }
     }.getOrNull()
 
@@ -106,7 +106,7 @@ internal class TerminalKnowledgeRepository(context: Context) {
             )
             val languageUrl = "https://raw.githubusercontent.com/Walkersifolia/SCMDB_zh_cn/main/lang-zh_CN-live.json"
             val language = runCatching {
-                downloadMissionFile(languageUrl, File(directory, "mission-zh.json")) { readMissionLanguage(it, version) }
+                downloadMissionFile(languageUrl, File(directory, "mission-zh.json")) { readMissionLanguage(it) }
             }.getOrNull() ?: matching?.language
             File(directory, "mission-versions.json").replaceReferenceSnapshot(versions.toString())
             MissionCatalog(version, source, language).also { missionSnapshot = it }
@@ -210,10 +210,16 @@ internal class MissionCatalog(val version: String, val source: JSONObject, val l
     private val keys = language?.optJSONObject("keys") ?: JSONObject()
     private val markup = Regex("</?[^>]+>")
     private val sameBuild = version.equals(language?.optString("version"), true)
+    // Language packs can lag a LIVE release. Reuse only unchanged strings,
+    // preserving the full multiset of variables even if their order changes.
+    private val variable = Regex("""\[[^\]\r\n]+\]|\{[^\}\r\n]+\}""")
+    private fun variables(text: String) = variable.findAll(text).map { it.value }.sorted().toList()
     private fun localized(key: String, fallback: String, chinese: Boolean): String {
         val entry = if (chinese) keys.optJSONObject(key.removePrefix("@")) else null
-        val value = if (entry != null && (sameBuild || entry.optString("en") == fallback))
-            entry.optString("tr").ifBlank { fallback } else fallback
+        val translated = entry?.optString("tr").orEmpty()
+        val compatible = sameBuild || (fallback.isNotBlank() && entry?.optString("en") == fallback &&
+            variables(fallback) == variables(translated))
+        val value = if (compatible && translated.isNotBlank()) translated else fallback
         return value.replace("\\n", "\n")
     }
     fun markedText(row: JSONObject, field: String, chinese: Boolean): String =

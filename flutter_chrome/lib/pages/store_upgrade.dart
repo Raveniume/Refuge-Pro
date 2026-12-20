@@ -224,7 +224,9 @@ class _UpgradeStoreState extends State<_UpgradeStorePage> {
       if (!current(version)) return;
       update(() {
         quote = q;
-        if (q['pending'] == true) {
+        if (q['cartUnavailable'] == true) {
+          outcome = 'CART_UNAVAILABLE';
+        } else if (q['pending'] == true) {
           outcome = 'UNCERTAIN';
         } else if ((q['inCart'] as int? ?? 0) > 0) {
           outcome = 'IN_CART';
@@ -661,7 +663,11 @@ class _UpgradeStoreState extends State<_UpgradeStorePage> {
                             for (final v in versions)
                               RefugeChoiceRow(
                                 label:
-                                    "${v['title']}  ${price(v['upgradePrice'] ?? v['price'])}",
+                                    "${v['warbond'] == true
+                                        ? interfaceLabel(context, '战争债券版')
+                                        : v['title'] == 'Standard Edition'
+                                        ? interfaceLabel(context, '标准版')
+                                        : v['title']}  ${price(v['upgradePrice'] ?? v['price'])}",
                                 selected: v['id'] == edition?['id'],
                                 onTap: () {
                                   if (submitting || v['id'] == edition?['id'])
@@ -684,6 +690,12 @@ class _UpgradeStoreState extends State<_UpgradeStorePage> {
                         _info('该舰船当前没有可购升级', c),
                       if (error != null)
                         _info(error!, c, retry: submitting ? null : loadShips),
+                      if (outcome == 'CART_UNAVAILABLE')
+                        _info(
+                          '暂时无法读取官网购物车',
+                          c,
+                          retry: submitting ? null : reprice,
+                        ),
                       if (outcome == 'IN_CART')
                         _info("官网购物车中已有 ${quote?['inCart']} 件", c),
                       if (outcome == 'UNCERTAIN')
@@ -713,9 +725,16 @@ class _UpgradeStoreState extends State<_UpgradeStorePage> {
                       ),
                       const SizedBox(height: 8),
                       _action(
-                        inCart ? '官网购物车' : '加入购物车',
+                        inCart || outcome == 'CART_UNAVAILABLE'
+                            ? '官网购物车'
+                            : '加入购物车',
                         submitting
                             ? null
+                            : outcome == 'CART_UNAVAILABLE'
+                            ? () async {
+                                await _checkout(c);
+                                if (mounted) await reprice();
+                              }
                             : inCart
                             ? checkCart
                             : quote != null && !loading

@@ -18,6 +18,42 @@ class _ShipViews extends StatefulWidget {
 
 class _ShipViewsState extends State<_ShipViews> {
   String angle = '';
+  String? _preloadKey;
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _warm();
+  }
+
+  @override
+  void didUpdateWidget(_ShipViews old) {
+    super.didUpdateWidget(old);
+    _warm();
+  }
+
+  void _warm() {
+    final urls = records(widget.visuals['views'])
+        .where(
+          (r) => const {'top', 'side', 'front', 'back'}.contains(r['angle']),
+        )
+        .map((r) => field(r, 'preview'))
+        .where((url) => url.startsWith('https://'))
+        .toSet();
+    final key = urls.join('|');
+    if (_preloadKey == key) return;
+    _preloadKey = key;
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      for (final url in urls) {
+        if (!mounted || _preloadKey != key) return;
+        await precacheImage(
+          photoProvider(url, 700),
+          context,
+          onError: (_, _) {},
+        );
+      }
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final data = widget.visuals;
@@ -38,12 +74,14 @@ class _ShipViewsState extends State<_ShipViews> {
             !measured && entry.value == render)
           entry.key: entry.value,
     };
-    if (entries.isEmpty) return const SizedBox.shrink();
+    if (entries.isEmpty)
+      return data['modelId'] is int
+          ? _modelButton(context, data)
+          : const SizedBox.shrink();
     final current = entries.containsKey(angle) ? angle : entries.keys.first;
     final photo = entries[current]!;
     final size = current == 'size';
-    final mass = data['mass'] as num?;
-    final baseSource = field(data, 'source');
+    final modelId = data['modelId'];
     Widget diagram({bool expanded = false}) => _MeasuredShip(
       dims: dims,
       render: render,
@@ -90,6 +128,7 @@ class _ShipViewsState extends State<_ShipViews> {
                       ),
                     ),
                   ),
+                  if (modelId is int) _modelButton(context, data),
                   CupertinoButton(
                     padding: EdgeInsets.zero,
                     onPressed: enlarge,
@@ -242,42 +281,7 @@ class _ShipViewsState extends State<_ShipViews> {
                   },
                 ),
               ),
-            Padding(
-              padding: const EdgeInsetsDirectional.fromSTEB(16, 0, 14, 0),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: mass == null
-                        ? const SizedBox.shrink()
-                        : RefugeText(
-                            "${interfaceLabel(context, '质量')}  ${mass.round().toString().replaceAllMapped(RegExp(r'\d(?=(?:\d{3})+$)'), (m) => '${m[0]},')} kg",
-                            style: TextStyle(
-                              color: cs.onSurfaceVariant,
-                              fontSize: 12,
-                            ),
-                          ),
-                  ),
-                  CupertinoButton(
-                    padding: EdgeInsets.zero,
-                    onPressed: () => _visit(
-                      context,
-                      field(photo, 'credit') == 'Hangar.link'
-                          ? 'https://hangar.link/fleet/canvas'
-                          : baseSource,
-                    ),
-                    child: RefugeText(
-                      field(photo, 'credit') == 'Hangar.link'
-                          ? 'STARJUMP'
-                          : field(photo, 'credit', 'SC Org.Tools'),
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: cs.onSurfaceVariant,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
+            const SizedBox(height: 12),
           ],
         ),
       ),

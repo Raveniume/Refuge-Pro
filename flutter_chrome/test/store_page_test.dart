@@ -50,6 +50,7 @@ const products = [
   },
 ];
 final calls = <MethodCall>[];
+bool cartUnavailable = false;
 int inLocal = 0, upgradedInCart = 0, waveInCart = 0;
 bool additionalEdition = false,
     uncertainWave = false,
@@ -59,6 +60,8 @@ Future<dynamic> fixture(MethodCall m) async {
   calls.add(m);
   final a = m.arguments as Map;
   switch (m.method) {
+    case 'store.saleCalendar':
+      return false;
     case 'store.products':
       return {
         'products': products,
@@ -157,6 +160,7 @@ Future<dynamic> fixture(MethodCall m) async {
         'ids': [1],
       };
     case 'store.upgradeQuote':
+      if (cartUnavailable) return {'price': r'$40', 'cartUnavailable': true};
       return {'ticket': 'ccu-q', 'price': r'$40', 'inCart': upgradedInCart};
     case 'store.addUpgrade':
       return {'status': 'CONFIRMED', 'message': 'RSI 已确认'};
@@ -216,6 +220,7 @@ void main() {
   setUp(() {
     calls.clear();
     upgradedInCart = 0;
+    cartUnavailable = false;
     inLocal = 0;
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(refugeApi, fixture);
@@ -399,6 +404,29 @@ void main() {
       expect(inLocal, 1);
     },
   );
+  testWidgets('sale calendar exports local waves without changing the cart', (
+    t,
+  ) async {
+    await launch(t);
+    await tap(t, find.text('限量舰船'));
+    await tap(t, find.text('开售提醒'));
+    expect(find.textContaining('UTC'), findsOneWidget);
+    await tap(t, find.byIcon(CupertinoIcons.plus_circle).first);
+    await t.ensureVisible(find.text('导出日历'));
+    await tap(t, find.text('导出日历'));
+    final args =
+        calls.singleWhere((m) => m.method == 'store.saleCalendar').arguments
+            as Map;
+    expect(args['count'], 2);
+    expect(args['interval'], 8);
+    expect(
+      calls.where(
+        (m) => m.method == 'store.add' || m.method == 'store.checkout',
+      ),
+      isEmpty,
+    );
+  });
+
   testWidgets('limited standard ship opens a live offer before checkout', (
     t,
   ) async {
@@ -578,6 +606,25 @@ void main() {
       },
     );
   }
+  testWidgets(
+    'cart failure preserves upgrade price and retry requires a live ticket',
+    (t) async {
+      cartUnavailable = true;
+      await launch(t);
+      await tap(t, find.byTooltip('升级'));
+      await tap(t, find.text('目标舰船'));
+      await tap(t, find.text('Arrow').last);
+      await tap(t, find.text('起始舰船'));
+      await tap(t, find.text('Aurora LX'));
+      expect(find.text(r'$40'), findsOneWidget);
+      expect(find.text('加入购物车'), findsNothing);
+      expect(find.text('官网购物车'), findsOneWidget);
+      cartUnavailable = false;
+      await tap(t, find.text('重试'));
+      expect(find.text('加入购物车'), findsOneWidget);
+      expect(calls.where((m) => m.method == 'store.addUpgrade'), isEmpty);
+    },
+  );
   testWidgets(
     'existing CCU opens the official checkout without adding another',
     (t) async {

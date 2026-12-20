@@ -15,12 +15,14 @@ import '../account_avatar.dart';
 import '../network_photo.dart';
 import '../page_header.dart';
 import '../refuge_preferences.dart';
+import '../refuge_dialogs.dart' show refugeConfirm;
 import '../root_tab_actions.dart';
 import 'secondary_components.dart';
 import 'secondary_data.dart';
 import 'secondary_pages.dart' show TerminalPage;
 
 part 'theme_settings.dart';
+part 'account_gifts.dart';
 
 class FlexibleAccountValue extends StatelessWidget {
   const FlexibleAccountValue(this.value);
@@ -391,7 +393,9 @@ Future<void> _openTool(BuildContext context, RecordMap row) async {
     return;
   }
   final id = field(row, 'id');
-  if (id == 'ships' || id == 'equipment') {
+  if (id == 'gift-redeem') {
+    openPage(context, const _GiftPage());
+  } else if (id == 'ships' || id == 'equipment') {
     openPage(
       context,
       TerminalPage(
@@ -709,7 +713,7 @@ class _SettingsPageState extends State<SettingsPage> {
                 onTap: () => notice(
                   context,
                   '数据来源',
-                  '机库与账户　RSI\n终端资料　Star Citizen Wiki\n舰船配装　Erkul\n制造蓝图　SCM\n任务数据库　SCMDB',
+                  '机库与账户　RSI\n终端资料　Star Citizen Wiki / UEX\n舰船视图　STARJUMP / SC Org.Tools\n舰船模型　RSI\n相关图片　vmxeo\n舰船配装　Erkul\n制造蓝图　SCM\n任务数据库　SCMDB',
                 ),
               ),
             ],
@@ -741,6 +745,22 @@ class _SettingsPageState extends State<SettingsPage> {
         _settingsInset(
           DataGroup(
             children: [
+              DataRowItem(
+                '自动登录',
+                subtitle: info['remember'] == true ? '关闭后删除本机保存的密码' : '验证时开启',
+                trailing: prism.Switch(
+                  value: info['remember'] == true,
+                  semanticLabel: interfaceLabel(context, '自动登录'),
+                  onChanged: (value) => run('remember', () async {
+                    if (value) {
+                      await p.reauthenticate();
+                    } else {
+                      await appCall('app.forgetPassword');
+                    }
+                    if (mounted) await readInfo();
+                  }),
+                ),
+              ),
               DataRowItem(
                 '重新验证账户',
                 onTap: () => run('reauth', p.reauthenticate),

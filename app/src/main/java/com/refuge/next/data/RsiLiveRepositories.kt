@@ -1279,6 +1279,21 @@ class RsiLiveBuybackRepository(
     }
 }
 
+/** Never replace a populated timeline with a failed or truncated page. */
+internal fun validatedPledgeLogPage(response: JSONObject, page: Int, previousCount: Int?): Pair<Int, String> {
+    val data = response.optJSONObject("data")
+    check(data != null && (!response.has("success") || response.opt("success").toString() in setOf("1", "true"))) {
+        "暂时无法更新机库日志"
+    }
+    val pages = data.optInt("pagecount", -1)
+    val rendered = data.opt("rendered") as? String
+    check(pages in 0..200 && (previousCount == null || pages == previousCount) &&
+        page in 1..maxOf(pages, 1) && rendered != null && (pages == 0 || rendered.isNotBlank())) {
+        "暂时无法更新机库日志"
+    }
+    return pages to rendered
+}
+
 /** Persistent cache-first port of the original `api/account/pledgeLog` flow. */
 class RsiLiveHangarLogRepository(
     context: Context,
@@ -1328,12 +1343,10 @@ class RsiLiveHangarLogRepository(
         var pageCount = 1
         while (page <= pageCount && page <= 200) {
             val response = auth.accountPost("api/account/pledgeLog", JSONObject().put("page", page))
-            val data = response.optJSONObject("data") ?: error("机库日志响应为空")
-            pageCount = data.getInt("pagecount")
-            check(pageCount in 0..200) { "RSI 日志分页信息无效" }
-            val rendered = data.getString("rendered")
+            val (pages, rendered) = validatedPledgeLogPage(response, page, pageCount.takeIf { page > 1 })
+            pageCount = pages
             val parsed = parseRenderedLog(rendered)
-            check(parsed.isNotEmpty() || (pageCount <= 1 && Jsoup.parse(rendered).text().isBlank())) { "RSI 日志解析失败" }
+            check(parsed.isNotEmpty() || (pageCount == 0 && Jsoup.parse(rendered).text().isBlank())) { "暂时无法更新机库日志" }
             result += parsed
             page++
         }
@@ -2453,7 +2466,6 @@ class RsiLiveUtilityRepository(
         when (toolId) {
             "crowdfunding" -> crowdfunding()
             "referrals" -> referralSummary()
-            "gift-redeem" -> promotionCodes()
             "social" -> socialSummary()
             else -> fallback.detail(toolId)
         }
@@ -2588,22 +2600,6 @@ class RsiLiveUtilityRepository(
     }.getOrElse { error ->
         Log.w("RefugeUtilityAudit", "Spectrum identify failed")
         fallback.detail("social")
-    }
-
-    private suspend fun promotionCodes(): ToolDetail = withContext(Dispatchers.IO) {
-        val request = Request.Builder().url("https://biaoju.site:6188/promotion/all")
-            .header("User-Agent", "RefugeNext/1.0").build()
-        val rows = client.newCall(request).execute().use { response ->
-            if (!response.isSuccessful) error("礼物目录请求失败：${response.code}")
-            val array = org.json.JSONArray(response.body?.string().orEmpty())
-            buildList {
-                for (index in 0 until array.length()) {
-                    val item = array.optJSONObject(index) ?: continue
-                    add("可领取奖励 ${index + 1}" to item.optString("chinese_title").ifBlank { item.optString("code") })
-                }
-            }
-        }
-        ToolDetail("gift-redeem", rows.ifEmpty { listOf("状态" to "当前无可领取奖励") })
     }
 
     private fun getJson(url: String): JSONObject {

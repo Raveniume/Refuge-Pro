@@ -1,5 +1,15 @@
 # Changelog
 
+## 4.7.0 (2026-12-20)
+
+- Automatic sign-in is optional. Android Keystore protects the locally encrypted password. The app retries after a confirmed session expiry and prompts for verification codes. Disabling the option or signing out removes the saved password.
+- Hangar details scroll cleanly under the title. Saved log entries remain visible during refresh. Owned upgrades show both ship values, melt and savings, with filters and sorting. The planner has a shorter cost summary.
+- The RSI web cart accepts drags. A cart read failure preserves the upgrade quote and blocks adding items until the cart can be verified. Promotion and Luminalia rewards require individual confirmation.
+- Updated dimensions for M80, Command Module and ATLS. Directional previews load in advance. The experimental 3D viewer fetches public models on demand and uses projected colors and material shading. Drag to orbit, pinch to zoom and double-tap to reset.
+- Browse factory equipment and the ships that carry it, including linked offers and paints. The directory merges duplicate entries and loads subsequent pages on scroll. Updated blueprint controls and mount hierarchy. Offline fittings cover 230 ships.
+- Export 1 to 8 limited ship sale waves as a calendar file. The live Erkul catalog returned HTTP 403 on the emulator. Offline fittings use the bundled data.
+- RSI returned an anonymous session during testing. Private hangar, Spectrum, live sign-in recovery and checkout with items remain unverified. No purchases or redemptions were submitted. The shared emulator stalled on restart. Final device regression and performance checks are incomplete.
+
 ## 4.6.1 (2026-12-12)
 
 - Overview now combines ship art and measurements. Each ship uses its own Hangar Link scale. Dimension lines and arrows sit behind the hull. Corrected several fallback axes and stopped view swipes at the first and last angles.

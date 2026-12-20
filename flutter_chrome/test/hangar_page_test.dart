@@ -9,12 +9,14 @@ import 'package:refuge_chrome/app_api.dart';
 import 'package:refuge_chrome/catalog_controls.dart';
 import 'package:refuge_chrome/pages/hangar_page.dart';
 import 'package:refuge_chrome/refuge_preferences.dart';
+import 'package:refuge_chrome/refuge_dialogs.dart';
 import 'package:refuge_chrome/strings.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   final calls = <MethodCall>[];
   var logCount = 1;
+  var logFailure = false;
   final fixture = <String, dynamic>{
     'name': 'RSI Aurora',
     'original': 'RSI Aurora',
@@ -60,9 +62,15 @@ void main() {
   setUp(() {
     calls.clear();
     logCount = 1;
+    logFailure = false;
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(refugeApi, (call) async {
           calls.add(call);
+          if (call.method == 'hangar.logs' &&
+              call.arguments['cacheOnly'] == false &&
+              logFailure) {
+            throw PlatformException(code: 'empty', message: '机库日志响应为空');
+          }
           return switch (call.method) {
             'hangar.plannerSources' => {'updated': true},
             'app.settings' => {'translation': true},
@@ -158,6 +166,7 @@ void main() {
     addTearDown(t.view.reset);
     await t.pumpWidget(
       prism.PrismApp(
+        darkTheme: prism.ThemeData(brightness: Brightness.dark),
         locale: const Locale('zh', 'CN'),
         supportedLocales: const [Locale('zh', 'CN')],
         localizationsDelegates: const [
@@ -577,6 +586,150 @@ void main() {
   );
 
   testWidgets(
+    'a stale log keeps loaded records without presenting the transport exception',
+    (t) async {
+      logFailure = true;
+      await open(t);
+      await t.tap(
+        find
+            .byWidgetPredicate(
+              (w) => w is prism.AppBarActionButton && w.data.tooltip == '机库日志',
+            )
+            .first,
+      );
+      await t.pumpAndSettle();
+      expect(find.text('单件日志'), findsOneWidget);
+      expect(find.text('机库日志响应为空'), findsNothing);
+      expect(find.text('显示上次的机库日志'), findsNothing);
+      final refresh = find.bySemanticsLabel('刷新').hitTestable().last;
+      await t.tap(refresh);
+      await t.pumpAndSettle();
+      expect(find.text('显示上次的机库日志'), findsOneWidget);
+      expect(find.text('单件日志'), findsOneWidget);
+      logFailure = false;
+      await t.tap(refresh);
+      await t.pumpAndSettle();
+      expect(find.text('显示上次的机库日志'), findsNothing);
+      expect(find.text('单件日志'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'owned CCUs keep separate pledge IDs, endpoint prices, discounts, filters and order',
+    (t) async {
+      final upgrades = [
+        for (final id in [801, 802, 803])
+          {
+            ...fixture,
+            'id': id,
+            'upgrade': true,
+            'name': 'CCU $id',
+            'from': id == 803 ? '银河' : '奥罗拉',
+            'rawFrom': id == 803 ? 'Galaxy' : 'Aurora',
+            'to': id == 803 ? '600i 旅行版' : '箭矢',
+            'canApply': id != 802,
+            'fromPrice': id == 803 ? r'$400' : r'$30',
+            'toPrice': id == 803 ? r'$435' : r'$75',
+            'price': id == 803 ? r'$10' : r'$45',
+            'savings': id == 803 ? r'$25' : r'$0',
+          },
+      ];
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(
+            refugeApi,
+            (call) async => call.method == 'hangar.list'
+                ? {
+                    'groups': [
+                      {'quantity': 2, 'members': upgrades.take(2).toList()},
+                      {
+                        'quantity': 1,
+                        'members': [upgrades.last],
+                      },
+                    ],
+                    'heroes': [],
+                  }
+                : <String, dynamic>{},
+          );
+      await open(t);
+      await t.tap(find.text('升级'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('机库 CCU 3'));
+      await t.pumpAndSettle();
+      expect(find.text('#801'), findsOneWidget);
+      expect(find.text('#802'), findsOneWidget);
+      expect(
+        t.getTopLeft(find.text('#801')).dy,
+        lessThan(t.getTopLeft(find.text('#803')).dy),
+      );
+      await t.tap(find.text('排序').hitTestable());
+      await t.pumpAndSettle();
+      await t.tap(find.text('节约从高到低').hitTestable());
+      await t.pumpAndSettle();
+      expect(
+        t.getTopLeft(find.text('#803')).dy,
+        lessThan(t.getTopLeft(find.text('#801')).dy),
+      );
+      await t.tap(find.text('筛选').hitTestable());
+      await t.pumpAndSettle();
+      await t.tap(find.text('有优惠'));
+      await t.pumpAndSettle();
+      expect(find.text('#801'), findsNothing);
+      expect(find.text(r'$400'), findsOneWidget);
+      expect(find.text(r'$435'), findsOneWidget);
+      expect(find.text(r'可融 $10'), findsOneWidget);
+      expect(find.text(r'节约 $25'), findsOneWidget);
+      await t.enterText(find.byType(EditableText).last, 'Galaxy');
+      await t.pumpAndSettle();
+      expect(find.text('#803'), findsOneWidget);
+      await t.tap(find.text('#803'));
+      await t.pumpAndSettle();
+      expect(find.text('物品详情'), findsOneWidget);
+      final sheet = find.byType(RefugeSheetPanel);
+      // The header and the audit rows both identify this exact pledge.
+      expect(
+        find.descendant(of: sheet, matching: find.text('#803')),
+        findsNWidgets(2),
+      );
+      expect(
+        find.descendant(of: sheet, matching: find.text('#801')),
+        findsNothing,
+      );
+      expect(t.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'dark detail fades against its actual sheet surface while scrolling',
+    (t) async {
+      t.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
+      addTearDown(t.platformDispatcher.clearPlatformBrightnessTestValue);
+      await open(t);
+      await t.tap(find.text('RSI Aurora'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('#105'));
+      await t.pumpAndSettle();
+      final panel = find.byType(RefugeSheetPanel).last;
+      expect(
+        t.widget<RefugeSheetPanel>(panel).edgeColor,
+        const Color(0xff2c2c2e),
+      );
+      final list = find
+          .descendant(of: panel, matching: find.byType(ListView))
+          .last;
+      final gesture = await t.startGesture(t.getCenter(list));
+      await gesture.moveBy(const Offset(0, -170));
+      await t.pump();
+      await gesture.moveBy(const Offset(0, -110));
+      await t.pump();
+      await t.pump();
+      expect(t.takeException(), isNull);
+      await gesture.up();
+      await t.pumpAndSettle();
+      expect(find.text('物品详情').hitTestable(), findsOneWidget);
+    },
+  );
+
+  testWidgets(
     'log timeline keeps its title and scrolls across both page boundaries',
     (t) async {
       logCount = 84;
@@ -727,6 +880,10 @@ void main() {
       await t.tap(find.text('计算升级路线'));
       await t.pumpAndSettle();
       expect(find.text('预估 CCU 链可融价值'), findsOneWidget);
+      expect(find.textContaining('≈'), findsNothing);
+      expect(find.text('起始舰船现价'), findsNothing);
+      expect(find.text('补入金额'), findsOneWidget);
+      expect(find.text('预计总优惠'), findsOneWidget);
       expect(find.text('CCU 链可融价值'), findsNothing);
     },
   );

@@ -256,6 +256,8 @@ class _RefugeShellState extends State<RefugeShell> {
       prism.CardPageRoute<bool>(
         builder: (context) => LoginPage(
           emailDraft: settings['emailDraft'] as String? ?? '',
+          recoveryStep: settings['recoveryStep'] as String?,
+          remember: settings['remember'] == true,
           onAuthenticated: () => Navigator.pop(context, true),
           onCancel: () => Navigator.pop(context, false),
         ),

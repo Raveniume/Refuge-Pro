@@ -1,3 +1,5 @@
+import 'dart:async';
+import 'package:prism_ui/prism_ui.dart' as prism;
 import '../interface_language.dart';
 // ignore_for_file: deprecated_member_use
 import 'package:flutter/cupertino.dart';
@@ -12,8 +14,12 @@ class LoginPage extends StatefulWidget {
     required this.emailDraft,
     required this.onAuthenticated,
     this.onCancel,
+    this.recoveryStep,
+    this.remember = false,
   });
   final String emailDraft;
+  final String? recoveryStep;
+  final bool remember;
   final VoidCallback onAuthenticated;
   final VoidCallback? onCancel;
   @override
@@ -24,7 +30,10 @@ class _LoginPageState extends State<LoginPage> with WidgetsBindingObserver {
   late String _email = widget.emailDraft;
   final _password = TextEditingController();
   String _code = '', _captcha = '', _message = '';
-  bool _verifying = false, _needsCaptcha = false, _busy = false;
+  late bool _remember = widget.remember;
+  late bool _verifying = widget.recoveryStep == 'NEED_CODE';
+  late bool _resumeCaptcha = widget.recoveryStep == 'NEED_CAPTCHA';
+  bool _needsCaptcha = false, _busy = false, _authenticated = false;
   int _reset = 0, _generation = 0;
   Uint8List? _image;
 
@@ -33,6 +42,10 @@ class _LoginPageState extends State<LoginPage> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     markFirstContentReady();
+    if (_resumeCaptcha) {
+      _needsCaptcha = true;
+      unawaited(_loadCaptcha());
+    }
   }
 
   @override
@@ -53,12 +66,31 @@ class _LoginPageState extends State<LoginPage> with WidgetsBindingObserver {
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    if (!_authenticated && (_generation > 0 || widget.recoveryStep != null)) {
+      unawaited(_discardChallenge());
+    }
     _password.dispose();
     super.dispose();
   }
 
+  Future<void> _discardChallenge() async {
+    try {
+      await appCall<void>('app.cancelChallenge');
+    } on PlatformException {
+      // Native challenges are also discarded on a fresh sign-in.
+    } on MissingPluginException {
+      // The host may have been detached during disposal.
+    }
+  }
+
   Future<void> _loadCaptcha() async {
-    final image = await appCall<Uint8List?>('app.captcha');
+    Uint8List? image;
+    try {
+      image = await appCall<Uint8List?>('app.captcha');
+    } on PlatformException {
+      if (mounted) setState(() => _message = '连接失败，请重试');
+      return;
+    }
     if (mounted)
       setState(() {
         _needsCaptcha = true;
@@ -72,7 +104,7 @@ class _LoginPageState extends State<LoginPage> with WidgetsBindingObserver {
     if (_verifying
         ? _code.trim().isEmpty
         : (_email.trim().isEmpty ||
-              _password.text.isEmpty ||
+              (!_resumeCaptcha && _password.text.isEmpty) ||
               (_needsCaptcha && _captcha.trim().isEmpty))) {
       setState(
         () => _message = _verifying || _needsCaptcha ? '请输入验证码' : '请输入邮箱和密码',
@@ -87,19 +119,24 @@ class _LoginPageState extends State<LoginPage> with WidgetsBindingObserver {
     try {
       final result = _verifying
           ? await appMap('app.verify', {'code': _code.trim()})
+          : _resumeCaptcha
+          ? await appMap('app.recoveryCaptcha', {'captcha': _captcha.trim()})
           : await appMap('app.login', {
               'email': _email.trim(),
               'password': _password.text,
+              if (_remember) 'remember': true,
               if (_needsCaptcha) 'captcha': _captcha.trim(),
             });
       if (!mounted || generation != _generation) return;
       if (result['step'] == 'AUTHENTICATED') {
         _password.clear();
+        _authenticated = true;
         widget.onAuthenticated();
       } else if (result['step'] == 'NEED_CODE') {
         _password.clear();
         setState(() {
           _verifying = true;
+          _resumeCaptcha = false;
           _needsCaptcha = false;
           _code = '';
         });
@@ -150,7 +187,15 @@ class _LoginPageState extends State<LoginPage> with WidgetsBindingObserver {
             'reset': _reset,
           }),
           onEvent: (event, value) {
-            if (event == 'email') _email = value;
+            if (event == 'email') {
+              if (_remember &&
+                  _email.isNotEmpty &&
+                  _email.toLowerCase() == widget.emailDraft.toLowerCase() &&
+                  value.toLowerCase() != _email.toLowerCase()) {
+                setState(() => _remember = false);
+              }
+              _email = value;
+            }
             if (event == 'input') {
               if (code) {
                 _code = value;
@@ -197,8 +242,41 @@ class _LoginPageState extends State<LoginPage> with WidgetsBindingObserver {
                 ),
                 child: _verifying
                     ? editor(key: 'code', credentials: false, code: true)
+                    : _resumeCaptcha
+                    ? RefugeText(_email)
                     : editor(key: 'credentials', credentials: true),
               ),
+              if (!_verifying && !_resumeCaptcha) ...[
+                const SizedBox(height: 14),
+                Row(
+                  children: [
+                    const Expanded(
+                      child: RefugeText(
+                        '自动登录',
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                    prism.Switch(
+                      value: _remember,
+                      semanticLabel: interfaceLabel(context, '自动登录'),
+                      onChanged: (value) {
+                        if (!_busy) setState(() => _remember = value);
+                      },
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                RefugeText(
+                  '在本机加密保存密码，登录失效后自动重试。',
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: prism.Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
               if (_needsCaptcha && !_verifying) ...[
                 const SizedBox(height: 12),
                 CupertinoButton(
@@ -224,9 +302,13 @@ class _LoginPageState extends State<LoginPage> with WidgetsBindingObserver {
               const SizedBox(height: 22),
               CupertinoButton.filled(
                 onPressed: _busy ? null : _submit,
-                disabledColor: CupertinoTheme.of(context).primaryColor.withValues(alpha: .72),
+                disabledColor: CupertinoTheme.of(
+                  context,
+                ).primaryColor.withValues(alpha: .72),
                 child: _busy
-                    ? const CupertinoActivityIndicator(color: CupertinoColors.white)
+                    ? const CupertinoActivityIndicator(
+                        color: CupertinoColors.white,
+                      )
                     : RefugeText(_verifying ? '验证' : '登录'),
               ),
               if (widget.onCancel != null)
@@ -234,12 +316,16 @@ class _LoginPageState extends State<LoginPage> with WidgetsBindingObserver {
                   onPressed: _busy ? null : widget.onCancel,
                   child: const RefugeText('取消'),
                 ),
-              if (_verifying)
+              if (_verifying || _resumeCaptcha)
                 CupertinoButton(
                   onPressed: _busy
                       ? null
                       : () => setState(() {
                           _verifying = false;
+                          _resumeCaptcha = false;
+                          _needsCaptcha = false;
+                          _captcha = '';
+                          unawaited(_discardChallenge());
                           _code = '';
                           _message = '';
                         }),

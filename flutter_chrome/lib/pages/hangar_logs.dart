@@ -61,6 +61,7 @@ class _PledgeLogPageState extends State<_PledgeLogPage> {
   String? kind, expanded;
   int epoch = 0, total = 0, revision = 0;
   bool loading = true, paging = false, pageFailed = false;
+  bool stale = false;
 
   @override
   void initState() {
@@ -77,7 +78,7 @@ class _PledgeLogPageState extends State<_PledgeLogPage> {
         'offset': offset,
       });
 
-  Future<void> _load({bool refresh = false}) async {
+  Future<void> _load({bool refresh = false, bool manual = false}) async {
     final generation = ++epoch;
     bool current() => mounted && generation == epoch;
     setState(() {
@@ -116,13 +117,26 @@ class _PledgeLogPageState extends State<_PledgeLogPage> {
       }
       setState(() {
         revision++;
+        stale = false;
         paging = false;
         rows = next;
         total = size;
         types = fresh['types'] as List? ?? [];
       });
     } catch (e) {
-      if (current()) setState(() => error = _error(e));
+      if (!current()) return;
+      if (e is PlatformException && e.code == 'rsi_session_expired') {
+        const SessionReadStatus(expired: true).dispatch(context);
+      }
+      setState(() {
+        stale = true;
+        // Keep the timeline and any open entry anchored after background failure.
+        if (rows.isEmpty) {
+          error = '暂时无法更新机库日志';
+        } else if (manual) {
+          error = '显示上次的机库日志';
+        }
+      });
     } finally {
       if (current()) setState(() => loading = false);
     }
@@ -144,7 +158,7 @@ class _PledgeLogPageState extends State<_PledgeLogPage> {
     } catch (e) {
       if (current())
         setState(() {
-          error = _error(e);
+          error = '暂时无法更新机库日志';
           pageFailed = true;
         });
     } finally {
@@ -207,23 +221,27 @@ class _PledgeLogPageState extends State<_PledgeLogPage> {
                 CupertinoButton(
                   padding: const EdgeInsets.symmetric(horizontal: 10),
                   minimumSize: const Size(44, 44),
-                  onPressed: loading ? null : () => _load(refresh: true),
-                  child: const Icon(
-                    CupertinoIcons.refresh,
+                  onPressed: loading
+                      ? null
+                      : () => _load(refresh: true, manual: true),
+                  child: Icon(
+                    stale
+                        ? CupertinoIcons.refresh_circled
+                        : CupertinoIcons.refresh,
                     size: 20,
-                    semanticLabel: '刷新',
+                    semanticLabel: interfaceLabel(c, '刷新'),
                   ),
                 ),
               ],
             ),
           ),
-          if (error.isNotEmpty) _muted(c, error),
+          if (error.isNotEmpty && rows.isNotEmpty) _muted(c, error),
           Expanded(
             child: rows.isEmpty
                 ? Center(
                     child: loading
                         ? const CupertinoActivityIndicator()
-                        : const RefugeText('没有符合条件的记录'),
+                        : RefugeText(error.isNotEmpty ? error : '没有符合条件的记录'),
                   )
                 : _LogList(
                     listKey: ValueKey((kind, query)),

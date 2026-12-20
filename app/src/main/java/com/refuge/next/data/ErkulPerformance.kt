@@ -65,10 +65,17 @@ internal fun fireRateHz(fire: JSONObject): Double = when (fire.optString("kind")
     else -> 0.0
 }
 
+// Schema 8 can encode a beam as a scalar or a per-damage-type breakdown.
+private fun beamDps(fire: JSONObject): Double {
+    fire.number("damagePerSecond")?.let { return it }
+    val damage = fire.obj("damagePerSecond")
+    return damage.keys().asSequence().sumOf { damage.number(it) ?: 0.0 }
+}
+
 internal fun weaponBurst(item: JSONObject): Double {
     val weapon = item.obj("weapon")
     val fire = weapon.objects("fireActions").firstOrNull() ?: return 0.0
-    if (fire.optString("kind") == "beam") return fire.number("damagePerSecond") ?: 0.0
+    if (fire.optString("kind") == "beam") return beamDps(fire)
     val alpha = weaponAlphaMax(item) ?: return 0.0
     return alpha * fireRateHz(fire)
 }
@@ -94,7 +101,7 @@ internal fun weaponSustained(item: JSONObject, poolRatio: Double): Double {
     val fire = weapon.objects("fireActions").firstOrNull() ?: return 0.0
     val rate = fireRateHz(fire)
     val alpha = weaponAlphaMax(item) ?: return if (fire.optString("kind") == "beam") {
-        fire.number("damagePerSecond") ?: 0.0
+        beamDps(fire)
     } else 0.0
     if (rate <= 0.0 || alpha <= 0.0) return 0.0
 
@@ -223,19 +230,40 @@ internal fun calculateErkulMetrics(ship: JSONObject, slots: List<ErkulSlot>, dra
     val quantum = quantumItem?.obj("qdrive")
     val fuel = ship.obj("precomputed").obj("fuel").number("quantumCapacity")
     val burn = quantumItem?.let(::quantumFuelPerGm)
+    val nav = draft.optString("flightMode") == "NAV"
+    val factorySlots = if (draft.obj("overrides").length() > 0) resolveErkulSlots(ship, null, JSONObject()) else slots
+    val originalGuns = factorySlots.filter { it.original?.optString("type") == "WeaponGun" }
+    // Erkul accounts for bespoke firing modes in its vessel-level burst figures.
+    // Use those figures only while every original gun is active in its original slot.
+    val factoryDps = ship.obj("precomputed").obj("dps").takeIf {
+        !nav && draft.optString("gimbalMode") != "GIMBAL" &&
+            weapons.size == originalGuns.size && weapons.zip(originalGuns).all { (gun, original) ->
+                gun.path == original.path && gun.item?.optString("className") == original.original?.optString("className")
+            }
+    }
+    // Catalog DPS is rounded to a whole unit. Retain the exact gun total
+    // when it agrees at that precision so gimbal scaling stays continuous.
+    fun burstFor(key: String, guns: List<ErkulSlot>): Double {
+        val measured = guns.sumOf { weaponBurst(weaponForMode(it.item!!, draft)) }
+        val published = factoryDps?.number(key) ?: return measured
+        return if (kotlin.math.abs(published - measured) <= .500001) measured else published
+    }
+    val shieldSlots = active.filter { !nav && it.item?.optString("type") == "Shield" &&
+        (!draft.has("powerSegments") && draft.strings("disabled").isEmpty() || allocation.supplied(it.path) > 0) }
     return ErkulMetrics(
-        burst = weapons.sumOf { weaponBurst(weaponForMode(it.item!!, draft)) },
+        burst = burstFor("burst", weapons),
         sustained = weapons.sumOf { weaponSustained(weaponForMode(it.item!!, draft), ratio) },
-        pilotBurst = weapons.filter { it.pilot }.sumOf { weaponBurst(weaponForMode(it.item!!, draft)) },
-        shield = active.filter { allocation.supplied(it.path) > 0 }.sumOf { it.item!!.obj("shield").number("maxShieldHealth") ?: 0.0 },
-        shieldRegen = active.sumOf { (it.item!!.obj("shield").number("maxShieldRegen") ?: 0.0) * powerOutputRatio(it.item, allocation.supplied(it.path)) },
+        pilotBurst = burstFor("pilotBurst", weapons.filter { erkulWeaponLocation(it) == "pilot" }),
+        shield = shieldSlots.sumOf { it.item!!.obj("shield").number("maxShieldHealth") ?: 0.0 },
+        shieldRegen = shieldSlots.sumOf { (it.item!!.obj("shield").number("maxShieldRegen") ?: 0.0) * powerOutputRatio(it.item, allocation.supplied(it.path)) },
         power = power,
         powerUsed = allocation.used.toDouble(),
         cooling = cooling,
         coolingUsed = coolingUsed,
-        mass = (ship.obj("precomputed").number("massFixedKg") ?: 0.0) + slots.sumOf {
-            (it.item?.number("mass") ?: 0.0) - (it.original?.number("mass") ?: 0.0)
-        },
+        // Removed assemblies may have entire subtrees absent from the current slots.
+        mass = (ship.obj("precomputed").number("massFixedKg") ?: 0.0) +
+            slots.sumOf { it.item?.number("mass") ?: 0.0 } -
+            factorySlots.sumOf { it.original?.number("mass") ?: 0.0 },
         quantumSpeed = quantum?.obj("params")?.number("driveSpeed"),
         quantumRange = if (fuel != null && burn != null && burn > 0) fuel / burn else null,
         weaponPool = fixedPool, weaponDemand = demand,

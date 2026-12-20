@@ -28,6 +28,15 @@ class TerminalKnowledgeTest {
         assertEquals("Details", previous.text(row, "description"))
         assertEquals("<EM4>材料</EM4>\n下一行", catalog.markedText(row, "description", true))
     }
+    @Test fun unchangedMissionCopyCanSurviveAnUpdateButAllVariablesMustSurvive() {
+        val catalog = MissionCatalog("5.0.0-live.22", JSONObject(), JSONObject(
+            """{"version":"4.10.3-live.1","keys":{"a":{"en":"[DEST] Errand","tr":"[DEST] 跑腿"},
+              "b":{"en":"[DEST] Errand","tr":"[SOURCE] 跑腿"},"c":{"en":"[DEST] Errand","tr":"跑腿"}}}"""))
+        assertEquals("[DEST] 跑腿", catalog.translated("a", "[DEST] Errand"))
+        assertEquals("[DEST] Errand", catalog.translated("b", "[DEST] Errand"))
+        assertEquals("[DEST] Errand", catalog.translated("c", "[DEST] Errand"))
+        assertEquals("[DEST] Pickup", catalog.translated("a", "[DEST] Pickup"))
+    }
     @Test fun blueprintQualityInterpolatesWithinTheSelectedRange() {
         val option = JSONObject("""{"modifiers":[{"property":"HP","property_cn":"完整性","modifierType":"multiplicative","startQuality":0,"endQuality":500,"modifierAtStart":0.8,"modifierAtEnd":1.0},{"property":"HP","property_cn":"完整性","modifierType":"multiplicative","startQuality":501,"endQuality":1000,"modifierAtStart":1.0,"modifierAtEnd":1.2}]}""")
         assertEquals(-20.0, blueprintModifiers(option, 0).single().second, .001)

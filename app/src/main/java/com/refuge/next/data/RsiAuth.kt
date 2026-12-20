@@ -17,7 +17,7 @@ import org.json.JSONObject
 
 internal class RsiStoreThrottled : IllegalStateException("RSI 商店暂时限制请求，请稍后刷新")
 
-/** Persisted RSI session. Passwords are intentionally never stored. */
+/** Persisted RSI session. The optional encrypted sign-in secret is kept separate. */
 data class RsiSession(
     val email: String,
     val device: String,
@@ -62,7 +62,42 @@ interface RsiAuthRepository {
 class RsiAuthDataSource(context: Context) : RsiAuthRepository, CatalogCartGateway {
     private val prefs = context.getSharedPreferences("refuge_rsi_session", Context.MODE_PRIVATE)
 
-    fun loginEmailDraft(): String = prefs.getString(KEY_LOGIN_EMAIL_DRAFT, "").orEmpty()
+    private val vault = RsiRememberedLogin()
+    private var pendingEnvelope: String? = null
+    private var pendingGeneration = -1L
+    private var restoring: RsiSession? = null
+    @Volatile var recoveryStep: RsiLoginStep? = null
+        private set
+
+    fun remembersPassword() = prefs.contains(KEY_SECRET) && session() != null
+    fun rememberForDraft(): Boolean = remembersPassword() &&
+        session()?.email?.equals(loginEmailDraft(), ignoreCase = true) == true
+
+    internal suspend fun signOut() = signInLock.withLock { logout() }
+
+    fun loginEmailDraft(): String = if (recoveryStep != null) session()?.email.orEmpty()
+        else prefs.getString(KEY_LOGIN_EMAIL_DRAFT, "").orEmpty()
+
+    suspend fun forgetPassword() = signInLock.withLock {
+        clearChallenge()
+        check(prefs.edit().remove(KEY_SECRET).remove(KEY_RETRY_AT).commit())
+    }
+
+    suspend fun cancelChallenge() = signInLock.withLock { clearChallenge() }
+
+    private fun clearChallenge() {
+        recoveryStep = null
+        restoring = null
+        pendingEnvelope = null
+        pendingGeneration = -1L
+        challengeJar.clear()
+        pendingEmail = ""
+        pendingDevice = ""
+        pendingToken = ""
+        cookieToken = ""
+        cookieDevice = ""
+        loginSiteCookies.clear()
+    }
 
     fun saveLoginEmailDraft(email: String) {
         prefs.edit().putString(KEY_LOGIN_EMAIL_DRAFT, email.trim()).apply()
@@ -95,7 +130,8 @@ class RsiAuthDataSource(context: Context) : RsiAuthRepository, CatalogCartGatewa
             chain.proceed(outgoing)
         }
         .build() }
-    private val challengeClient by lazy { client.newBuilder().cookieJar(challengeJar).build() }
+    private val challengeClient by lazy { client.newBuilder().cookieJar(challengeJar)
+        .followRedirects(false).followSslRedirects(false).retryOnConnectionFailure(false).build() }
     private val anonymousStoreClient by lazy { client.newBuilder().cookieJar(CookieJar.NO_COOKIES).build() }
     private val jsonType = "application/json; charset=utf-8".toMediaType()
     private val upgradeMutation = Mutex()
@@ -125,16 +161,16 @@ class RsiAuthDataSource(context: Context) : RsiAuthRepository, CatalogCartGatewa
     internal suspend fun upgradeCartQuantity(quote: UpgradePriceQuote, owner: String): Int = withContext(Dispatchers.IO) {
         check(currentAccountSnapshotKey() == owner) { "账户已变更，请重新选择升级" }
         val active = refreshCsrfToken()
-        val response = executeGraphql("""
+        val response = accountReadWithRenewal(active, """
             query UpgradeCartContents {
-              account { isAnonymous ... on RsiAuthenticatedAccount { email } }
+              account { isAnonymous ... on RsiAuthenticatedAccount { email nickname username } }
               store(name: "pledge") { cart { lineItems { qty ... on ShipUpgradeLineItem {
                 upgrade { fromShipId toShipId toSkuId }
               } } } }
             }
-        """.trimIndent(), JSONObject(), active)
-        check(currentAccountSnapshotKey() == owner && authenticatedAccountRead(response, active)) { "无法核对当前账户的官网购物车" }
+        """.trimIndent())
         check((response.optJSONArray("errors")?.length() ?: 0) == 0) { "官网购物车暂时无法读取" }
+        check(currentAccountSnapshotKey() == owner && authenticatedAccountRead(response, active)) { "官网购物车账户未确认，请重新登录 RSI" }
         val rows = response.getJSONObject("data").getJSONObject("store").getJSONObject("cart").getJSONArray("lineItems")
         (0 until rows.length()).sumOf { index ->
             val row = rows.getJSONObject(index)
@@ -234,10 +270,11 @@ class RsiAuthDataSource(context: Context) : RsiAuthRepository, CatalogCartGatewa
     }
 
     private fun mutationPost(endpoint: String, body: JSONObject, expectedAccount: String,
-        referer: String = "pledge-store/ship-upgrades"): JSONObject {
+        referer: String = "pledge-store/ship-upgrades", generation: Long? = null): JSONObject {
         check(currentAccountSnapshotKey() == expectedAccount) { "账户已变更，请重新确认" }
         val active = session() ?: error("请先登录 RSI")
-        val request = Request.Builder().url(BASE_URL + endpoint)
+        check(accountSnapshotKey(active.email) == expectedAccount && (generation == null || active.generation == generation)) { "账户已变更，请重新确认" }
+        val request = Request.Builder().url(BASE_URL + endpoint).tag(RsiSession::class.java, active)
             .post(singleUseRsiBody(body.toString().toRequestBody(jsonType)))
             .header("User-Agent", USER_AGENT)
             .header("Referer", BASE_URL + referer)
@@ -292,54 +329,74 @@ class RsiAuthDataSource(context: Context) : RsiAuthRepository, CatalogCartGatewa
     }
 
     override suspend fun login(email: String, password: String, captcha: String?): RsiLoginResult =
+        signIn(email, password, captcha, remember = false)
+
+    internal suspend fun signIn(email: String, password: String, captcha: String?, remember: Boolean): RsiLoginResult =
         withContext(Dispatchers.IO) {
-            if (email.isBlank() || password.isBlank()) {
-                return@withContext RsiLoginResult(RsiLoginStep.FAILED, "请输入邮箱和密码")
+            signInLock.withLock {
+                if (email.isBlank() || password.isBlank())
+                    return@withLock RsiLoginResult(RsiLoginStep.FAILED, "请输入邮箱和密码")
+                if (captcha.isNullOrBlank()) beginSignIn(email)
+                check(restoring == null && pendingEmail == email) { "请重新登录 RSI" }
+                pendingEnvelope = if (remember) try {
+                    vault.seal(email, password)
+                } catch (_: Exception) {
+                    return@withLock RsiLoginResult(RsiLoginStep.FAILED, "无法加密保存密码，请关闭自动登录后重试")
+                } else null
+                sendPassword(password, captcha)
             }
-            // A blank captcha means a fresh first step. Discard any persisted
-            // half-finished challenge so a restarted app cannot reuse an old
-            // token/device pair with a new image.
-            if (captcha.isNullOrBlank()) {
-                challengeJar.clear()
-                pendingToken = ""
-                // Do not invent a device id here. RSI creates the challenge
-                // and binds it to the current HTTP session; a client-created
-                // id can make a correct captcha fail on the retry.
-                pendingDevice = ""
-                cookieToken = ""
-                cookieDevice = ""
-                loginSiteCookies.clear()
-                savePending()
-            }
-            // Do not invent a device header for the captcha challenge. RSI
-            // assigns the device only when it returns one in the response;
-            // sending a client-generated value binds the image to a different
-            // challenge and makes an otherwise valid answer fail.
-            val device = pendingDevice
-            pendingEmail = email
-            pendingDevice = device
-            savePending()
-            val body = JSONObject()
-                .put("username", email)
-                .put("password", password)
-                .put("captcha", captcha)
-                .put("remember", true)
-            val response = request("api/launcher/v3/signin", body)
-            parseLogin(response, email, device)
         }
 
+    private fun beginSignIn(email: String) {
+        clearChallenge()
+        pendingGeneration = prefs.getLong(KEY_GENERATION, 0)
+        pendingEmail = email
+        // Reuse a real trusted device for this account only. Never invent a device ID.
+        pendingDevice = session()?.takeIf { it.email.equals(email, true) }?.device.orEmpty()
+        if (pendingDevice.isNotBlank()) {
+            val url = BASE_URL.toHttpUrl()
+            Cookie.parse(url, "_rsi_device=$pendingDevice; Path=/; Secure")?.let {
+                challengeJar.saveFromResponse(url, listOf(it))
+            }
+        }
+        savePending()
+    }
+
+    private fun sendPassword(password: String, captcha: String?): RsiLoginResult {
+        val body = JSONObject().put("username", pendingEmail).put("password", password)
+            .put("captcha", captcha).put("remember", true)
+        return parseLogin(request("api/launcher/v3/signin", body), pendingEmail, pendingDevice)
+    }
+
+    internal suspend fun answerCaptcha(captcha: String) = withContext(Dispatchers.IO) {
+        signInLock.withLock {
+            val origin = restoring ?: throw RsiWebSessionExpired()
+            check(recoveryStep == RsiLoginStep.NEED_CAPTCHA && captcha.isNotBlank() &&
+                session()?.generation == origin.generation) { "请重新登录 RSI" }
+            sendPassword(vault.open(origin.email, checkNotNull(pendingEnvelope)), captcha)
+        }
+    }
+
     override suspend fun verifyCode(code: String): RsiLoginResult = withContext(Dispatchers.IO) {
-        if (code.isBlank()) return@withContext RsiLoginResult(RsiLoginStep.FAILED, "请输入验证码")
-        val body = JSONObject()
-            .put("code", code)
-            .put("device_name", "Refuge")
-            .put("device_type", "computer")
-            .put("duration", "year")
-        val response = request("api/launcher/v3/signin/multiStep", body)
-        parseLogin(response, pendingEmail, pendingDevice)
+        signInLock.withLock {
+            if (code.isBlank()) return@withLock RsiLoginResult(RsiLoginStep.FAILED, "请输入验证码")
+            check(prefs.getLong(KEY_GENERATION, 0) == pendingGeneration) { "请重新登录 RSI" }
+            val body = JSONObject()
+                .put("code", code)
+                .put("device_name", "Refuge")
+                .put("device_type", "computer")
+                .put("duration", "year")
+            parseLogin(request("api/launcher/v3/signin/multiStep", body), pendingEmail, pendingDevice)
+        }
     }
 
     override suspend fun captcha(): ByteArray? = withContext(Dispatchers.IO) {
+        signInLock.withLock {
+            if (prefs.getLong(KEY_GENERATION, 0) == pendingGeneration) readCaptcha() else null
+        }
+    }
+
+    private fun readCaptcha(): ByteArray? {
         val builder = Request.Builder()
             .url(BASE_URL + "api/launcher/v3/signin/captcha")
             .post("{}".toRequestBody(jsonType))
@@ -350,7 +407,7 @@ class RsiAuthDataSource(context: Context) : RsiAuthRepository, CatalogCartGatewa
         // the pending sign-in challenge, so every answer is rejected.
         if (pendingToken.isNotBlank()) builder.header("x-rsi-token", pendingToken)
         if (pendingDevice.isNotBlank()) builder.header("x-rsi-device", pendingDevice)
-        runCatching {
+        return runCatching {
             challengeClient.newCall(builder.build()).execute().use { response ->
                 if (!response.isSuccessful) return@use null
                 // Some RSI responses carry a generic MIME type. The image decoder
@@ -362,14 +419,10 @@ class RsiAuthDataSource(context: Context) : RsiAuthRepository, CatalogCartGatewa
 
     override fun logout() {
         cookieJar.clear()
-        challengeJar.clear()
-        pendingEmail = ""
-        pendingDevice = ""
-        pendingToken = ""
-        loginSiteCookies.clear()
+        clearChallenge()
         synchronized(prefs) {
             prefs.edit().putLong(KEY_GENERATION, prefs.getLong(KEY_GENERATION, 0) + 1)
-                .remove(KEY_EMAIL).remove(KEY_DEVICE).remove(KEY_TOKEN)
+                .remove(KEY_EMAIL).remove(KEY_DEVICE).remove(KEY_TOKEN).remove(KEY_SECRET).remove(KEY_RETRY_AT)
                 .remove(KEY_AUTH).remove(KEY_AUTH_PATH).remove(KEY_AUTH_EXPIRY).remove(KEY_SITE_COOKIES).remove(KEY_CSRF).apply()
         }
     }
@@ -507,7 +560,7 @@ class RsiAuthDataSource(context: Context) : RsiAuthRepository, CatalogCartGatewa
     suspend fun creditGraphql(): JSONObject = withContext(Dispatchers.IO) {
         val session = refreshCsrfToken()
         val query = """
-            query credit { account { isAnonymous ... on RsiAuthenticatedAccount { email } } customer {
+            query credit { account { isAnonymous ... on RsiAuthenticatedAccount { email nickname username } } customer {
               ledgerCredit: ledger(ledgerCode: "credit") { amount { value currency { code symbol } } }
               ledgerUec: ledger(ledgerCode: "uec") { amount { value currency { code symbol } } }
               ledgerRec: ledger(ledgerCode: "rec") { amount { value currency { code symbol } } }
@@ -526,7 +579,7 @@ class RsiAuthDataSource(context: Context) : RsiAuthRepository, CatalogCartGatewa
         val session = refreshCsrfToken()
         val query = """
             query GetReferralRecruitsList(${ '$' }converted: Boolean!, ${ '$' }limit: Int!, ${ '$' }page: Int!, ${ '$' }campaignId: ID!) {
-              account { isAnonymous ... on RsiAuthenticatedAccount { email } }
+              account { isAnonymous ... on RsiAuthenticatedAccount { email nickname username } }
               referralRecruitsList(query: {converted: ${ '$' }converted, limit: ${ '$' }limit, page: ${ '$' }page, campaignId: ${ '$' }campaignId}) {
                 recruitsCount prospectsCount data { id displayName nickname avatar enlistedOn convertedOn }
               }
@@ -598,7 +651,7 @@ class RsiAuthDataSource(context: Context) : RsiAuthRepository, CatalogCartGatewa
     suspend fun storeCatalogPage(page: Int, productIds: List<String>, owner: String, skuId: String? = null): JSONObject = withContext(Dispatchers.IO) {
         val query = """
             query StoreCatalogue(${ '$' }storeFront: String, ${ '$' }query: SearchQuery!) {
-              account { isAnonymous ... on RsiAuthenticatedAccount { email } }
+              account { isAnonymous ... on RsiAuthenticatedAccount { email nickname username } }
               store(name: ${ '$' }storeFront) { listing: search(query: ${ '$' }query) {
                 resources { id name title subtitle excerpt body type stock { unlimited available }
                   media { thumbnail { storeSmall slideshow } }
@@ -749,7 +802,15 @@ class RsiAuthDataSource(context: Context) : RsiAuthRepository, CatalogCartGatewa
     /** Authenticated, read-only account API boundary used by cache refreshers. */
     suspend fun accountPost(endpoint: String, body: JSONObject): JSONObject = withContext(Dispatchers.IO) {
         val active = refreshCsrfToken()
-        authenticatedPost(endpoint, body, active)
+        if (endpoint != "api/account/pledgeLog") return@withContext authenticatedPost(endpoint, body, active)
+        val first = try { authenticatedPost(endpoint, body, active) } catch (_: RsiGraphqlUnauthorized) { null }
+        if (first?.optJSONObject("data") != null) return@withContext first
+        // A missing payload is not evidence of expiry. Confirm before reauthenticating.
+        if (first != null && !graphql(active, IDENTITY).confirmsAnonymousAccount()) return@withContext first
+        renewReadSession(active.generation)
+        val current = refreshCsrfToken()
+        check(current.generation == active.generation) { "账户已切换" }
+        authenticatedPost(endpoint, body, current)
     }
 
     private fun prepareUpgradeContext() {
@@ -770,17 +831,75 @@ class RsiAuthDataSource(context: Context) : RsiAuthRepository, CatalogCartGatewa
                 // A browser handoff is optional. The native launcher pair can still renew.
             } catch (_: org.json.JSONException) {
             }
-            try {
+            val rejected = try {
                 renewWebSession(generation)
-            } catch (rejected: RsiWebGrantRejected) {
+                null
+            } catch (e: RsiWebGrantRejected) { e }
+            // setAuthToken may acknowledge an already anonymous launcher session.
+            // As in RefugeNext, only an explicit anonymous identity permits a password attempt.
+            if (rejected != null || remembersPassword()) {
                 val latest = refreshCsrfToken()
                 check(latest.generation == generation) { "账户已切换" }
-                val answer = graphql(latest, "query { account { isAnonymous } }")
+                val answer = graphql(latest, IDENTITY)
                 check(session()?.generation == generation) { "账户已切换" }
-                if (answer.confirmsAnonymousAccount()) throw RsiWebSessionExpired()
-                throw rejected
+                if (answer.confirmsAnonymousAccount()) {
+                    restoreRememberedLogin(latest)
+                    renewWebSession(generation)
+                } else if (rejected != null) throw rejected
             }
         }
+
+    private suspend fun restoreRememberedLogin(active: RsiSession) = signInLock.withLock {
+        val current = session() ?: throw RsiWebSessionExpired()
+        check(current.generation == active.generation) { "账户已切换" }
+        if (current.tokenRevision != active.tokenRevision || current.deviceRevision != active.deviceRevision)
+            return@withLock
+        if (pendingGeneration >= 0 || prefs.getLong(KEY_RETRY_AT, 0) > System.currentTimeMillis())
+            throw RsiWebSessionExpired()
+        val envelope = prefs.getString(KEY_SECRET, null) ?: throw RsiWebSessionExpired()
+        val password = try { vault.open(active.email, envelope) } catch (_: Exception) {
+            prefs.edit().remove(KEY_SECRET).apply()
+            throw RsiWebSessionExpired()
+        }
+        // Coalescing handles concurrent readers. Persist a cooldown for repeated refreshes
+        // and process restarts so a challenge or throttle cannot create a sign-in loop.
+        prefs.edit().putLong(KEY_RETRY_AT, System.currentTimeMillis() + 15 * 60_000L).apply()
+        beginSignIn(active.email)
+        restoring = active
+        pendingEnvelope = envelope
+        try {
+            val result = sendPassword(password, null)
+            if (!result.success) throw RsiWebSessionExpired()
+        } finally {
+            if (recoveryStep == null) clearChallenge()
+        }
+    }
+
+    internal fun publicGiftStatus(query: String, variables: JSONObject): JSONObject {
+        val result = publicGraphql(query, variables)
+        check(result.confirmsAnonymousAccount()) { "请刷新礼物列表" }
+        return result.getJSONObject("data")
+    }
+
+    internal suspend fun giftStatus(query: String, variables: JSONObject, generation: Long): JSONObject {
+        val active = refreshCsrfToken()
+        check(active.generation == generation) { "账户已切换" }
+        val response = accountReadWithRenewal(active, query, variables)
+        check(authenticatedAccountRead(response, active)) { "请重新登录 RSI" }
+        return response.getJSONObject("data")
+    }
+
+    internal suspend fun submitGift(query: String, variables: JSONObject, generation: Long): JSONObject {
+        // promotionalCode.validate can award a gift even though the API labels it a query.
+        giftStatus(IDENTITY, JSONObject(), generation)
+        val active = session() ?: throw RsiWebSessionExpired()
+        check(active.generation == generation) { "账户已切换" }
+        val result = mutationPost("graphql", JSONObject().put("query", query).put("variables", variables),
+            accountSnapshotKey(active.email), "account/pledges", generation)
+        check(session()?.generation == generation) { "账户已切换" }
+        check((result.optJSONArray("errors")?.length() ?: 0) == 0) { "RSI 未确认领取结果" }
+        return result.getJSONObject("data")
+    }
 
     private suspend fun accountReadWithRenewal(active: RsiSession, query: String, variables: JSONObject = JSONObject()): JSONObject {
         var current = active
@@ -874,7 +993,7 @@ class RsiAuthDataSource(context: Context) : RsiAuthRepository, CatalogCartGatewa
             .build()
         client.newCall(request).execute().use { response ->
             if (endpoint == WEB_AUTH_ENDPOINT && response.code == 401) throw RsiWebGrantRejected()
-            if (endpoint == "api/spectrum/auth/identify" && response.code == 401 && !response.header("cf-mitigated").equals("challenge", true)) throw RsiGraphqlUnauthorized()
+            if ((endpoint == "api/spectrum/auth/identify" || endpoint == "api/account/pledgeLog") && response.code == 401 && !response.header("cf-mitigated").equals("challenge", true)) throw RsiGraphqlUnauthorized()
             if (!response.isSuccessful) error("RSI 上下文请求失败：${response.code}")
             val result = JSONObject(response.body?.string().orEmpty().ifBlank { "{}" })
             if (endpoint == WEB_AUTH_ENDPOINT) {
@@ -1068,7 +1187,7 @@ class RsiAuthDataSource(context: Context) : RsiAuthRepository, CatalogCartGatewa
     private fun request(endpoint: String, body: JSONObject): JSONObject {
         val builder = Request.Builder()
             .url(BASE_URL + endpoint)
-            .post(body.toString().toRequestBody(jsonType))
+            .post(singleUseRsiBody(body.toString().toRequestBody(jsonType)))
             .header("Content-Type", jsonType.toString())
             .header("User-Agent", USER_AGENT)
             .header("Referer", BASE_URL)
@@ -1090,7 +1209,10 @@ class RsiAuthDataSource(context: Context) : RsiAuthRepository, CatalogCartGatewa
             val text = response.body?.string().orEmpty()
             if (!response.isSuccessful && text.isBlank()) error("RSI 登录请求失败：${response.code}")
             if (isRsiOrigin(response.request.url)) Cookie.parseAll(response.request.url, response.headers).forEach(::captureCookie)
-            return JSONObject(text.ifBlank { "{}" })
+            // Never propagate an unparsed login response through a platform exception.
+            return try { JSONObject(text.ifBlank { "{}" }) } catch (_: org.json.JSONException) {
+                error("RSI 登录未完成")
+            }
         }
     }
 
@@ -1108,13 +1230,18 @@ class RsiAuthDataSource(context: Context) : RsiAuthRepository, CatalogCartGatewa
             pendingDevice = responseDevice
             pendingToken = responseToken
             savePending()
+            if (restoring != null) recoveryStep = if (code == "ErrMultiStepRequired")
+                RsiLoginStep.NEED_CODE else RsiLoginStep.NEED_CAPTCHA
             return if (code == "ErrMultiStepRequired") {
                 RsiLoginResult(RsiLoginStep.NEED_CODE, "需要输入 RSI 验证码")
             } else {
                 RsiLoginResult(RsiLoginStep.NEED_CAPTCHA, "需要输入验证码")
             }
         }
-        if (code == "ErrWrongPassword_email") return RsiLoginResult(RsiLoginStep.FAILED, "邮箱或密码错误")
+        if (code == "ErrWrongPassword_email") {
+            if (restoring != null) prefs.edit().remove(KEY_SECRET).apply()
+            return RsiLoginResult(RsiLoginStep.FAILED, "邮箱或密码错误")
+        }
         if (code == "ErrMaxThrottleLogin") return RsiLoginResult(RsiLoginStep.FAILED, "登录过于频繁，请稍后再试")
         val retryCaptcha = code.equals("ErrCaptchaInvalid", ignoreCase = true) ||
             code.equals("ErrCaptchaIncorrect", ignoreCase = true) ||
@@ -1135,22 +1262,44 @@ class RsiAuthDataSource(context: Context) : RsiAuthRepository, CatalogCartGatewa
         if (!success || data == null && code != "ErrNoGamePackage") return RsiLoginResult(RsiLoginStep.FAILED, message)
         if (responseToken.isBlank()) return RsiLoginResult(RsiLoginStep.FAILED, "RSI 未返回会话令牌")
         if (responseDevice.isBlank()) return RsiLoginResult(RsiLoginStep.FAILED, "RSI 未返回设备凭据")
+        val candidate = RsiSession(email, responseDevice, responseToken, siteCookies = loginSiteCookies.toMap())
+        val recovery = restoring
+        val verified = if (recovery != null) {
+            // The previous account's CSRF token is bound to the expired cookie.
+            val url = BASE_URL.toHttpUrl()
+            val csrfRequest = Request.Builder().url(url)
+                .header("Cookie", rsiRequestCookies(url, candidate, emptyList()).joinToString("; ") { "${it.name}=${it.value}" })
+                .header("User-Agent", USER_AGENT).header("x-rsi-token", candidate.token)
+                .header("x-rsi-device", candidate.device).build()
+            val csrf = identityClient.newCall(csrfRequest).execute().use { response ->
+                if (response.isSuccessful) parseRsiCsrfToken(response.body?.string().orEmpty()) else null
+            } ?: throw RsiWebSessionExpired()
+            val issued = verifiedProbeCookies(candidate, csrf) ?: throw RsiWebSessionExpired()
+            mergeIssuedRsiCredentials(candidate, candidate, (BASE_URL + "graphql").toHttpUrl(), issued) ?: candidate
+        } else candidate
         val stored = synchronized(prefs) {
-            val generation = prefs.getLong(KEY_GENERATION, 0) + 1
-            val stored = RsiSession(email, responseDevice, responseToken, generation = generation, siteCookies = loginSiteCookies.toMap())
-            prefs.edit().putString(KEY_EMAIL, stored.email).putString(KEY_DEVICE, stored.device)
+            val oldGeneration = prefs.getLong(KEY_GENERATION, 0)
+            check(oldGeneration == pendingGeneration && email.isNotBlank()) { "账户已切换" }
+            val stored = if (recovery == null) verified.copy(generation = oldGeneration + 1)
+            else {
+                val current = session() ?: throw RsiWebSessionExpired()
+                check(current.generation == recovery.generation && current.tokenRevision == recovery.tokenRevision &&
+                    current.deviceRevision == recovery.deviceRevision && remembersPassword()) { "账户已切换" }
+                current.reauthenticated(verified)
+            }
+            val update = prefs.edit().putString(KEY_EMAIL, stored.email).putString(KEY_DEVICE, stored.device)
                 .putString(KEY_TOKEN, stored.token).putString(KEY_SITE_COOKIES, encodeSiteCookies(stored.siteCookies))
+                .putString(KEY_SECRET, pendingEnvelope)
                 .remove(KEY_AUTH).remove(KEY_AUTH_PATH).remove(KEY_AUTH_EXPIRY)
-                .putLong(KEY_GENERATION, generation).remove(KEY_TOKEN_REVISION).remove(KEY_DEVICE_REVISION)
-                .remove(KEY_AUTH_REVISION).remove(KEY_CSRF).apply()
+                .putLong(KEY_GENERATION, stored.generation).putLong(KEY_TOKEN_REVISION, stored.tokenRevision)
+                .putLong(KEY_DEVICE_REVISION, stored.deviceRevision).putLong(KEY_AUTH_REVISION, stored.authRevision)
+                .remove(KEY_CSRF)
+            if (recovery == null) update.remove(KEY_RETRY_AT)
+            update.apply()
             stored
         }
-        challengeJar.clear()
+        clearChallenge()
         cookieJar.clear()
-        pendingEmail = ""
-        pendingDevice = ""
-        pendingToken = ""
-        loginSiteCookies.clear()
         prefs.edit()
             .remove(KEY_PENDING_EMAIL)
             .remove(KEY_PENDING_DEVICE)
@@ -1184,9 +1333,15 @@ class RsiAuthDataSource(context: Context) : RsiAuthRepository, CatalogCartGatewa
         .apply()
 
     companion object {
+        // Old screen jobs can finish after Activity recreation. All hosts in this
+        // process must serialize challenges, account removal and credential recovery.
+        private val signInLock = Mutex()
+        private const val IDENTITY = "query { account { isAnonymous ... on RsiAuthenticatedAccount { email nickname username } } }"
         private const val BASE_URL = "https://robertsspaceindustries.com/"
         private const val WEB_AUTH_ENDPOINT = "api/account/v2/setAuthToken"
         private const val USER_AGENT = "Mozilla/5.0 (Android) AppleWebKit/537.36 Chrome/122 Safari/537.36"
+        private const val KEY_SECRET = "remembered_login_v1"
+        private const val KEY_RETRY_AT = "login_retry_at"
         private const val KEY_EMAIL = "email"
         private const val KEY_LOGIN_EMAIL_DRAFT = "login_email_draft"
         private const val KEY_DEVICE = "device"

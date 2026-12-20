@@ -193,10 +193,15 @@ class _LoadoutPageState extends State<LoadoutPage> {
     try {
       final options = await appMap('erkul.options', {...args, 'path': path});
       if (!mounted || requestedShip != ship) return;
+      final choices = records(options['rows']);
+      if (choices.isEmpty) {
+        await notice(context, field(row, 'label'), '无兼容组件');
+        return;
+      }
       final item = await chooseItem(
         context,
         '更换组件',
-        records(options['rows']),
+        choices,
         field(row, 'item'),
       );
       if (!mounted || item == null || item == row['item']) return;
@@ -221,26 +226,33 @@ class _LoadoutPageState extends State<LoadoutPage> {
   Future<void> slotActions(RecordMap row) async {
     final action = await chooseItem(context, field(row, 'label'), [
       if (row['item'] != null) {'id': 'component', 'name': '组件详情'},
-      {'id': 'equip', 'name': '更换组件'},
-      if (!wiki && row['item'] != null && row['parentDisabled'] != true)
+      if (row['editable'] != false) {'id': 'equip', 'name': '更换组件'},
+      if (!wiki &&
+          row['item'] != null &&
+          row['parentDisabled'] != true &&
+          row['powerable'] != false)
         {'id': 'toggle', 'name': row['enabled'] == false ? '启用供电' : '关闭供电'},
-      if (row['item'] != null) {'id': 'remove', 'name': '卸下组件'},
-      {'id': 'restoreSlot', 'name': '恢复原厂组件'},
+      if (row['item'] != null && row['removable'] != false)
+        {'id': 'remove', 'name': '卸下组件'},
+      if (row['changed'] != false) {'id': 'restoreSlot', 'name': '恢复原厂组件'},
     ], null);
     if (!mounted || action == null) return;
-    if (action == 'component') {
-      final replace = await openPage<bool>(
-        context,
-        ErkulPartPage(args: {...args, 'path': row['id']}),
-      );
-      if (replace == true && mounted) await pickComponent(row);
-      return;
-    }
+    if (action == 'component') return componentDetails(row);
     if (action == 'equip') {
       await pickComponent(row);
       return;
     }
     await change(action, {'path': row['id']});
+  }
+
+  Future<void> componentDetails(RecordMap row) async {
+    final replace = await openPage<bool>(
+      context,
+      ErkulPartPage(args: {...args, 'path': row['id']}),
+    );
+    if (replace == true && mounted && row['editable'] != false) {
+      await pickComponent(row);
+    }
   }
 
   @override
@@ -257,20 +269,33 @@ class _LoadoutPageState extends State<LoadoutPage> {
     final query = partQuery.trim();
     final filter = CatalogQuery(query);
     final groups = <String, Map<String, List<RecordMap>>>{};
+    // Preserve every ancestor of a match. The exact path, never the display
+    // name, distinguishes two same-sized weapons on separate turret arms.
+    final matched = {
+      for (final part in parts)
+        if (query.isNotEmpty &&
+            filter.matches([
+              field(part, 'alias'),
+              field(part, 'originalName'),
+              field(part, 'id'),
+              field(part, 'label'),
+              field(part, 'value'),
+              field(part, 'type'),
+              _groups[field(part, 'group')]?.$1 ?? '',
+            ]))
+          field(part, 'id'),
+    };
     for (final part in parts) {
+      final group = field(part, 'group', 'other'), path = field(part, 'id');
       if (query.isNotEmpty &&
-          !filter.matches([
-            field(part, 'alias'),
-            field(part, 'originalName'),
-            field(part, 'id'),
-            field(part, 'label'),
-            field(part, 'value'),
-            field(part, 'type'),
-            _groups[field(part, 'group')]?.$1 ?? '',
-          ]))
+          !matched.any(
+            (id) =>
+                id == path ||
+                id.startsWith('$path/') ||
+                path.startsWith('$id/'),
+          ))
         continue;
-      final group = field(part, 'group', '挂点'), path = field(part, 'id');
-      final mount = group == 'armament' ? path.split('/').first : path;
+      final mount = path.split('/').first;
       ((groups[group] ??= {})[mount] ??= []).add(part);
     }
     return SecondaryPage(
@@ -332,7 +357,11 @@ class _LoadoutPageState extends State<LoadoutPage> {
             name: name,
             manufacturer: field(data, 'manufacturer'),
             photo: field(data, 'photo'),
-            channel: wiki ? 'Wiki' : branch,
+            channel: wiki
+                ? 'Wiki'
+                : data['offline'] == true
+                ? '离线配装'
+                : branch,
             onTap: enabled && ships.isNotEmpty ? pickShip : null,
           ),
         ),
@@ -442,113 +471,15 @@ class _LoadoutPageState extends State<LoadoutPage> {
                 inset(
                   DataGroup(
                     children: [
-                      for (final mount in groups[group]!.entries) ...[
-                        if (mount.value.length > 1 && query.isEmpty)
-                          DataRowItem(
-                            field(
-                              mount.value.first,
-                              'mountLabel',
-                              field(mount.value.first, 'label'),
-                            ),
-                            subtitle: '${mount.value.length} 个关联挂点',
-                            trailing: Icon(
-                              (mountVisibility['$branch/$ship/${mount.key}'] ??
-                                      mount.key == groups[group]!.keys.first)
-                                  ? CupertinoIcons.chevron_down
-                                  : CupertinoIcons.chevron_right,
-                              size: 15,
-                            ),
-                            onTap: () => setState(() {
-                              final key = '$branch/$ship/${mount.key}';
-                              mountVisibility[key] =
-                                  !(mountVisibility[key] ??
-                                      mount.key == groups[group]!.keys.first);
-                            }),
-                          ),
-                        if (query.isNotEmpty ||
-                            mount.value.length == 1 ||
-                            (mountVisibility['$branch/$ship/${mount.key}'] ??
-                                mount.key == groups[group]!.keys.first))
-                          for (final p in mount.value)
-                            Padding(
-                              padding: EdgeInsets.only(
-                                left:
-                                    (field(p, 'id').split('/').length - 1)
-                                        .clamp(0, 3) *
-                                    10.0,
-                              ),
-                              child: Row(
-                                children: [
-                                  Expanded(
-                                    child: DataRowItem(
-                                      field(p, 'value', '空挂点'),
-                                      leading: Container(
-                                        width: 34,
-                                        height: 34,
-                                        alignment: Alignment.center,
-                                        decoration: BoxDecoration(
-                                          color: prism.Theme.of(context)
-                                              .colorScheme
-                                              .primary
-                                              .withValues(alpha: .14),
-                                          borderRadius: BorderRadius.circular(
-                                            8,
-                                          ),
-                                        ),
-                                        child: p['size'] == null
-                                            ? _equipmentIcon(
-                                                context,
-                                                _groups[group]?.$2,
-                                              )
-                                            : RefugeText(
-                                                'S${p['size']}',
-                                                style: TextStyle(
-                                                  color: prism.Theme.of(
-                                                    context,
-                                                  ).colorScheme.primary,
-                                                  fontWeight: FontWeight.w700,
-                                                ),
-                                              ),
-                                      ),
-                                      subtitle: [
-                                        field(p, 'label'),
-                                        if (field(p, 'location').isNotEmpty &&
-                                            field(p, 'location') !=
-                                                field(p, 'label'))
-                                          field(p, 'location'),
-                                        if (p['enabled'] == false) '已断电',
-                                      ].join('  '),
-                                      onTap: enabled
-                                          ? () => pickComponent(p)
-                                          : null,
-                                    ),
-                                  ),
-                                  Semantics(
-                                    container: true,
-                                    button: true,
-                                    enabled: enabled,
-                                    label: '${field(p, 'label')}操作',
-                                    excludeSemantics: true,
-                                    onTap: enabled
-                                        ? () => slotActions(p)
-                                        : null,
-                                    child: CupertinoButton(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 12,
-                                      ),
-                                      onPressed: enabled
-                                          ? () => slotActions(p)
-                                          : null,
-                                      child: const Icon(
-                                        CupertinoIcons.ellipsis,
-                                        size: 20,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                      ],
+                      for (final mount in groups[group]!.entries)
+                        ...mountRows(
+                          context,
+                          group,
+                          mount.key,
+                          mount.value,
+                          enabled: enabled,
+                          searching: query.isNotEmpty,
+                        ),
                     ],
                   ),
                 ),
@@ -604,6 +535,147 @@ class _LoadoutPageState extends State<LoadoutPage> {
         ],
       ],
     );
+  }
+
+  List<Widget> mountRows(
+    BuildContext context,
+    String group,
+    String mount,
+    List<RecordMap> rows, {
+    required bool enabled,
+    required bool searching,
+  }) {
+    final colors = prism.Theme.of(context).colorScheme;
+    final result = <Widget>[];
+    final key = '$branch/$ship/$mount';
+    final expanded = searching || (mountVisibility[key] ?? rows.length <= 4);
+    final hasRoot = field(rows.first, 'id') == mount;
+    if (!hasRoot && rows.length > 1 && !searching) {
+      result.add(
+        DataRowItem(
+          field(rows.first, 'mountLabel', field(rows.first, 'label')),
+          subtitle: '${rows.length} 个关联挂点',
+          trailing: Icon(
+            expanded
+                ? CupertinoIcons.chevron_down
+                : CupertinoIcons.chevron_right,
+            size: 15,
+          ),
+          onTap: () => setState(() => mountVisibility[key] = !expanded),
+        ),
+      );
+    }
+    for (final p in rows) {
+      final root = field(p, 'id') == mount;
+      final parent = root && rows.length > 1;
+      if (!root && !expanded && rows.length > 1) continue;
+      final depth =
+          (p['depth'] as int?) ?? field(p, 'id').split('/').length - 1;
+      final editable = p['editable'] != false;
+      final installed = p['item'] != null;
+      final label = field(p, 'label');
+      final subtitle = [
+        if (label.isNotEmpty) interfaceLabel(context, label),
+        if (field(p, 'location').isNotEmpty && field(p, 'location') != label)
+          interfaceLabel(context, field(p, 'location')),
+        if (p['changed'] == true) interfaceLabel(context, '已更换'),
+        if (p['enabled'] == false) interfaceLabel(context, '已断电'),
+      ].join('  ');
+      final size = p['size'];
+      final icon = size == null
+          ? _equipmentIcon(context, _groups[group]?.$2)
+          : Text(
+              'S$size',
+              style: TextStyle(
+                color: editable ? colors.primary : colors.onSurfaceVariant,
+                fontWeight: FontWeight.w700,
+                fontSize: 14,
+              ),
+            );
+      void activate() {
+        if (parent && !searching) {
+          setState(() => mountVisibility[key] = !expanded);
+        } else if (editable) {
+          pickComponent(p);
+        } else if (installed) {
+          componentDetails(p);
+        }
+      }
+
+      final hasMenu = enabled && (editable || installed);
+      result.add(
+        Semantics(
+          expanded: parent && !searching ? expanded : null,
+          child: Padding(
+            padding: EdgeInsetsDirectional.only(
+              start: depth.clamp(0, 3) * 14.0,
+            ),
+            child: Row(
+              children: [
+                if (depth > 0)
+                  Container(width: 2, height: 34, color: colors.outlineVariant),
+                Expanded(
+                  child: DataRowItem(
+                    field(p, 'value', '空挂点'),
+                    leading: Container(
+                      width: 36,
+                      height: 36,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: editable
+                            ? colors.primary.withValues(alpha: .12)
+                            : colors.surfaceContainerHigh,
+                        borderRadius: BorderRadius.circular(11),
+                      ),
+                      child: icon == null
+                          ? null
+                          : FittedBox(fit: BoxFit.scaleDown, child: icon),
+                    ),
+                    subtitle: subtitle,
+                    trailing: parent && !searching
+                        ? Icon(
+                            expanded
+                                ? CupertinoIcons.chevron_down
+                                : CupertinoIcons.chevron_right,
+                            size: 15,
+                            color: colors.onSurfaceVariant,
+                          )
+                        : editable
+                        ? null
+                        : Icon(
+                            CupertinoIcons.lock_fill,
+                            size: 15,
+                            color: colors.onSurfaceVariant,
+                            semanticLabel: interfaceLabel(context, '固定挂点'),
+                          ),
+                    onTap: enabled && (parent || editable || installed)
+                        ? activate
+                        : null,
+                  ),
+                ),
+                Semantics(
+                  container: true,
+                  button: true,
+                  enabled: hasMenu,
+                  label: Localizations.localeOf(context).languageCode == 'en'
+                      ? '$label actions'
+                      : '${label}操作',
+                  excludeSemantics: true,
+                  onTap: hasMenu ? () => slotActions(p) : null,
+                  child: CupertinoButton(
+                    minimumSize: const Size(48, 48),
+                    padding: EdgeInsets.zero,
+                    onPressed: hasMenu ? () => slotActions(p) : null,
+                    child: const Icon(CupertinoIcons.ellipsis, size: 20),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+    return result;
   }
 }
 

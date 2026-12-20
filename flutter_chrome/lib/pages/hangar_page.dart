@@ -184,15 +184,21 @@ Widget _pill(
     ],
   ),
 );
+// The scroll edge must fade into the same surface that paints the sheet.
+Color _hangarSheetColor(BuildContext c, Widget page) {
+  final theme = prism.Theme.of(c);
+  if (page is _Detail && theme.brightness == Brightness.dark) {
+    return const Color(0xff2c2c2e);
+  }
+  return prism.SurfaceLevel.page.colorOf(theme.colorScheme);
+}
+
 Future<T?> _showHangarSheet<T>(BuildContext c, Widget page) =>
     prism.showSheet<T>(
       context: c,
       props: prism.SheetProps(
         detents: const [.86, 1],
-        backgroundColor:
-            page is _Detail && prism.Theme.of(c).brightness == Brightness.dark
-            ? const Color(0xff2c2c2e)
-            : null,
+        backgroundColor: _hangarSheetColor(c, page),
       ),
       builder: (context) =>
           SizedBox(height: MediaQuery.sizeOf(context).height, child: page),
@@ -208,34 +214,40 @@ Widget _panel(BuildContext c, String title, Widget body, {Widget? trailing}) =>
 
 Future<T?> _push<T>(BuildContext c, Widget page) =>
     Navigator.of(c).push<T>(prism.CardPageRoute<T>(builder: (_) => page));
-Widget _screen(BuildContext c, String title, Widget body, {Widget? trailing}) =>
-    CupertinoPageScaffold(
-      child: SafeArea(
-        child: Column(
+Widget _screen(
+  BuildContext c,
+  String title,
+  Widget body, {
+  Widget? trailing,
+  Color? background,
+}) => CupertinoPageScaffold(
+  backgroundColor: background,
+  child: SafeArea(
+    child: Column(
+      children: [
+        Row(
           children: [
-            Row(
-              children: [
-                Expanded(
-                  child: RefugePageHeader(
-                    title: title,
-                    leading: CupertinoButton(
-                      padding: EdgeInsets.zero,
-                      child: const Icon(
-                        CupertinoIcons.chevron_back,
-                        semanticLabel: '返回',
-                      ),
-                      onPressed: () => Navigator.maybePop(c),
-                    ),
+            Expanded(
+              child: RefugePageHeader(
+                title: title,
+                leading: CupertinoButton(
+                  padding: EdgeInsets.zero,
+                  child: const Icon(
+                    CupertinoIcons.chevron_back,
+                    semanticLabel: '返回',
                   ),
+                  onPressed: () => Navigator.maybePop(c),
                 ),
-                if (trailing != null) trailing,
-              ],
+              ),
             ),
-            Expanded(child: body),
+            if (trailing != null) trailing,
           ],
         ),
-      ),
-    );
+        Expanded(child: body),
+      ],
+    ),
+  ),
+);
 Future<void> _notice(BuildContext c, String text) =>
     refugeNotice(c, '机库', text);
 const _confirm = refugeConfirm;

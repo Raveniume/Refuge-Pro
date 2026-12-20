@@ -96,7 +96,11 @@ internal class StoreUiBridge(private val data: RefugeData) {
         val target = if (audience != "public" && item.category in setOf(StoreCategory.SHIPS, StoreCategory.VEHICLES))
             productUpgradeTarget(model, data.purchases.awaitCachedCatalog()) else null
         if (data.store.catalogAudience() != audience) return mapOf("unavailable" to true)
-        return mapOf("description" to copy.text, "descriptionHeading" to copy.heading, "originalOffer" to copy.originalOffer,
+        val linked = if (item.category in setOf(StoreCategory.SHIPS, StoreCategory.VEHICLES, StoreCategory.PAINTS))
+            canonicalDirectory(data.terminal.awaitCachedItems()).filter { item.relatedTo(it) }.map {
+                mapOf("id" to it.id, "name" to it.localizedNames(chinese, data.translation).name)
+            } else emptyList()
+        return mapOf("wikiShips" to linked, "description" to copy.text, "descriptionHeading" to copy.heading, "originalOffer" to copy.originalOffer,
             "manufacturer" to reference?.manufacturer?.let(localize),
             "details" to reference?.details?.associate { it.first to localize(it.second) },
             "upgradeTargetId" to target, "images" to reference?.images.orEmpty())
@@ -118,6 +122,18 @@ internal class StoreUiBridge(private val data: RefugeData) {
     }
 
     suspend fun call(method: String, args: Map<String, Any?>): Any? = when (method) {
+        "store.saleCalendar" -> {
+            val content = saleCalendar(
+                args.string("title"), (args["start"] as Number).toLong(), args.int("count"), args.int("interval")
+            )
+            val uri = data.createDocument("text/calendar", "Refuge.ics")
+            if (uri == null) false else {
+                checkNotNull(data.context.contentResolver.openOutputStream(uri, "wt")).use {
+                    it.write(content.toByteArray(Charsets.UTF_8))
+                }
+                true
+            }
+        }
         "store.products" -> accountScopedRead {
             val (products, online) = when (args["mode"]) {
                 "cache" -> data.store.awaitCachedProducts() to false
@@ -228,8 +244,17 @@ internal class StoreUiBridge(private val data: RefugeData) {
             val quote = data.purchases.quote((args["source"] as Number).toInt(), (args["target"] as Number).toInt(),
                 (args["sku"] as Number).toInt())
             check(owner == account()) { "账户已变更，请重新获取报价" }
-            mapOf("ticket" to rememberOffer(upgrades, owner to quote), "price" to quote.display(),
-                "inCart" to data.auth.upgradeCartQuantity(quote, owner), "pending" to data.auth.upgradeNeedsCartReview(quote, owner))
+            // Reading a quote does not require cart access. A failed cart read cannot
+            // authorize a mutation, and must not erase the verified price.
+            val quantity = try {
+                data.auth.upgradeCartQuantity(quote, owner)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (_: Exception) { null }
+            check(owner == account()) { "账户已变更，请重新获取报价" }
+            mapOf("ticket" to if (quantity == null) null else rememberOffer(upgrades, owner to quote),
+                "price" to quote.display(), "cartUnavailable" to (quantity == null),
+                "inCart" to quantity, "pending" to data.auth.upgradeNeedsCartReview(quote, owner))
         }
         "store.reviewUpgrade" -> {
             val (owner, confirmed) = synchronized(upgrades) { upgrades.remove(args["ticket"]) } ?: error("请重新读取报价")

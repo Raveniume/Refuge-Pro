@@ -40,7 +40,7 @@ internal fun readMissionSource(file: File, version: String): JSONObject =
         result
     }
 
-internal fun readMissionLanguage(file: File, version: String): JSONObject? =
+internal fun readMissionLanguage(file: File): JSONObject? =
     JsonReader(file.bufferedReader()).use { reader ->
         val result = JSONObject()
         reader.beginObject()
@@ -48,7 +48,7 @@ internal fun readMissionLanguage(file: File, version: String): JSONObject? =
             when (val field = reader.nextName()) {
                 "version" -> {
                     val selected = reader.nextString()
-                    if (!selected.substringBeforeLast('.').equals(version.substringBeforeLast('.'), true)) return@use null
+                    if (selected.isBlank()) return@use null
                     result.put(field, selected)
                 }
                 "keys" -> {

@@ -42,6 +42,7 @@ internal class RefugeData(val activity: FlutterFragmentActivity, onDictionaryUpd
         }
         cartValue
     }
+    private val gifts by lazy { RsiGiftRepository(auth) }
     private val hangarUi by lazy { HangarUiBridge(this) }
     private val storeUi by lazy { StoreUiBridge(this) }
     private val secondary by lazy { SecondaryUiBridge(this) }
@@ -78,7 +79,8 @@ internal class RefugeData(val activity: FlutterFragmentActivity, onDictionaryUpd
             "localFontDirectory" to context.filesDir.resolve("typefaces").absolutePath,
             "bundledTypefaces" to (BuildConfig.BUILD_TYPE == "personal"),
             "accent" to s.accent, "dark" to s.darkTheme, "glass" to s.opticalGlass, "doubleGlass" to s.doubleLayerGlass,
-            "pureBlack" to s.pureBlack, "customColors" to s.customColors, "followSystem" to s.followSystem, "english" to s.english, "motion" to s.motionEnabled, "translation" to s.translationEnabled, "emailDraft" to auth.loginEmailDraft())
+            "pureBlack" to s.pureBlack, "customColors" to s.customColors, "followSystem" to s.followSystem, "english" to s.english, "motion" to s.motionEnabled, "translation" to s.translationEnabled, "emailDraft" to auth.loginEmailDraft(),
+            "recoveryStep" to auth.recoveryStep?.name, "remember" to auth.rememberForDraft())
     }
 
     private fun updateSettings(a: Map<String, Any?>): Map<String, Any?> = synchronized(settings) {
@@ -107,17 +109,22 @@ internal class RefugeData(val activity: FlutterFragmentActivity, onDictionaryUpd
 
     private suspend fun dispatch(method: String, a: Map<String, Any?>): Any? = when (method) {
         "app.settings", "settings.update" -> updateSettings(a)
-        "settings.info" -> mapOf("version" to BuildConfig.VERSION_NAME)
+        "settings.info" -> mapOf("version" to BuildConfig.VERSION_NAME, "remember" to auth.remembersPassword())
+        "app.forgetPassword" -> { auth.forgetPassword(); true }
+        "app.cancelChallenge" -> { auth.cancelChallenge(); true }
+        "tools.gifts" -> gifts.load()
+        "tools.claimGift" -> gifts.claim(a.string("id"))
         "settings.licenses" -> mapOf("licenses" to context.assets.list("licenses").orEmpty().sorted().map { file ->
             mapOf("name" to file.removeSuffix(".txt"), "text" to context.assets.open("licenses/"+file).bufferedReader().use { it.readText() })
         })
         "settings.clearCache" -> { settings.clearLocalCache(); true }
-        "app.logout" -> { auth.logout(); cart; true }
-        "app.login", "app.verify" -> {
-            val response = if (method == "app.verify") auth.verifyCode(a["code"] as String) else {
+        "app.logout" -> { auth.signOut(); cart; true }
+        "app.login", "app.verify", "app.recoveryCaptcha" -> {
+            val response = if (method == "app.verify") auth.verifyCode(a["code"] as String)
+                else if (method == "app.recoveryCaptcha") auth.answerCaptcha(a.string("captcha")) else {
                 val email = (a["email"] as String).trim()
                 auth.saveLoginEmailDraft(email)
-                auth.login(email, a["password"] as String, a["captcha"] as? String)
+                auth.signIn(email, a["password"] as String, a["captcha"] as? String, a["remember"] == true)
             }
             mapOf("step" to response.step.name, "message" to response.message, "retryCaptcha" to response.retryCaptcha)
         }

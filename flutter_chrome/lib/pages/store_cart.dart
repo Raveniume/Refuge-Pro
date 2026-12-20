@@ -18,12 +18,16 @@ class _CheckoutPage extends StatelessWidget {
   Widget build(BuildContext c) => _page(
     c,
     'RSI 官网购物车',
-    const SafeArea(
+    SafeArea(
       top: false,
       child: AndroidView(
         viewType: 'refuge/rsi-checkout',
         layoutDirection: TextDirection.ltr,
-        creationParamsCodec: StandardMessageCodec(),
+        creationParamsCodec: const StandardMessageCodec(),
+        // The surrounding card route must not claim checkout drags or pinches.
+        gestureRecognizers: <Factory<OneSequenceGestureRecognizer>>{
+          Factory<EagerGestureRecognizer>(EagerGestureRecognizer.new),
+        },
       ),
     ),
   );
@@ -177,11 +181,7 @@ class _CartPageState extends State<_CartPage> {
               padding: const EdgeInsets.all(12),
               child: SizedBox(
                 width: double.infinity,
-                child: _action(
-                  '官网购物车',
-                  busy ? null : checkout,
-                  primary: true,
-                ),
+                child: _action('官网购物车', busy ? null : checkout, primary: true),
               ),
             ),
           ],
@@ -302,13 +302,31 @@ class _LimitedShipPage extends StatelessWidget {
                               ],
                             ),
                             const SizedBox(height: 14),
-                            _action(
-                              '刷新库存',
-                              store.loading
-                                  ? null
-                                  : () => store.load(refresh: true),
-                              icon: CupertinoIcons.refresh,
-                              stretch: true,
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: _action(
+                                    '刷新库存',
+                                    store.loading
+                                        ? null
+                                        : () => store.load(refresh: true),
+                                    icon: CupertinoIcons.refresh,
+                                    stretch: true,
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: _action(
+                                    '开售提醒',
+                                    () => _open<void>(
+                                      c,
+                                      const _SaleCalendarPage(),
+                                    ),
+                                    icon: CupertinoIcons.calendar,
+                                    stretch: true,
+                                  ),
+                                ),
+                              ],
                             ),
                           ],
                         ),

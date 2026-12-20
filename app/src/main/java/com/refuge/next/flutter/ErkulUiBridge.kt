@@ -26,15 +26,22 @@ internal class ErkulUiBridge(private val data: RefugeData) {
             }
         val shipId = a.string("ship")
         val summary = (if (shipId.isEmpty()) cat.ships.firstOrNull() else cat.ships.firstOrNull {
-            it.optString("className").equals(shipId,true) || it.itemName().equals(shipId,true)
+            it.optString("ref").equals(shipId,true) || it.optString("className").equals(shipId,true) || it.itemName().equals(shipId,true)
         }) ?: cat.ships.singleOrNull { a.string("shipName").isNotBlank() && it.itemName().equals(a.string("shipName"), true) } ?: cat.ships.firstOrNull()?.takeIf { a["allowDefaultShip"] == true } ?: error("未找到该舰船")
         val id = summary.getString("className")
         val ship = repo.ship(cat,summary)
         val shipReference = references.cached().find(summary.itemName())
-        val chinese = data.settings.load().let { it.translationEnabled && !it.english }
+        val settings = data.settings.load()
+        val chinese = settings.translationEnabled && !settings.english
+        val wikiShip = data.terminal.cachedItems().firstOrNull {
+            it.category == TerminalCategory.VEHICLES && it.id.equals(summary.optString("ref"), true)
+        }
         fun name(item: JSONObject) = displayName(item.itemName(), chinese, data.translation, gameItem = true, className = item.optString("className"))
         fun selection(i: JSONObject) = option(i.getString("className"),name(i)) + mapOf("originalName" to i.itemName(),
-            "alias" to displayName(i.itemName(), true,data.translation,true,i.optString("className")))
+            "alias" to displayName(i.itemName(), true,data.translation,true,i.optString("className")),
+            "subtitle" to listOfNotNull(i.number("size")?.toInt()?.let { "S$it" },
+                (i.optString("manufacturerName").ifBlank { cat.manufacturerOf(i).orEmpty() }).takeIf(String::isNotBlank)
+                    ?.let { if (chinese) data.translation.translate(it) else it }).joinToString("  "))
         val finderPrices = if (method == "erkul.component") repo.prices(refresh = a["cacheOnly"] != true) else null
         // Read the remote manifest and ship before locking the editable draft.
         val result = draftLock.withLock {
@@ -51,7 +58,7 @@ internal class ErkulUiBridge(private val data: RefugeData) {
                     "description" to part.obj("i18n").optString("description"),
                     "blueprint" to (part.has("craftingBlueprint") && !part.isNull("craftingBlueprint")),
                     "finderUrl" to erkulFinderUrl(part.optString("className")),
-                    "canReplace" to (target.port.obj("flags").optBoolean("editable") && !target.port.obj("flags").optBoolean("uneditable")),
+                    "canReplace" to erkulSlotCanEdit(target),
                     "size" to part.number("size")?.toInt(), "grade" to part.optString("grade"),
                     "maker" to cat.manufacturerOf(part),
                     "shopSections" to erkulPurchaseSections(finderPrices, part.optString("ref"), branch, cat.version),
@@ -69,7 +76,14 @@ internal class ErkulUiBridge(private val data: RefugeData) {
                     "equip","remove","stock","restoreSlot" -> {
                         requireNotNull(target) { "挂点已变更" }
                         val overrides = draft.obj("overrides")
-                        // Removing a turret also removes edits to its children.
+                        if (a.string("op") == "remove") require(erkulSlotCanRemove(target)) { "该挂点不可替换" }
+                        // Retire stale child choices and power state with the old assembly.
+                        draft = togglePowerSlot(draft, path, false)
+                        val allocations = draft.obj("allocationsByMode")
+                        for (allocation in listOf(draft.obj("powerSegments"), allocations.obj("SCM"), allocations.obj("NAV"))) {
+                            allocation.keys().asSequence().filter { it == path || it.startsWith("$path/") }
+                                .toList().forEach(allocation::remove)
+                        }
                         overrides.keys().asSequence().filter { it.startsWith(path+"/") }.toList().forEach(overrides::remove)
                         when (a.string("op")) {
                             "stock", "restoreSlot" -> overrides.remove(path)
@@ -77,7 +91,9 @@ internal class ErkulUiBridge(private val data: RefugeData) {
                             else -> {
                                 val part = cat.components[a.string("item").lowercase()] ?: error("未找到部件")
                                 require(erkulSlotAccepts(target,part)) { "部件与挂点不兼容" }
-                                overrides.put(path,part.getString("className"))
+                                if (part.getString("className").equals(target.original?.optString("className"), true))
+                                    overrides.remove(path)
+                                else overrides.put(path,part.getString("className"))
                             }
                         }
                         draft.put("overrides",overrides)
@@ -139,8 +155,11 @@ internal class ErkulUiBridge(private val data: RefugeData) {
             val availableFlight = controller?.let { slot -> cat.components.values.filter {
                 it.optString("type") == "FlightController" && erkulSlotAccepts(slot,it)
             }.sortedBy { it.itemName() }.map { selection(it) } }.orEmpty()
-            mapOf("version" to cat.version,"branch" to branch,"ship" to id, "name" to summary.itemName(), "originalName" to summary.itemName(), "slot" to build,
-                "photo" to shipReference?.images?.firstOrNull(), "manufacturer" to shipReference?.manufacturer?.let { if (chinese) data.translation.translate(it) else it },
+            val overrides = draft.obj("overrides")
+            mapOf("version" to cat.version,"branch" to branch, "offline" to cat.offline, "ship" to id, "name" to name(summary), "originalName" to summary.itemName(), "slot" to build,
+                "photo" to (wikiShip?.imageUrl ?: shipReference?.images?.firstOrNull()),
+                "manufacturer" to (wikiShip?.manufacturer ?: shipReference?.manufacturer ?: summary.optString("manufacturerName"))
+                    .let { if (chinese) data.translation.translate(it) else it },
                 "specs" to shipReference?.details?.filter { it.first in setOf("定位", "长 × 宽 × 高", "乘员") }?.map { (label, value) ->
                     when (label) {
                         "乘员" -> "乘员 $value 人"
@@ -155,9 +174,13 @@ internal class ErkulUiBridge(private val data: RefugeData) {
                         "value" to power.supplied(member.path))
                 },
                 "ships" to cat.ships.map { selection(it) },
-                "slots" to slots.filter { it.item != null || it.port.objects("accepts").isNotEmpty() }.map { s ->
-                    mapOf("id" to s.path,"label" to erkulPortLabel(s), "originalName" to s.item?.itemName(), "alias" to s.item?.let { displayName(it.itemName(), true,data.translation,true,it.optString("className")) }, "value" to (s.item?.let(::name) ?: "未安装"),
-                        "item" to s.item?.optString("className"), "size" to s.item?.number("size")?.toInt(),
+                "slots" to slots.filter { it.item != null || erkulSlotCanEdit(it) && it.port.objects("accepts").isNotEmpty() }.map { s ->
+                    mapOf("id" to s.path, "label" to erkulPortLabel(s, !settings.english),
+                        "editable" to erkulSlotCanEdit(s), "removable" to erkulSlotCanRemove(s),
+                        "changed" to overrides.has(s.path), "depth" to s.depth,
+                        "powerable" to (s.item?.let { item -> item.has("resource") && item.optString("type") in
+                            setOf("WeaponGun","Shield","QuantumDrive","PowerPlant","Radar","Cooler","LifeSupportGenerator") } == true), "originalName" to s.item?.itemName(), "alias" to s.item?.let { displayName(it.itemName(), true,data.translation,true,it.optString("className")) }, "value" to (s.item?.let(::name) ?: "未安装"),
+                        "item" to s.item?.optString("className"), "size" to (s.item?.number("size") ?: s.port.number("maxSize"))?.toInt(),
                         "type" to (s.item?.optString("type") ?: s.port.objects("accepts").firstOrNull()?.optString("type")),
                         "location" to if (s.item?.optString("type") == "WeaponGun") locations[erkulWeaponLocation(s)] else null,
                         "group" to equipmentGroup(s), "enabled" to disabled.none { s.path == it || s.path.startsWith("$it/") },
@@ -222,11 +245,11 @@ internal class ErkulUiBridge(private val data: RefugeData) {
 }
 
 private fun equipmentGroup(slot: ErkulSlot): String = when (
-    slot.item?.optString("type") ?: slot.port.objects("accepts").firstOrNull()?.optString("type")
+    slot.rootItem?.optString("type") ?: slot.item?.optString("type") ?: slot.port.objects("accepts").firstOrNull()?.optString("type")
 ) {
     "WeaponGun", "Turret", "TurretBase", "WeaponMount" -> "armament"
-    "Missile", "MissileLauncher", "Bomb", "BombLauncher" -> "ordnance"
-    "Shield", "ShieldController" -> "shields"
+    "Missile", "MissileLauncher", "GroundVehicleMissileLauncher", "Bomb", "BombLauncher" -> "ordnance"
+    "Shield" -> "shields"
     "PowerPlant" -> "power"
     "Cooler" -> "coolers"
     "QuantumDrive", "JumpDrive", "FlightController", "Engine" -> "flight"

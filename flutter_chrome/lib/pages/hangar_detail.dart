@@ -2,17 +2,17 @@ part of 'hangar_page.dart';
 
 Widget _value(BuildContext c, String label, dynamic value) => Padding(
   padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 12),
-  child: Row(
-    crossAxisAlignment: CrossAxisAlignment.start,
+  child: OverflowBar(
+    alignment: MainAxisAlignment.spaceBetween,
+    overflowAlignment: OverflowBarAlignment.end,
+    spacing: 10,
+    overflowSpacing: 4,
     children: [
       RefugeText(label, style: TextStyle(color: _sub(c))),
-      const SizedBox(width: 10),
-      Expanded(
-        child: RefugeText(
-          _s(value),
-          textAlign: TextAlign.end,
-          style: TextStyle(color: _text(c)),
-        ),
+      RefugeText(
+        _s(value),
+        textAlign: TextAlign.end,
+        style: TextStyle(color: _text(c)),
       ),
     ],
   ),
@@ -142,10 +142,10 @@ class _DetailState extends State<_Detail> {
 
     return VisiblePageRefresh(
       onRefresh: revalidate,
-      child: _panel(
-        c,
-        '物品详情',
-        SizedBox.expand(
+      child: RefugeSheetPanel(
+        title: '物品详情',
+        edgeColor: _hangarSheetColor(c, widget),
+        body: SizedBox.expand(
           child: Stack(
             alignment: Alignment.bottomCenter,
             children: [

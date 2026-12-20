@@ -252,6 +252,49 @@ class _ProductPageState extends State<_ProductPage> {
                         ),
                     ],
                   ),
+                  for (final ship in storeRows(data['wikiShips']))
+                    CupertinoButton(
+                      padding: const EdgeInsets.symmetric(vertical: 10),
+                      onPressed: () => _open<void>(
+                        c,
+                        RecordDetailPage(
+                          kind: 'terminal',
+                          id: ship['id'],
+                          title: ship['name'],
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(
+                            CupertinoIcons.cube,
+                            size: 19,
+                            color: colors.primary,
+                          ),
+                          const SizedBox(width: 9),
+                          Expanded(
+                            child: RefugeText(
+                              ship['name'],
+                              style: TextStyle(
+                                color: colors.primary,
+                                fontSize: 16,
+                              ),
+                            ),
+                          ),
+                          RefugeText(
+                            '载具资料',
+                            style: TextStyle(
+                              color: colors.onSurfaceVariant,
+                              fontSize: 13,
+                            ),
+                          ),
+                          Icon(
+                            CupertinoIcons.chevron_right,
+                            size: 14,
+                            color: colors.onSurfaceVariant,
+                          ),
+                        ],
+                      ),
+                    ),
                   if (description.isNotEmpty &&
                       description != _productText(p['metadata'])) ...[
                     const SizedBox(height: 18),

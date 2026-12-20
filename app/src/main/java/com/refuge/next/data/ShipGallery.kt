@@ -4,7 +4,7 @@ import android.content.Context
 import org.json.JSONObject
 
 /** Only the index is bundled. An artwork URL is never an RSI account request. */
-internal class ShipGallery(private val catalog: JSONObject, private val art: JSONObject, editions: JSONObject = JSONObject()) {
+internal class ShipGallery(private val catalog: JSONObject, private val art: JSONObject, editions: JSONObject = JSONObject(), holo: JSONObject = JSONObject()) {
     private fun key(value: String) = shipAlias(value).filter(Char::isLetterOrDigit)
     private val edition = Regex("""(?i)\b(?:best[ -]in[ -]show|bis|showdown)\b""")
     private val year = Regex("""\b29\d\d\b""")
@@ -38,6 +38,13 @@ internal class ShipGallery(private val catalog: JSONObject, private val art: JSO
         "c1spirit e1spirit a1spirit d1spirit spiritd1",
     ).flatMap { group -> group.split(" ").map { it to group.substringBefore(" ") } }.toMap()
 
+    private val models = holo.objects("models")
+    fun model(id: Int) = models.single { it.getInt("id") == id }
+    fun modelPaint(id: Int): String? {
+        val name = base(model(id).getString("name"))
+        return ships[name]?.singleOrNull()?.optJSONObject("previews")?.optString("top")
+            ?.takeIf { it.startsWith("https://scorg.tools/media/ships/") && it.endsWith("-500.webp") }
+    }
     private val paints = editions.objects("entries")
     private fun paint(item: TerminalItem): JSONObject? {
         if (item.category != TerminalCategory.VEHICLES) return null
@@ -80,7 +87,7 @@ internal class ShipGallery(private val catalog: JSONObject, private val art: JSO
         row + ("alias" to (row["names"] as List<*>).filterIsInstance<String>().joinToString(" ", transform=translate))
     }, "source" to asset(art.opt("galleryUrl")))
 
-    fun forShip(item: TerminalItem): Map<String,Any?> {
+    fun forShip(item: TerminalItem, liveDimensions: List<Double>? = null): Map<String,Any?> {
         if (item.category != TerminalCategory.VEHICLES) return emptyMap()
         val model = base(paint(item)?.strings("models")?.firstOrNull() ?: item.name)
         if (model.isEmpty()) return emptyMap()
@@ -100,7 +107,15 @@ internal class ShipGallery(private val catalog: JSONObject, private val art: JSO
             ?.substringBefore(" ")?.replace(",", "")?.toDoubleOrNull()?.takeIf { it > 0 && it.isFinite() }
         fun JSONObject?.metric(k: String): Double? = (this?.opt(k) as? Number)?.toDouble()?.takeIf { it.isFinite() && it > 0 }
         val wiki = listOf("长度","宽度","高度").map { measurement(it) }
-        val dims = if (wiki.all { it != null }) wiki else listOf("length","width","height").map { ship.metric(it) }
+        // These upright vehicles have stale dimensions in the original ship matrix.
+        // Use the XYZ spans of the corresponding RSI mesh (centimetres, Y up).
+        val geometry = when (model) {
+            "atls" -> listOf(2.03, 1.76, 2.86)
+            "atlsgeo" -> listOf(2.63, 1.76, 2.91)
+            "atlsiktiakuma" -> listOf(2.52, 2.07, 2.86)
+            else -> null
+        }
+        val dims = liveDimensions ?: geometry ?: if (wiki.all { it != null }) wiki else listOf("length","width","height").map { ship.metric(it) }
         val related = byModel[families[model] ?: model].orEmpty().sortedBy { it["kind"] != "crossSection" }
         // The two individual Ko-fi previews are the exterior and cutaway
         // of the same two-image set. Keep both source listings in the gallery.
@@ -109,6 +124,8 @@ internal class ShipGallery(private val catalog: JSONObject, private val art: JSO
             it["url"] == null && it["title"] in setOf("RSI Perseus - Exterior", "RSI Perseus - Cross Section")
         } else related
         return mapOf(
+            "manufacturer" to item.className?.substringBefore('_'),
+            "modelId" to models.singleOrNull { base(it.optString("name")) == model }?.optInt("id"),
             "views" to views, "related" to unique.distinct(), "dimensions" to dims.takeIf { v -> v.all { it != null } },
             "mass" to (measurement("整舰质量") ?: measurement("质量") ?: ship.metric("mass")),
             "source" to asset(ship?.opt("page")),
@@ -118,7 +135,7 @@ internal class ShipGallery(private val catalog: JSONObject, private val art: JSO
     companion object {
         fun read(context: Context): ShipGallery {
             fun json(name: String) = context.assets.open("data/$name.json").bufferedReader().use { JSONObject(it.readText()) }
-            return ShipGallery(json("ship_views"),json("vmxeo_gallery"),json("bis_art"))
+            return ShipGallery(json("ship_views"),json("vmxeo_gallery"),json("bis_art"),json("holoviews"))
         }
     }
 }

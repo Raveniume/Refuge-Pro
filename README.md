@@ -55,7 +55,7 @@ Refuge Pro 是一款采用 Flutter 界面、Kotlin 账户与数据服务的《St
 
 ## 隐私
 
-密码只用于当次身份验证。RSI 会话和机库缓存保存在 Android 应用私有存储中。仓库测试使用合成凭据。
+默认只在本次验证时使用密码。勾选“自动登录”并成功登录后，应用才会在本机保存由 Android Keystore 密钥加密的密码。关闭自动登录或退出账户会删除这份凭据。验证码不保存。RSI 会话和机库缓存保存在 Android 应用私有存储中。仓库测试使用合成凭据。
 
 反馈问题或分享日志、截图前，请检查是否包含邮箱、账户头像地址、Cookie、令牌或个人资料。
 
@@ -73,7 +73,7 @@ Refuge Pro 是一款采用 Flutter 界面、Kotlin 账户与数据服务的《St
 
 ## 本地构建
 
-**4.6.1（35）** 舰船总览按原站比例显示舰体和尺寸，标尺退到船身后方。修正 600i 各型号与展会涂装的配图，同系列共享相关作品，多图帖按顺序逐张展示。
+**4.7.0（36）** 可选在本机加密保存密码并在会话失效后自动登录。终端支持舰船与组件双向查询、涂装和商店跳转、自动续页与实验性 3D 预览。改船保留原厂挂架层级。机库 CCU 可按节约金额排序。商店的限量舰船页面支持按公告时间导出多轮日历提醒。
 
 当前正式版为 **4.3.0（31）**。支持中英文界面、独立的物品译名和双语搜索。商店按账号显示目录，升级规划区分机库、商店和回购来源；工具统一收录在「我的 → 工具目录」。正式 APK 由 GitHub Releases 提供。参与开发前请阅读 [全局规则](AGENTS.md)、[文件管理](docs/FILE_MANAGEMENT.md)、[构建与验收](docs/BUILD.md) 和 [当前审查](docs/CURRENT_AUDIT.md)。
 
@@ -163,7 +163,7 @@ Refuge Pro brings RSI account hangar data, store and upgrade listings, ship refe
 
 ## Privacy
 
-Passwords are used for the current authentication request. RSI sessions and account caches are kept in Android app-private storage. Repository tests use synthetic credentials.
+By default passwords are used only for the current sign-in. If you enable automatic sign-in and successfully authenticate, the password is encrypted on this device with an Android Keystore key. Turning it off or signing out deletes the saved credential. Verification codes are never stored. RSI sessions and account caches are kept in Android app-private storage. Repository tests use synthetic credentials.
 
 Before sharing logs or screenshots, check for email addresses, avatar URLs, cookies, tokens, or profile details.
 
@@ -181,7 +181,7 @@ Download the latest APK from [GitHub Releases](https://github.com/Raveniume/Refu
 
 ## Build from source
 
-**4.6.1 (35)** calibrates the ship overview to Hangar Link and places the rulers behind the hull. The 600i variants and Best in Show paints use corrected artwork. Related images are shared across variants and shown in posting order.
+**4.7.0 (36)** adds optional encrypted sign-in recovery, links between ships, components and store offers, continuous scrolling and an experimental 3D viewer. Loadouts preserve mount hierarchies. Sort owned upgrades by savings. Export a calendar for multiple announced sale waves under Limited-stock ships.
 
 **4.3.0 (31)** adds Chinese and English interfaces, bilingual item search, account-specific listings and inventory-aware CCU planning. Profile now contains a single tools directory above Settings. Published builds are available in GitHub Releases. See the [English changelog](CHANGELOG.en.md), [build instructions](docs/BUILD.md), and [current acceptance status](docs/CURRENT_AUDIT.md).
 

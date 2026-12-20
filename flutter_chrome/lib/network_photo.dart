@@ -14,6 +14,18 @@ String photoCacheKey(String url, String? owner) => owner == null
 
 /// Public catalog photos can share a file. Avatar keys always include the RSI
 /// handle so changing accounts also changes the decoded Flutter image key.
+ImageProvider photoProvider(String url, int? pixels, [String? owner]) =>
+    ResizeImage.resizeIfNeeded(
+      pixels,
+      null,
+      CachedNetworkImageProvider(
+        url,
+        cacheKey: photoCacheKey(url, owner),
+        cacheManager: RefugePhotoCache.shared,
+        maxWidth: pixels,
+      ),
+    );
+
 Widget networkPhoto(
   String url, {
   String? avatarOwner,
@@ -38,15 +50,9 @@ Widget networkPhoto(
     );
   }
   final pixels = cacheWidth?.clamp(1, 1600);
-  final image = CachedNetworkImageProvider(
-    url,
-    cacheKey: photoCacheKey(url, owner),
-    cacheManager: RefugePhotoCache.shared,
-    maxWidth: pixels,
-  );
   // Retain bounded decoding for animated or unsupported source formats.
   return Image(
-    image: ResizeImage.resizeIfNeeded(pixels, null, image),
+    image: photoProvider(url, pixels, owner),
     width: width,
     height: height,
     fit: fit,

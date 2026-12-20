@@ -18,6 +18,7 @@ class _Planner extends StatefulWidget {
 
 class _PlannerState extends State<_Planner> {
   List<_Row> starts = [], targets = [];
+  Map<int, _Row> upgradePrices = {};
   _Row? start, target, plan;
   int objective = 0, epoch = 0;
   bool loading = true, calculating = false;
@@ -46,6 +47,9 @@ class _PlannerState extends State<_Planner> {
       setState(() {
         starts = _rows(data['starts']);
         targets = _rows(data['targets']);
+        upgradePrices = {
+          for (final row in _rows(data['upgrades'])) row['id'] as int: row,
+        };
         start = starts
             .where(
               (s) =>
@@ -204,7 +208,12 @@ class _PlannerState extends State<_Planner> {
               RefugeGlyphs.save,
               () => _push(
                 c,
-                _OwnedUpgrades(upgrades, widget.account, widget.after),
+                _OwnedUpgrades(
+                  upgrades,
+                  widget.account,
+                  widget.after,
+                  upgradePrices,
+                ),
               ),
             ),
           ],
@@ -316,7 +325,7 @@ class _PlannerState extends State<_Planner> {
                 leading: _image(c, start!['image'], side: 44),
                 subtitle: start!['owned'] == true ? '机库已有' : '起始舰船',
                 trailing: RefugeText(
-                  "${start!['paid'] == null ? '≈' : ''}${_usd(start!['paid'] ?? start!['price'])}",
+                  _usd(start!['paid'] ?? start!['price']),
                   style: const TextStyle(fontWeight: FontWeight.w700),
                 ),
               ),
@@ -348,7 +357,7 @@ class _PlannerState extends State<_Planner> {
                         ),
                         const SizedBox(width: 8),
                         RefugeText(
-                          "${step['estimated'] == true ? '≈' : ''}${_usd(step['price'])}",
+                          _usd(step['price']),
                           style: const TextStyle(fontWeight: FontWeight.w700),
                         ),
                       ],
@@ -392,40 +401,16 @@ class _PlannerState extends State<_Planner> {
               route['estimatedTotal'] == true ? '预估 CCU 链可融价值' : 'CCU 链可融价值',
               _usd(route['total']),
             ),
-            if (start?['owned'] == true) ...[
-              _value(c, '起始舰船现价', _usd(start!['price'])),
-              if (start!['paid'] is int) ...[
-                _value(c, '起点认购可融价', _usd(start!['paid'])),
-                _value(
-                  c,
-                  '起始舰船优惠',
-                  _usd((start!['price'] as int) - (start!['paid'] as int)),
-                ),
-              ],
-            ],
             _value(
               c,
-              '机库 CCU 成本',
-              "${route['estimatedOwned'] == true ? '≈' : ''}${_usd(route['owned'])}",
+              route['estimatedRemaining'] == true ? '预计补入金额' : '补入金额',
+              _usd(route['remaining']),
             ),
-            _value(
-              c,
-              '补入金额',
-              "${route['estimatedRemaining'] == true ? '≈' : ''}${_usd(route['remaining'])}",
-            ),
-            _value(c, '标准差价', _usd(route['standard'])),
-            _value(
-              c,
-              '节省现金',
-              "${route['estimatedRemaining'] == true ? '≈' : ''}${_usd(route['savings'])}",
-            ),
-            if (start?['paid'] is int &&
-                target?['price'] is int &&
-                route['total'] is int)
+            if (target?['price'] is int && route['total'] is int)
               _value(
                 c,
-                '含起始舰船的总优惠',
-                "${route['estimatedTotal'] == true ? '≈' : ''}${_usd((target!['price'] as int) - (route['total'] as int))}",
+                route['estimatedTotal'] == true ? '预计总优惠' : '累计优惠',
+                _usd((target!['price'] as int) - (route['total'] as int)),
               ),
           ]),
         ],
@@ -434,13 +419,15 @@ class _PlannerState extends State<_Planner> {
   }
 
   Widget _stepTotals(BuildContext c, _Row step) {
-    final estimate = step['runningEstimate'] == true ? '≈' : '';
     final values = [
       ('MSRP', _routeAmount(step['msrp'])),
-      ('预计累计可融价', '$estimate${_routeAmount(step['melt'])}'),
+      (
+        step['runningEstimate'] == true ? '预计累计可融价' : '累计可融价',
+        _routeAmount(step['melt']),
+      ),
       (
         '累计优惠',
-        '$estimate${_routeAmount(step['savings'])}${_percentage(step['savings'], step['msrp'])}',
+        '${_routeAmount(step['savings'])}${_percentage(step['savings'], step['msrp'])}',
       ),
     ];
     return Padding(
@@ -656,7 +643,8 @@ class _ShipPickerState extends State<_ShipPicker>
 }
 
 class _OwnedUpgrades extends StatefulWidget {
-  const _OwnedUpgrades(this.groups, this.account, this.after);
+  const _OwnedUpgrades(this.groups, this.account, this.after, this.prices);
+  final Map<int, _Row> prices;
   final List<_Row> groups;
   final String? account;
   final Future<void> Function() after;
@@ -666,52 +654,111 @@ class _OwnedUpgrades extends StatefulWidget {
 
 class _OwnedUpgradesState extends State<_OwnedUpgrades> {
   String query = '';
-  int order = 0;
-  bool eligible = false;
+  int order = 0, filter = 0;
+  static const filters = {0: '全部', 1: '有优惠', 2: '仅可应用', 3: '可赠送'};
+  static const orders = {
+    0: '起始价从低到高',
+    1: '目标价从低到高',
+    2: '节约从高到低',
+    3: '可融价从高到低',
+    4: '可融价从低到高',
+  };
+
+  _Row _priced(_Row row) {
+    final extra = widget.prices[row['id']];
+    // A delayed catalogue must not replace newer pledge data after a refresh.
+    if (extra == null ||
+        extra['price'] != row['price'] ||
+        (row['fromPrice'] != null && row['toPrice'] != null)) {
+      return row;
+    }
+    return {...row, ...extra};
+  }
+
+  bool _include(_Row row, CatalogQuery q) {
+    if (filter == 1 && _price(row['savings']) <= 0 ||
+        filter == 2 && row['canApply'] != true ||
+        filter == 3 && row['gift'] != true) {
+      return false;
+    }
+    return q.matches([
+      '#${row['id']}',
+      for (final key in const [
+        'name',
+        'original',
+        'alias',
+        'from',
+        'to',
+        'rawFrom',
+        'rawTo',
+        'aliasFrom',
+        'aliasTo',
+      ])
+        row[key],
+    ]);
+  }
+
+  int _compare(_Row a, _Row b) {
+    final field = switch (order) {
+      0 => 'fromPrice',
+      1 => 'toPrice',
+      2 => 'savings',
+      _ => 'price',
+    };
+    double? amount(_Row row) =>
+        row[field] == null || row[field] == '—' ? null : _price(row[field]);
+    final x = amount(a), y = amount(b);
+    if (x == null && y != null) return 1;
+    if (y == null && x != null) return -1;
+    final result = (x ?? 0).compareTo(y ?? 0);
+    if (result != 0) return order == 2 || order == 3 ? -result : result;
+    return (a['id'] as int).compareTo(b['id'] as int);
+  }
+
+  Future<void> _chooseControl(bool sorting) async {
+    final value = await _choose(
+      context,
+      sorting ? '排序' : '筛选',
+      sorting ? orders : filters,
+      sorting ? order : filter,
+    );
+    if (!mounted || value == null) return;
+    setState(() {
+      if (sorting) {
+        order = value;
+      } else {
+        filter = value;
+      }
+    });
+  }
+
   @override
   Widget build(BuildContext c) {
     final q = CatalogQuery(query);
-    final rows = [
-      for (final group in widget.groups)
-        for (final r in _rows(group['members']))
-          if ((!eligible || r['canApply'] == true) &&
-              q.matches([
-                for (final key in const [
-                  'name',
-                  'original',
-                  'alias',
-                  'from',
-                  'to',
-                  'rawFrom',
-                  'rawTo',
-                  'aliasFrom',
-                  'aliasTo',
-                ])
-                  r[key],
-              ]))
-            (r, group),
-    ];
-    rows.sort(
-      (a, b) => order == 2
-          ? _price(b.$1['price']).compareTo(_price(a.$1['price']))
-          : _s(
-              a.$1[order == 1 ? 'to' : 'from'],
-            ).compareTo(_s(b.$1[order == 1 ? 'to' : 'from'])),
-    );
+    final rows = <(_Row, List<_Row>)>[];
+    for (final group in widget.groups) {
+      final members = _rows(group['members']).map(_priced).toList();
+      for (final row in members) {
+        if (_include(row, q)) rows.add((row, members));
+      }
+    }
+    rows.sort((a, b) => _compare(a.$1, b.$1));
+    final theme = prism.Theme.of(c);
+    final dark = theme.brightness == Brightness.dark;
     return _screen(
       c,
       '机库 CCU',
       Column(
         children: [
           Padding(
-            padding: const EdgeInsets.all(12),
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
             child: CupertinoSearchTextField(
               placeholder: interfaceLabel(c, '搜索 CCU'),
               onChanged: (v) => setState(() => query = v),
             ),
           ),
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14),
+            padding: const EdgeInsets.symmetric(horizontal: 16),
             child: OverflowBar(
               alignment: MainAxisAlignment.spaceBetween,
               overflowAlignment: OverflowBarAlignment.start,
@@ -719,21 +766,19 @@ class _OwnedUpgradesState extends State<_OwnedUpgrades> {
               children: [
                 _muted(c, '${rows.length} 件'),
                 Wrap(
-                  spacing: 6,
-                  runSpacing: 4,
+                  spacing: 8,
                   children: [
-                    _pill(c, ['来源', '目标', '可融价'][order], () async {
-                      final n = await _choose(c, '排序', {
-                        0: '来源',
-                        1: '目标',
-                        2: '可融价',
-                      }, order);
-                      if (mounted && n != null) setState(() => order = n);
-                    }),
-                    _pill(
+                    refugeCatalogTool(
                       c,
-                      eligible ? '仅可应用' : '全部',
-                      () => setState(() => eligible = !eligible),
+                      filter == 0 ? '筛选' : filters[filter]!,
+                      RefugeGlyphs.filter,
+                      () => _chooseControl(false),
+                    ),
+                    refugeCatalogTool(
+                      c,
+                      '排序',
+                      RefugeGlyphs.sort,
+                      () => _chooseControl(true),
                     ),
                   ],
                 ),
@@ -743,19 +788,22 @@ class _OwnedUpgradesState extends State<_OwnedUpgrades> {
           Expanded(
             child: rows.isEmpty
                 ? const Center(child: RefugeText('没有匹配的 CCU'))
-                : ListView.builder(
+                : ListView.separated(
+                    key: ValueKey((query, filter, order)),
+                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+                    keyboardDismissBehavior:
+                        ScrollViewKeyboardDismissBehavior.onDrag,
                     itemCount: rows.length,
+                    separatorBuilder: (_, _) => const SizedBox(height: 10),
                     itemBuilder: (c, i) {
-                      final (r, g) = rows[i];
-                      return _tile(
-                        c,
-                        '${_s(r['from'])} → ${_s(r['to'])}',
-                        subtitle: '#${r['id']}  可融 ${r['price']}',
-                        tap: () => _showHangarSheet(
+                      final (row, members) = rows[i];
+                      return _OwnedUpgradeCard(
+                        row: row,
+                        onTap: () => _showHangarSheet(
                           c,
                           _Detail(
-                            r: r,
-                            members: _rows(g['members']),
+                            r: row,
+                            members: members,
                             account: widget.account,
                             after: widget.after,
                           ),
@@ -765,6 +813,110 @@ class _OwnedUpgradesState extends State<_OwnedUpgrades> {
                   ),
           ),
         ],
+      ),
+      background: dark
+          ? theme.colorScheme.surface
+          : theme.scaffoldBackgroundColor,
+    );
+  }
+}
+
+class _OwnedUpgradeCard extends StatelessWidget {
+  const _OwnedUpgradeCard({required this.row, required this.onTap});
+  final _Row row;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext c) {
+    final theme = prism.Theme.of(c);
+    final saving = _price(row['savings']);
+    final green = theme.brightness == Brightness.dark
+        ? CupertinoColors.systemGreen.darkColor
+        : const Color(0xff147a39);
+    Widget endpoint(bool destination) => Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        Icon(
+          destination ? CupertinoIcons.arrow_down : CupertinoIcons.circle,
+          color: destination ? _accent(c) : _sub(c),
+          size: 15,
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: RefugeText(
+            _s(row[destination ? 'to' : 'from']),
+            style: TextStyle(
+              fontSize: destination ? 17 : 15,
+              height: 1.3,
+              fontWeight: destination ? FontWeight.w600 : FontWeight.w500,
+              color: destination ? _text(c) : _sub(c),
+            ),
+          ),
+        ),
+        const SizedBox(width: 10),
+        RefugeText(
+          _s(row[destination ? 'toPrice' : 'fromPrice']),
+          style: TextStyle(
+            fontSize: 15,
+            fontWeight: FontWeight.w600,
+            color: destination ? _text(c) : _sub(c),
+          ),
+        ),
+      ],
+    );
+    return CupertinoButton(
+      padding: EdgeInsets.zero,
+      onPressed: onTap,
+      child: DecoratedBox(
+        decoration: ShapeDecoration(
+          color: theme.brightness == Brightness.dark
+              ? theme.colorScheme.surfaceContainerHigh
+              : theme.colorScheme.surfaceContainer,
+          shape: RoundedSuperellipseBorder(
+            borderRadius: BorderRadius.circular(20),
+          ),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              endpoint(false),
+              const SizedBox(height: 6),
+              endpoint(true),
+              const SizedBox(height: 10),
+              _line(c, inset: 0),
+              const SizedBox(height: 9),
+              Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 8,
+                runSpacing: 5,
+                children: [
+                  _muted(c, '#${row['id']}'),
+                  Wrap(
+                    spacing: 14,
+                    runSpacing: 4,
+                    children: [
+                      for (final (label, amount, color) in [
+                        ('可融', row['price'], _text(c)),
+                        ('节约', row['savings'], saving > 0 ? green : _sub(c)),
+                      ])
+                        RefugeText(
+                          "${interfaceLabel(c, label)} ${_s(amount)}",
+                          style: TextStyle(
+                            fontWeight: FontWeight.w600,
+                            color: color,
+                            fontSize: 14,
+                          ),
+                        ),
+                    ],
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

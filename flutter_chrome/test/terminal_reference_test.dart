@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:prism_ui/prism_ui.dart' as prism;
@@ -6,6 +8,57 @@ import 'package:refuge_chrome/pages/secondary_pages.dart';
 import 'package:refuge_chrome/refuge_shell.dart';
 
 void main() {
+  testWidgets(
+    'directory scroll crosses both page boundaries without a button',
+    (t) async {
+      t.view.physicalSize = const Size(390, 840);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+      final offsets = <int>[];
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(refugeApi, (call) async {
+        if (call.method != 'terminal.list') return <String, dynamic>{};
+        final start = (call.arguments as Map)['offset'] as int;
+        offsets.add(start);
+        return {
+          'total': 86,
+          'rows': [
+            for (int i = start; i < start + 40 && i < 86; i++)
+              {
+                'id': 'id-$i',
+                'name': 'Ship $i',
+                'manufacturer': 'Origin',
+                'usd': r'$60',
+              },
+          ],
+        };
+      });
+      addTearDown(() => messenger.setMockMethodCallHandler(refugeApi, null));
+      await t.pumpWidget(
+        const RefugeShell(
+          initial: {'authenticated': true, 'motion': false, 'glass': false},
+        ),
+      );
+      await t.pumpAndSettle();
+      t
+          .state<NavigatorState>(find.byType(Navigator).first)
+          .push(
+            prism.CardPageRoute(
+              builder: (_) => const TerminalPage(root: false),
+            ),
+          );
+      await t.pumpAndSettle();
+      expect(find.text('Ship 0'), findsOneWidget);
+      for (var i = 0; i < 22 && find.text('Ship 85').evaluate().isEmpty; i++) {
+        await t.dragFrom(const Offset(180, 680), const Offset(0, -710));
+        await t.pumpAndSettle();
+      }
+      expect(offsets.where((i) => i > 0).toList(), [40, 80]);
+      expect(find.text('Ship 85'), findsOneWidget);
+      expect(find.textContaining('加载更多'), findsNothing);
+    },
+  );
   testWidgets(
     'vehicle characteristics use compact pairs and retain a real shop tab',
     (t) async {
@@ -16,7 +69,22 @@ void main() {
           TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
       messenger.setMockMethodCallHandler(
         refugeApi,
-        (call) async => call.method != 'terminal.detail'
+        (call) async => call.method == 'terminal.model'
+            ? (Float32List.fromList([
+                -.4,
+                0,
+                0,
+                .4,
+                0,
+                0,
+                .3,
+                .7,
+                -.2,
+                0,
+                0,
+                0,
+              ]).buffer.asUint8List())
+            : call.method != 'terminal.detail'
             ? <String, dynamic>{}
             : {
                 'title': 'Perseus',
@@ -25,6 +93,7 @@ void main() {
                 'visuals': {
                   'dimensions': [100, 50, 25],
                   'mass': 4037000,
+                  'modelId': 223,
                   'related': [
                     for (final title in ['Cross Section', 'Profile'])
                       {
@@ -98,6 +167,16 @@ void main() {
       await t.tap(find.text('后视'));
       await t.pumpAndSettle();
       await t.tap(find.text('总览'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('3D'));
+      await t.pumpAndSettle();
+      expect(find.text('拖动旋转，双指缩放'), findsOneWidget);
+      await t.dragFrom(const Offset(170, 400), const Offset(90, 80));
+      await t.pumpAndSettle();
+      await t.tap(find.text('复位'));
+      await t.pumpAndSettle();
+      expect(find.text('拖动旋转，双指缩放'), findsOneWidget);
+      await t.binding.handlePopRoute();
       await t.pumpAndSettle();
       await t.tap(find.bySemanticsLabel('查看大图'));
       await t.pumpAndSettle();

@@ -119,7 +119,17 @@ internal class HangarUiBridge(private val data: RefugeData) {
                 val ships = owned + distinctPlannerShips(catalog).filter { row -> owned.none { it.sameIdentityAs(row) } }
                 verifyOwner()
                 if (method == "hangar.catalog") {
-                    mapOf("starts" to ships.map { ship(it, translate) }, "targets" to distinctPlannerShips(catalog).map { ship(it, translate) })
+                    // The planner catalogue can arrive after the initial hangar snapshot.
+                    val prices = HangarUpgradePrices(catalog)
+                    mapOf("starts" to ships.map { ship(it, translate) },
+                        "targets" to distinctPlannerShips(catalog).map { ship(it, translate) },
+                        "upgrades" to inventory.filter { it.isUpgrade }.map { row ->
+                            val priced = prices.resolve(row)
+                            mapOf("id" to row.id, "fromPrice" to priced.upgradeFromPrice,
+                                "toPrice" to priced.upgradeToPrice, "current" to priced.currentValue,
+                                "savings" to priced.savings, "price" to priced.price)
+                        })
+
                 } else {
                     val start = ships.firstOrNull { it.id == args["start"] && it.inventoryKey == args["inventoryKey"] } ?: error("起始舰船已变更")
                     val target = catalog.firstOrNull { it.id == args["target"] } ?: error("目标舰船已变更")
@@ -187,19 +197,10 @@ internal class HangarUiBridge(private val data: RefugeData) {
     }
 
     private suspend fun fillMissingEndpointPrices(items: List<HangarItem>): List<HangarItem> {
-        if (items.none { it.isUpgrade && (it.upgradeFromPrice == null || it.upgradeToPrice == null) }) return items
-        val prices = data.ccu.awaitCachedShips().associate { shipAlias(it.name) to it.purchasePrice }
-        return items.map { row ->
-            if (!row.isUpgrade || (row.upgradeFromPrice != null && row.upgradeToPrice != null)) return@map row
-            val from = row.upgradeFromPrice?.let(::hangarPriceCents) ?: row.upgradeFrom?.let { prices[shipAlias(it)] }
-            val to = row.upgradeToPrice?.let(::hangarPriceCents) ?: row.upgradeTo?.let { prices[shipAlias(it)] }
-            val value = if (from != null && to != null && to >= from) to - from else null
-            val paid = hangarPriceCents(row.price)
-            row.copy(upgradeFromPrice = from?.let(::formatHangarCents), upgradeToPrice = to?.let(::formatHangarCents),
-                currentValue = value?.let(::formatHangarCents) ?: row.currentValue,
-                savings = if (value != null && paid != null) formatHangarCents(value - paid) else row.savings)
-
-        }
+        if (items.none { it.isUpgrade }) return items
+        val missing = items.any { it.isUpgrade && (it.upgradeFromPrice == null || it.upgradeToPrice == null) }
+        val prices = HangarUpgradePrices(if (missing) data.ccu.awaitCachedShips() else emptyList())
+        return items.map { if (it.isUpgrade) prices.resolve(it) else it }
     }
 
     private fun cents(value: String) = value.replace("$", "").replace(",", "").trim().toBigDecimalOrNull()?.movePointRight(2)?.toInt()

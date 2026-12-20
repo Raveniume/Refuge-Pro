@@ -63,3 +63,13 @@ The default official variant’s `scaleIso / scaleTop` on [Hangar Link](https://
 The [600i Explorer pair](https://ko-fi.com/i/IA0A817HQ0K) is also available in [vmxeo’s two-image post](https://www.reddit.com/r/starcitizen/comments/1heybsw/). The index uses author-posted media in order. Credits and original post links are retained for each group. The browser entry remains available from the gallery.
 
 [Best in Show artwork](https://starcitizen.tools/Ship_Showdown) is indexed by `scripts/update_bis_art.py`. The bundled `bis_art.json` records individual file pages, artists and licenses. The [2951 600i](https://starcitizen.tools/File:600i_BIS2951_in_space_-_Isometric.jpg) image is by Weehamster, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). A paint does not change the base hull's projection.
+
+## Public ship models and factory loadouts
+
+The [RSI 400i page](https://robertsspaceindustries.com/en/pledge/ships/400i/400i) is an example of an official holoviewer. The public ship catalog supplies media.ctm URLs. Run `python scripts/update_holoviews.py` to rebuild the link index. Geometry is streamed on demand. The phone caches only the reduced mesh with vertex colors, up to 16 entries. Projected colors use the indexed SC Org.Tools top view where available. Material tints fill gaps. These are approximations, not original game textures.
+
+The Kotlin reader follows the OpenCTM v5 format. [js-openctm](https://github.com/jcmellado/js-openctm/blob/master/src/ctm.js) was consulted as a format reference. [XZ for Java](https://tukaani.org/xz/java.html) provides the LZMA reader in org.tukaani:xz 1.10.
+
+The [Erkul LIVE catalog](https://cdn.erkul.games/LIVE/catalog.bin) supplies the offline ship and component snapshot. Run `python scripts/update_stock_fittings.py` to rebuild stock_fittings.zip. It contains ship records, mount hierarchies, components and their reverse index, with no account data. Dimensions use positive stock extents from matching ships where the older data is unreliable.
+
+The upstream [RefugeNext account code](https://github.com/summerkirakira/RefugeNext/blob/85a08127457dec125c6837f120f44521a0a51780/lib/src/funcs/rsi_web_session.dart) and its promotion and Luminalia operations were reviewed for behavior. This app uses an optional local Android Keystore envelope and requires confirmation for each claim.

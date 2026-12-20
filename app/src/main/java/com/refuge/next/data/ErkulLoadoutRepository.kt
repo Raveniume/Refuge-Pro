@@ -19,13 +19,15 @@ internal fun JSONObject.strings(key: String): List<String> = optJSONArray(key)?.
 internal fun JSONObject.number(key: String): Double? = (opt(key) as? Number)?.toDouble()?.takeIf { it.isFinite() }
 internal fun JSONObject.obj(key: String): JSONObject = optJSONObject(key) ?: JSONObject()
 internal fun JSONObject.itemName(): String = obj("i18n").optString("displayName").ifBlank {
-    obj("i18n").optString("name").ifBlank { optString("name").ifBlank { optString("className") } }
+    obj("i18n").optString("name").ifBlank { optString("displayName").ifBlank { optString("name").ifBlank { optString("className") } } }
 }
 
 internal data class ErkulCatalog(
     val branch: String, val version: String, val manifest: JSONObject, val ships: List<JSONObject>,
     val components: Map<String, JSONObject>, val manufacturers: Map<String, String>, val offline: Boolean = false,
     val legacyCache: Boolean = false,
+    val reverseIndex: JSONObject = JSONObject(),
+    val bundled: Boolean = false,
 ) {
     fun manufacturerOf(part: JSONObject): String? {
         val maker = part.optJSONObject("manufacturer")
@@ -110,6 +112,7 @@ internal class ErkulLoadoutRepository(private val context: Context) {
             instance ?: ErkulLoadoutRepository(context.applicationContext).also { instance = it }
         }
     }
+    private val stock by lazy { StockFittings.shared(context) }
     private val client = OkHttpClient.Builder().connectTimeout(15, TimeUnit.SECONDS).readTimeout(40, TimeUnit.SECONDS).build()
     private val dir = File(context.filesDir, "erkul-v8").apply { mkdirs() }
     private val lock = Mutex()
@@ -120,13 +123,18 @@ internal class ErkulLoadoutRepository(private val context: Context) {
     private fun shipKey(catalog: ErkulCatalog, id: String) =
         "${catalog.branch}:${catalog.version}:${catalog.manifest.optString("generatedAt")}:$id"
     fun cachedShip(catalog: ErkulCatalog, id: String): JSONObject? = ships[shipKey(catalog, id)]
+    fun stockShip(item: TerminalItem): JSONObject? {
+        val summary = stock.summary(item) ?: return null
+        val key = "stock:" + summary.getString("className")
+        return ships[key] ?: stock.vessel(summary.getString("className")).also { ships.put(key, it) }
+    }
     private fun manifestFile(branch: String) = File(dir, "$branch/catalog-current.bin")
     private fun savedManifest(branch: String) = manifestFile(branch).takeIf(File::isFile)
         ?: File(dir, "$branch/catalog.bin").takeIf(File::isFile)
 
     suspend fun restoreCatalog(branch: String): ErkulCatalog? {
         cachedCatalog(branch)?.let { return it }
-        if (savedManifest(branch) == null) return null
+        if (branch != "LIVE" && savedManifest(branch) == null) return null
         return try { catalog(branch, checkRemote = false) }
         catch (cancelled: CancellationException) { throw cancelled }
         catch (_: Exception) { null }
@@ -215,7 +223,7 @@ internal class ErkulLoadoutRepository(private val context: Context) {
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (failure: Exception) {
-                if (refresh || savedManifest(branch) == null) throw failure
+                if (refresh || (branch != "LIVE" && savedManifest(branch) == null)) throw failure
                 loadSaved(branch)
             } else loadSaved(branch)
             result.also { cache[branch] = it }
@@ -223,15 +231,26 @@ internal class ErkulLoadoutRepository(private val context: Context) {
     }
 
     private suspend fun loadSaved(branch: String): ErkulCatalog {
-        val file = savedManifest(branch) ?: error("Erkul 本地目录为空")
-        return assemble(branch, JSONObject(file.readText()), offline = true, legacy = file != manifestFile(branch))
+        val file = savedManifest(branch)
+        val local = if (branch == "LIVE") stock else null
+        if (file == null) return local?.catalog ?: error("Erkul 本地目录为空")
+        return try {
+            val manifest = JSONObject(file.readText())
+            val saved = manifest.optString("dataVersion").substringAfterLast('.').toLongOrNull()
+            if (local != null && (saved ?: 0L) < local.version.substringAfterLast('.').toLong()) local.catalog
+            else assemble(branch, manifest, offline = true, legacy = file != manifestFile(branch))
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (failure: Exception) {
+            local?.catalog ?: throw failure
+        }
     }
 
     private suspend fun assemble(branch: String, manifest: JSONObject, offline: Boolean, legacy: Boolean): ErkulCatalog {
         check(manifest.optInt("schemaVersion") in 7..8) { "Erkul 数据格式已更新，请更新应用" }
         val version = manifest.getString("dataVersion")
         check(version.isNotBlank() && manifest.optString("branch") == branch) { "Erkul 目录分支或版本不一致" }
-        cache[branch]?.takeIf { it.version == version && it.legacyCache == legacy && it.manifest.similarManifest(manifest) }
+        cache[branch]?.takeIf { !it.bundled && it.version == version && it.legacyCache == legacy && it.manifest.similarManifest(manifest) }
             ?.let { return it.copy(offline = offline) }
         val indexEntry = manifest.objects("singles").firstOrNull { it.getString("kind") == "index" }
             ?: error("Erkul 舰船索引缺失")
@@ -245,14 +264,7 @@ internal class ErkulLoadoutRepository(private val context: Context) {
                 JSONArray(blob(branch, family.getString("path"), family.getString("sha256"), legacy)).objects()
             } }.awaitAll().flatten() }
         }
-        val manufacturers = buildMap {
-            for (maker in components.filter { it.optString("category") == "Manufacturer" }) {
-                for (key in listOf("className", "ref", "code")) maker.optString(key).takeIf(String::isNotBlank)
-                    ?.let { put(it, maker.itemName()) }
-            }
-        }
-        return ErkulCatalog(branch, version, manifest, summaries,
-            components.filter { it.has("className") }.associateBy { it.getString("className").lowercase() }, manufacturers, offline, legacy)
+        return erkulCatalogFromParts(branch, version, manifest, index, components, offline, legacy)
     }
 
     private fun JSONObject.similarManifest(other: JSONObject) =
@@ -263,6 +275,7 @@ internal class ErkulLoadoutRepository(private val context: Context) {
         ships[key]?.let { return it }
         return withContext(Dispatchers.IO) { shipLock.withLock {
             ships[key]?.let { return@withLock it }
+            if (catalog.bundled) return@withLock stock.vessel(summary.getString("className")).also { ships.put(key, it) }
             val kind = if (summary.optString("category") == "AssembledGroundVehicle") "groundvehicles" else "ships"
             val group = catalog.manifest.objects("groups").firstOrNull { it.getString("kind") == kind }
                 ?: error("当前版本没有对应舰船数据，请更新目录")
@@ -319,6 +332,7 @@ internal data class ErkulSlot(
     val container: JSONObject? = null,
     val rootItem: JSONObject? = null,
     val rootPort: JSONObject? = null,
+    val fixed: Boolean = false,
 )
 
 /** Mirrors Erkul's by-location weapon aggregation using the assembled top
@@ -335,13 +349,13 @@ internal fun erkulWeaponLocation(slot: ErkulSlot): String {
     val hasOtherSeat = seats.any { !(it.contains("pilot", true) || it.contains("driver", true)) }
     return when {
         control == null || control.optBoolean("pilot") || hasPilotSeat || (!hasOtherSeat && slot.pilot) -> "pilot"
-        hasOtherSeat -> "remoteOperator"
+        hasOtherSeat || control.has("pilot") && !control.optBoolean("pilot") -> "remoteOperator"
         else -> "pilot"
     }
 }
 
 /** Resolve the whole tree after parent replacement; old turret/missile children never survive a swap. */
-internal fun resolveErkulSlots(ship: JSONObject, catalog: ErkulCatalog, overrides: JSONObject): List<ErkulSlot> {
+internal fun resolveErkulSlots(ship: JSONObject, catalog: ErkulCatalog?, overrides: JSONObject): List<ErkulSlot> {
     val all = mutableListOf<ErkulSlot>()
     fun visit(
         nodes: List<JSONObject>, ports: List<JSONObject>, prefix: String, pilot: Boolean, depth: Int,
@@ -353,13 +367,24 @@ internal fun resolveErkulSlots(ship: JSONObject, catalog: ErkulCatalog, override
             val path = if (prefix.isBlank()) name else "$prefix/$name"
             val port = node.optJSONObject("hardpoint") ?: ports.firstOrNull { it.optString("name") == name } ?: JSONObject()
             val original = node.optJSONObject("item")
-            val item = if (overrides.has(path)) catalog.components[overrides.optString(path).lowercase()] else original
             val isPilot = port.obj("control").optBoolean("pilot", pilot)
-            val topItem = rootItem ?: item.takeIf { prefix.isBlank() }
-            val topPort = rootPort ?: port.takeIf { prefix.isBlank() }
-            all += ErkulSlot(path, port, item, original, isPilot, depth, container, topItem, topPort)
+            val stock = ErkulSlot(path, port, original, original, isPilot, depth, container,
+                rootItem ?: original, rootPort ?: port, fixed = node.optString("kind") == "fixed")
+            val override = overrides.optString(path)
+            val replacement = catalog?.components?.get(override.lowercase())
+            // Old drafts may refer to retired components or to a now locked mount.
+            // Keep the factory subtree intact when an override can no longer be fitted.
+            val item = when {
+                !overrides.has(path) -> original
+                override.isEmpty() && erkulSlotCanRemove(stock) -> null
+                replacement != null && erkulSlotAccepts(stock, replacement) -> replacement
+                else -> original
+            }
+            val topItem = rootItem ?: item
+            val topPort = rootPort ?: port
+            all += if (item === original) stock else stock.copy(item = item, rootItem = topItem)
             if (item != null) {
-                val childNodes = if (overrides.has(path)) item.objects("slots") else node.objects("children").ifEmpty { item.objects("slots") }
+                val childNodes = if (item !== original) item.objects("slots") else node.objects("children").ifEmpty { item.objects("slots") }
                 // An empty replaceable mount still has real child hardpoints.
                 val children = childNodes.ifEmpty { item.objects("ports").map { JSONObject().put("portName", it.optString("name")).put("hardpoint", it) } }
                 visit(children, item.objects("ports"), path, isPilot, depth + 1, item, topItem, topPort)
@@ -370,9 +395,17 @@ internal fun resolveErkulSlots(ship: JSONObject, catalog: ErkulCatalog, override
     return all
 }
 
+internal fun erkulSlotCanEdit(slot: ErkulSlot): Boolean {
+    val flags = slot.port.obj("flags")
+    return !slot.fixed && flags.optBoolean("editable") && !flags.optBoolean("uneditable")
+}
+
+internal fun erkulSlotCanRemove(slot: ErkulSlot) =
+    erkulSlotCanEdit(slot) && !slot.port.obj("flags").optBoolean("swapOnly")
+
 internal fun erkulSlotAccepts(slot: ErkulSlot, item: JSONObject): Boolean {
     val port = slot.port
-    if (!port.obj("flags").optBoolean("editable") || port.obj("flags").optBoolean("uneditable")) return false
+    if (!erkulSlotCanEdit(slot)) return false
     val size = item.number("size") ?: return false
     val min = port.number("minSize") ?: return false
     val max = port.number("maxSize") ?: return false
@@ -406,16 +439,42 @@ internal fun erkulSlotGroup(slot: ErkulSlot): String = when(slot.item?.optString
     else -> "其他设备"
 }
 
-internal fun erkulPortLabel(slot: ErkulSlot): String {
-    val location = slot.path.lowercase().let { p -> listOf("left" to "左", "right" to "右", "nose" to "机首", "wing" to "翼", "top" to "顶部", "bottom" to "底部").filter { it.first in p }.joinToString("") { it.second } }
-    val rawType = slot.item?.optString("type").orEmpty()
-    val type = mapOf(
-        "PowerPlant" to "发电机", "Cooler" to "冷却器", "Shield" to "护盾",
-        "QuantumDrive" to "量子引擎", "FlightController" to "飞行控制器",
-        "Radar" to "雷达", "WeaponGun" to "武器", "WeaponMount" to "武器挂架",
-        "Turret" to "炮塔", "TurretBase" to "炮塔基座", "MissileLauncher" to "导弹架", "Missile" to "导弹",
-        "Bomb" to "炸弹", "BombLauncher" to "炸弹架", "JumpDrive" to "跃迁引擎",
-        "LifeSupportGenerator" to "维生装置", "ShieldController" to "护盾控制器",
-    )[rawType] ?: slot.item?.obj("i18n")?.optString("displayType").orEmpty()
-    return listOf(location, type.ifBlank { erkulSlotGroup(slot) }).filter { it.isNotBlank() }.joinToString(" / ")
+internal fun erkulPortLabel(slot: ErkulSlot, chinese: Boolean = true): String {
+    fun t(zh: String, en: String) = if (chinese) zh else en
+    val path = slot.path.substringAfterLast('/').lowercase()
+    val side = listOf(
+        "front" to t("前", "Front"), "rear" to t("后", "Rear"), "left" to t("左", "Left"),
+        "right" to t("右", "Right"), "nose" to t("机首", "Nose"), "wing" to t("翼", "wing"),
+        "top" to t("顶部", "Top"), "bottom" to t("底部", "Bottom"),
+    ).filter { it.first in path }.joinToString(if (chinese) "" else " ") { it.second }
+    val raw = slot.item?.optString("type") ?: slot.port.objects("accepts").firstOrNull()?.optString("type")
+    val type = when (raw) {
+        "PowerPlant" -> t("发电机", "Power plant")
+        "Cooler" -> t("冷却器", "Cooler")
+        "Shield" -> t("护盾", "Shield")
+        "QuantumDrive" -> t("量子引擎", "Quantum drive")
+        "FlightController" -> t("飞行控制器", "Flight controller")
+        "Radar" -> t("雷达", "Radar")
+        "WeaponGun" -> t("武器", "Weapon")
+        "WeaponMount" -> t("武器挂架", "Weapon mount")
+        "Turret" -> when {
+            slot.item?.optString("subType") == "GunTurret" -> t("可动挂架", "Gimbal")
+            erkulWeaponLocation(slot) == "pdc" -> t("点防御", "Point defense")
+            else -> t("炮塔", "Turret")
+        }
+        "TurretBase" -> t("炮塔基座", "Turret base")
+        "MissileLauncher", "GroundVehicleMissileLauncher" -> t("导弹架", "Missile rack")
+        "Missile" -> t("导弹", "Missile")
+        "Bomb" -> t("炸弹", "Bomb")
+        "BombLauncher" -> t("炸弹架", "Bomb rack")
+        "JumpDrive" -> t("跃迁引擎", "Jump drive")
+        "LifeSupportGenerator" -> t("维生装置", "Life support")
+        "ShieldController" -> t("护盾控制器", "Shield controller")
+        "Paints" -> t("涂装", "Paint")
+        else -> slot.item?.obj("i18n")?.optString("displayType").orEmpty().ifBlank { raw.orEmpty() }
+    }
+    val index = path.split('_').lastOrNull { it.toIntOrNull() != null }?.takeIf {
+        !path.contains("class_") && !path.contains("class1") && !path.contains("class2")
+    }
+    return listOfNotNull(side, type, index).filter(String::isNotBlank).joinToString(" ")
 }
