@@ -272,19 +272,32 @@ internal object HoloMesh {
                     ((pts[original+2]*1000000).roundToInt()*83492791)) and (heads.size-1)
                 var g = heads[hash]
                 var previous = -1
+                var closest = -Float.MAX_VALUE
+                val capped = splits >= maxGroups-count
                 while (g>=0) {
                     val at = source[g]
                     if (pts[at]==pts[original] && pts[at+1]==pts[original+1] && pts[at+2]==pts[original+2]) {
-                        previous = g
                         val k = 3*g
                         val dot = normals[k]*nx+normals[k+1]*ny+normals[k+2]*nz
                         if (dot >= .707107f*area*lengths[g]) break
+                        if (capped) {
+                            val alignment = dot / lengths[g]
+                            if (alignment > closest) {
+                                closest = alignment
+                                previous = g
+                            }
+                        } else previous = g
                     }
                     g = next[g]
                 }
-                if (g<0 && previous>=0 && splits >= maxGroups-count) {
-                    // Preserve space for all yet-unseen positions.
+                if (g < 0 && previous >= 0 && capped) {
+                    // Reuse the closest available normal without averaging
+                    // opposing faces to zero when the split budget is exhausted.
                     g = previous
+                    if (closest <= 0f) {
+                        idx[written++] = g
+                        continue
+                    }
                 }
                 if (g<0) {
                     if (previous>=0) splits++

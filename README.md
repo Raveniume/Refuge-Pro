@@ -73,6 +73,8 @@ Refuge Pro 是一款采用 Flutter 界面、Kotlin 账户与数据服务的《St
 
 ## 本地构建
 
+**4.9.0（38）** 改船按品类与等级搜索组件，更换时可按关键性能排序。全屏查看舰船、照片和 3D 模型时可切换横竖屏。货舱用同色箱缝和紧凑图例，支持直接切到横屏。阿波罗按模型外廓标尺显示。资料库隐藏维克洛特别版，保留账户持有记录。
+
 **4.8.0（37）** 在终端查看 143 个舰船版本的分舱装箱图，点选箱型、旋转或放大货舱。飞行图比较常规与加力数据。3D 预览保留公开模型的完整几何，支持预载和 GPU 渲染。按制造商查看原厂搭载舰船，在改船中统一分配多面护盾的电力。升级规划可比较三条路线、固定或排除步骤。
 
 **4.7.0（36）** 可选在本机加密保存密码并在会话失效后自动登录。终端支持舰船与组件双向查询、涂装和商店跳转、自动续页与实验性 3D 预览。改船保留原厂挂架层级。机库 CCU 可按节约金额排序。商店的限量舰船页面支持按公告时间导出多轮日历提醒。
@@ -182,6 +184,8 @@ Download the latest APK from [GitHub Releases](https://github.com/Raveniume/Refu
 - [AndroidLiquidGlass](https://github.com/Kyant0/AndroidLiquidGlass): Reference for drag behavior and glass optics.
 
 ## Build from source
+
+**4.9.0 (38)** supports component class and grade searches and sortable replacement lists. It adds landscape controls to full-screen previews and a compact cargo legend with softer crate edges. Apollo rulers use measured model bounds. Wikelo special editions are hidden from the directory without removing owned items.
 
 **4.8.0 (37)** adds rotatable cargo layouts for 143 ship variants, crate highlighting and flight charts. The GPU viewer preserves source geometry and supports preloading. Browse factory fleets by manufacturer and manage multiple shields in a single power column. Compare up to three CCU plans and pin or exclude steps.
 

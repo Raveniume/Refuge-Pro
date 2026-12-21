@@ -132,7 +132,7 @@ void main() {
       addTearDown(() => messenger.setMockMethodCallHandler(refugeApi, null));
       await t.pumpWidget(
         const RefugeShell(
-          initial: {'authenticated': true, 'motion': false, 'glass': false},
+          initial: {'authenticated': true, 'motion': true, 'glass': false},
         ),
       );
       await t.pumpAndSettle();
@@ -156,6 +156,18 @@ void main() {
       await t.tap(find.text('3D'));
       await t.pumpAndSettle();
       expect(find.text('拖动旋转，双指缩放'), findsOneWidget);
+      final turn = find.bySemanticsLabel('切换到横屏');
+      final preview = t.element(find.byType(Texture));
+      await t.tap(turn);
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 170));
+      expect(t.getSize(find.byType(Texture)).width, greaterThan(390));
+      await t.pumpAndSettle();
+      expect(t.element(find.byType(Texture)), same(preview));
+      expect(t.getSize(find.byType(Texture)), const Size(390, 390));
+      await t.tap(find.bySemanticsLabel('切换到竖屏'));
+      await t.pumpAndSettle();
+      expect(turn.hitTestable(), findsOneWidget);
       await t.dragFrom(const Offset(170, 400), const Offset(90, 80));
       await t.pumpAndSettle();
       await t.tap(find.text('复位'));
@@ -166,6 +178,12 @@ void main() {
       await t.tap(find.bySemanticsLabel('查看大图'));
       await t.pumpAndSettle();
       expect(find.byType(InteractiveViewer), findsOneWidget);
+      await t.tap(find.bySemanticsLabel('切换到横屏'));
+      await t.pumpAndSettle();
+      final viewer = t.getSize(find.byType(InteractiveViewer));
+      expect(viewer.width, greaterThan(viewer.height));
+      expect(find.bySemanticsLabel('关闭').hitTestable(), findsOneWidget);
+
       await t.binding.handlePopRoute();
       await t.pumpAndSettle();
       expect(
@@ -254,6 +272,12 @@ void main() {
     await t.tap(find.bySemanticsLabel('放大货舱'));
     await t.pumpAndSettle();
     expect(find.byType(InteractiveViewer), findsOneWidget);
+    await t.tap(find.bySemanticsLabel('切换到横屏'));
+    await t.pump();
+    final wide = t.getSize(find.byType(InteractiveViewer));
+    expect(wide.width, greaterThan(wide.height));
+    await t.pumpAndSettle();
+    expect(find.text('1 × 32 SCU').hitTestable(), findsOneWidget);
     await t.binding.handlePopRoute();
     await t.pumpAndSettle();
     expect(find.text('M80'), findsNothing);

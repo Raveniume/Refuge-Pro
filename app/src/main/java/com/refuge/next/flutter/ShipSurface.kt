@@ -217,22 +217,51 @@ uniform vec3 base;
 uniform float baked;
 uniform sampler2D plan,profile;
 out vec4 frag;
+// Preserve fine paintwork on grazing angles without darkening translucent borders.
+vec4 panel(sampler2D photo,vec2 uv) {
+    vec4 detail=texture(photo,uv,-.42);
+    vec4 broad=texture(photo,uv,1.15);
+    float opaque=smoothstep(.8,.99,min(detail.a,broad.a));
+    detail.rgb+=clamp(detail.rgb-broad.rgb,vec3(-.115),vec3(.115))*.58*opaque;
+    return detail;
+}
 void main() {
     vec3 N=normalize(vn+vec3(0.,0.,.000001));
-    if(N.z<0.) N=-N;
-    vec4 a=texture(plan,vec2(uvw.z,1.-uvw.x));
-    vec4 b=texture(profile,vec2(uvw.z,1.-uvw.y));
-    float f=smoothstep(.22,.78,abs(n.y));
-    vec4 sampleColor=mix(b,a,f);
-    vec3 pigment=mix(base*.76,albedo,baked);
-    float weight=smoothstep(.6,.98,sampleColor.a)*mix(.92,.42,baked);
-    pigment=mix(pigment,sampleColor.rgb,weight);
-    vec3 L=normalize(vec3(-.4,.76,.55));
-    float key=.57+.42*max(dot(N,L),0.)+.10*max(N.y,0.);
-    float rim=pow(1.-max(N.z,0.),3.);
-    float spec=pow(max(0.,dot(N,normalize(L+vec3(0.,0.,1.)))),42.);
-    vec3 col=pigment*key+vec3(.70,.85,1.)*(.15*rim+.18*spec);
-    col+=vec3(.09,.135,.18)*max(0.,dot(N,normalize(vec3(1.,.3,-.35))));
+    // CTM winding varies across models. Face forward in both coordinate spaces.
+    vec3 localNormal=normalize(n+vec3(0.,0.,.000001));
+    if(N.z<0.) { N=-N; localNormal=-localNormal; }
+    vec4 a=panel(plan,vec2(uvw.z,1.-uvw.x));
+    vec4 b=panel(profile,vec2(uvw.z,1.-uvw.y));
+    // There is no bottom photograph. Keep the baked skin on the belly
+    // instead of projecting the roof canopy through the hull.
+    float f=smoothstep(.22,.78,abs(localNormal.y));
+    float planWeight=f*smoothstep(.12,.62,localNormal.y)*smoothstep(.08,.32,uvw.y);
+    float sideWeight=(1.-f)*smoothstep(.03,.45,abs(localNormal.x));
+    float coverage=planWeight*a.a+sideWeight*b.a;
+    // GLUtils supplies premultiplied bitmaps. Use available views only.
+    vec3 photo=(a.rgb*planWeight+b.rgb*sideWeight)/max(.001,coverage);
+    vec3 pigment=mix(base*.81,albedo,baked);
+    float weight=smoothstep(.10,.95,coverage)*mix(.96,.79,baked);
+    pigment=mix(pigment,photo,weight);
+    float lum=dot(pigment,vec3(.2126,.7152,.0722));
+    float chroma=max(max(pigment.r,pigment.g),pigment.b)-min(min(pigment.r,pigment.g),pigment.b);
+    // Lift saturated lacquer separately from bare metal and neutral whites.
+    pigment=vec3(lum)+(pigment-vec3(lum))*(1.36-.28*smoothstep(.2,.85,chroma));
+    pigment=max(vec3(0.),(pigment-.26)*1.105+.26);
+    vec3 L=normalize(vec3(-.42,.72,.66));
+    float key=.71+.37*max(dot(N,L),0.)+.064*max(N.y,0.);
+    float rim=pow(1.-clamp(N.z,0.,1.),3.);
+    float spec=pow(max(0.,dot(N,normalize(L+vec3(0.,0.,1.)))),66.);
+    vec3 reflectDir=reflect(vec3(0.,0.,-1.),N);
+    float strip=1.-smoothstep(.01,.16,abs(dot(reflectDir,normalize(vec3(.18,.94,.28)))-.72));
+    float gloss=1.-smoothstep(.22,.9,lum);
+    vec3 col=pigment*key;
+    col+=vec3(.72,.86,1.)*(.109*rim+.14*spec+.070*strip*(.20+gloss));
+    col+=vec3(.08,.126,.168)*max(0.,dot(N,normalize(vec3(1.,.3,-.35))));
+    col+=vec3(.065,.038,.018)*max(0.,dot(N,normalize(vec3(-.85,-.45,-.22))));
+    // Roll off highlights instead of clipping the seams in white paint.
+    vec3 high=max(col-.87,vec3(0.));
+    col=min(col,vec3(.87))+.13*(1.-exp(-high/.13));
     frag=vec4(col,1.);
 }
 """

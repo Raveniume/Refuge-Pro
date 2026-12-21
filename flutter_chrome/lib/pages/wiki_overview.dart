@@ -111,15 +111,20 @@ List<RecordMap> _keyStats(RecordMap data) {
           '射程',
           '有效射程',
           '护盾容量',
+          '护盾回复',
           '护盾恢复',
+          '冷却能力',
           '冷却速率',
           '供电',
           '发电量',
           '散热',
           '量子速度',
+          '量子燃耗',
+          '瞄准辅助上限',
           '弹丸速度',
-          '等级',
-          '尺寸',
+          if (field(data, 'rating').isNotEmpty) '组件生命值',
+          if (field(data, 'rating').isEmpty) '等级',
+          if (field(data, 'rating').isEmpty) '尺寸',
         ];
   return names.where(map.containsKey).take(4).map((k) => map[k]!).toList();
 }
@@ -354,7 +359,10 @@ class _RelatedRowsState extends State<_RelatedRows> {
                     ),
                   ),
             subtitle: part
-                ? field(row, 'group')
+                ? [
+                    interfaceLabel(c, field(row, 'group')),
+                    field(row, 'rating'),
+                  ].where((v) => v.isNotEmpty).join('  ')
                 : widget.kind == 'fleet'
                 ? null
                 : field(row, 'manufacturer'),

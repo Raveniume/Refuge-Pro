@@ -25,9 +25,10 @@ internal class ErkulUiBridge(private val data: RefugeData) {
                 repo.catalog(branch)
             }
         val shipId = a.string("ship")
-        val summary = (if (shipId.isEmpty()) cat.ships.firstOrNull() else cat.ships.firstOrNull {
+        val selectable = cat.ships.filterNot { isWikeloVehicle(it.itemName(), it.optString("className")) }
+        val summary = (if (shipId.isEmpty()) selectable.firstOrNull() else cat.ships.firstOrNull {
             it.optString("ref").equals(shipId,true) || it.optString("className").equals(shipId,true) || it.itemName().equals(shipId,true)
-        }) ?: cat.ships.singleOrNull { a.string("shipName").isNotBlank() && it.itemName().equals(a.string("shipName"), true) } ?: cat.ships.firstOrNull()?.takeIf { a["allowDefaultShip"] == true } ?: error("未找到该舰船")
+        }) ?: cat.ships.singleOrNull { a.string("shipName").isNotBlank() && it.itemName().equals(a.string("shipName"), true) } ?: selectable.firstOrNull()?.takeIf { a["allowDefaultShip"] == true } ?: error("未找到该舰船")
         val id = summary.getString("className")
         val ship = repo.ship(cat,summary)
         val shipReference = references.cached().find(summary.itemName())
@@ -39,9 +40,8 @@ internal class ErkulUiBridge(private val data: RefugeData) {
         fun name(item: JSONObject) = displayName(item.itemName(), chinese, data.translation, gameItem = true, className = item.optString("className"))
         fun selection(i: JSONObject) = option(i.getString("className"),name(i)) + mapOf("originalName" to i.itemName(),
             "alias" to displayName(i.itemName(), true,data.translation,true,i.optString("className")),
-            "subtitle" to listOfNotNull(i.number("size")?.toInt()?.let { "S$it" },
-                (i.optString("manufacturerName").ifBlank { cat.manufacturerOf(i).orEmpty() }).takeIf(String::isNotBlank)
-                    ?.let { if (chinese) data.translation.translate(it) else it }).joinToString("  "))
+            "subtitle" to i.optString("manufacturerName").takeIf(String::isNotBlank)
+                ?.let { if (chinese) data.translation.translate(it) else it })
         val finderPrices = if (method == "erkul.component") repo.prices(refresh = a["cacheOnly"] != true) else null
         // Read the remote manifest and ship before locking the editable draft.
         val result = draftLock.withLock {
@@ -59,8 +59,7 @@ internal class ErkulUiBridge(private val data: RefugeData) {
                     "blueprint" to (part.has("craftingBlueprint") && !part.isNull("craftingBlueprint")),
                     "finderUrl" to erkulFinderUrl(part.optString("className")),
                     "canReplace" to erkulSlotCanEdit(target),
-                    "size" to part.number("size")?.toInt(), "grade" to part.optString("grade"),
-                    "maker" to cat.manufacturerOf(part),
+                    "size" to part.number("size")?.toInt(), "grade" to part.optString("grade"), "rating" to EquipmentRating.read(part)?.label(settings.english),
                     "shopSections" to erkulPurchaseSections(finderPrices, part.optString("ref"), branch, cat.version),
                     "sections" to listOf(section("Erkul", erkulComponentRows(part))),
                 )
@@ -68,10 +67,11 @@ internal class ErkulUiBridge(private val data: RefugeData) {
             if (method == "erkul.options") {
                 requireNotNull(target) { "挂点已变更" }
                 return@withLock mapOf("rows" to cat.components.values.filter { erkulSlotAccepts(target,it) }.sortedBy { it.itemName() }.map {
-                    val base = selection(it)
-                    val facts = moduleFacts(it, settings.english)
-                    base + ("subtitle" to listOf(base["subtitle"].toString(),facts)
-                        .filter { text -> text.isNotBlank() }.joinToString("\n"))
+                    val rating = EquipmentRating.read(it)
+                    (selection(it) - "subtitle") + mapOf(
+                        "component" to true, "size" to it.number("size")?.toInt(),
+                        "rating" to rating?.label(settings.english), "ratingTerms" to rating?.terms,
+                        "metrics" to moduleMetrics(it, settings.english))
                 })
             }
             if (method == "erkul.change") {
@@ -188,14 +188,15 @@ internal class ErkulUiBridge(private val data: RefugeData) {
                         "max" to member.maximum, "threshold" to member.minimum,
                         "value" to power.supplied(member.path))
                 },
-                "ships" to cat.ships.map { selection(it) },
+                "ships" to selectable.map { selection(it) },
                 "slots" to slots.filter { it.item != null || erkulSlotCanEdit(it) && it.port.objects("accepts").isNotEmpty() }.map { s ->
                     mapOf("id" to s.path, "label" to erkulPortLabel(s, !settings.english),
                         "editable" to erkulSlotCanEdit(s), "removable" to erkulSlotCanRemove(s),
                         "changed" to overrides.has(s.path), "depth" to s.depth,
-                        "facts" to s.item?.let { moduleFacts(it, settings.english) },
+                        "metrics" to s.item?.let { moduleMetrics(it, settings.english) },
                         "grade" to s.item?.optString("grade"),
-                        "manufacturer" to s.item?.let { cat.manufacturerOf(it) },
+                        "rating" to EquipmentRating.read(s.item)?.label(settings.english),
+                        "ratingTerms" to EquipmentRating.read(s.item)?.terms,
                         "powerable" to (s.item?.let { item -> item.has("resource") && item.optString("type") in
                             setOf("WeaponGun","Shield","QuantumDrive","PowerPlant","Radar","Cooler","LifeSupportGenerator") } == true), "originalName" to s.item?.itemName(), "alias" to s.item?.let { displayName(it.itemName(), true,data.translation,true,it.optString("className")) }, "value" to (s.item?.let(::name) ?: "未安装"),
                         "item" to s.item?.optString("className"), "size" to (s.item?.number("size") ?: s.port.number("maxSize"))?.toInt(),
@@ -439,24 +440,39 @@ internal fun groupedPowerColumns(power: PowerAllocation) =
             "max" to items.sumOf { it.maximum }, "value" to total)
     }
 
-internal fun moduleFacts(item: JSONObject, english: Boolean): String {
-    val preferred = when (item.optString("type")) {
-        "WeaponGun" -> listOf("爆发 DPS","射程","射速")
-        "Shield" -> listOf("护盾容量","护盾回复","受击回复延迟")
-        "Missile","Bomb" -> listOf("单枚伤害","制导方式","速度")
+/** Stable columns for direct comparison. Units are shared by the header. */
+internal fun moduleMetrics(item: JSONObject, english: Boolean): List<Map<String,String>> {
+    val fields = when (item.optString("type")) {
+        "WeaponGun" -> listOf("爆发 DPS","射程")
+        "Shield" -> listOf("护盾容量","护盾回复")
+        "Missile","Bomb" -> listOf("单枚伤害","制导方式")
         "QuantumDrive" -> listOf("量子速度","量子燃耗")
         "PowerPlant" -> listOf("发电量","组件生命值")
         "Cooler" -> listOf("冷却能力","组件生命值")
         "Radar" -> listOf("瞄准辅助上限","组件生命值")
-        "FlightController" -> return item.obj("params").number("scmSpeed")?.let { "SCM " + it.display(" m/s") }.orEmpty()
-        else -> return ""
+        "FlightController" -> listOf("SCM")
+        else -> return emptyList()
     }
-    val stats = erkulComponentRows(item).toMap()
-    val labels = mapOf("爆发 DPS" to "DPS","发电量" to if (english) "Output" else "发电",
-        "冷却能力" to if (english) "Cooling" else "冷却", "单枚伤害" to if (english) "DMG" else "伤害",
-        "瞄准辅助上限" to if (english) "Aim" else "辅助")
-    return preferred.mapNotNull { key -> stats[key]?.takeIf { it.isNotBlank() }?.let { value ->
-        val shown = if (english) value.replace(" 格", " pips") else value
-        labels[key]?.let { "$it $shown" } ?: shown
-    } }.take(2).joinToString("    ")
+    val stats = if (fields.first() == "SCM") mapOf("SCM" to item.obj("params").number("scmSpeed")?.display(" m/s"))
+        else erkulComponentRows(item).toMap()
+    return fields.mapNotNull { key ->
+        val value = stats[key]?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
+        val name = when(key) {
+            "爆发 DPS" -> "DPS"
+            "发电量" -> if (english) "Power" else "发电"
+            "冷却能力" -> if (english) "Cooling" else "冷却"
+            "单枚伤害" -> if (english) "DMG" else "伤害"
+            "瞄准辅助上限" -> if (english) "Aim" else "瞄准"
+            "量子速度" -> if (english) "Speed" else "航速"
+            "量子燃耗" -> if (english) "Fuel" else "油耗"
+            "射程" -> if (english) "Range" else "射程"
+            "护盾回复" -> if (english) "Regen" else "回复"
+            "护盾容量" -> if (english) "Shield" else "盾容"
+            "组件生命值" -> if (english) "Health" else "耐久"
+            "制导方式" -> if (english) "Tracking" else "制导"
+            else -> key
+        }
+        val unit = value.substringAfter(" ", "").let { if (it == "格" && english) "pips" else it }
+        mapOf("key" to key,"name" to name,"value" to value.substringBefore(" "),"unit" to unit)
+    }
 }

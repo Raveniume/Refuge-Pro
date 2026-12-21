@@ -10,6 +10,26 @@ import java.util.zip.ZipFile
 class ShipReviewTest {
     private val catalog = JSONObject(File("src/main/assets/data/ship_charts.json").readText())
 
+    @Test fun classAndGradeStayBoundAndMatchEnglishOrChinese() {
+        ZipFile("src/main/assets/data/stock_fittings.zip").use {
+            val stock=StockFittings(it).catalog
+            val milA=EquipmentRating.read(stock.components.getValue("powr_aegs_s01_quadracell_scitem"))
+            assertEquals("军 A",milA?.label(false))
+            assertEquals("Mil A",milA?.label(true))
+            assertEquals(milA,RatingQuery("军a").rating)
+            assertEquals(milA,RatingQuery("S1 MIL A").rating)
+            assertEquals(milA,RatingQuery("Military A").rating)
+            assertNotEquals(milA,RatingQuery("军用 B").rating)
+            assertNull(RatingQuery("A2 Hercules").rating)
+            assertEquals("Civil A", RatingQuery("民a").rating?.label(true))
+            assertEquals("竞 A",EquipmentRating.read(stock.components.getValue("powr_acom_s01_lumacore_scitem"))?.label(false))
+            assertNull(EquipmentRating.read(JSONObject().put("grade","A")))
+            val fitted=StockFittings(it).vessel("orig_600i")
+            val power=resolveErkulSlots(fitted,null,JSONObject()).first { slot -> slot.item?.optString("type")=="PowerPlant" }
+            assertEquals("工 A",EquipmentRating.read(power.item)?.label(false))
+        }
+    }
+
     @Test fun packedGridsDoNotOverlapAndMatchD50Reference() {
         val mixes = mutableMapOf<String, Map<Int,Int>>()
         for (ship in catalog.keys()) {
@@ -72,6 +92,23 @@ class ShipReviewTest {
         assertEquals(geo.indices.getInt(8),geo.indices.getInt(20))
         assertNotEquals(geo.indices.getInt(0),geo.indices.getInt(24))
         assertEquals(127,geo.vertices.get(14).toInt())
+    }
+
+    @Test fun hardEdgeBudgetCannotCancelNormalsOnDoubleSidedPanels() {
+        // Each corner of a tetrahedron has three sharp faces. Repeating them
+        // on separate islands exhausts the split budget before the last plane.
+        val count = 530
+        val tetra = floatArrayOf(0f,0f,0f, 1f,0f,0f, 0f,1f,0f, 0f,0f,1f)
+        val faces = intArrayOf(0,2,1,0,1,3,1,2,3,0,3,2)
+        val points = FloatArray(12*count) { i -> tetra[i%12]+if (i%3==0) 2f*(i/12) else 0f }
+        val last = 4*count
+        val mesh = HoloMesh.surface(points + floatArrayOf(-1f,0f,0f, -2f,0f,0f, -1f,1f,0f),
+            IntArray(12*count) { i -> faces[i%12]+4*(i/12) } +
+                intArrayOf(last,last+1,last+2,last,last+2,last+1))
+        for (i in 0 until mesh.vertices.limit() step 20) {
+            val squared = (12..14).sumOf { k -> mesh.vertices.get(i+k).toInt().let { it*it } }
+            assertTrue(squared in 125*125..129*129)
+        }
     }
 
     @Test fun routeVariantsKeepUniqueEndpointsAndRespectPinsAndExclusions() {

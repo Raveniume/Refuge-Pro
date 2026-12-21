@@ -274,7 +274,8 @@ class _LoadoutPageState extends State<LoadoutPage> {
     final matched = {
       for (final part in parts)
         if (query.isNotEmpty &&
-            filter.matches([
+            filter.matchesEquipment(field(part, 'ratingTerms'), [
+              if (part['size'] != null) 'S${part['size']}',
               field(part, 'alias'),
               field(part, 'originalName'),
               field(part, 'id'),
@@ -584,11 +585,8 @@ class _LoadoutPageState extends State<LoadoutPage> {
         if (p['changed'] == true) interfaceLabel(context, '已更换'),
         if (p['enabled'] == false) interfaceLabel(context, '已断电'),
       ].join('  ');
-      final facts = field(p, 'facts');
-      final meta = [
-        field(p, 'manufacturer'),
-        field(p, 'grade'),
-      ].where((t) => t.isNotEmpty && t != 'null').join('  ');
+      final metrics = records(p['metrics']);
+      final rating = field(p, 'rating');
       final size = p['size'];
       final icon = size == null
           ? _equipmentIcon(context, _groups[group]?.$2)
@@ -639,31 +637,25 @@ class _LoadoutPageState extends State<LoadoutPage> {
                           ? null
                           : FittedBox(fit: BoxFit.scaleDown, child: icon),
                     ),
-                    subtitle: subtitle,
-                    caption: facts.isEmpty
+                    subtitle: rating.isEmpty ? subtitle : null,
+                    caption: rating.isEmpty
                         ? null
                         : Padding(
-                            padding: const EdgeInsets.only(top: 4, bottom: 3),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
+                            padding: const EdgeInsets.only(top: 3),
+                            child: Wrap(
+                              spacing: 6,
+                              runSpacing: 3,
+                              crossAxisAlignment: WrapCrossAlignment.center,
                               children: [
-                                if (meta.isNotEmpty)
+                                EquipmentMark(rating),
+                                if (subtitle.isNotEmpty)
                                   RefugeText(
-                                    meta,
+                                    subtitle,
                                     style: TextStyle(
-                                      color: colors.onSurfaceVariant,
                                       fontSize: 12,
+                                      color: colors.onSurfaceVariant,
                                     ),
                                   ),
-                                const SizedBox(height: 2),
-                                RefugeText(
-                                  facts,
-                                  style: TextStyle(
-                                    color: colors.primary,
-                                    fontWeight: FontWeight.w600,
-                                    fontSize: 13,
-                                  ),
-                                ),
                               ],
                             ),
                           ),
@@ -674,6 +666,11 @@ class _LoadoutPageState extends State<LoadoutPage> {
                                 : CupertinoIcons.chevron_right,
                             size: 15,
                             color: colors.onSurfaceVariant,
+                          )
+                        : metrics.isNotEmpty
+                        ? SizedBox(
+                            width: MediaQuery.sizeOf(context).width * .23,
+                            child: EquipmentNumbers(metrics),
                           )
                         : editable
                         ? null
@@ -698,7 +695,7 @@ class _LoadoutPageState extends State<LoadoutPage> {
                   excludeSemantics: true,
                   onTap: hasMenu ? () => slotActions(p) : null,
                   child: CupertinoButton(
-                    minimumSize: const Size(48, 48),
+                    minimumSize: const Size(44, 48),
                     padding: EdgeInsets.zero,
                     onPressed: hasMenu ? () => slotActions(p) : null,
                     child: const Icon(CupertinoIcons.ellipsis, size: 20),

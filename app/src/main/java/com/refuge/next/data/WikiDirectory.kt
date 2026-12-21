@@ -1,5 +1,21 @@
 package com.refuge.next.data
 
+// These event loadouts have their own UUID. Exclude them at the catalog
+// boundary only, so ownership, offers and saved loadouts remain untouched.
+internal fun isWikeloVehicle(name: String, cls: String?): Boolean {
+    if (name.contains("Wikelo", true) || name.contains("维克洛") || name.contains("維克洛")) return true
+    val id = cls.orEmpty().lowercase().removeSuffix("_display")
+    // PYAM Executive and ATLS colourways also use the collector namespace.
+    if (id == "rsi_meteor_collector_military" || id.startsWith("argo_atls_geo_collector_grad")) return false
+    return "_collector_" in id || id in setOf(
+        "crus_spirit_c1_civilian", "mrai_guardian_military", "rsi_constellation_taurus_gs_military",
+        "rsi_scorpius_stealth", "rsi_ursa_medivac_stealth",
+    )
+}
+
+internal fun TerminalItem.isWikeloEdition() =
+    category == TerminalCategory.VEHICLES && isWikeloVehicle(name, className)
+
 /** Display-only models often have a distinct UUID but no ports or purchase data.
  * Merge only confirmed duplicate classes. A localized name alone is not an identity. */
 internal fun canonicalDirectory(items: List<TerminalItem>): List<TerminalItem> {
@@ -8,6 +24,7 @@ internal fun canonicalDirectory(items: List<TerminalItem>): List<TerminalItem> {
         (if (it.value != "—" || it.shops.isNotEmpty()) 8 else 0) +
         (if (it.ports.isNotEmpty()) 4 else 0) + (if (it.imageUrl.isNullOrBlank()) 0 else 2)
     for (item in items) {
+        if (item.isWikeloEdition()) continue
         val cls = item.className?.lowercase()?.takeIf { it.isNotBlank() }
         val id = if (item.category == TerminalCategory.VEHICLES) cls?.removeSuffix("_display") else cls
         val key = item.category to (id ?: item.id.lowercase())

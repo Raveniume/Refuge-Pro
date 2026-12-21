@@ -10,7 +10,7 @@ import 'package:refuge_chrome/pages/secondary_components.dart';
 import 'package:refuge_chrome/strings.dart';
 
 void main() {
-  Future<void> openLoadout(WidgetTester t) async {
+  Future<void> openLoadout(WidgetTester t, {Widget? home}) async {
     await t.pumpWidget(
       prism.PrismApp(
         locale: const Locale('zh', 'CN'),
@@ -29,10 +29,77 @@ void main() {
           isMobile: true,
           child: child!,
         ),
-        home: const LoadoutPage(),
+        home: home ?? const LoadoutPage(),
       ),
     );
   }
+
+  testWidgets(
+    'component comparison aligns metrics, sorts and filters without a maker column',
+    (t) async {
+      t.view.physicalSize = const Size(390, 860);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+      final options = [
+        for (final (name, grade, hp, output) in [
+          ('天体', '民 B', '1,500', '22'),
+          ('FullForce Pro', '民 C', '2,200', '22'),
+          ('杜兰戈', '工 A', '2,300', '24'),
+          ('QuadraCell MX', '军 A', '2,600', '26'),
+        ])
+          <String, dynamic>{
+            'component': true,
+            'name': name,
+            'id': name,
+            'size': 3,
+            'rating': grade,
+            'ratingTerms': '$grade ${grade == "军 A" ? "Mil A" : ""}',
+            'subtitle': '厂商不应出现在行内',
+            'metrics': [
+              {'key': '发电量', 'name': '发电', 'value': output, 'unit': '格'},
+              {'key': '组件生命值', 'name': '耐久', 'value': hp, 'unit': 'HP'},
+            ],
+          },
+      ];
+      String? choice;
+      await openLoadout(
+        t,
+        home: Builder(
+          builder: (c) => Center(
+            child: CupertinoButton(
+              onPressed: () async {
+                choice = await chooseItem(c, '更换组件', options, '杜兰戈');
+              },
+              child: const Text('选择'),
+            ),
+          ),
+        ),
+      );
+      await t.pumpAndSettle();
+      await t.tap(find.text('选择'));
+      await t.pumpAndSettle();
+      expect(find.text('S3 组件'), findsOneWidget);
+      expect(find.textContaining('厂商不应'), findsNothing);
+      expect(
+        t.getCenter(find.text('杜兰戈')).dy,
+        closeTo(t.getCenter(find.text('2,300')).dy, 1),
+      );
+      await t.tap(find.text('耐久'));
+      await t.pumpAndSettle();
+      expect(
+        t.getTopLeft(find.text('QuadraCell MX')).dy,
+        lessThan(t.getTopLeft(find.text('天体')).dy),
+      );
+      await t.enterText(find.byType(EditableText), 'mil A');
+      await t.pumpAndSettle();
+      expect(find.text('民 B'), findsNothing);
+      expect(find.text('军 A'), findsOneWidget);
+      await t.tap(find.text('QuadraCell MX'));
+      await t.pumpAndSettle();
+      expect(choice, 'QuadraCell MX');
+      expect(t.takeException(), isNull);
+    },
+  );
 
   testWidgets(
     'cold offline fallback retains the Wiki draft through a failed Erkul switch and reopens the same ship on recovery',

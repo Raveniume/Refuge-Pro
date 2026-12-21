@@ -583,6 +583,114 @@ class _TerminalCatalogRow extends StatelessWidget {
       fit: BoxFit.cover,
     );
     final manufacturer = field(record, 'manufacturer');
+    final rating = field(record, 'rating');
+    final metrics = records(record['metrics']);
+    if (rating.isNotEmpty || metrics.isNotEmpty) {
+      final size = record['size'];
+      final price = field(record, 'value');
+      Widget code() => Center(
+        child: RefugeText(
+          size == null ? '—' : 'S$size',
+          style: TextStyle(
+            fontWeight: FontWeight.w600,
+            color: colors.onSurfaceVariant,
+            fontSize: 14,
+          ),
+        ),
+      );
+      return _ReferenceListRow(
+        first: first,
+        last: last,
+        dividerInset: 80,
+        child: CupertinoButton(
+          padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 12),
+          onPressed: onTap,
+          child: Row(
+            children: [
+              ClipRSuperellipse(
+                borderRadius: BorderRadius.circular(11),
+                child: ColoredBox(
+                  color: colors.surfaceContainerHigh,
+                  child: SizedBox.square(
+                    dimension: 54,
+                    child: image.isEmpty
+                        ? code()
+                        : networkPhoto(
+                            image,
+                            fit: BoxFit.cover,
+                            cacheWidth: 192,
+                            placeholder: code(),
+                            errorBuilder: (_, _, _) => code(),
+                          ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    RefugeText(
+                      field(record, 'name'),
+                      style: TextStyle(
+                        color: colors.onSurface,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 5),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 3,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        if (rating.isNotEmpty) EquipmentMark(rating),
+                        if (size != null && image.isNotEmpty)
+                          RefugeText(
+                            'S$size',
+                            style: TextStyle(
+                              color: colors.onSurfaceVariant,
+                              fontSize: 12,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxWidth: MediaQuery.sizeOf(context).width * .30,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    if (metrics.isNotEmpty)
+                      EquipmentNumbers(
+                        metrics
+                            .take(price.isEmpty || price == '—' ? 2 : 1)
+                            .toList(),
+                      ),
+                    if (price.isNotEmpty && price != '—')
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: RefugeText(
+                          price,
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: colors.onSurfaceVariant,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
     final tags =
         (record['tags'] as List?)
             ?.whereType<String>()
@@ -948,6 +1056,8 @@ class _RecordDetailPageState extends State<RecordDetailPage> {
             _RecordIdentity(
               title: title,
               original: field(data, 'originalName'),
+              rating: field(data, 'rating', field(widget.seed, 'rating')),
+              size: data['size'] as int?,
               image: image,
               vehicle: vehicle,
             ),
@@ -1419,8 +1529,11 @@ class _RecordIdentity extends StatelessWidget {
     required this.original,
     required this.image,
     required this.vehicle,
+    required this.rating,
+    this.size,
   });
-  final String title, original, image;
+  final int? size;
+  final String title, original, image, rating;
   final bool vehicle;
 
   @override
@@ -1444,6 +1557,28 @@ class _RecordIdentity extends StatelessWidget {
             RefugeText(
               original,
               style: TextStyle(fontSize: 14, color: colors.onSurfaceVariant),
+            ),
+          ],
+          if (rating.isNotEmpty) ...[
+            const SizedBox(height: 6),
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  EquipmentMark(rating),
+                  if (size != null) ...[
+                    const SizedBox(width: 8),
+                    RefugeText(
+                      'S$size',
+                      style: TextStyle(
+                        color: colors.onSurfaceVariant,
+                        fontSize: 13,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
             ),
           ],
         ],

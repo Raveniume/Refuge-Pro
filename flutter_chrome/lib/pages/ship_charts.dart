@@ -40,13 +40,20 @@ List<Widget> _shipCharts(BuildContext c, RecordMap data) {
   final turn = data['turn'] as List?;
   return [
     if (boxes.isNotEmpty) ...[
-      inset(const SectionLabel('货物网格')),
-      card(
-        _CargoGrid(
-          key: ValueKey(data['capacity']),
-          boxes: boxes,
-          total: data['capacity'] as int,
+      inset(
+        DataGroup(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 7, 10, 10),
+              child: _CargoGrid(
+                key: ValueKey(data['capacity']),
+                boxes: boxes,
+                total: data['capacity'] as int,
+              ),
+            ),
+          ],
         ),
+        top: 14,
       ),
     ],
     if (speed.length == 3 || acceleration != null || turn != null) ...[
@@ -331,12 +338,12 @@ class _Carton {
 }
 
 const _crateColors = {
-  32: Color(0xff83aff2),
+  32: Color(0xff83afe9),
   24: Color(0xffb5c78b),
   16: Color(0xff6cccc1),
   8: Color(0xffedb979),
   4: Color(0xffed9999),
-  2: Color(0xffb6a0e9),
+  2: Color(0xffaa9bea),
   1: Color(0xffabb9c5),
 };
 
@@ -382,7 +389,7 @@ class _CargoGridState extends State<_CargoGrid> {
       counts[b.size] = (counts[b.size] ?? 0) + 1;
     }
     final sizes = _crateColors.keys.where(counts.containsKey);
-    final single = widget.boxes.length == 1;
+    final single = sizes.length == 1;
     final title = highlight == null
         ? '${widget.total} SCU'
         : '${counts[highlight]} × $highlight SCU';
@@ -400,6 +407,7 @@ class _CargoGridState extends State<_CargoGrid> {
           ),
         ),
       ),
+      animateTurn: false,
     );
     Widget control(IconData icon, String name, VoidCallback action) =>
         CupertinoButton(
@@ -408,7 +416,7 @@ class _CargoGridState extends State<_CargoGrid> {
           onPressed: action,
           child: Icon(
             icon,
-            size: 20,
+            size: 19,
             color: accent,
             semanticLabel: interfaceLabel(context, name),
           ),
@@ -416,26 +424,36 @@ class _CargoGridState extends State<_CargoGrid> {
     final header = Row(
       children: [
         Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          child: Wrap(
+            spacing: 9,
+            runSpacing: 1,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               RefugeText(
-                title,
+                '货物网格',
                 style: TextStyle(
                   color: ink,
-                  fontSize: 21,
-                  fontWeight: FontWeight.w700,
+                  fontSize: 17,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
-              RefugeText(
-                "${interfaceLabel(context, '货箱总数')}  ${widget.boxes.length}",
-                style: TextStyle(color: subtle, fontSize: 13),
+              Semantics(
+                label:
+                    "${interfaceLabel(context, '货箱总数')} ${widget.boxes.length}",
+                child: RefugeText(
+                  title,
+                  style: TextStyle(
+                    color: subtle,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
               ),
             ],
           ),
         ),
         control(
-          CupertinoIcons.rotate_right,
+          CupertinoIcons.arrow_clockwise,
           '旋转货舱',
           () => setState(() {
             angle = (angle + 1) % 4;
@@ -463,7 +481,8 @@ class _CargoGridState extends State<_CargoGrid> {
       ),
     );
     final legend = Wrap(
-      spacing: 8,
+      alignment: widget.expanded ? WrapAlignment.start : WrapAlignment.center,
+      spacing: 6,
       runSpacing: 4,
       children: [
         for (final size in sizes)
@@ -478,7 +497,7 @@ class _CargoGridState extends State<_CargoGrid> {
                 selected: selected,
                 button: true,
                 child: CupertinoButton(
-                  minimumSize: const Size(48, 48),
+                  minimumSize: const Size(44, 44),
                   padding: EdgeInsets.zero,
                   onPressed: () =>
                       setState(() => highlight = selected ? null : size),
@@ -487,46 +506,65 @@ class _CargoGridState extends State<_CargoGrid> {
                         ? Duration.zero
                         : const Duration(milliseconds: 130),
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 7,
+                      horizontal: 9,
+                      vertical: 6,
                     ),
                     decoration: BoxDecoration(
                       color: selected
-                          ? tint.withValues(alpha: .21)
-                          : ink.withValues(alpha: dark ? .055 : .035),
+                          ? tint.withValues(alpha: dark ? .17 : .22)
+                          : ink.withValues(
+                              alpha: single
+                                  ? 0
+                                  : dark
+                                  ? .05
+                                  : .035,
+                            ),
                       border: Border.all(
-                        color: selected ? tint : const Color(0x00000000),
+                        color: selected
+                            ? tint.withValues(alpha: .68)
+                            : const Color(0x00000000),
+                        width: .8,
                       ),
-                      borderRadius: BorderRadius.circular(13),
+                      borderRadius: BorderRadius.circular(12),
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Container(
-                          width: 12,
-                          height: 12,
-                          decoration: BoxDecoration(
-                            color: tint,
-                            borderRadius: BorderRadius.circular(3),
-                          ),
+                        CustomPaint(
+                          size: const Size(19, 20),
+                          painter: _CrateKey(tint),
                         ),
-                        const SizedBox(width: 8),
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            RefugeText(
-                              '$size SCU × ${counts[size]}',
-                              style: TextStyle(
-                                color: ink,
-                                fontWeight: FontWeight.w600,
-                                fontSize: 13,
-                              ),
+                        const SizedBox(width: 7),
+                        Flexible(
+                          child: ConstrainedBox(
+                            constraints: BoxConstraints(
+                              maxWidth: single ? 250 : 88,
                             ),
-                            RefugeText(
-                              axes.join(' × '),
-                              style: TextStyle(color: subtle, fontSize: 12),
+                            child: Wrap(
+                              direction: Axis.horizontal,
+                              crossAxisAlignment: single
+                                  ? WrapCrossAlignment.center
+                                  : WrapCrossAlignment.start,
+                              spacing: single ? 12 : 1,
+                              children: [
+                                RefugeText(
+                                  '$size SCU × ${counts[size]}',
+                                  style: TextStyle(
+                                    color: ink,
+                                    fontWeight: FontWeight.w500,
+                                    fontSize: 13,
+                                  ),
+                                ),
+                                RefugeText(
+                                  axes.join(' × '),
+                                  style: TextStyle(
+                                    color: subtle,
+                                    fontSize: 11.5,
+                                  ),
+                                ),
+                              ],
                             ),
-                          ],
+                          ),
                         ),
                       ],
                     ),
@@ -578,14 +616,52 @@ class _CargoGridState extends State<_CargoGrid> {
         GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: showLarge,
-          child: AspectRatio(aspectRatio: single ? 1.95 : 1.28, child: graphic),
+          child: AspectRatio(
+            aspectRatio: widget.boxes.length == 1
+                ? 2.1
+                : single && widget.boxes.length < 20
+                ? 1.55
+                : 1.38,
+            child: graphic,
+          ),
         ),
-        const SizedBox(height: 4),
         legend,
       ],
     );
   }
 }
+
+class _CrateKey extends CustomPainter {
+  const _CrateKey(this.tint);
+  final Color tint;
+  @override
+  void paint(Canvas canvas, Size size) {
+    const top = Offset(9.5, 0),
+        l = Offset(1, 5),
+        r = Offset(18, 5),
+        mid = Offset(9.5, 10),
+        v = Offset(0, 9.5);
+    void face(List<Offset> points, double light) {
+      canvas.drawPath(
+        Path()..addPolygon(points, true),
+        Paint()..color = _crateShade(tint, light),
+      );
+    }
+
+    face([top, r, mid, l], .33);
+    face([l, mid, mid + v, l + v], .04);
+    face([mid, r, r + v, mid + v], -.20);
+  }
+
+  @override
+  bool shouldRepaint(_CrateKey old) => old.tint != tint;
+}
+
+Color _crateShade(Color base, double light) => Color.lerp(
+  base,
+  light > 0 ? const Color(0xffffffff) : const Color(0xff1d2950),
+  light.abs(),
+)!;
 
 class _CargoPainter extends CustomPainter {
   _CargoPainter(
@@ -666,46 +742,56 @@ class _CargoPainter extends CustomPainter {
     final line = Paint()
       ..style = PaintingStyle.stroke
       ..strokeJoin = StrokeJoin.round
-      ..strokeWidth = scale < 5 ? .45 : .76;
+      ..strokeWidth = (scale * .046).clamp(.42, .82);
     final surface = Paint();
-    final selectedLast = order(items);
-    final shadow = Paint()..color = Color(dark ? 0x2a000000 : 0x100d2645);
+    final ordered = order(items);
+    // A single floor shadow keeps abutting crates free of dark double strokes.
+    final ground = Path();
     for (final b in items.where((b) => b.y == 0)) {
-      final p = base + origin(b) * scale + const Offset(0, 3);
+      final p = base + origin(b) * scale + const Offset(0, 4);
       final a = across * (b.w * scale), v = along * (b.l * scale);
-      canvas.drawPath(
-        Path()..addPolygon([p, p + a, p + a + v, p + v], true),
-        shadow,
-      );
+      ground.addPolygon([p, p + a, p + a + v, p + v], true);
     }
-    for (final b in selectedLast) {
+    canvas.drawPath(
+      ground,
+      Paint()
+        ..color = Color(dark ? 0x55000000 : 0x2913234c)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5),
+    );
+    final mixed = boxes.any((b) => b.size != boxes.first.size);
+    for (final b in ordered) {
       final tint = _crateColors[b.size]!;
       final visible = selected == null || selected == b.size;
-      final gap = math.min(.65, scale * .055);
-      final p = base + origin(b) * scale + (across + along + up) * (gap / 2);
-      final x = across * (b.w * scale - gap),
-          z = along * (b.l * scale - gap),
-          y = up * (b.h * scale - gap);
-      line.color = Color.lerp(
-        tint,
-        const Color(0xff0f233e),
-        dark ? .58 : .34,
-      )!.withValues(alpha: visible ? 1 : .32);
+      final p = base + origin(b) * scale;
+      final x = across * (b.w * scale),
+          z = along * (b.l * scale),
+          y = up * (b.h * scale);
       void face(Offset at, Offset a, Offset v, double light) {
         final path = Path()..addPolygon([at, at + a, at + a + v, at + v], true);
-        final color = Color.lerp(
-          tint,
-          light > 0 ? const Color(0xffffffff) : const Color(0xff142439),
-          light.abs(),
-        )!;
-        if (visible) canvas.drawPath(path, surface..color = color);
+        final tone = _crateShade(tint, light);
+        if (visible) {
+          // The opaque under-stroke fills antialiasing cracks. Every seam is
+          // tinted from its own face, independent of the card behind it.
+          canvas.drawPath(path, line..color = tone);
+          surface.shader = ui.Gradient.linear(at + v, at, [
+            _crateShade(tone, .10),
+            _crateShade(tone, -.045),
+          ]);
+          canvas.drawPath(path, surface);
+        }
+        line.color = visible
+            ? _crateShade(tone, light > .2 ? -.17 : -.20)
+            : tint.withValues(alpha: dark ? .23 : .27);
         canvas.drawPath(path, line);
       }
 
-      face(p + x, z, y, dark ? -.35 : -.12);
-      face(p, x, y, dark ? -.12 : .20);
-      face(p + y, x, z, dark ? .18 : .45);
-      if (visible && b.h * scale >= 11 && b.w * scale * across.dx >= 14) {
+      face(p + x, z, y, dark ? -.20 : -.11);
+      face(p, x, y, dark ? .015 : .17);
+      face(p + y, x, z, dark ? .32 : .43);
+      if (mixed &&
+          visible &&
+          b.h * scale >= 12 &&
+          b.w * scale * across.dx >= 15) {
         final text = TextPainter(
           text: TextSpan(
             text: '${b.size}',
@@ -716,7 +802,7 @@ class _CargoPainter extends CustomPainter {
                 math.min(scale * b.h * .70, scale * b.w * .56),
               ),
               fontWeight: FontWeight.w600,
-              color: const Color(0xff233853),
+              color: const Color(0xc31a3052),
             ),
           ),
           textDirection: TextDirection.ltr,

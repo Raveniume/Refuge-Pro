@@ -341,6 +341,351 @@ Future<String?> chooseItem(
   );
 }
 
+/// The same compact grade mark is used on directory, detail and fitting views.
+class EquipmentMark extends StatelessWidget {
+  const EquipmentMark(this.value, {super.key});
+  final String value;
+  @override
+  Widget build(BuildContext context) {
+    final theme = prism.Theme.of(context);
+    final dark = theme.brightness == Brightness.dark;
+    final tint = switch (value.split(' ').first.toLowerCase()) {
+      '工' || 'ind' => dark ? const Color(0xffffc583) : const Color(0xff884300),
+      '民' ||
+      'civil' => dark ? const Color(0xff8ae1ca) : const Color(0xff026653),
+      '隐' ||
+      'stealth' => dark ? const Color(0xffc6b2ff) : const Color(0xff5d3a99),
+      '竞' || 'comp' => dark ? const Color(0xffffa8bf) : const Color(0xff98234b),
+      _ => dark ? const Color(0xff95c9ff) : const Color(0xff175492),
+    };
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: tint.withValues(alpha: dark ? .14 : .09),
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+        child: RefugeText(
+          value,
+          style: TextStyle(
+            color: tint,
+            fontWeight: FontWeight.w600,
+            fontSize: 12,
+            height: 1.2,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+String metricValue(RecordMap row) {
+  final value = field(row, 'value');
+  final unit = field(row, 'unit');
+  return [value, if (unit.isNotEmpty) unit else field(row, 'name')].join(' ');
+}
+
+class EquipmentNumbers extends StatelessWidget {
+  const EquipmentNumbers(this.rows, {super.key});
+  final List<RecordMap> rows;
+  @override
+  Widget build(BuildContext context) {
+    final cs = prism.Theme.of(context).colorScheme;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        for (final (i, row) in rows.take(2).indexed)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 1),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: RefugeText(
+                metricValue(row),
+                style: TextStyle(
+                  color: i == 0 ? cs.onSurface : cs.onSurfaceVariant,
+                  fontWeight: i == 0 ? FontWeight.w600 : FontWeight.w400,
+                  fontSize: i == 0 ? 14 : 12,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// Column definitions come from the complete candidate list. Filtering does
+/// not move a spec into a different column when one item lacks a value.
+class _PartComparison extends StatefulWidget {
+  const _PartComparison(this.all, this.rows, this.current);
+  final List<RecordMap> all, rows;
+  final String? current;
+  @override
+  State<_PartComparison> createState() => _PartComparisonState();
+}
+
+class _PartComparisonState extends State<_PartComparison> {
+  String? sort;
+  bool descending = true;
+  RecordMap? metric(RecordMap row, String key) =>
+      records(row['metrics']).where((m) => m['key'] == key).firstOrNull;
+  @override
+  Widget build(BuildContext c) {
+    final theme = prism.Theme.of(c);
+    final cs = theme.colorScheme;
+    final english = Localizations.localeOf(c).languageCode == 'en';
+    final sizes = widget.all.map((r) => r['size']).toSet();
+    final size = sizes.length == 1 && sizes.first != null
+        ? 'S${sizes.first} '
+        : '';
+    final graded = widget.all.any((r) => field(r, 'rating').isNotEmpty);
+    final specs = <String, RecordMap>{
+      for (final row in widget.all)
+        for (final m in records(row['metrics'])) field(m, 'key'): m,
+    };
+    final keys = specs.keys.take(2).toList();
+    final rows = [...widget.rows];
+    if (sort != null) {
+      double? value(RecordMap row) => double.tryParse(
+        field(metric(row, sort!) ?? {}, 'value').replaceAll(',', ''),
+      );
+      rows.sort((left, right) {
+        final a = value(left), b = value(right);
+        if (a == null || b == null) {
+          if (a == b) {
+            final order = field(
+              metric(left, sort!) ?? {},
+              'value',
+            ).compareTo(field(metric(right, sort!) ?? {}, 'value'));
+            return descending ? -order : order;
+          }
+          return a == null ? 1 : -1;
+        }
+        final order = descending ? b.compareTo(a) : a.compareTo(b);
+        return order == 0
+            ? field(left, 'name').compareTo(field(right, 'name'))
+            : order;
+      });
+    }
+    final hint = TextStyle(
+      color: cs.onSurfaceVariant,
+      fontSize: 12,
+      fontWeight: FontWeight.w500,
+    );
+    final narrow =
+        MediaQuery.sizeOf(c).width < 345 ||
+        MediaQuery.textScalerOf(c).scale(14) > 16;
+    final markerWidth = graded ? (english ? 64.0 : 48.0) : 0.0;
+    Widget column(String k, RecordMap? row) {
+      final def = specs[k]!;
+      final number = row == null ? null : metric(row, k);
+      final active = sort == k;
+      final unit = field(def, 'unit');
+      final name = field(def, 'name');
+      final selected = field(row ?? {}, 'id') == widget.current;
+      final width = keys.length > 1 ? (english ? 70.0 : 63.0) : 77.0;
+      return SizedBox(
+        width: width,
+        child: Align(
+          alignment: Alignment.centerRight,
+          child: row == null
+              ? CupertinoButton(
+                  padding: EdgeInsets.zero,
+                  minimumSize: Size(width, 44),
+                  onPressed: () => setState(() {
+                    if (active && !descending) {
+                      sort = null;
+                      descending = true;
+                    } else {
+                      descending = !active;
+                      sort = k;
+                    }
+                  }),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (active)
+                          Icon(
+                            descending
+                                ? CupertinoIcons.arrow_down
+                                : CupertinoIcons.arrow_up,
+                            size: 11,
+                            color: cs.primary,
+                          ),
+                        RefugeText(
+                          name,
+                          style: hint.copyWith(
+                            color: active ? cs.primary : cs.onSurfaceVariant,
+                          ),
+                        ),
+                        if (unit.isNotEmpty)
+                          RefugeText(
+                            ' $unit',
+                            style: hint.copyWith(fontSize: 10),
+                          ),
+                      ],
+                    ),
+                  ),
+                )
+              : FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: RefugeText(
+                    field(number ?? {}, 'value', '—'),
+                    style: TextStyle(
+                      color: selected ? cs.primary : cs.onSurface,
+                      fontSize: 14,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                      fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+                    ),
+                  ),
+                ),
+        ),
+      );
+    }
+
+    Widget content(RecordMap? row) {
+      final selected = row != null && widget.current == row['id'];
+      final rating = field(row ?? {}, 'rating');
+      final name = row == null
+          ? '$size${english ? 'Component' : '组件'}'
+          : field(row, 'name', field(row, 'label'));
+      final title = Row(
+        children: [
+          Expanded(
+            child: Text(
+              name,
+              style: row == null
+                  ? hint
+                  : TextStyle(
+                      fontSize: 15,
+                      height: 1.23,
+                      fontWeight: FontWeight.w500,
+                      color: selected ? cs.primary : cs.onSurface,
+                    ),
+            ),
+          ),
+          if (row != null && sizes.length > 1 && row['size'] != null)
+            Padding(
+              padding: const EdgeInsets.only(left: 4),
+              child: RefugeText('S${row['size']}', style: hint),
+            ),
+          if (graded)
+            SizedBox(
+              width: markerWidth,
+              child: Center(
+                child: row == null
+                    ? RefugeText(english ? 'Class' : '品类', style: hint)
+                    : rating.isEmpty
+                    ? RefugeText('—', style: hint)
+                    : FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: EquipmentMark(rating),
+                      ),
+              ),
+            ),
+        ],
+      );
+      return Padding(
+        padding: EdgeInsets.fromLTRB(
+          12,
+          row == null ? 0 : 7,
+          12,
+          row == null ? 0 : 7,
+        ),
+        child: Row(
+          children: [
+            SizedBox(
+              width: 23,
+              child: selected
+                  ? Icon(CupertinoIcons.check_mark, size: 16, color: cs.primary)
+                  : null,
+            ),
+            Expanded(
+              child: narrow && row != null
+                  ? Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        title,
+                        if (records(row['metrics']).isNotEmpty)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 4),
+                            child: Wrap(
+                              spacing: 12,
+                              runSpacing: 4,
+                              children: [
+                                for (final m in records(row['metrics']))
+                                  RefugeText(metricValue(m), style: hint),
+                              ],
+                            ),
+                          ),
+                      ],
+                    )
+                  : Row(
+                      children: [
+                        Expanded(child: title),
+                        if (!narrow)
+                          for (final k in keys) column(k, row),
+                      ],
+                    ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
+      child: Column(
+        children: [
+          ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 38),
+            child: content(null),
+          ),
+          Expanded(
+            child: ClipRSuperellipse(
+              borderRadius: BorderRadius.circular(16),
+              child: ColoredBox(
+                color: cs.surface,
+                child: ListView.separated(
+                  padding: EdgeInsets.zero,
+                  itemCount: rows.length,
+                  separatorBuilder: (_, _) => Container(
+                    margin: const EdgeInsets.only(left: 32),
+                    height: 1 / MediaQuery.devicePixelRatioOf(c),
+                    color: cs.outlineVariant,
+                  ),
+                  itemBuilder: (_, i) {
+                    final row = rows[i], selected = widget.current == row['id'];
+                    return Semantics(
+                      selected: selected,
+                      button: true,
+                      child: ColoredBox(
+                        color: selected
+                            ? cs.primary.withValues(alpha: .085)
+                            : const Color(0x00000000),
+                        child: CupertinoButton(
+                          padding: EdgeInsets.zero,
+                          minimumSize: const Size.fromHeight(50),
+                          onPressed: () => Navigator.pop(c, field(row, 'id')),
+                          child: content(row),
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _Picker extends StatefulWidget {
   const _Picker({
     required this.title,
@@ -361,7 +706,9 @@ class _PickerState extends State<_Picker> {
     final filter = CatalogQuery(query);
     final rows = widget.items
         .where(
-          (x) => filter.matches([
+          (x) => filter.matchesEquipment(field(x, 'ratingTerms'), [
+            if (x['component'] == true && x['size'] != null) 'S${x['size']}',
+            field(x, 'subtitle'),
             for (final key in ['name', 'label', 'alias', 'originalName', 'id'])
               field(x, key),
             englishLabel(field(x, 'name')),
@@ -373,7 +720,8 @@ class _PickerState extends State<_Picker> {
       title: widget.title,
       body: Column(
         children: [
-          if (widget.items.length > 8)
+          if (widget.items.length > 8 ||
+              widget.items.any((row) => field(row, 'ratingTerms').isNotEmpty))
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
               child: CupertinoSearchTextField(
@@ -384,6 +732,8 @@ class _PickerState extends State<_Picker> {
           Expanded(
             child: rows.isEmpty
                 ? const Center(child: RefugeText('没有符合条件的结果'))
+                : widget.items.first['component'] == true
+                ? _PartComparison(widget.items, rows, widget.current)
                 : ListView.builder(
                     padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
                     itemCount: rows.length,

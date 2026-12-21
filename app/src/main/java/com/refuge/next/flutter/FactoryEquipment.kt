@@ -29,7 +29,7 @@ internal fun stockShipsFor(
 
 internal fun factoryShipRows(item: TerminalItem, wiki: List<TerminalItem>, index: JSONObject): List<TerminalItem> {
     val vessels = index.strings(item.id.lowercase()).mapTo(hashSetOf()) { it.lowercase() }
-    return wiki.asSequence().filter { it.category == TerminalCategory.VEHICLES }
+    return wiki.asSequence().filter { it.category == TerminalCategory.VEHICLES && !it.isWikeloEdition() }
         .filterNot { it.className?.endsWith("_Display", true) == true }
         .filter { ship ->
             ship.className?.lowercase() in vessels || (ship.ports.isNotEmpty() &&
@@ -73,29 +73,30 @@ internal fun factoryEquipmentFor(
             val part = slot.item ?: return@mapNotNull null
             val group = factoryGroup(part.optString("type"), erkulWeaponLocation(slot)) ?: return@mapNotNull null
             val id = part.optString("ref").ifBlank { return@mapNotNull null }
-            Installed(id, part.optString("className"), part.itemName(), part.number("size")?.toInt(), group)
+            Installed(id, part.optString("className"), part.itemName(), part.number("size")?.toInt(), group, EquipmentRating.read(part))
         }
     } else item.ports.mapNotNull { slot ->
         val part = slot.equippedItem ?: return@mapNotNull null
         val group = factoryGroup(slot.type ?: part.sourceType) ?: return@mapNotNull null
-        Installed(part.id, part.className, part.name, part.size ?: slot.maxSize, group)
+        Installed(part.id, part.className, part.name, part.size ?: slot.maxSize, group, EquipmentRating.read(null,part))
     }
     if (parts.isEmpty()) return emptyList()
     val directory = wiki.associateBy { it.id.lowercase() }
     return parts.groupBy { it.group to it.id }.values.sortedBy { priority.indexOf(it.first().group) }.map { group ->
         val part = group.first()
         val row = directory[part.id.lowercase()]
-        val extra = if (row != null) null else (live ?: StockFittings.shared(context).catalog).part(part.id, part.className)
+        val extra = if (row != null && part.rating != null) null else (live ?: StockFittings.shared(context).catalog).part(part.id, part.className)
         val category = row?.category ?: extra?.let(::erkulEquipmentCategory)
         val original = row?.name ?: part.name
         val display = displayName(original, chinese, translation, true, row?.className ?: part.className)
         mapOf("id" to part.id.takeIf { category != null }, "name" to display, "originalName" to original,
             "category" to category?.name, "size" to part.size, "count" to group.size,
+            "rating" to (part.rating ?: EquipmentRating.read(extra,row))?.label(!chinese),
             "group" to part.group, "imageUrl" to row?.imageUrl, "className" to part.className)
     }
 }
 
-private data class Installed(val id: String, val className: String?, val name: String, val size: Int?, val group: String)
+private data class Installed(val id: String, val className: String?, val name: String, val size: Int?, val group: String, val rating: EquipmentRating?)
 
 
 internal fun factoryStatsFor(item: TerminalItem, context: Context): Map<String, String> {

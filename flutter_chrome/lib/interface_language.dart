@@ -2,7 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'local_typefaces.dart';
 
 const englishInterface = <String, String>{
-  "舰船版本":"Variants",
+  "舰船版本": "Variants",
   "组件性能": "Performance",
   "原厂火力": "Stock firepower",
   "有优惠": "Discounted",
@@ -533,6 +533,9 @@ const englishInterface = <String, String>{
   "总计": "Total",
   "当前条件下没有升级路线": "No route matches these constraints",
   "未能刷新商店，保留已有报价": "Store refresh failed. Previous quotes are shown.",
+  "按 RSI 模型外廓测量": "Measured from the RSI model",
+  "切换到横屏": "Switch to landscape",
+  "切换到竖屏": "Switch to portrait",
   "旋转货舱": "Rotate cargo",
   "放大货舱": "Enlarge cargo",
   "货箱总数": "Containers",
@@ -548,11 +551,13 @@ const englishInterface = <String, String>{
   "导出日历": "Export calendar",
   "舰船名称（可选）": "Ship name (optional)",
   "首轮开售时间（本地）": "First wave (local time)",
-  "按官网公告填写时间。导入日历后，每轮提前 5 分钟提醒。": "Enter the announced start time. Import the file into your calendar for a reminder 5 minutes before each wave.",
+  "按官网公告填写时间。导入日历后，每轮提前 5 分钟提醒。":
+      "Enter the announced start time. Import the file into your calendar for a reminder 5 minutes before each wave.",
   "请检查开售时间": "Check the sale time",
   "请输入舰船名称": "Enter a ship name",
   "日历文件已保存": "Calendar file saved",
-  "将文件导入日历，并检查通知设置。": "Import the file into your calendar and check your notifications.",
+  "将文件导入日历，并检查通知设置。":
+      "Import the file into your calendar and check your notifications.",
   "限量舰船开售": "Limited ship sale",
   "导出失败": "Export failed",
   "请重试": "Please try again",
@@ -908,6 +913,7 @@ const englishInterface = <String, String>{
   "税费与最终金额请在 RSI 官网结算时核对。": "Check taxes and the final total at RSI checkout.",
   "空挂点": "Empty hardpoint",
   "等待报价": "Waiting for quote",
+  "类别": "Class",
   "等级": "Grade",
   "筛选": "Filter",
   "筛选商品": "Filter products",

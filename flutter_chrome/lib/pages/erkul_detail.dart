@@ -108,16 +108,11 @@ class _ErkulPartPageState extends State<ErkulPartPage> {
                             ).colorScheme.onSurfaceVariant,
                           ),
                         ),
-                      if (field(data, 'maker').isNotEmpty) ...[
-                        const SizedBox(height: 4),
-                        RefugeText(
-                          field(data, 'maker'),
-                          style: TextStyle(
-                            fontSize: 14,
-                            color: prism.Theme.of(
-                              c,
-                            ).colorScheme.onSurfaceVariant,
-                          ),
+                      if (field(data, 'rating').isNotEmpty) ...[
+                        const SizedBox(height: 5),
+                        Align(
+                          alignment: AlignmentDirectional.centerStart,
+                          child: EquipmentMark(field(data, 'rating')),
                         ),
                       ],
                       if (!specifications.any(

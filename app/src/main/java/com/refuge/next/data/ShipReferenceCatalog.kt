@@ -97,7 +97,7 @@ internal class ShipReferenceCatalog(context: Context) {
                 if (!ship.isNull("min_crew") && !ship.isNull("max_crew"))
                     add("乘员" to "${ship.optInt("min_crew")}–${ship.optInt("max_crew")}")
                 if (!ship.isNull("cargocapacity")) add("货舱" to "${ship.optInt("cargocapacity")} SCU")
-                val dimensions = listOf("length", "beam", "height").map { ship.optDouble(it) }
+                val dimensions = hullMeasurements(ship.optString("name")) ?: listOf("length", "beam", "height").map { ship.optDouble(it) }
                 if (dimensions.all { it.isFinite() && it > 0 }) add("长 × 宽 × 高" to dimensions.joinToString(" × ", postfix = " m"))
                 add("状态" to ship.optString("production_status"))
             }.filter { it.second.isNotBlank() && it.second != "null" },

@@ -28,10 +28,29 @@ class WikiDirectoryTest {
         assertFalse(paint.copy(category=StoreCategory.SHIPS,title="Avenger Titan").relatedTo(ship))
     }
 
+    @Test fun wikeloIsHiddenBeforeGroupingWithoutRemovingOrdinaryShipsAndItems() {
+        val rows = listOf(
+            vehicle("a","Polaris","RSI_Polaris_Collector_Military"),
+            vehicle("b","Polaris","RSI_Polaris"),
+            vehicle("c","C1 Spirit Wikelo Special","CRUS_Spirit_C1_Civilian"),
+            vehicle("d","维克洛特别版","Other"),
+            vehicle("e","Meteor PYAM Exec","RSI_Meteor_Collector_Military"),
+            vehicle("f","ATLS Cool Metal Color","ARGO_ATLS_GEO_Collector_Grad03"),
+            vehicle("g","Wikelo","Other").copy(category=TerminalCategory.PERSONAL),
+        )
+        assertEquals(listOf("b","e","f","g"),canonicalDirectory(rows).map { it.id })
+    }
+
     @Test fun overviewUsesVerifiedDimensionsAndAssociatedModels() {
         fun index(name:String)=JSONObject(File("src/main/assets/data/$name.json").readText())
         val gallery=ShipGallery(index("ship_views"),index("vmxeo_gallery"),index("bis_art"),index("holoviews"))
         val v=vehicle("m","M80","ORIG_M80").copy(details=listOf("长度" to "11.5 m","宽度" to "11 m","高度" to "3.5 m"))
+        for (variant in listOf("Medivac","Triage")) {
+            val apollo = vehicle("a","Apollo $variant","RSI_Apollo_$variant")
+            val view = gallery.forShip(apollo,listOf(54.0,73.0,14.0))
+            assertEquals(listOf(64.75,55.01,14.25),view["dimensions"])
+            assertEquals(true,view["measuredHull"])
+        }
         val dims=listOf(32.0,17.3,6.4)
         val info=gallery.forShip(v,dims)
         assertEquals(dims,info["dimensions"])

@@ -1,5 +1,16 @@
 # Changelog
 
+## 4.9.0 (2026-12-21)
+
+- Compare replacements in aligned columns with a shared size heading and tap a metric to sort. A check marks the installed part. Equipment lists and slots show names, class, grade and key figures without a manufacturer line.
+- Look up military, civilian, industrial, stealth and competition parts by class and grade. Search for “Mil A”, “Civil A”, “军 A” or “民 A” in Terminal and loadouts. Unknown classes remain unassigned.
+- Enhanced 3D paint definition and metal shading, stopped top-view graphics from showing on the underside and fixed normal cancellation on complex hard edges.
+- Switch between portrait and landscape beside Close in full-screen ship diagrams, images and 3D previews. The transition respects reduced motion and keeps the current camera. Cargo switches instantly.
+- Cargo capacity now sits in the heading. Crate edges follow the face colors. Single-size loads show the size in the legend, while mixed loads support per-size highlighting. Bay positions and counts are unchanged.
+- Apollo Triage and Medivac rulers use the extents of their respective RSI 3D models with a source label. Wikelo special editions are hidden from the vehicle directory, variants, factory fleets and loadout choices. Equipment and account records are preserved.
+- The private baking tool restores 300-series hull parts, intakes and nozzles and corrects 400i and 600i landing gear poses. The public app still fetches RSI models on demand and ships without private models or fonts.
+- Public store and upgrade quote checks passed. The emulator received 403 from the live Erkul catalog and used the offline snapshot. The RSI session had expired, so online private hangar and Spectrum reads failed. No transactions were made.
+
 ## 4.8.0 (2026-12-21)
 
 - Inspect packed cargo bays for 143 ship variants. Rotate the layout, zoom in full screen and highlight a crate size to see its count and dimensions. Flight charts compare normal and boosted speed, directional acceleration and turn rates where data is available.

@@ -3,6 +3,15 @@ package com.refuge.next.data
 import android.content.Context
 import org.json.JSONObject
 
+// Both Apollo matrix entries report 54 x 73 x 14. The deployed ship viewer
+// needs the mesh bounds in metres (RSI holoviews 166 and 167, axes Z/X/Y).
+internal fun hullMeasurements(name: String): List<Double>? = when (
+    shipAlias(name).filter(Char::isLetterOrDigit)
+) {
+    "apollotriage", "apollomedivac" -> listOf(64.75, 55.01, 14.25)
+    else -> null
+}
+
 /** Only the index is bundled. An artwork URL is never an RSI account request. */
 internal class ShipGallery(private val catalog: JSONObject, private val art: JSONObject, editions: JSONObject = JSONObject(), holo: JSONObject = JSONObject()) {
     private fun key(value: String) = shipAlias(value).filter(Char::isLetterOrDigit)
@@ -117,7 +126,8 @@ internal class ShipGallery(private val catalog: JSONObject, private val art: JSO
             "atlsiktiakuma" -> listOf(2.52, 2.07, 2.86)
             else -> null
         }
-        val dims = liveDimensions ?: geometry ?: if (wiki.all { it != null }) wiki else listOf("length","width","height").map { ship.metric(it) }
+        val measured = hullMeasurements(model)
+        val dims = measured ?: liveDimensions ?: geometry ?: if (wiki.all { it != null }) wiki else listOf("length","width","height").map { ship.metric(it) }
         val related = byModel[families[model] ?: model].orEmpty().sortedBy { it["kind"] != "crossSection" }
         // The two individual Ko-fi previews are the exterior and cutaway
         // of the same two-image set. Keep both source listings in the gallery.
@@ -129,6 +139,7 @@ internal class ShipGallery(private val catalog: JSONObject, private val art: JSO
             "manufacturer" to item.className?.substringBefore('_'),
             "modelId" to (models.singleOrNull { it.optInt("id") == ship?.optInt("id") }
                 ?: models.singleOrNull { base(it.optString("name")) == model })?.optInt("id"),
+            "measuredHull" to (measured != null),
             "views" to views, "related" to unique.distinct(), "dimensions" to dims.takeIf { v -> v.all { it != null } },
             "mass" to (measurement("整舰质量") ?: measurement("质量") ?: ship.metric("mass")),
             "source" to asset(ship?.opt("page")),

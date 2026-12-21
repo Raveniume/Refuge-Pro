@@ -136,7 +136,7 @@ internal class SecondaryUiBridge(private val data: RefugeData) {
             val erkulIndex = async { if (equipment) repo.equipmentCatalog("LIVE", refresh) else null }
             val wikiRows = if (refresh && !detail) data.terminal.refreshItems()
                 else data.terminal.awaitCachedItems().ifEmpty { data.terminal.items() }
-            wikiRows to erkulIndex.await()
+            wikiRows.filterNot { it.isWikeloEdition() } to erkulIndex.await()
         }
         val directory = canonicalDirectory(wiki)
         val rows = if (catalog == null) directory else directory + additionalErkulEquipment(directory, catalog)
@@ -152,6 +152,7 @@ internal class SecondaryUiBridge(private val data: RefugeData) {
             }
             val item = record.localizedNames(chinese, data.translation)
             val part = catalog?.referenceEquipment(record)
+            val rating = if (equipment) EquipmentRating.read(part,record) else null
             val quotes = equipmentPurchaseSections(shops, record.id, "LIVE", if (part != null) catalog.version else record.sourceVersion, item.shops)
             val description = if (data.settings.load().english) item.englishDescription ?: item.description else item.description
             val (facts, prose) = terminalIntroduction(description)
@@ -176,6 +177,7 @@ internal class SecondaryUiBridge(private val data: RefugeData) {
             val specs = wikiReferenceSections(item, overview, part?.let(::erkulComponentRows).orEmpty(), defaults)
             val equipmentRows = factoryEquipmentFor(record, directory, catalog, chinese, data.translation, data.context)
             return mapOf("id" to item.id, "originalName" to source.wikiName(false), "title" to item.wikiName(chinese), "description" to prose,
+                "rating" to rating?.label(data.settings.load().english), "size" to (item.size ?: part?.number("size")?.toInt()),
                 "imageUrl" to if (record.category == TerminalCategory.VEHICLES) illustrations.hero(record) else item.imageUrl,
                 "category" to item.category.name, "images" to item.imageUrls,
                 "visuals" to visuals,
@@ -198,6 +200,8 @@ internal class SecondaryUiBridge(private val data: RefugeData) {
                 "sections" to specs.mapNotNull { group ->
                     val fields = (group["rows"] as List<*>).filterNot { row ->
                         val label = (row as Map<*, *>)["label"]
+                        (rating != null && (label in setOf("厂商","分类","等级","规格","类别") ||
+                            label == "尺寸" && (item.size != null || part?.number("size") != null))) ||
                         (visuals?.get("dimensions") != null && label in listOf("长度","宽度","高度")) ||
                             (equipmentRows.isNotEmpty() && group["title"] == "原厂组件")
                     }
@@ -205,23 +209,50 @@ internal class SecondaryUiBridge(private val data: RefugeData) {
                 })
         }
         val subset = rows.filter { cat == null || it.category == cat }
-        val keys = cat?.let(::terminalFacetKeys).orEmpty()
+        val english = data.settings.load().english
+        val ratings = if (!equipment) emptyMap() else buildMap {
+            for (row in subset) {
+                val rating = EquipmentRating.read(catalog?.referenceEquipment(row), row) ?: continue
+                put(row.id, rating)
+            }
+        }
+        fun facet(item: TerminalItem, key: String): String? {
+            val rating = ratings[item.id] ?: return item.facetValue(key)
+            return when (key) {
+                "类别" -> rating.kind.name
+                "等级" -> rating.grade
+                else -> item.facetValue(key)
+            }
+        }
+        val keys = (cat?.let(::terminalFacetKeys).orEmpty() +
+            if (ratings.isEmpty()) emptyList() else listOf("类别", "等级")).distinct()
         val filters = a["filters"] as? Map<*, *>
-        val query = BilingualQuery(a.string("query"))
+        val constraint = if (equipment) RatingQuery(a.string("query")) else null
+        val query = constraint?.words ?: BilingualQuery(a.string("query"))
         val visible = subset.filter { item ->
-            keys.all { k -> filters?.get(k).let { it == null || it == "" || item.facetValue(k) == it } } &&
+            (constraint?.rating == null || constraint.rating == ratings[item.id]) &&
+            keys.all { k -> filters?.get(k).let { it == null || it == "" || facet(item,k) == it } } &&
                 (query.empty || item.localizedNames(true, data.translation).let { translated ->
-                    query.matches(listOf(item.wikiName(false), item.wikiName(true), item.name, item.className, item.manufacturer, translated.name, translated.manufacturer) + item.tags + translated.tags)
+                    query.matches(listOf(item.wikiName(false), item.wikiName(true), item.name, item.className, item.manufacturer, translated.name, translated.manufacturer, ratings[item.id]?.terms, item.size?.let { "S$it" }) + item.tags + translated.tags)
                 })
         }.sortedWith(if (a["descending"] == true) compareByDescending { it.name } else compareBy { it.name })
         return mapOf("rows" to visible.page(a).map { original ->
             val it = original.localizedNames(chinese, data.translation)
             mapOf("id" to it.id, "name" to it.wikiName(chinese), "manufacturer" to it.manufacturer,
+            "rating" to ratings[it.id]?.label(english), "size" to it.size,
+            "metrics" to if (equipment) catalog?.referenceEquipment(original)?.let { part ->
+                moduleMetrics(part,english)
+            } else null,
             "imageUrl" to if (original.category == TerminalCategory.VEHICLES) illustrations.hero(original, preview = true) else it.imageUrl, "className" to it.className, "tags" to it.tags, "value" to it.value, "usd" to it.usd) }, "total" to visible.size,
             "version" to subset.firstOrNull()?.sourceVersion, "facets" to keys.map { key ->
-                val values = subset.mapNotNull { it.facetValue(key) }.filter(String::isNotBlank).distinct().sorted()
+                val values = subset.mapNotNull { facet(it,key) }.filter(String::isNotBlank).distinct().sorted()
                 mapOf("id" to key, "label" to key, "values" to values.map { value ->
-                    option(value, if (chinese) data.translation.translate(translatedWikiValue(value)) else value)
+                    val kind = if (key == "类别") EquipmentClass.from(value) else null
+                    option(value, when {
+                        kind != null -> if (english) kind.name else kind.zh
+                        chinese -> data.translation.translate(translatedWikiValue(value))
+                        else -> value
+                    })
                 })
             })
     }

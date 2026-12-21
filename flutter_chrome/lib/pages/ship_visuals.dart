@@ -241,6 +241,16 @@ class _ShipViewsState extends State<_ShipViews> {
                 ),
               ),
             ),
+            if (size && data['measuredHull'] == true)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(14, 0, 14, 5),
+                child: Center(
+                  child: RefugeText(
+                    '按 RSI 模型外廓测量',
+                    style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant),
+                  ),
+                ),
+              ),
             if (entries.length > 1)
               Padding(
                 padding: const EdgeInsets.fromLTRB(10, 6, 10, 0),
@@ -342,51 +352,161 @@ Widget _preview(
   );
 }
 
-Future<void> _fullScreen(BuildContext c, Widget body) =>
-    Navigator.of(c, rootNavigator: true).push<void>(
-      PageRouteBuilder<void>(
-        transitionDuration: MediaQuery.disableAnimationsOf(c)
-            ? Duration.zero
-            : const Duration(milliseconds: 180),
-        reverseTransitionDuration: MediaQuery.disableAnimationsOf(c)
-            ? Duration.zero
-            : const Duration(milliseconds: 150),
-        transitionsBuilder: (_, a, _, child) =>
-            FadeTransition(opacity: a, child: child),
-        pageBuilder: (ctx, _, _) => ColoredBox(
-          color: CupertinoColors.black,
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              body,
-              PositionedDirectional(
-                top: MediaQuery.paddingOf(ctx).top + 6,
-                end: 14,
-                child: CupertinoButton(
-                  padding: EdgeInsets.zero,
-                  onPressed: () => Navigator.pop(ctx),
-                  child: DecoratedBox(
-                    decoration: const BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: Color(0xb039393c),
-                    ),
-                    child: Padding(
-                      padding: const EdgeInsets.all(11),
-                      child: Icon(
-                        CupertinoIcons.xmark,
-                        size: 20,
-                        color: CupertinoColors.white,
-                        semanticLabel: interfaceLabel(ctx, '关闭'),
+Future<void> _fullScreen(
+  BuildContext c,
+  Widget body, {
+  bool animateTurn = true,
+}) => Navigator.of(c, rootNavigator: true).push<void>(
+  PageRouteBuilder<void>(
+    transitionDuration: MediaQuery.disableAnimationsOf(c)
+        ? Duration.zero
+        : const Duration(milliseconds: 180),
+    reverseTransitionDuration: MediaQuery.disableAnimationsOf(c)
+        ? Duration.zero
+        : const Duration(milliseconds: 150),
+    transitionsBuilder: (_, a, _, child) =>
+        FadeTransition(opacity: a, child: child),
+    pageBuilder: (ctx, _, _) =>
+        _PreviewStage(animateTurn: animateTurn, child: body),
+  ),
+);
+
+/// Rotate just the preview, including its hit testing and safe insets. The
+/// surrounding route keeps its original orientation and scroll position.
+class _PreviewStage extends StatefulWidget {
+  const _PreviewStage({required this.child, required this.animateTurn});
+  final Widget child;
+  final bool animateTurn;
+  @override
+  State<_PreviewStage> createState() => _PreviewStageState();
+}
+
+class _PreviewStageState extends State<_PreviewStage>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController turn = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 360),
+  );
+  bool rotated = false;
+
+  void toggle() {
+    setState(() => rotated = !rotated);
+    final end = rotated ? 1.0 : 0.0;
+    if (!widget.animateTurn || MediaQuery.disableAnimationsOf(context)) {
+      turn.value = end;
+    } else {
+      turn.animateTo(end, curve: Curves.easeInOutCubic);
+    }
+  }
+
+  @override
+  void dispose() {
+    turn.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext c) {
+    final media = MediaQuery.of(c);
+    final landscape = (media.orientation == Orientation.landscape) != rotated;
+    Widget action(String name, IconData icon, VoidCallback onTap) =>
+        CupertinoButton(
+          minimumSize: const Size(44, 44),
+          padding: EdgeInsets.zero,
+          onPressed: onTap,
+          child: Container(
+            width: 42,
+            height: 42,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: const Color(0xc0313236),
+              border: Border.all(color: const Color(0x24ffffff), width: .6),
+            ),
+            child: Icon(
+              icon,
+              size: 20,
+              color: CupertinoColors.white,
+              semanticLabel: interfaceLabel(c, name),
+            ),
+          ),
+        );
+    return ColoredBox(
+      color: CupertinoColors.black,
+      child: ClipRect(
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final screen = constraints.biggest;
+            return AnimatedBuilder(
+              animation: turn,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  widget.child,
+                  SafeArea(
+                    child: Align(
+                      alignment: AlignmentDirectional.topEnd,
+                      child: Padding(
+                        padding: const EdgeInsetsDirectional.only(
+                          top: 6,
+                          end: 14,
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            action(
+                              landscape ? '切换到竖屏' : '切换到横屏',
+                              rotated
+                                  ? CupertinoIcons.rotate_left
+                                  : CupertinoIcons.rotate_right,
+                              toggle,
+                            ),
+                            const SizedBox(width: 6),
+                            action(
+                              '关闭',
+                              CupertinoIcons.xmark,
+                              () => Navigator.pop(c),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),
-                ),
+                ],
               ),
-            ],
-          ),
+              builder: (c, child) {
+                final t = turn.value;
+                final size = Size.lerp(screen, screen.flipped, t)!;
+                EdgeInsets insets(EdgeInsets e) => EdgeInsets.lerp(
+                  e,
+                  EdgeInsets.fromLTRB(e.top, e.right, e.bottom, e.left),
+                  t,
+                )!;
+                return OverflowBox(
+                  minWidth: size.width,
+                  maxWidth: size.width,
+                  minHeight: size.height,
+                  maxHeight: size.height,
+                  child: Transform.rotate(
+                    angle: t * math.pi / 2,
+                    child: MediaQuery(
+                      data: media.copyWith(
+                        size: size,
+                        padding: insets(media.padding),
+                        viewPadding: insets(media.viewPadding),
+                        systemGestureInsets: insets(media.systemGestureInsets),
+                      ),
+                      child: child!,
+                    ),
+                  ),
+                );
+              },
+            );
+          },
         ),
       ),
     );
+  }
+}
 
 Future<void> _viewPhoto(BuildContext c, RecordMap row) {
   if (field(row, 'url').isEmpty) {

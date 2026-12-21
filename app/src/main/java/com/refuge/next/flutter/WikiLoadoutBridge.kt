@@ -25,7 +25,7 @@ internal class WikiLoadoutBridge(private val data: RefugeData) {
         val liveFleet = available.filter { it.category == TerminalCategory.VEHICLES && !it.sourceVersion.isNullOrBlank() }
         val versions = liveFleet.mapNotNullTo(mutableSetOf()) { it.sourceVersion }
         val baseline = if (liveFleet.isEmpty()) starter else starter.filter { it.sourceVersion in versions }
-        val fleet = (baseline + liveFleet).filter { it.category == TerminalCategory.VEHICLES && it.className?.endsWith("_Display", true) != true }
+        val fleet = (baseline + liveFleet).filter { !it.isWikeloEdition() && it.category == TerminalCategory.VEHICLES && it.className?.endsWith("_Display", true) != true }
             .associateBy { it.id }.values.toList()
         val key = a.string("ship")
         val selected = (if (key.isBlank()) fleet.firstOrNull() else fleet.firstOrNull {
@@ -53,6 +53,11 @@ internal class WikiLoadoutBridge(private val data: RefugeData) {
         val port = ship.ports.firstOrNull { it.id == path }
         val settings = data.settings.load()
         val chinese = settings.translationEnabled && !settings.english
+        fun rating(i: TerminalItem): EquipmentRating? {
+            val part = (drafts.cachedCatalog("LIVE") ?: StockFittings.shared(data.context).catalog)
+                .part(i.id, i.className)
+            return EquipmentRating.read(part,i)
+        }
         fun name(i: TerminalItem) = displayName(i.name, chinese, data.translation, gameItem = true, className = i.className)
         fun selection(i: TerminalItem) = option(i.id,name(i)) + mapOf("originalName" to i.name,
             "alias" to displayName(i.name, true,data.translation,true,i.className))
@@ -64,8 +69,11 @@ internal class WikiLoadoutBridge(private val data: RefugeData) {
             "erkul.options" -> {
                 requireNotNull(port)
                 return mapOf("rows" to rows.filter { terminalPortAccepts(port,it,version) }.sortedBy { name(it) }.map {
-                    selection(it) + mapOf("subtitle" to listOfNotNull(it.size?.let { size -> "S$size" },
-                        it.manufacturer.takeIf(String::isNotBlank)?.let { maker -> if (chinese) data.translation.translate(maker) else maker }).joinToString("  "))
+                    val part = (drafts.cachedCatalog("LIVE") ?: StockFittings.shared(data.context).catalog)
+                        .referenceEquipment(it)
+                    selection(it) + mapOf("component" to true, "ratingTerms" to rating(it)?.terms,
+                        "size" to it.size, "rating" to rating(it)?.label(settings.english),
+                        "metrics" to part?.let { component -> moduleMetrics(component,settings.english) })
                 })
             }
             "erkul.component" -> {
@@ -85,7 +93,7 @@ internal class WikiLoadoutBridge(private val data: RefugeData) {
                 return mapOf("id" to detailed.id, "category" to detailed.category.name, "name" to name(detailed),
                     "originalName" to detailed.name, "className" to detailed.className,
                     "blueprint" to (part?.has("craftingBlueprint") == true && !part.isNull("craftingBlueprint")),
-                    "maker" to detailed.manufacturer, "size" to detailed.size, "description" to detailed.description,
+                    "rating" to rating(detailed)?.label(settings.english), "size" to detailed.size, "description" to detailed.description,
                     "finderUrl" to erkulFinderUrl(detailed.className),
                     "canReplace" to terminalPortCanEdit(port), "shopSections" to equipmentPurchaseSections(
                         prices, detailed.id, "LIVE", if (part != null) catalog.version else detailed.sourceVersion, detailed.shops),
@@ -140,6 +148,8 @@ internal class WikiLoadoutBridge(private val data: RefugeData) {
                 val childPosition = p.id.split('/').drop(1).mapNotNull { wikiMountPosition(it, inChinese) }.distinct().joinToString("  ")
                 val label = listOfNotNull(mount, kindLabel).joinToString("  ")
                 mapOf("id" to p.id, "label" to label, "mountLabel" to (mount ?: kindLabel), "location" to childPosition, "item" to item?.id, "originalName" to item?.name, "alias" to item?.let { displayName(it.name,true,data.translation,true,it.className) }, "value" to item?.let(::name),
+                    "rating" to item?.let { rating(it)?.label(settings.english) },
+                    "ratingTerms" to item?.let { rating(it)?.terms },
                     "size" to p.maxSize, "group" to (groups[terminalPortCategory(p)] ?: "other"))
             },
             "sections" to wikiPerformanceSections(stats, stock = false),
