@@ -167,6 +167,16 @@ def flight_shell(model, source, source_indices):
     return hull, ix
 
 
+def glass_faces(raw):
+    """Match the reserved glass paint after AO only. Unmarked dark grey stays opaque."""
+    count, = struct.unpack_from('<I', raw)
+    color = np.frombuffer(raw, 'u1', 20 * count, offset=4).reshape(-1, 20)[:, 16:19].astype(float)
+    pane = (np.abs(color - color[:, 2:3] * np.array([24, 46, 68]) / 68) < 2.1).all(axis=1)
+    pane &= (color[:, 2] > 40) & (color[:, 2] < 71)
+    tris = np.frombuffer(raw, '<u4', offset=4 + count * 20).reshape(-1, 3)
+    return np.flatnonzero(pane[tris].all(axis=1)).astype('<u4')
+
+
 def bake(model, file):
     raw = file.read_bytes()
     assert raw[:4] == b'glTF'
@@ -243,6 +253,7 @@ def bake(model, file):
     blob = gzip.compress(struct.pack('<I', count) + packed.tobytes() + ix.tobytes(), 6, mtime=0)
     OUTPUT.mkdir(parents=True, exist_ok=True)
     (OUTPUT / f'{model}.mesh.gz').write_bytes(blob)
+    (OUTPUT / f'{model}.panes').write_bytes(glass_faces(gzip.decompress(blob)).tobytes())
     print(file.name, count, len(ix)//3, span.round(2), len(blob))
 
 

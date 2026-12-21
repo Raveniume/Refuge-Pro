@@ -11,6 +11,18 @@ class RsiSessionRotationTest {
     private val initial = RsiSession("fixture@example.invalid", "device-a", "token-a", generation = 5)
     private fun issued(vararg cookies: String) = cookies.map { Cookie.parse(url, it)!! }
 
+    @Test fun recoveryCanOnlyFollowTheSameSiteLocalizedLandingPageOnce() {
+        val home = url.resolve("/")!!
+        val localized = home.resolve("/en/")!!
+        assertEquals(localized, localizedRsiHome(home, "/en/"))
+        assertEquals(home.resolve("/fr-FR/"), localizedRsiHome(home, "/fr-FR/"))
+        for (location in listOf(null, "/", "//example.invalid/en/", "http://robertsspaceindustries.com/en/",
+            "/en/account/pledges", "/en/?next=checkout", "https://user@robertsspaceindustries.com/en/")) {
+            assertNull(localizedRsiHome(home, location))
+        }
+        assertNull(localizedRsiHome(localized, "/fr/"))
+    }
+
     @Test fun localizedHangarRedirectKeepsTheProtectedRouteButAnotherOriginOrPageCannotMatch() {
         assertEquals("/account/pledges", rsiPageRoute(url.resolve("/en/account/pledges?page=0")!!))
         assertEquals(rsiPageRoute(url), rsiPageRoute(url.resolve("/fr/account/pledges")!!))

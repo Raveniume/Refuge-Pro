@@ -7,6 +7,7 @@ import argparse
 import hashlib
 import json
 from pathlib import Path
+import io
 import struct
 import gzip
 from zipfile import ZipFile
@@ -27,18 +28,25 @@ def sources(models, personal):
     if personal:
         with ZipFile(APK) as apk:
             for name in sorted(apk.namelist()):
-                if not name.startswith('assets/ships/') or not name.endswith('.mesh'):
+                if not name.startswith('assets/ships/') or not name.endswith(('.mesh','.uvmesh')):
                     continue
                 model_id = int(Path(name).stem)
                 model = next(m for m in models if m['id'] == model_id)
-                yield str(model_id), [model], apk.read(name)
+                if name.endswith('.uvmesh'):
+                    textures = [apk.read(f'assets/ships/hercules_{layer}.webp')
+                                for layer in ('paint','normals','finish')]
+                    yield str(model_id), [model], apk.read(name), textures, None
+                else:
+                    panes = name[:-5] + '.panes'
+                    faces = apk.read(panes) if panes in apk.namelist() else None
+                    yield str(model_id), [model], apk.read(name), None, faces
         return
     groups = {}
     for m in models:
         key = hashlib.sha256(m['url'].encode()).hexdigest()[:18]
         groups.setdefault(key, []).append(m)
     for key, entries in groups.items():
-        yield key, entries, (CACHE / (key + '.bin')).read_bytes()
+        yield key, entries, (CACHE / (key + '.bin')).read_bytes(), None, None
 
 
 def packed_sources(models):
@@ -58,16 +66,31 @@ def packed_sources(models):
         out['norm'][:,:3] = verts['norm']
         assert verts['ao'].min() >= 157
         out['color'][:,:3] = verts['ao'][:,None]
-        yield path.stem, groups[path.stem], struct.pack('<I',count) + out.tobytes() + buf[8+count*10:]
+        yield path.stem, groups[path.stem], struct.pack('<I',count) + out.tobytes() + buf[8+count*10:], None, None
 
 
-def render(ctx, prog, fb, size, raw):
-    count, = struct.unpack_from('<I', raw)
-    end = 4 + count * 20
-    # Public input allows 1.1M vertices before up to 480k hard-edge splits.
+def render(ctx, prog, fb, size, raw, textures, faces):
+    uploaded = []
+    fields = [('pos','<f4',3), ('norm','i1',4), ('color','u1',4)]
+    glass = 0
+    if textures:
+        magic, count, length, glass = struct.unpack_from('<4sIII',raw)
+        assert magic==b'RUV1' and 0<glass<length and len(raw)==16+28*count+4*length
+        start, end = 16, 16+28*count
+        fields += [('uv','<u2',2),('tangent','i1',4)]
+        for i,blob in enumerate(textures):
+            image = Image.open(io.BytesIO(blob)).convert('RGB')
+            layer = ctx.texture(image.size,3,image.tobytes())
+            layer.build_mipmaps()
+            layer.use(i)
+            uploaded.append(layer)
+    else:
+        count, = struct.unpack_from('<I',raw)
+        start, end = 4, 4 + count*20
+    prog['uvSkin'].value = float(bool(textures))
+    prog['layers'].value = (1.,1.,1.) if textures else (0.,0.,0.)
     assert 3 <= count <= 1580000 and end < len(raw) and (len(raw) - end) % 12 == 0
-    verts = np.frombuffer(raw, dtype=[('pos', '<f4', 3), ('norm', 'i1', 4),
-                                     ('color', 'u1', 4)], count=count, offset=4)
+    verts = np.frombuffer(raw, dtype=fields, count=count, offset=start)
     pts = verts['pos']
     assert np.isfinite(pts).all() and np.max(abs(pts)) <= .501
     assert np.frombuffer(raw, '<u4', offset=end).max() < count
@@ -77,8 +100,21 @@ def render(ctx, prog, fb, size, raw):
     # Desktop GL and Android both need signed, normalized vertex normals.
     buf = np.column_stack((pts, normals, verts['color'][:, :3] / 255)).astype('f4')
     vb = ctx.buffer(buf)
-    ib = ctx.buffer(raw[end:])
-    va = ctx.vertex_array(prog, [(vb, '3f 3f 3f', 'position', 'normal', 'paint')], ib)
+    indices = np.frombuffer(raw,'<u4',offset=end)
+    if faces:
+        ids = np.frombuffer(faces,'<u4')
+        assert len(ids) and ids[-1]<len(indices)//3 and np.all(ids[1:]>ids[:-1])
+        tri = indices.reshape(-1,3)
+        mask = np.zeros(len(tri),bool)
+        mask[ids]=True
+        indices=np.concatenate((tri[~mask],tri[mask])).ravel()
+        glass = len(ids)*3
+    ib = ctx.buffer(indices)
+    streams = [(vb, '3f 3f 3f', 'position', 'normal', 'paint')]
+    if textures:
+        extra = ctx.buffer(np.column_stack((verts['uv']/65535.,verts['tangent']/127.)).astype('f4'))
+        streams.append((extra,'2f 4f','texcoord','tangent'))
+    va = ctx.vertex_array(prog, streams, ib)
     prog['lower'].value = tuple(pts.min(0))
     prog['span'].value = tuple(np.maximum(.001, np.ptp(pts, axis=0)))
     fit = min(1, .52 / np.linalg.norm(pts, axis=1).max())
@@ -86,13 +122,24 @@ def render(ctx, prog, fb, size, raw):
     for j, (yaw, pitch) in enumerate(ANGLES):
         prog['turn'].value = (yaw, pitch, float(fit))
         fb.clear(.056, .085, .14, 0)
-        va.render()
+        prog['windowPass'].value=0.
+        va.render(vertices=len(indices)-glass)
+        if glass:
+            ctx.enable(gl.BLEND)
+            ctx.blend_func=gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA
+            prog['windowPass'].value=1.
+            va.render(first=len(indices)-glass, vertices=glass)
+            ctx.disable(gl.BLEND)
         frame = Image.frombytes('RGBA', (size, size), fb.read(components=4))
         assert frame.getchannel('A').getbbox()
         sheet.paste(frame.transpose(Image.Transpose.FLIP_TOP_BOTTOM),
                     (j % 3 * size, j // 3 * size))
     va.release()
     ib.release()
+    if textures:
+        extra.release()
+        for layer in uploaded:
+            layer.release()
     vb.release()
     return sheet, dict(triangles=(len(raw) - end)//12,
                        shortNormals=int(np.sum(lengths < .8)))
@@ -123,8 +170,11 @@ def main():
     prog['baked'].value = int(args.personal)
     results = []
     stream = packed_sources(models) if args.fleet else sources(models, args.personal)
-    for key, entries, raw in stream:
-        sheet, info = render(ctx, prog, fb, size, raw)
+    for key, entries, raw, textures, faces in stream:
+        for i,keyName in enumerate(('plan','profile','finish')):
+            prog[keyName].value=i
+            tex.use(i)
+        sheet, info = render(ctx, prog, fb, size, raw, textures, faces)
         file = output / (key + '.png')
         sheet.save(file)
         results.append(dict(key=key, models=[e['name'] for e in entries], **info))

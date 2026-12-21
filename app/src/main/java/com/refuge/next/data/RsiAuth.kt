@@ -944,6 +944,33 @@ class RsiAuthDataSource(context: Context) : RsiAuthRepository, CatalogCartGatewa
         OkHttpClient.Builder().followRedirects(false).followSslRedirects(false).build()
     }
 
+    // Unlike normal page reads, the isolated client does not follow redirects.
+    // RSI redirects / to a locale before the page carrying the CSRF token.
+    private fun verifyRecoveredAccount(candidate: RsiSession): RsiSession {
+        var probe = candidate
+        var url = BASE_URL.toHttpUrl()
+        repeat(2) {
+            val request = Request.Builder().url(url)
+                .header("Cookie", rsiRequestCookies(url, probe, emptyList()).joinToString("; ") { "${it.name}=${it.value}" })
+                .header("User-Agent", USER_AGENT).header("x-rsi-token", probe.token)
+                .header("x-rsi-device", probe.device).build()
+            identityClient.newCall(request).execute().use { response ->
+                val rotated = Cookie.parseAll(url, response.headers)
+                probe = mergeIssuedRsiCredentials(probe, probe, url, rotated) ?: throw RsiWebSessionExpired()
+                if (response.isRedirect) {
+                    url = localizedRsiHome(url, response.header("Location")) ?: throw RsiWebSessionExpired()
+                } else {
+                    if (!response.isSuccessful) throw RsiWebSessionExpired()
+                    val csrf = parseRsiCsrfToken(response.body?.string().orEmpty()) ?: throw RsiWebSessionExpired()
+                    val issued = verifiedProbeCookies(probe, csrf) ?: throw RsiWebSessionExpired()
+                    return mergeIssuedRsiCredentials(probe, probe, (BASE_URL + "graphql").toHttpUrl(), issued)
+                        ?: throw RsiWebSessionExpired()
+                }
+            }
+        }
+        throw RsiWebSessionExpired()
+    }
+
     private fun verifiedProbeCookies(candidate: RsiSession, csrf: String): List<Cookie>? {
         val url = (BASE_URL + "graphql").toHttpUrl()
         val payload = JSONObject().put("query",
@@ -1281,17 +1308,7 @@ class RsiAuthDataSource(context: Context) : RsiAuthRepository, CatalogCartGatewa
         val candidate = RsiSession(email, responseDevice, responseToken, siteCookies = loginSiteCookies.toMap())
         val recovery = restoring
         val verified = if (recovery != null) {
-            // The previous account's CSRF token is bound to the expired cookie.
-            val url = BASE_URL.toHttpUrl()
-            val csrfRequest = Request.Builder().url(url)
-                .header("Cookie", rsiRequestCookies(url, candidate, emptyList()).joinToString("; ") { "${it.name}=${it.value}" })
-                .header("User-Agent", USER_AGENT).header("x-rsi-token", candidate.token)
-                .header("x-rsi-device", candidate.device).build()
-            val csrf = identityClient.newCall(csrfRequest).execute().use { response ->
-                if (response.isSuccessful) parseRsiCsrfToken(response.body?.string().orEmpty()) else null
-            } ?: throw RsiWebSessionExpired()
-            val issued = verifiedProbeCookies(candidate, csrf) ?: throw RsiWebSessionExpired()
-            mergeIssuedRsiCredentials(candidate, candidate, (BASE_URL + "graphql").toHttpUrl(), issued) ?: candidate
+            verifyRecoveredAccount(candidate)
         } else candidate
         val stored = synchronized(prefs) {
             val oldGeneration = prefs.getLong(KEY_GENERATION, 0)

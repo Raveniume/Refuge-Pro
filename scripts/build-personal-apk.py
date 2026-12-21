@@ -45,6 +45,10 @@ def main():
             models = json.loads((ROOT / "app/src/main/assets/data/holoviews.json").read_bytes())["models"]
             for model in models:
                 code = str(model["id"])
+                if f"assets/ships/{code}.uvmesh" in z.namelist():
+                    for layer in ('paint', 'normals', 'finish'):
+                        z.getinfo(f'assets/ships/hercules_{layer}.webp')
+                    continue
                 if f"assets/ships/{code}.mesh" in z.namelist():
                     continue
                 key = hashlib.sha256(model["url"].encode()).hexdigest()[:18]

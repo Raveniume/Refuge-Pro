@@ -73,6 +73,8 @@ Refuge Pro 是一款采用 Flutter 界面、Kotlin 账户与数据服务的《St
 
 ## 本地构建
 
+**4.11.0（40）** 修复自动登录时 RSI 首页跳转导致的核验失败。3D 预览支持双指平移和最高 8 倍的定点缩放，可查看风挡与机身细节。检索点防御时仍可展开同组炮塔。带自备资源的个人版可显示实体座舱、透光玻璃及大力神各型的独立挂载。
+
 **4.10.0（39）** 在「我的 → 工具目录 → 添加好友」按用户名或 @Handle 搜索，核对后发送 Spectrum 好友申请。开启自动登录时，验证页会带上选择。改船可单独更换父挂架与子件，同型炮塔可展开。3D 预览支持全屏缩放，横屏切到舰船侧向视角。公开版首次打开模型需要网络，之后使用本地缓存。个人构建可另外内置离线几何。
 
 **4.9.0（38）** 改船按品类与等级搜索组件，更换时可按关键性能排序。全屏查看舰船、照片和 3D 模型时可切换横竖屏。货舱用同色箱缝和紧凑图例，支持直接切到横屏。阿波罗按模型外廓标尺显示。资料库隐藏维克洛特别版，保留账户持有记录。
@@ -186,6 +188,8 @@ Download the latest APK from [GitHub Releases](https://github.com/Raveniume/Refu
 - [AndroidLiquidGlass](https://github.com/Kyant0/AndroidLiquidGlass): Reference for drag behavior and glass optics.
 
 ## Build from source
+
+**4.11.0 (40)** handles the localized RSI home page during automatic sign-in. Pan with two fingers and zoom up to 8× around the pinch point. Matching point-defense turrets stay grouped during search. Personal builds with owner-supplied assets support transparent cockpit glass and Hercules variant mounts.
 
 **4.10.0 (39)** adds confirmed Spectrum friend requests in Profile → Tools → Add friend. Sign-in honors the automatic login switch. Grouped turrets expand into separate mounts with independent parent and child pickers. The 3D camera uses the whole viewport and frames the ship side-on in landscape. Public builds download models on first use and cache them locally. Personal builds can bundle offline geometry.
 

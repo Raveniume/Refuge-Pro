@@ -64,10 +64,10 @@ internal class ShipSurface(private val context: Context, private val registry: T
     }
 
     private var frame: Runnable? = null
-    fun rotate(id: Long, yaw: Float, pitch: Float, zoom: Float, aspect: Float) {
+    fun rotate(id: Long, yaw: Float, pitch: Float, zoom: Float, aspect: Float, dx: Float, dy: Float) {
         if (texture?.id() != id) return
         frame?.let { worker.removeCallbacks(it) }
-        frame = Runnable { renderer?.render(yaw,pitch,zoom,aspect) }.also { worker.post(it) }
+        frame = Runnable { renderer?.render(yaw,pitch,zoom,aspect,dx,dy) }.also { worker.post(it) }
     }
 
     fun close(id: Long? = null) {
@@ -94,7 +94,10 @@ private class Scene {
     private var fit = 1f
     private var profileHeight = 1f
     private var profileWidth = 1f
-    private val names = IntArray(2)
+    private var glassIndices = 0
+    private var uv = false
+    private val names = IntArray(3)
+    private val loaded = FloatArray(3)
     fun init(surface: Surface, size: Int, model: HoloMesh.Model, color: Int) {
         check(eglInitialize(display,null,0,null,0))
         val configs = arrayOfNulls<android.opengl.EGLConfig>(1)
@@ -131,7 +134,9 @@ private class Scene {
         glBindBuffer(GL_ELEMENT_ARRAY_BUFFER,buffers[1])
         glBufferData(GL_ELEMENT_ARRAY_BUFFER,geo.indices.remaining(),geo.indices,GL_STATIC_DRAW)
         count = geo.indices.remaining()/4
-        val stride = if (geo.packed) 10 else 20
+        uv = geo.uv
+        glassIndices = geo.glassIndices
+        val stride = when { uv -> 28; geo.packed -> 10; else -> 20 }
         if (geo.packed) {
             glVertexAttribPointer(0,3,GL_SHORT,true,stride,0)
             glVertexAttribPointer(1,3,GL_BYTE,true,stride,6)
@@ -141,6 +146,13 @@ private class Scene {
             glVertexAttribPointer(1,3,GL_BYTE,true,stride,12)
             glVertexAttribPointer(2,3,GL_UNSIGNED_BYTE,true,stride,16)
         }
+        if (uv) {
+            glVertexAttribPointer(3,2,GL_UNSIGNED_SHORT,true,stride,20)
+            glVertexAttribPointer(4,4,GL_BYTE,true,stride,24)
+            glEnableVertexAttribArray(3)
+            glEnableVertexAttribArray(4)
+        }
+        glUniform1f(loc("uvSkin"), if (uv) 1f else 0f)
         glUniform1f(loc("packedMesh"), if (geo.packed) 1f else 0f)
         for (i in 0..2) glEnableVertexAttribArray(i)
         val lo = FloatArray(3) { 1f }
@@ -162,8 +174,8 @@ private class Scene {
         glUniform3fv(loc("span"),1,FloatArray(3){max(.001f,hi[it]-lo[it])},0)
         glUniform3f(loc("base"),(color shr 16 and 255)/255f,(color shr 8 and 255)/255f,(color and 255)/255f)
         glUniform1f(loc("baked"),if (geo.baked) 1f else 0f)
-        glGenTextures(2,names,0)
-        model.paint.indices.forEach { index ->
+        glGenTextures(names.size,names,0)
+        names.indices.forEach { index ->
             glActiveTexture(GL_TEXTURE0+index)
             glBindTexture(GL_TEXTURE_2D,names[index])
             glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,GL_LINEAR_MIPMAP_LINEAR)
@@ -172,7 +184,7 @@ private class Scene {
             glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_T,GL_CLAMP_TO_EDGE)
             glTexImage2D(GL_TEXTURE_2D,0,GL_RGBA,1,1,0,GL_RGBA,GL_UNSIGNED_BYTE,ByteBuffer.allocateDirect(4))
             glGenerateMipmap(GL_TEXTURE_2D)
-            glUniform1i(loc(if (index==0) "plan" else "profile"),index)
+            glUniform1i(loc(listOf("plan","profile","finish")[index]),index)
         }
         check(glGetError()==GL_NO_ERROR)
     }
@@ -182,20 +194,33 @@ private class Scene {
         glBindTexture(GL_TEXTURE_2D,names[index])
         GLUtils.texImage2D(GL_TEXTURE_2D,0,bitmap,0)
         glGenerateMipmap(GL_TEXTURE_2D)
+        loaded[index] = 1f
+        glUniform3fv(loc("layers"),1,loaded,0)
         draw()
     }
-    fun render(yaw: Float,pitch: Float,zoom: Float,aspect: Float) {
+    fun render(yaw: Float,pitch: Float,zoom: Float,aspect: Float,dx: Float = 0f,dy: Float = 0f) {
         // Match the displayed viewport. Keep the same GPU surface throughout
         // rotation, including intermediate aspect ratios and zoomed gestures.
         val height = .981f * profileHeight + .199f * profileWidth
         val framing = if (aspect > 1f) min(fit, .97f / max(.01f, aspect * height)) else fit
+        glUniform2f(loc("offsetNdc"),dx,dy)
         glUniform1f(loc("aspect"),aspect)
         glUniform3f(loc("turn"),yaw,pitch,zoom*framing)
         draw()
     }
     private fun draw() {
         glClear(GL_COLOR_BUFFER_BIT or GL_DEPTH_BUFFER_BIT)
-        glDrawElements(GL_TRIANGLES,count,GL_UNSIGNED_INT,0)
+        glUniform1f(loc("windowPass"),0f)
+        glDrawElements(GL_TRIANGLES,count-glassIndices,GL_UNSIGNED_INT,0)
+        if (glassIndices > 0) {
+            // Test the pane against the completed cockpit. The nearest pane
+            // attenuates the cabin but does not cut holes in the opaque shell.
+            glEnable(GL_BLEND)
+            glBlendFuncSeparate(GL_SRC_ALPHA,GL_ONE_MINUS_SRC_ALPHA,GL_ONE,GL_ONE_MINUS_SRC_ALPHA)
+            glUniform1f(loc("windowPass"),1f)
+            glDrawElements(GL_TRIANGLES,glassIndices,GL_UNSIGNED_INT,(count-glassIndices)*4)
+            glDisable(GL_BLEND)
+        }
         eglSwapBuffers(display,target)
     }
     fun close() {
@@ -211,8 +236,13 @@ private class Scene {
 layout(location=0) in vec3 position;
 layout(location=1) in vec3 normal;
 layout(location=2) in vec3 paint;
+layout(location=3) in vec2 texcoord;
+layout(location=4) in vec4 tangent;
+out vec2 st;
+out vec4 frame;
 uniform vec3 lower,span,turn;
 uniform float packedMesh,aspect;
+uniform vec2 offsetNdc;
 out vec3 uvw,albedo,n,vn;
 vec3 orbit(vec3 p) {
     vec2 c=cos(turn.xy),s=sin(turn.xy);
@@ -222,9 +252,11 @@ vec3 orbit(vec3 p) {
 void main() {
     vec3 point=position*mix(1.,32767./64000.,packedMesh);
     vec3 p=orbit(point);
-    gl_Position=vec4(p.xy*vec2(1.,aspect)*1.84*turn.z,-p.z,1.);
+    gl_Position=vec4(p.xy*vec2(1.,aspect)*1.84*turn.z+offsetNdc,-p.z,1.);
     n=normal;
     vn=orbit(normal);
+    st=texcoord;
+    frame=vec4(orbit(tangent.xyz),tangent.w);
     uvw=(point-lower)/span;
     albedo=mix(paint,vec3(paint.r),packedMesh);
 }
@@ -234,7 +266,11 @@ precision highp float;
 in vec3 uvw,albedo,n,vn;
 uniform vec3 base;
 uniform float baked;
-uniform sampler2D plan,profile;
+uniform sampler2D plan,profile,finish;
+uniform vec3 layers;
+uniform float windowPass,uvSkin;
+in vec2 st;
+in vec4 frame;
 out vec4 frag;
 // Preserve fine paintwork on grazing angles without darkening translucent borders.
 vec4 panel(sampler2D photo,vec2 uv) {
@@ -249,6 +285,47 @@ void main() {
     // CTM winding varies across models. Face forward in both coordinate spaces.
     vec3 localNormal=normalize(n+vec3(0.,0.,.000001));
     if(N.z<0.) { N=-N; localNormal=-localNormal; }
+    if (windowPass>.5) {
+        // The sky, overhead light and rim move with the camera, while the
+        // cockpit stays in object space. More light reflects at grazing angles.
+        vec3 R=reflect(vec3(0.,0.,-1.),N);
+        float fresnel=pow(1.-clamp(N.z,0.,1.),5.);
+        float key=dot(R,normalize(vec3(.32,.90,-.19)));
+        float streak=1.-smoothstep(.01,.11,abs(key-.46));
+        float sun=pow(max(dot(R,normalize(vec3(-.36,.82,.42))),0.),110.);
+        vec3 sky=mix(vec3(.012,.037,.070),vec3(.135,.32,.46),smoothstep(-.25,.93,R.y));
+        sky+=vec3(.32,.50,.61)*streak+vec3(.85,.93,1.)*sun;
+        float film=mix(.74,.41,uvSkin);
+        frag=vec4(sky+vec3(.12,.25,.38)*fresnel,
+            min(.97,film+(.97-film)*fresnel+.21*streak+.32*sun));
+        return;
+    }
+    if (uvSkin>.5) {
+        vec3 tint=albedo;
+        vec3 material=vec3(.26,.88,.38);
+        if(abs(frame.w)>.5) {
+            if(layers.x>.5) tint=panel(plan,st).rgb;
+            if(layers.z>.5) material=texture(finish,st).rgb;
+            if(layers.y>.5) {
+                vec3 t=normalize(frame.xyz-N*dot(N,frame.xyz)+vec3(.000001));
+                vec3 b=cross(N,t)*frame.w;
+                vec3 bump=texture(profile,st).rgb*2.-1.;
+                N=normalize(N*max(.5,bump.z)+.77*(t*bump.x+b*bump.y));
+            }
+        }
+        vec3 key=normalize(vec3(-.52,.68,.70));
+        float lit=.70+.36*max(dot(N,key),0.)+.065*max(N.y,0.);
+        float ao=mix(.55,1.,material.g);
+        float spec=pow(max(0.,dot(N,normalize(key+vec3(0.,0.,1.)))),mix(14.,100.,material.b));
+        vec3 r=reflect(vec3(0.,0.,-1.),N);
+        float band=1.-smoothstep(.04,.25,abs(dot(r,normalize(vec3(.24,.93,.3)))-.65));
+        vec3 metal=mix(vec3(.77,.89,1.),tint,material.r);
+        vec3 body=tint*lit*ao+metal*(.03+.19*material.b+.11*material.r)*(.88*spec+.44*band);
+        body+=vec3(.05,.09,.14)*pow(1.-clamp(N.z,0.,1.),3.);
+        vec3 excess=max(body-.88,vec3(0.));
+        frag=vec4(min(body,vec3(.88))+.12*(1.-exp(-excess/.12)),1.);
+        return;
+    }
     vec4 a=panel(plan,vec2(uvw.z,1.-uvw.x));
     vec4 b=panel(profile,vec2(uvw.z,1.-uvw.y));
     // There is no bottom photograph. Keep the baked skin on the belly
@@ -270,7 +347,7 @@ void main() {
     shell*=mix(1.,.68+.34*facing,underside);
     vec3 pigment=mix(shell*ao,albedo,baked);
     float weight=smoothstep(.10,.95,coverage)*mix(.96,.79,baked);
-        pigment=mix(pigment,photo,weight);
+    pigment=mix(pigment,photo,weight);
     pigment*=1.-.14*underside*baked;
     float lum=dot(pigment,vec3(.2126,.7152,.0722));
     float chroma=max(max(pigment.r,pigment.g),pigment.b)-min(min(pigment.r,pigment.g),pigment.b);
@@ -290,6 +367,10 @@ void main() {
     col+=vec3(.72,.86,1.)*(.109*rim+.14*spec+.070*strip*(.20+gloss));
     col+=vec3(.08,.126,.168)*max(0.,dot(N,normalize(vec3(1.,.3,-.35))));
     col+=vec3(.065,.038,.018)*max(0.,dot(N,normalize(vec3(-.85,-.45,-.22))));
+    // Sealed public meshes have no interior. Reflect light on blue-tinted
+    // glazing only, preserving opacity where there is nothing behind it.
+    float film=smoothstep(.045,.14,pigment.b-pigment.r)*(1.-smoothstep(.21,.42,lum));
+    col+=film*vec3(.19,.28,.36)*(.65*strip+.54*rim+.31*spec);
     // Roll off highlights instead of clipping the seams in white paint.
     vec3 high=max(col-.87,vec3(0.));
     col=min(col,vec3(.87))+.13*(1.-exp(-high/.13));

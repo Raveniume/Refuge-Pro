@@ -24,7 +24,8 @@ internal object HoloMesh {
         OkHttpClient.Builder().followRedirects(false).callTimeout(45, TimeUnit.SECONDS).build()
     }
 
-    class Geometry(val vertices: ByteBuffer, val indices: ByteBuffer, val baked: Boolean, val packed: Boolean = false)
+    class Geometry(val vertices: ByteBuffer, val indices: ByteBuffer, val baked: Boolean, val packed: Boolean = false,
+        val uv: Boolean = false, val glassIndices: Int = 0)
     class Model(val geometry: Geometry, val paint: List<CompletableFuture<Bitmap?>>)
 
     private fun download(url: String, limit: Int, seconds: Long): ByteArray {
@@ -51,7 +52,23 @@ internal object HoloMesh {
             val vertices = buffer(n*20).apply { put(input); rewind() }
             input.limit(end)
             val indices = buffer(input.remaining()).apply { put(input); rewind() }
-            Geometry(vertices,indices,true)
+            // Optional baked face IDs identify glazing, without classifying dark hull paint.
+            val glass = try { context.assets.open("ships/$id.panes").use { it.readBytes() } }
+                catch (_: java.io.FileNotFoundException) { null }
+            val ids = glass?.let { ByteBuffer.wrap(it).order(ByteOrder.LITTLE_ENDIAN).asIntBuffer() }
+            var last = indices.limit()
+            if (ids != null) for (index in ids.limit()-1 downTo 0) {
+                val face = ids.get(index)
+                last -= 12
+                require(face in 0..last/12)
+                for (k in 0..8 step 4) {
+                    val source = face*12 + k
+                    val tmp = indices.getInt(source)
+                    indices.putInt(source,indices.getInt(last+k))
+                    indices.putInt(last+k,tmp)
+                }
+            }
+            Geometry(vertices,indices,true, glassIndices = (indices.limit()-last)/4)
         }
     }
 
@@ -92,6 +109,42 @@ internal object HoloMesh {
         }
     }
 
+    private fun textured(context: Context,id: Int): Model? {
+        if (id !in 162..164) return null
+        val stream = try { context.assets.open("ships/$id.uvmesh") }
+            catch (_: java.io.FileNotFoundException) { return null }
+        val geo = stream.use { source ->
+            val input = java.io.DataInputStream(source)
+            fun int() = Integer.reverseBytes(input.readInt())
+            require(int() == 0x31565552) // RUV1
+            val n = int()
+            val count = int()
+            val glass = int()
+            require(n in 3..1100000 && count in 3..5100000 && count%3 == 0 && glass in 0..count && glass%3 == 0)
+            val scratch = ByteArray(65536)
+            fun block(length: Int): ByteBuffer {
+                val out = buffer(length)
+                while (out.hasRemaining()) {
+                    val bytes = min(out.remaining(),scratch.size)
+                    input.readFully(scratch,0,bytes)
+                    out.put(scratch,0,bytes)
+                }
+                out.rewind()
+                return out
+            }
+            Geometry(block(n*28),block(count*4),true,uv = true,glassIndices = glass)
+                .also { require(input.read() == -1) }
+        }
+        val lowRam = context.getSystemService(android.app.ActivityManager::class.java).isLowRamDevice
+        val layers = listOf("paint","normals","finish").map { layer ->
+            CompletableFuture.supplyAsync<Bitmap?>({
+                val opts = BitmapFactory.Options().apply { inSampleSize = if (lowRam) 2 else 1 }
+                context.assets.open("ships/hercules_$layer.webp").use { BitmapFactory.decodeStream(it,null,opts) }
+            },paintPool)
+        }
+        return Model(geo,layers)
+    }
+
     private val paintPool = Executors.newFixedThreadPool(2)
     private var recent: SoftReference<Pair<Int,Model>>? = null
 
@@ -124,6 +177,7 @@ internal object HoloMesh {
     }
 
     private fun read(context: Context, id: Int): Model {
+        textured(context,id)?.let { return it }
         val gallery = ShipGallery.read(context)
         val url = gallery.model(id).getString("url")
         require(id > 0 && (url.startsWith("https://media.robertsspaceindustries.com/") ||

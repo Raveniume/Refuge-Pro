@@ -170,6 +170,7 @@ void main() {
       await fingerB.up();
       await t.pumpAndSettle();
       expect(cameras.last.arguments['zoom'], greaterThan(1));
+      expect(cameras.last.arguments['dx'], isNot(0));
       final turn = find.bySemanticsLabel('切换到横屏');
       final preview = t.element(find.byType(Texture));
       await t.tap(turn);
@@ -180,6 +181,8 @@ void main() {
       expect(t.element(find.byType(Texture)), same(preview));
       expect(t.getSize(find.byType(Texture)), const Size(1080, 390));
       expect(cameras.last.arguments['yaw'], closeTo(1.5708, .001));
+      expect(cameras.last.arguments['dx'], 0);
+      expect(cameras.last.arguments['dy'], 0);
       expect(cameras.last.arguments['aspect'], closeTo(1080 / 390, .001));
       await t.tap(find.bySemanticsLabel('切换到竖屏'));
       await t.pumpAndSettle();

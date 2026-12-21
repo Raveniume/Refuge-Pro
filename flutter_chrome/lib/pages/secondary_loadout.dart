@@ -559,7 +559,6 @@ class _LoadoutPageState extends State<LoadoutPage> {
     for (final m in sorted) {
       final root = m.value.first;
       final merge =
-          !searching &&
           group == 'armament' &&
           (root['control'] == 'pdc' ||
               {'Turret', 'TurretBase'}.contains(root['type']) &&

@@ -107,6 +107,16 @@ internal fun authenticatedAccountRead(body: JSONObject, requested: RsiSession): 
     }
 }
 
+/** The candidate login is isolated from the stored session. Never forward
+ * credentials to a different origin, an account action or a login redirect. */
+internal fun localizedRsiHome(from: HttpUrl, location: String?): HttpUrl? {
+    if (!isRsiOrigin(from) || from.encodedPath != "/") return null
+    val next = from.resolve(location ?: return null) ?: return null
+    if (!isRsiOrigin(next) || next.username.isNotEmpty() || next.password.isNotEmpty() ||
+        next.query != null || next.fragment != null) return null
+    return next.takeIf { rsiLocale.matches(it.encodedPath.trim('/')) }
+}
+
 /** The RSI site redirects /account/... to /en/account/... before returning its HTML. */
 internal fun rsiPageRoute(url: HttpUrl): String? {
     if (!isRsiOrigin(url)) return null

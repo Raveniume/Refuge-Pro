@@ -25,6 +25,7 @@ class _HoloViewState extends State<_HoloView> {
     yaw = 2.29 + (math.pi / 2 - 2.29) * wide;
     pitch = .57 - .37 * wide;
     zoom = 1;
+    pan = Offset.zero;
     moved = false;
     if (!ready) {
       ready = true;
@@ -66,6 +67,8 @@ class _HoloViewState extends State<_HoloView> {
         'yaw': yaw,
         'pitch': pitch,
         'zoom': zoom,
+        'dx': pan.dx * 2 / viewport!.width,
+        'dy': -pan.dy * 2 / viewport!.height,
         'aspect': viewport!.aspectRatio,
       }),
     );
@@ -73,12 +76,14 @@ class _HoloViewState extends State<_HoloView> {
 
   double yaw = 2.29, pitch = .57, zoom = 1;
   double baseline = 1;
+  Offset pan = Offset.zero;
   bool moved = false;
   void reset() => setState(() {
     final wide = viewport!.aspectRatio > 1;
     yaw = wide ? math.pi / 2 : 2.29;
     pitch = wide ? .20 : .57;
     zoom = 1;
+    pan = Offset.zero;
     moved = false;
     updateCamera();
   });
@@ -124,12 +129,26 @@ class _HoloViewState extends State<_HoloView> {
             },
             onScaleUpdate: (e) => setState(() {
               moved = true;
-              yaw += e.focalPointDelta.dx * .009 / zoom;
-              pitch = (pitch + e.focalPointDelta.dy * .009 / zoom).clamp(
-                -1.55,
-                1.55,
-              );
-              zoom = (baseline * e.scale).clamp(.72, 3.6);
+              if (e.pointerCount >= 2) {
+                // Keep the actual point under the fingers fixed through a pinch.
+                final size = viewport!;
+                final focal = e.localFocalPoint - size.center(Offset.zero);
+                final next = (baseline * e.scale).clamp(.72, 8.0);
+                final shifted =
+                    focal + (pan - focal + e.focalPointDelta) * (next / zoom);
+                final limit = math.max(0.0, next - 1) * size.width * .51;
+                pan = Offset(
+                  shifted.dx.clamp(-limit, limit),
+                  shifted.dy.clamp(-limit, limit),
+                );
+                zoom = next;
+              } else {
+                yaw += e.focalPointDelta.dx * .009 / zoom;
+                pitch = (pitch + e.focalPointDelta.dy * .009 / zoom).clamp(
+                  -1.55,
+                  1.55,
+                );
+              }
               updateCamera();
             }),
             child: DecoratedBox(

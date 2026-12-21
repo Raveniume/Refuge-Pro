@@ -61,7 +61,8 @@ class MainActivity : FlutterFragmentActivity() {
                     when (call.method) {
                         "terminal.model" -> view.open(arg("id").toInt(),arg("color").toInt(),arg("aspect").toFloat(),result)
                         "terminal.model.turn" -> {
-                            view.rotate(arg("texture").toLong(),arg("yaw").toFloat(),arg("pitch").toFloat(),arg("zoom").toFloat(),arg("aspect").toFloat())
+                            view.rotate(arg("texture").toLong(),arg("yaw").toFloat(),arg("pitch").toFloat(),arg("zoom").toFloat(),arg("aspect").toFloat(),
+                                arg("dx").toFloat(),arg("dy").toFloat())
                             result.success(null)
                         }
                         "terminal.model.close" -> { view.close(arg("texture").toLong()); result.success(null) }

@@ -1,5 +1,13 @@
 # Changelog
 
+## 4.11.0 (2026-12-21)
+
+- Allow one same-origin redirect to the localized RSI homepage when verifying an automatic sign-in. The returned identity must still match the saved account.
+- Pan with two fingers and zoom up to 8× around the pinch point. Double-tap or select Reset to restore framing for the current orientation.
+- Improved grazing reflections on dark glazing. The renderer supports authored UVs, normals, surface maps and separate windshields. Personal builds with owner-supplied assets can display Hercules cockpits and variant-specific mounts. Public APKs exclude private models and fonts.
+- Keep identical point-defense turrets grouped during search. Expand a group to reach its individual hardpoints.
+- The emulator regained live hangar and Spectrum access without manual password entry after an in-place update. Automatic sign-in requires opt-in credential storage. No order or friend request was submitted.
+
 ## 4.10.0 (2026-12-21)
 
 - Find Spectrum players by username or @handle in Profile → Tools → Add friend. Confirm the display name and handle before sending. Unconfirmed requests are never replayed automatically.
