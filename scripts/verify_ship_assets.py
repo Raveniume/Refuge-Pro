@@ -55,6 +55,11 @@ def verify_ships(apk):
     require(needed == set(sources), f"Unexpected or missing files: {needed ^ set(sources)}")
     hashes = set()
     for name, file in sources.items():
+        if name == "fleet/index.json":
+            # Git may check out the same text as CRLF on Windows and LF on the release runner.
+            require(file.read_text(encoding="utf-8") == apk.read("assets/ships/" + name).decode("utf-8").replace("\r\n", "\n"),
+                    "Stale ship index")
+            continue
         opener = gzip.open if file.suffix == ".gz" else open
         with opener(file, "rb") as src, apk.open("assets/ships/" + name) as packaged:
             expected = digest(src)
