@@ -1,5 +1,14 @@
 # Changelog
 
+## 4.12.0 (2026-12-21)
+
+- Replacement lists use a Name column. Matching missiles appear once per rack with their quantity. Replacing, removing or restoring a load affects only the selected rack.
+- Added vertical space around thumbnails and aligned separators to names in related product, paint and ship lists.
+- Confirmed expiry triggers recovery with authorized saved credentials first. Recovery refreshes the current tab, preserves RSI challenges and never repeats transactions. Network failures offer a retry.
+- Prepare a 3D frame on the ship details page and briefly retain the scene for reopening. The render target follows the display aspect ratio and preserves long-axis resolution in landscape.
+- Corrected Hercules dimensions to 94 m length, 70 m beam and 23 m height. Import an owner-supplied Hercules-HD.zip from Profile → Settings → Hercules HD models. The HD A2 uses dark armour and a red tail, the M2 grey and the C2 white.
+- The public build excludes private models, fonts and model packs. It uses public geometry until a pack is imported. No orders, friend requests or deliberate sign-outs were performed.
+
 ## 4.11.0 (2026-12-21)
 
 - Allow one same-origin redirect to the localized RSI homepage when verifying an automatic sign-in. The returned identity must still match the saved account.

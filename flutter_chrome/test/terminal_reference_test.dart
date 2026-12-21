@@ -179,7 +179,18 @@ void main() {
       expect(t.getSize(find.byType(Texture)).width, greaterThan(390));
       await t.pumpAndSettle();
       expect(t.element(find.byType(Texture)), same(preview));
-      expect(t.getSize(find.byType(Texture)), const Size(1080, 390));
+      expect(t.getSize(find.byType(Texture)), const Size(390, 1080));
+      expect(
+        t.getSize(
+          find
+              .ancestor(
+                of: find.byType(Texture),
+                matching: find.byType(RotatedBox),
+              )
+              .first,
+        ),
+        const Size(1080, 390),
+      );
       expect(cameras.last.arguments['yaw'], closeTo(1.5708, .001));
       expect(cameras.last.arguments['dx'], 0);
       expect(cameras.last.arguments['dy'], 0);

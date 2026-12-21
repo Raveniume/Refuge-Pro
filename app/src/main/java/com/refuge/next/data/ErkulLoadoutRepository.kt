@@ -395,6 +395,53 @@ internal fun resolveErkulSlots(ship: JSONObject, catalog: ErkulCatalog?, overrid
     return all
 }
 
+// Keep a single rack addressable in the UI without changing the physical
+// slot list used for mass, ammunition, damage and persisted draft overrides.
+internal fun missileRackKey(slot: ErkulSlot): String? {
+    if (slot.container?.optString("type") !in setOf("MissileLauncher","GroundVehicleMissileLauncher")) return null
+    val type = slot.item?.optString("type") ?: slot.original?.optString("type")
+        ?: slot.port.objects("accepts").firstOrNull()?.optString("type")
+    if (type != "Missile" || '/' !in slot.path) return null
+    return slot.path.substringBeforeLast('/') + ":" + slot.port.optInt("minSize") +
+        ":" + slot.port.optInt("maxSize") + ":" + erkulSlotCanEdit(slot)
+}
+
+internal fun loadoutTargets(slots: List<ErkulSlot>, selected: ErkulSlot): List<ErkulSlot> {
+    val key = missileRackKey(selected) ?: return listOf(selected)
+    return slots.filter { missileRackKey(it) == key }
+}
+
+/** Validate all sockets before changing any of them. A rack is written in one draft save. */
+internal fun changeLoadoutAssembly(
+    draft: JSONObject, targets: List<ErkulSlot>, operation: String, part: JSONObject?,
+): JSONObject {
+    require(targets.isNotEmpty()) { "挂点已变更" }
+    when (operation) {
+        "remove" -> require(targets.all(::erkulSlotCanRemove)) { "该挂点不可替换" }
+        "equip" -> require(part != null && targets.all { erkulSlotAccepts(it, part) }) { "部件与挂点不兼容" }
+        "stock", "restoreSlot" -> Unit
+        else -> error("未知的配装操作")
+    }
+    val next = JSONObject(draft.toString())
+    val paths = targets.map { it.path }
+    fun retired(key: String) = paths.any { key == it || key.startsWith("$it/") }
+    val disabled = next.strings("disabled").filterNot(::retired)
+    if (disabled.isEmpty()) next.remove("disabled") else next.put("disabled", org.json.JSONArray(disabled))
+    val allocations = next.obj("allocationsByMode")
+    val overrides = next.obj("overrides")
+    for (values in listOf(next.obj("powerSegments"), allocations.obj("SCM"), allocations.obj("NAV"), overrides)) {
+        values.keys().asSequence().filter(::retired).toList().forEach(values::remove)
+    }
+    for (target in targets) {
+        if (operation == "remove") overrides.put(target.path,"")
+        if (operation == "equip") {
+            val name = requireNotNull(part).getString("className")
+            if (!name.equals(target.original?.optString("className"),true)) overrides.put(target.path,name)
+        }
+    }
+    return next.put("overrides",overrides)
+}
+
 internal fun erkulSlotCanEdit(slot: ErkulSlot): Boolean {
     val flags = slot.port.obj("flags")
     return !slot.fixed && flags.optBoolean("editable") && !flags.optBoolean("uneditable")

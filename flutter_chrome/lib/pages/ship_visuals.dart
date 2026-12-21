@@ -44,14 +44,25 @@ class _ShipViewsState extends State<_ShipViews> {
     _preloadKey = key;
     final model = widget.visuals['modelId'];
     if (model is int) {
-      Future<void>.delayed(const Duration(milliseconds: 160), () async {
+      Future<void>.delayed(const Duration(milliseconds: 80), () async {
         if (!mounted ||
             _preloadKey != key ||
             ModalRoute.of(context)?.isCurrent != true)
           return;
         try {
-          await refugeApi.invokeMethod<void>('terminal.warmModel', {
+          final canPrepare = await refugeApi.invokeMethod<Object?>(
+            'terminal.warmModel',
+            {'id': model},
+          );
+          if (!mounted ||
+              _preloadKey != key ||
+              canPrepare != true ||
+              ModalRoute.of(context)?.isCurrent != true)
+            return;
+          await refugeApi.invokeMethod<void>('terminal.model.prepare', {
             'id': model,
+            'color': _modelPaint(widget.visuals).toARGB32(),
+            'aspect': MediaQuery.sizeOf(context).aspectRatio,
           });
         } on Exception {
           /* Demand loading retains its own retry control. */

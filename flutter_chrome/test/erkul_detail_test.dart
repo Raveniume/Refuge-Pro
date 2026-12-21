@@ -193,7 +193,8 @@ void main() {
       await t.pumpAndSettle();
       await t.tap(find.text('选择'));
       await t.pumpAndSettle();
-      expect(find.text('S3 发电机'), findsOneWidget);
+      expect(find.text('名称'), findsOneWidget);
+      expect(find.text('S3 发电机'), findsNothing);
       expect(find.textContaining('厂商不应'), findsNothing);
       expect(
         t.getCenter(find.text('杜兰戈')).dy,

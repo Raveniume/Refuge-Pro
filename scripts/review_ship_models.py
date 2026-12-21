@@ -174,6 +174,7 @@ def main():
         for i,keyName in enumerate(('plan','profile','finish')):
             prog[keyName].value=i
             tex.use(i)
+        prog["variant"].value = {"164": 2., "163": 1.}.get(key, 0.)
         sheet, info = render(ctx, prog, fb, size, raw, textures, faces)
         file = output / (key + '.png')
         sheet.save(file)

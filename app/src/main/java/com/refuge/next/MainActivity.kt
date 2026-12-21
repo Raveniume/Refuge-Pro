@@ -59,6 +59,11 @@ class MainActivity : FlutterFragmentActivity() {
                         .also { scene = it }
                     fun arg(k: String) = arguments[k] as Number
                     when (call.method) {
+                        "terminal.model.prepare" -> {
+                            view.prepare(arg("id").toInt(),arg("color").toInt(),arg("aspect").toFloat())
+                            result.success(null)
+                        }
+                        "terminal.model.invalidate" -> { view.trimIdle(); result.success(null) }
                         "terminal.model" -> view.open(arg("id").toInt(),arg("color").toInt(),arg("aspect").toFloat(),result)
                         "terminal.model.turn" -> {
                             view.rotate(arg("texture").toLong(),arg("yaw").toFloat(),arg("pitch").toFloat(),arg("zoom").toFloat(),arg("aspect").toFloat(),
@@ -98,6 +103,8 @@ class MainActivity : FlutterFragmentActivity() {
             }
         }
     }
+
+    override fun onStop() { scene?.trimIdle(); super.onStop() }
 
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
         scene?.dispose()

@@ -111,7 +111,9 @@ internal object HoloMesh {
 
     private fun textured(context: Context,id: Int): Model? {
         if (id !in 162..164) return null
-        val stream = try { context.assets.open("ships/$id.uvmesh") }
+        val imported = HerculesPack.installed(context)
+        val stream = try { imported?.let { File(it,"$id.uvmesh").inputStream() }
+            ?: context.assets.open("ships/$id.uvmesh") }
             catch (_: java.io.FileNotFoundException) { return null }
         val geo = stream.use { source ->
             val input = java.io.DataInputStream(source)
@@ -139,7 +141,9 @@ internal object HoloMesh {
         val layers = listOf("paint","normals","finish").map { layer ->
             CompletableFuture.supplyAsync<Bitmap?>({
                 val opts = BitmapFactory.Options().apply { inSampleSize = if (lowRam) 2 else 1 }
-                context.assets.open("ships/hercules_$layer.webp").use { BitmapFactory.decodeStream(it,null,opts) }
+                val name = "hercules_$layer.webp"
+                (imported?.let { File(it,name).inputStream() } ?: context.assets.open("ships/$name"))
+                    .use { BitmapFactory.decodeStream(it,null,opts) }
             },paintPool)
         }
         return Model(geo,layers)
@@ -155,8 +159,16 @@ internal object HoloMesh {
     private var requested = 0
 
     @Synchronized
-    fun warm(context: Context, id: Int, metered: Boolean) {
-        if (pending.isEmpty() && (!metered || fleetIndex(context).length() > 0)) load(context, id)
+    fun invalidateHercules() {
+        if (recent?.get()?.first in 162..164) recent = null
+        for (id in 162..164) pending.remove(id)
+    }
+
+    fun warm(context: Context, id: Int, metered: Boolean): Boolean {
+        if (metered && fleetIndex(context).length() == 0 &&
+            !(id in 162..164 && HerculesPack.installed(context) != null)) return false
+        load(context,id)
+        return true
     }
 
     @Synchronized
@@ -169,8 +181,10 @@ internal object HoloMesh {
         pending[id] = task
         task.whenComplete { model, failure ->
             synchronized(this) {
-                pending.remove(id)
-                if (requested == id && failure == null) recent = SoftReference(id to model)
+                if (pending[id] === task) {
+                    pending.remove(id)
+                    if (requested == id && failure == null) recent = SoftReference(id to model)
+                }
             }
         }
         return task

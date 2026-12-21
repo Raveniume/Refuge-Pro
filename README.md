@@ -73,6 +73,10 @@ Refuge Pro 是一款采用 Flutter 界面、Kotlin 账户与数据服务的《St
 
 ## 本地构建
 
+**4.12.0（41）** 导弹按架更换，选择列表统一使用「名称」。商品与涂装的缩略图留出上下边距。会话失效时先尝试自动恢复。3D 在详情页预先渲染，按屏幕尺寸提高画面精度。大力神改为长 94 米、宽 70 米、高 23 米。C2、M2、A2 分别采用白、灰、深色机身。
+
+已安装公开签名版的用户，可在「我的 → 设置 → 大力神高清模型」选择本人持有的 `Hercules-HD.zip`，无需解压。导入后覆盖升级和清理图片缓存会保留模型。没有导入时继续使用公开模型。自用安装包可直接内置该资源。公开发布不附带私人模型和字体。
+
 **4.11.0（40）** 修复自动登录时 RSI 首页跳转导致的核验失败。3D 预览支持双指平移和最高 8 倍的定点缩放，可查看风挡与机身细节。检索点防御时仍可展开同组炮塔。带自备资源的个人版可显示实体座舱、透光玻璃及大力神各型的独立挂载。
 
 **4.10.0（39）** 在「我的 → 工具目录 → 添加好友」按用户名或 @Handle 搜索，核对后发送 Spectrum 好友申请。开启自动登录时，验证页会带上选择。改船可单独更换父挂架与子件，同型炮塔可展开。3D 预览支持全屏缩放，横屏切到舰船侧向视角。公开版首次打开模型需要网络，之后使用本地缓存。个人构建可另外内置离线几何。
@@ -188,6 +192,10 @@ Download the latest APK from [GitHub Releases](https://github.com/Raveniume/Refu
 - [AndroidLiquidGlass](https://github.com/Kyant0/AndroidLiquidGlass): Reference for drag behavior and glass optics.
 
 ## Build from source
+
+**4.12.0 (41)** replaces missiles by rack, labels the name column consistently and gives product thumbnails more breathing room. Confirmed expiry triggers recovery before a sign-in prompt. 3D scenes preload on the details page and use a screen-sized render target. The Hercules diagram now shows 94 m length, 70 m beam and 23 m height. C2, M2 and A2 use distinct finishes.
+
+To load the optional owner-supplied models in a signed public build, select `Hercules-HD.zip` in Profile → Settings → Hercules HD models. Leave the archive compressed. The import survives in-place updates and photo cache cleanup. Public builds fall back to the public models and exclude private models and fonts.
 
 **4.11.0 (40)** handles the localized RSI home page during automatic sign-in. Pan with two fingers and zoom up to 8× around the pinch point. Matching point-defense turrets stay grouped during search. Personal builds with owner-supplied assets support transparent cockpit glass and Hercules variant mounts.
 

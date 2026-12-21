@@ -37,6 +37,7 @@ class _HoloViewState extends State<_HoloView> {
 
   int? texture;
   Future<int> load() async {
+    final initial = viewport;
     final id = await appCall<int>('terminal.model', {
       'id': widget.id,
       'aspect': viewport!.aspectRatio,
@@ -46,7 +47,7 @@ class _HoloViewState extends State<_HoloView> {
       await release(id);
     } else {
       texture = id;
-      updateCamera();
+      if (viewport != initial) updateCamera();
     }
     return id;
   }
@@ -158,7 +159,13 @@ class _HoloViewState extends State<_HoloView> {
                   colors: [Color(0xff213349), Color(0xff000000)],
                 ),
               ),
-              child: Texture(textureId: id),
+              child: RotatedBox(
+                quarterTurns: viewport!.aspectRatio > 1 ? 1 : 0,
+                child: Texture(
+                  textureId: id,
+                  filterQuality: FilterQuality.medium,
+                ),
+              ),
             ),
           ),
           Positioned(

@@ -202,9 +202,12 @@ class _LoadoutPageState extends State<LoadoutPage> {
         context,
         '更换组件',
         choices,
-        field(row, 'item'),
+        row['mixed'] == true ? null : field(row, 'item'),
       );
-      if (!mounted || item == null || item == row['item']) return;
+      if (!mounted ||
+          item == null ||
+          row['mixed'] != true && item == row['item'])
+        return;
       setState(() => mutating = false);
       await change('equip', {'path': path, 'item': item});
     } catch (e) {
@@ -224,18 +227,25 @@ class _LoadoutPageState extends State<LoadoutPage> {
   }
 
   Future<void> slotActions(RecordMap row) async {
-    final action = await chooseItem(context, field(row, 'label'), [
-      if (row['item'] != null) {'id': 'component', 'name': '组件详情'},
-      if (row['editable'] != false) {'id': 'equip', 'name': '更换组件'},
-      if (!wiki &&
-          row['item'] != null &&
-          row['parentDisabled'] != true &&
-          row['powerable'] != false)
-        {'id': 'toggle', 'name': row['enabled'] == false ? '启用供电' : '关闭供电'},
-      if (row['item'] != null && row['removable'] != false)
-        {'id': 'remove', 'name': '卸下组件'},
-      if (row['changed'] != false) {'id': 'restoreSlot', 'name': '恢复原厂组件'},
-    ], null);
+    final quantity = row['quantity'] as int? ?? 1;
+    final action = await chooseItem(
+      context,
+      quantity > 1 ? "${field(row, 'value')} ×$quantity" : field(row, 'label'),
+      [
+        if (row['item'] != null && row['mixed'] != true)
+          {'id': 'component', 'name': '组件详情'},
+        if (row['editable'] != false) {'id': 'equip', 'name': '更换组件'},
+        if (!wiki &&
+            row['item'] != null &&
+            row['parentDisabled'] != true &&
+            row['powerable'] != false)
+          {'id': 'toggle', 'name': row['enabled'] == false ? '启用供电' : '关闭供电'},
+        if (row['item'] != null && row['removable'] != false)
+          {'id': 'remove', 'name': '卸下组件'},
+        if (row['changed'] != false) {'id': 'restoreSlot', 'name': '恢复原厂组件'},
+      ],
+      null,
+    );
     if (!mounted || action == null) return;
     if (action == 'component') return componentDetails(row);
     if (action == 'equip') {
@@ -640,15 +650,20 @@ class _LoadoutPageState extends State<LoadoutPage> {
           (p['depth'] as int?) ?? field(p, 'id').split('/').length - 1;
       final editable = p['editable'] != false;
       final installed = p['item'] != null;
-      final label = field(p, 'label');
+      final count = p['quantity'] as int? ?? 1;
+      final mixed = p['mixed'] == true;
+      final title = mixed
+          ? interfaceLabel(context, '混装导弹')
+          : field(p, 'value', '空挂点');
+      final label = count > 1 ? '$title ×$count' : field(p, 'label');
       final subtitle = [
-        if (label.isNotEmpty) interfaceLabel(context, label),
+        if (count == 1 && label.isNotEmpty) interfaceLabel(context, label),
         if (field(p, 'location').isNotEmpty && field(p, 'location') != label)
           interfaceLabel(context, field(p, 'location')),
         if (p['changed'] == true) interfaceLabel(context, '已更换'),
         if (p['enabled'] == false) interfaceLabel(context, '已断电'),
       ].join('  ');
-      final metrics = records(p['metrics']);
+      final metrics = mixed ? <RecordMap>[] : records(p['metrics']);
       final rating = field(p, 'rating');
       final size = p['size'];
       final icon = size == null
@@ -685,7 +700,7 @@ class _LoadoutPageState extends State<LoadoutPage> {
                   Container(width: 2, height: 34, color: colors.outlineVariant),
                 Expanded(
                   child: DataRowItem(
-                    field(p, 'value', '空挂点'),
+                    count > 1 ? label : title,
                     leading: Container(
                       width: 36,
                       height: 36,

@@ -1,7 +1,8 @@
 part of 'secondary_pages.dart';
 
-Widget _modelButton(BuildContext c, RecordMap visuals) {
-  final paint = switch (field(visuals, 'manufacturer').toUpperCase()) {
+Color _modelPaint(RecordMap visuals) {
+  if (visuals['modelId'] == 315) return const Color(0xff505862);
+  return switch (field(visuals, 'manufacturer').toUpperCase()) {
     'ORIG' => const Color(0xffeee8d9),
     'ARGO' => const Color(0xffdd8037),
     'DRAK' => const Color(0xffae9e82),
@@ -9,6 +10,9 @@ Widget _modelButton(BuildContext c, RecordMap visuals) {
     'ANVL' => const Color(0xffa0b39e),
     _ => const Color(0xff93abc9),
   };
+}
+
+Widget _modelButton(BuildContext c, RecordMap visuals) {
   final preview = records(
     visuals['views'],
   ).where((v) => v['angle'] == 'oblique').firstOrNull;
@@ -18,7 +22,7 @@ Widget _modelButton(BuildContext c, RecordMap visuals) {
       c,
       _HoloView(
         visuals['modelId'] as int,
-        visuals['modelId'] == 315 ? const Color(0xff505862) : paint,
+        _modelPaint(visuals),
         preview?['preview'] as String?,
       ),
     ),
@@ -318,11 +322,15 @@ class _RelatedRowsState extends State<_RelatedRows> {
         : part
         ? 5
         : 3;
+    final illustrated =
+        !part && rows.any((r) => field(r, 'imageUrl').isNotEmpty);
     return DataGroup(
+      dividerInset: illustrated ? 94 : 16,
       children: [
         for (final row in rows.take(expanded ? rows.length : limit))
           DataRowItem(
             field(row, 'name'),
+            illustrated: illustrated,
             leading: part
                 ? Container(
                     width: 42,
@@ -341,23 +349,9 @@ class _RelatedRowsState extends State<_RelatedRows> {
                       ),
                     ),
                   )
-                : field(row, 'imageUrl').isEmpty
-                ? null
-                : ClipRSuperellipse(
-                    borderRadius: BorderRadius.circular(10),
-                    child: networkPhoto(
-                      field(row, 'imageUrl'),
-                      width: 64,
-                      height: 44,
-                      fit: BoxFit.cover,
-                      cacheWidth: 180,
-                      errorBuilder: (_, _, _) => const SizedBox(
-                        width: 64,
-                        height: 44,
-                        child: Icon(CupertinoIcons.cube),
-                      ),
-                    ),
-                  ),
+                : illustrated
+                ? _OfferPreview(field(row, 'imageUrl'))
+                : null,
             subtitle: part
                 ? [
                     interfaceLabel(c, field(row, 'group')),
@@ -419,6 +413,38 @@ class _RelatedRowsState extends State<_RelatedRows> {
             ),
           ),
       ],
+    );
+  }
+}
+
+class _OfferPreview extends StatelessWidget {
+  const _OfferPreview(this.url);
+  final String url;
+  @override
+  Widget build(BuildContext context) {
+    final cs = prism.Theme.of(context).colorScheme;
+    final placeholder = ColoredBox(
+      color: cs.surfaceContainerHigh,
+      child: Center(
+        child: Icon(CupertinoIcons.cube, size: 20, color: cs.onSurfaceVariant),
+      ),
+    );
+    return ClipRSuperellipse(
+      borderRadius: BorderRadius.circular(9),
+      child: SizedBox(
+        width: 66,
+        height: 44,
+        child: url.isEmpty
+            ? placeholder
+            : networkPhoto(
+                url,
+                fit: BoxFit.cover,
+                cacheWidth: (MediaQuery.devicePixelRatioOf(context) * 84)
+                    .ceil(),
+                placeholder: placeholder,
+                errorBuilder: (_, _, _) => placeholder,
+              ),
+      ),
     );
   }
 }

@@ -82,3 +82,9 @@ python scripts/store_frames.py compare inventory-final inventory-tuned
 个人构建可在打包通用舰队前执行 `python scripts/bake_hercules.py "<FBX 及贴图目录>" "<A2 含座舱的 GLB>"`。使用独立的 Python 进程，需要 bpy、NumPy、Pillow、SciPy。输入为 hercules.fbx、hercules_BaseColor.png、hercules_Normal.png、hercules_MaskMap.png。同一份 FBX 仅作为大力神三型的共同外壳。A2 的源场景可由 StarBreaker 的 `entity export CRUS_Starlifter_A2 herculesCab.glb --no-lights --materials colors --lod 1` 生成，保留驾驶舱。RUV1 按 28 字节存储顶点，包含位置、法线、底色、UV 与含方向符号的切线。风挡索引排在最后，在实体物件后单独绘制。贴图复用同一份资源。
 
 旧版烘焙模型可重跑 `bake_local_ship.py` 生成同编号的 .panes 表，使用该脚本保留的玻璃颜色识别透明三角形。构建后执行 `python scripts/review_ship_models.py --personal` 检查自备模型的六视角和法线。所有输入、贴图和生成物仅供本机使用。
+
+## 离线模型包
+
+生成私人版大力神三型后，执行 `python scripts/package_hercules.py`，在忽略提交的 `app/build/outputs/models/` 中得到 `Hercules-HD.zip`。源码仅保留六个解压后文件的 SHA-256 清单。更新源文件后须重新生成清单并测试相应构建。不要将压缩包、原始模型、贴图或游戏文件加入公开仓库或 Release。
+
+公开签名版在设置中通过系统文档选择器打开自备包，不需要存储权限。只解出清单内名称，限制归档与各文件体积，六项都通过校验后再发布到应用私有目录。导入失败保留原数据。自用版已包含文件时显示已安装。

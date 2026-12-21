@@ -15,6 +15,7 @@ import 'app_update.dart';
 import 'account_avatar.dart';
 import 'pages/hangar_page.dart';
 import 'pages/login_page.dart';
+import 'pages/secondary_components.dart' show notice;
 import 'pages/secondary_pages.dart';
 import 'pages/store_page.dart';
 import 'pages/store_controller.dart' show StoreController;
@@ -250,22 +251,71 @@ class _RefugeShellState extends State<RefugeShell> {
     setState(() => authenticated = false);
   }
 
-  Future<void> reauthenticate({bool enableAutoLogin = false}) async {
-    final settings = await appMap('app.settings');
-    final nav = navigator.currentState;
-    if (!mounted || nav == null) return;
-    updates.invalidate();
-    final confirmed = await nav.push<bool>(
-      prism.CardPageRoute<bool>(
-        builder: (context) => LoginPage(
-          emailDraft: settings['emailDraft'] as String? ?? '',
-          recoveryStep: settings['recoveryStep'] as String?,
-          remember: enableAutoLogin || settings['remember'] == true,
-          onAuthenticated: () => Navigator.pop(context, true),
-          onCancel: () => Navigator.pop(context, false),
-        ),
-      ),
+  Future<String>? pendingRecovery;
+  int recoveryRevision = 0;
+  bool showingLogin = false;
+
+  Future<String> recoverSession() {
+    if (!authenticated || showingLogin) return Future.value('changed');
+    return pendingRecovery ??= tryRecovery().whenComplete(
+      () => pendingRecovery = null,
     );
+  }
+
+  Future<String> tryRecovery() async {
+    final generation = accountGeneration;
+    try {
+      final result = await appCall<String>('app.recoverSession');
+      if (!mounted || generation != accountGeneration || !authenticated)
+        return 'changed';
+      if (result == 'ready') setState(() => recoveryRevision++);
+      return result;
+    } catch (_) {
+      return 'retry';
+    }
+  }
+
+  Future<void> reauthenticate({
+    bool enableAutoLogin = false,
+    bool manual = false,
+  }) async {
+    if (showingLogin) return;
+    var settings = await appMap('app.settings');
+    if (!mounted || !authenticated || showingLogin) return;
+    if (!manual &&
+        !enableAutoLogin &&
+        settings['remember'] == true &&
+        settings['recoveryStep'] == null) {
+      final status = await recoverSession();
+      if (!mounted ||
+          !authenticated ||
+          status == 'ready' ||
+          status == 'changed')
+        return;
+      if (status == 'retry' || status == 'wait') {
+        final c = navigator.currentState?.overlay?.context;
+        if (c != null) await notice(c, '自动登录暂未完成', '请稍后重试，或在设置中重新验证账户。');
+        return;
+      }
+      settings = await appMap('app.settings');
+    }
+    final nav = navigator.currentState;
+    if (!mounted || !authenticated || nav == null || showingLogin) return;
+    showingLogin = true;
+    updates.invalidate();
+    final confirmed = await nav
+        .push<bool>(
+          prism.CardPageRoute<bool>(
+            builder: (context) => LoginPage(
+              emailDraft: settings['emailDraft'] as String? ?? '',
+              recoveryStep: settings['recoveryStep'] as String?,
+              remember: enableAutoLogin || settings['remember'] == true,
+              onAuthenticated: () => Navigator.pop(context, true),
+              onCancel: () => Navigator.pop(context, false),
+            ),
+          ),
+        )
+        .whenComplete(() => showingLogin = false);
     if (!mounted || confirmed != true) return;
     // A successful login can switch account. Retire every widget that held
     // the previous inventory or checkout state, including offstage tabs.
@@ -360,6 +410,7 @@ class _RefugeShellState extends State<RefugeShell> {
               change: change,
               logout: logout,
               reauthenticate: reauthenticate,
+              manualLogin: () => reauthenticate(manual: true),
               enableAutoLogin: () => reauthenticate(enableAutoLogin: true),
               child: prism.ViewScope(
                 size: viewSize,
@@ -378,6 +429,8 @@ class _RefugeShellState extends State<RefugeShell> {
       home: authenticated
           ? _RootTabs(
               key: ValueKey(accountGeneration),
+              recoverSession: recoverSession,
+              recoveryRevision: recoveryRevision,
               refreshOnOpen: true,
               updates: updates,
             )
@@ -395,10 +448,14 @@ class _RefugeShellState extends State<RefugeShell> {
 class _RootTabs extends StatefulWidget {
   const _RootTabs({
     super.key,
+    required this.recoverSession,
+    required this.recoveryRevision,
     required this.refreshOnOpen,
     required this.updates,
   });
   final AppUpdateChecker updates;
+  final Future<String> Function() recoverSession;
+  final int recoveryRevision;
   final bool refreshOnOpen;
   @override
   State<_RootTabs> createState() => _RootTabsState();
@@ -439,6 +496,16 @@ class _RootTabsState extends State<_RootTabs>
   final visited = <int>{0};
   final controllers = List.generate(4, (_) => RootTabController());
   int current = 0;
+  @override
+  void didUpdateWidget(_RootTabs oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.recoveryRevision != widget.recoveryRevision) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) unawaited(controllers[current].refresh?.call());
+      });
+    }
+  }
+
   void navigate(int index) {
     if (index == current) return;
     FocusManager.instance.primaryFocus?.unfocus();
@@ -537,7 +604,12 @@ class _RootTabsState extends State<_RootTabs>
       color: const Color(0xff000000),
       child: AnimatedBuilder(
         animation: cover,
-        child: RefugeAccountScope(child: SessionNoticeHost(child: content)),
+        child: RefugeAccountScope(
+          child: SessionNoticeHost(
+            recover: widget.recoverSession,
+            child: content,
+          ),
+        ),
         builder: (context, child) {
           final t = cover.value.clamp(0.0, 1.0);
           return Transform.scale(

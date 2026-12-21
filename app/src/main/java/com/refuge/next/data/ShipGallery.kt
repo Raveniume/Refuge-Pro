@@ -8,6 +8,9 @@ import org.json.JSONObject
 internal fun hullMeasurements(name: String): List<Double>? = when (
     shipAlias(name).filter(Char::isLetterOrDigit)
 ) {
+    // The Starlifter records transpose the length and beam axes. The 94 m
+    // nose-to-tail axis is shared by the A2, C2 and M2, including paint editions.
+    "a2hercules", "c2hercules", "m2hercules" -> listOf(94.0, 70.0, 23.0)
     "apollotriage", "apollomedivac" -> listOf(64.75, 55.01, 14.25)
     else -> null
 }
@@ -139,7 +142,7 @@ internal class ShipGallery(private val catalog: JSONObject, private val art: JSO
             "manufacturer" to item.className?.substringBefore('_'),
             "modelId" to (models.singleOrNull { it.optInt("id") == ship?.optInt("id") }
                 ?: models.singleOrNull { base(it.optString("name")) == model })?.optInt("id"),
-            "measuredHull" to (measured != null),
+            "measuredHull" to (measured != null && model.startsWith("apollo")),
             "views" to views, "related" to unique.distinct(), "dimensions" to dims.takeIf { v -> v.all { it != null } },
             "mass" to (measurement("整舰质量") ?: measurement("质量") ?: ship.metric("mass")),
             "source" to asset(ship?.opt("page")),

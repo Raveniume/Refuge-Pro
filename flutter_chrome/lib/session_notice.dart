@@ -12,7 +12,8 @@ class SessionReadStatus extends Notification {
 }
 
 class SessionNoticeHost extends StatefulWidget {
-  const SessionNoticeHost({super.key, required this.child});
+  const SessionNoticeHost({super.key, this.recover, required this.child});
+  final Future<String> Function()? recover;
   final Widget child;
 
   @override
@@ -24,13 +25,55 @@ class _SessionNoticeHostState extends State<SessionNoticeHost> {
   bool expired = false;
   bool visible = false;
 
+  int episode = 0;
+  Timer? retry;
+  String state = 'manual';
+
   bool onStatus(SessionReadStatus status) {
     if (expired == status.expired) return true;
     expired = status.expired;
     timer?.cancel();
-    setState(() => visible = expired);
-    if (visible) timer = Timer(const Duration(seconds: 6), hide);
+    retry?.cancel();
+    final ticket = ++episode;
+    if (expired && widget.recover != null) {
+      unawaited(restore(ticket));
+    } else {
+      if (expired)
+        show('manual');
+      else
+        hide();
+    }
     return true;
+  }
+
+  Future<void> restore(int ticket, {bool allowRetry = true}) async {
+    hide();
+    final result = await widget.recover!();
+    if (!mounted || ticket != episode) return;
+    if (result == 'ready' || result == 'changed') {
+      expired = false;
+      return;
+    }
+    show(result);
+    if (allowRetry && (result == 'retry' || result == 'wait')) {
+      retry = Timer(const Duration(seconds: 65), () {
+        if (mounted &&
+            ticket == episode &&
+            WidgetsBinding.instance.lifecycleState ==
+                AppLifecycleState.resumed) {
+          unawaited(restore(ticket, allowRetry: false));
+        }
+      });
+    }
+  }
+
+  void show(String result) {
+    timer?.cancel();
+    setState(() {
+      visible = true;
+      state = result;
+    });
+    timer = Timer(const Duration(seconds: 6), hide);
   }
 
   void hide() {
@@ -40,6 +83,7 @@ class _SessionNoticeHostState extends State<SessionNoticeHost> {
 
   @override
   void dispose() {
+    retry?.cancel();
     timer?.cancel();
     super.dispose();
   }
@@ -77,11 +121,26 @@ class _SessionNoticeHostState extends State<SessionNoticeHost> {
                       ),
                       onPressed: () {
                         hide();
-                        RefugePreferences.of(context).reauthenticate();
+                        retry?.cancel();
+                        if ((state == 'retry' || state == 'wait') &&
+                            widget.recover != null) {
+                          unawaited(restore(++episode, allowRetry: false));
+                        } else {
+                          unawaited(
+                            RefugePreferences.of(context).reauthenticate(),
+                          );
+                        }
                       },
-                      child: Text(
-                        english ? 'Session expired. Sign in' : '登录已失效，请重新登录',
-                      ),
+                      child: Text(switch (state) {
+                        'challenge' =>
+                          english ? 'RSI verification required' : '继续完成 RSI 验证',
+                        'wait' || 'retry' =>
+                          english
+                              ? 'Could not reconnect. Retry'
+                              : '自动登录暂未完成，轻点重试',
+                        _ =>
+                          english ? 'Session expired. Sign in' : '登录已失效，请重新登录',
+                      }),
                     ),
                   ),
                 ),

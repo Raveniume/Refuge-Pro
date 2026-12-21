@@ -701,6 +701,32 @@ class _SettingsPageState extends State<SettingsPage> {
           DataGroup(
             children: [
               DataRowItem(
+                '大力神高清模型',
+                value: pending.contains('models')
+                    ? '正在校验…'
+                    : info['hasHercules'] == true
+                    ? '已安装'
+                    : '导入',
+                onTap: info['hasHercules'] == true
+                    ? null
+                    : () => run('models', () async {
+                        try {
+                          if (await appCall<bool>('settings.importHercules') &&
+                              mounted) {
+                            await refugeApi.invokeMethod<void>(
+                              'terminal.model.invalidate',
+                            );
+                            await readInfo();
+                          }
+                        } catch (_) {
+                          if (mounted)
+                            setState(
+                              () => error = '导入失败，请选择完整的 Hercules-HD.zip',
+                            );
+                        }
+                      }),
+              ),
+              DataRowItem(
                 '清理图片缓存',
                 value: pending.contains('cache') ? '正在清理…' : null,
                 onTap: () => run('cache', () async {
@@ -769,7 +795,7 @@ class _SettingsPageState extends State<SettingsPage> {
               ),
               DataRowItem(
                 '重新验证账户',
-                onTap: () => run('reauth', p.reauthenticate),
+                onTap: () => run('reauth', p.manualLogin ?? p.reauthenticate),
               ),
               DataRowItem(
                 '退出账户',

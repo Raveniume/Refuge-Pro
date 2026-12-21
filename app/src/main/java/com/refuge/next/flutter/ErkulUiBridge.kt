@@ -65,7 +65,10 @@ internal class ErkulUiBridge(private val data: RefugeData) {
             }
             if (method == "erkul.options") {
                 requireNotNull(target) { "挂点已变更" }
-                return@withLock mapOf("rows" to cat.components.values.filter { erkulSlotAccepts(target,it) }.sortedBy { it.itemName() }.map {
+                val targets = loadoutTargets(slots,target)
+                return@withLock mapOf("rows" to cat.components.values.filter { part ->
+                    targets.all { erkulSlotAccepts(it,part) }
+                }.sortedBy { it.itemName() }.map {
                     val rating = EquipmentRating.read(it)
                     (selection(it) - "subtitle") + mapOf(
                         "component" to true, "type" to it.optString("type"), "size" to it.number("size")?.toInt(),
@@ -77,28 +80,10 @@ internal class ErkulUiBridge(private val data: RefugeData) {
                 when (a.string("op")) {
                     "equip","remove","stock","restoreSlot" -> {
                         requireNotNull(target) { "挂点已变更" }
-                        val overrides = draft.obj("overrides")
-                        if (a.string("op") == "remove") require(erkulSlotCanRemove(target)) { "该挂点不可替换" }
-                        // Retire stale child choices and power state with the old assembly.
-                        draft = togglePowerSlot(draft, path, false)
-                        val allocations = draft.obj("allocationsByMode")
-                        for (allocation in listOf(draft.obj("powerSegments"), allocations.obj("SCM"), allocations.obj("NAV"))) {
-                            allocation.keys().asSequence().filter { it == path || it.startsWith("$path/") }
-                                .toList().forEach(allocation::remove)
-                        }
-                        overrides.keys().asSequence().filter { it.startsWith(path+"/") }.toList().forEach(overrides::remove)
-                        when (a.string("op")) {
-                            "stock", "restoreSlot" -> overrides.remove(path)
-                            "remove" -> overrides.put(path,"")
-                            else -> {
-                                val part = cat.components[a.string("item").lowercase()] ?: error("未找到部件")
-                                require(erkulSlotAccepts(target,part)) { "部件与挂点不兼容" }
-                                if (part.getString("className").equals(target.original?.optString("className"), true))
-                                    overrides.remove(path)
-                                else overrides.put(path,part.getString("className"))
-                            }
-                        }
-                        draft.put("overrides",overrides)
+                        val part = if (a.string("op") == "equip") {
+                            cat.components[a.string("item").lowercase()] ?: error("未找到部件")
+                        } else null
+                        draft = changeLoadoutAssembly(draft,loadoutTargets(slots,target),a.string("op"),part)
                     }
                     "reset" -> draft = JSONObject()
                     "save" -> { val name = a.string("name").trim(); require(name.isNotEmpty()); repo.savePlan(branch,cat.version,id,name,draft) }
@@ -182,10 +167,14 @@ internal class ErkulUiBridge(private val data: RefugeData) {
                         "value" to power.supplied(member.path))
                 },
                 "ships" to selectable.map { selection(it) },
-                "slots" to slots.filter { it.item != null || erkulSlotCanEdit(it) && it.port.objects("accepts").isNotEmpty() }.map { s ->
+                "slots" to slots.filter { it.item != null || erkulSlotCanEdit(it) && it.port.objects("accepts").isNotEmpty() }
+                    .groupBy { missileRackKey(it) ?: it.path }.values.map { assembly ->
+                    val s = assembly.firstOrNull { it.item != null } ?: assembly.first()
+                    val mixed = assembly.any { it.item?.optString("className") != s.item?.optString("className") }
                     mapOf("id" to s.path, "label" to erkulPortLabel(s, !settings.english),
-                        "control" to erkulWeaponLocation(s), "editable" to erkulSlotCanEdit(s), "removable" to erkulSlotCanRemove(s),
-                        "changed" to overrides.has(s.path), "depth" to s.depth,
+                        "control" to erkulWeaponLocation(s), "editable" to erkulSlotCanEdit(s), "removable" to assembly.all(::erkulSlotCanRemove),
+                        "quantity" to assembly.size, "mixed" to mixed,
+                        "changed" to assembly.any { overrides.has(it.path) }, "depth" to s.depth,
                         "metrics" to s.item?.let { moduleMetrics(it, settings.english) },
                         "grade" to s.item?.optString("grade"),
                         "rating" to EquipmentRating.read(s.item)?.label(settings.english),

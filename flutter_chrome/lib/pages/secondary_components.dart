@@ -132,7 +132,8 @@ class SectionLabel extends StatelessWidget {
 }
 
 class DataGroup extends StatelessWidget {
-  const DataGroup({super.key, required this.children});
+  const DataGroup({super.key, required this.children, this.dividerInset = 16});
+  final double dividerInset;
   final List<Widget> children;
   @override
   Widget build(BuildContext context) {
@@ -147,7 +148,7 @@ class DataGroup extends StatelessWidget {
             for (var i = 0; i < children.length; i++) ...[
               if (i > 0)
                 Container(
-                  margin: const EdgeInsets.only(left: 16),
+                  margin: EdgeInsetsDirectional.only(start: dividerInset),
                   height: 1 / MediaQuery.devicePixelRatioOf(context),
                   color: colors.outlineVariant,
                 ),
@@ -166,6 +167,7 @@ class DataRowItem extends StatelessWidget {
     super.key,
     this.subtitle,
     this.caption,
+    this.illustrated = false,
     this.value,
     this.leading,
     this.trailing,
@@ -174,12 +176,14 @@ class DataRowItem extends StatelessWidget {
   final String title;
   final String? subtitle, value;
   final Widget? leading, trailing, caption;
+  final bool illustrated;
   final VoidCallback? onTap;
   @override
   Widget build(BuildContext context) {
     final cs = prism.Theme.of(context).colorScheme;
     final content = prism.ListRow(
-      minHeight: 52,
+      minHeight: illustrated ? 66 : 52,
+      horizontalTitleGap: illustrated ? 12 : null,
       leading: leading,
       title: RefugeText(
         title,
@@ -437,35 +441,12 @@ class _PartComparisonState extends State<_PartComparison> {
     final cs = theme.colorScheme;
     final english = Localizations.localeOf(c).languageCode == 'en';
     final sizes = widget.all.map((r) => r['size']).toSet();
-    final size = sizes.length == 1 && sizes.first != null
-        ? 'S${sizes.first} '
-        : '';
     final graded = widget.all.any((r) => field(r, 'rating').isNotEmpty);
     final specs = <String, RecordMap>{
       for (final row in widget.all)
         for (final m in records(row['metrics'])) field(m, 'key'): m,
     };
     final keys = specs.keys.take(2).toList();
-    final types = widget.all
-        .map((row) => field(row, 'type'))
-        .where((type) => type.isNotEmpty)
-        .toSet();
-    final heading = switch (types.length == 1
-        ? types.single
-        : keys.firstOrNull) {
-      'WeaponGun' || '爆发 DPS' => english ? 'Gun' : '舰炮',
-      'Missile' || '单枚伤害' => english ? 'Missile' : '导弹',
-      'Bomb' => english ? 'Bomb' : '炸弹',
-      'MissileLauncher' => english ? 'Rack' : '导弹架',
-      'Shield' || '护盾容量' => english ? 'Shield' : '护盾',
-      'PowerPlant' || '发电量' => english ? 'Power plant' : '发电机',
-      'Cooler' || '冷却能力' => english ? 'Cooler' : '冷却器',
-      'Radar' || '瞄准辅助上限' => english ? 'Radar' : '雷达',
-      'QuantumDrive' || '量子速度' => english ? 'Quantum drive' : '量子引擎',
-      'Turret' || 'TurretBase' => english ? 'Turret' : '炮塔',
-      'WeaponMount' => english ? 'Mount' : '挂架',
-      _ => english ? 'Model' : '型号',
-    };
     final rows = [...widget.rows];
     if (sort != null) {
       double? value(RecordMap row) => double.tryParse(
@@ -576,7 +557,7 @@ class _PartComparisonState extends State<_PartComparison> {
       final selected = row != null && widget.current == row['id'];
       final rating = field(row ?? {}, 'rating');
       final name = row == null
-          ? '$size$heading'
+          ? (english ? 'Name' : '名称')
           : field(row, 'name', field(row, 'label'));
       final title = Row(
         children: [

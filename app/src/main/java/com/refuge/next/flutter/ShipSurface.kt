@@ -15,65 +15,146 @@ import java.nio.ByteBuffer
 import kotlin.math.max
 import kotlin.math.min
 
-/** One GL context per open preview. Flutter owns all gestures and compositing. */
+/** Keep one GPU scene for the visible ship. A warm request and an immediate
+ * tap share the same decode, buffer upload, shader program and first frame. */
 internal class ShipSurface(private val context: Context, private val registry: TextureRegistry) {
     private val thread = HandlerThread("Ship preview").apply { start() }
     private val worker = Handler(thread.looper)
     private val main = Handler(context.mainLooper)
     private var texture: TextureRegistry.SurfaceTextureEntry? = null
-    private var renderer: Scene? = null
+    private var renderer: Scene? = null // GL worker only
+    private var ship = -1
+    private var paint = 0
+    private var opening: MethodChannel.Result? = null
+    private var aspect = 1f
+    private var ready = false
+    private var moved = false
+    @Volatile private var active = false
     @Volatile private var generation = 0
-    fun open(id: Int, color: Int, aspect: Float, result: MethodChannel.Result) {
-        close()
+    private var frame: Runnable? = null
+    private val expire = Runnable { trimIdle() }
+
+    fun prepare(id: Int,color: Int,ratio: Float) {
+        if (active || id <= 0) return
+        if (ship != id || paint != color) start(id,color,ratio)
+        idleTimeout()
+    }
+
+    fun open(id: Int, color: Int, ratio: Float, result: MethodChannel.Result) {
+        main.removeCallbacks(expire)
+        if (ship != id || paint != color || active) start(id,color,ratio)
+        active = true
+        opening = result
+        if (moved || aspect != ratio) {
+            moved = false
+            aspect = ratio
+            worker.post { renderer?.home(ratio) }
+        } else if (ready) {
+            worker.post { renderer?.flushPaint() }
+        }
+        deliver()
+    }
+
+    private fun deliver() {
+        val entry = texture ?: return
+        if (!ready || !active) return
+        opening?.success(entry.id())
+        opening = null
+    }
+
+    private fun idleTimeout() {
+        main.removeCallbacks(expire)
+        main.postDelayed(expire,60_000L)
+    }
+
+    private fun start(id: Int, color: Int, ratio: Float) {
+        clear()
+        ship = id
+        paint = color
+        aspect = ratio
         val ticket = generation
         val entry = registry.createSurfaceTexture()
         texture = entry
-        val size = if (context.getSystemService(android.app.ActivityManager::class.java).isLowRamDevice) 960 else 1536
-        entry.surfaceTexture().setDefaultBufferSize(size,size)
-        HoloMesh.load(context,id).whenComplete { model, failure ->
-            main.post {
-                if (ticket != generation || failure != null) {
-                    if (ticket == generation) close()
-                    result.error("preview","暂时无法载入模型",null)
-                    return@post
-                }
+        val metrics = context.resources.displayMetrics
+        val low = context.getSystemService(android.app.ActivityManager::class.java).isLowRamDevice
+        val short = min(metrics.widthPixels,metrics.heightPixels).coerceAtLeast(1)
+        val long = max(metrics.widthPixels,metrics.heightPixels).coerceAtLeast(short)
+        // The GPU always writes in portrait orientation. Flutter rotates the
+        // texture back in landscape, so the long axis retains all its pixels.
+        val scale = min(if (low) 1f else 1.43f, min((if (low) 2048f else 3712f)/long,
+            kotlin.math.sqrt((if (low) 1900000f else 5400000f)/(short.toFloat()*long))))
+        val width = (short*scale).toInt().coerceAtLeast(1)
+        val height = (long*scale).toInt().coerceAtLeast(1)
+        entry.surfaceTexture().setDefaultBufferSize(width,height)
+        val model = HoloMesh.load(context,id)
+        model.thenCompose { data ->
+            if (data.geometry.uv) java.util.concurrent.CompletableFuture.allOf(*data.paint.toTypedArray())
+                .thenApply { data }
+            else java.util.concurrent.CompletableFuture.completedFuture(data)
+        }.whenComplete { data, failure ->
+            main.post launch@{
+                if (ticket != generation) return@launch
+                if (failure != null) { clear(); return@launch }
                 val surface = Surface(entry.surfaceTexture())
+                val currentAspect = aspect
                 worker.post {
                     try {
-                        check(ticket == generation)
-                        val scene = Scene()
-                        renderer = scene
-                        scene.init(surface, size, model, color)
-                        scene.render(if (aspect > 1f) 1.5708f else 2.29f, if (aspect > 1f) .20f else .57f, 1f, aspect)
-                        result.success(entry.id())
-                        // Late textures update the current angle without blocking first interaction.
-                        model.paint.forEachIndexed { index, future ->
-                            future.thenAccept { bitmap ->
-                                if (bitmap != null && ticket == generation) worker.post {
-                                    if (ticket == generation && scene === renderer) scene.replacePaint(index,bitmap)
+                        if (ticket == generation) {
+                            val scene = Scene()
+                            renderer = scene
+                            scene.init(surface,width,height,data,color,id)
+                            data.paint.forEachIndexed { index, future ->
+                                if (future.isDone && !future.isCompletedExceptionally) {
+                                    future.getNow(null)?.let { scene.replacePaint(index,it) }
+                                } else future.thenAccept { bitmap ->
+                                    if (bitmap != null && ticket == generation) worker.post {
+                                        if (ticket == generation && scene === renderer) {
+                                            scene.replacePaint(index,bitmap)
+                                            if (active) scene.flushPaint()
+                                        }
+                                    }
                                 }
                             }
+                            if (ticket == generation) {
+                                scene.home(currentAspect)
+                                main.post { if (ticket == generation) { ready = true; deliver() } }
+                            }
                         }
-                    } catch (e: Exception) {
-                        main.post { if (ticket == generation) close() }
-                        result.error("preview","暂时无法载入模型",null)
+                    } catch (_: Exception) {
+                        main.post { if (ticket == generation) clear() }
                     } finally { surface.release() }
                 }
             }
         }
     }
 
-    private var frame: Runnable? = null
-    fun rotate(id: Long, yaw: Float, pitch: Float, zoom: Float, aspect: Float, dx: Float, dy: Float) {
-        if (texture?.id() != id) return
+    fun rotate(id: Long,yaw: Float,pitch: Float,zoom: Float,ratio: Float,dx: Float,dy: Float) {
+        if (!active || texture?.id() != id) return
+        moved = true
+        aspect = ratio
         frame?.let { worker.removeCallbacks(it) }
-        frame = Runnable { renderer?.render(yaw,pitch,zoom,aspect,dx,dy) }.also { worker.post(it) }
+        frame = Runnable { renderer?.render(yaw,pitch,zoom,ratio,dx,dy) }.also { worker.post(it) }
     }
 
-    fun close(id: Long? = null) {
-        val old = texture ?: return
-        if (id != null && id != old.id()) return
+    fun close(id: Long) {
+        if (texture?.id() != id) return
+        active = false
+        frame?.let { worker.removeCallbacks(it) }
+        idleTimeout()
+    }
+
+    fun trimIdle() { if (!active) clear() }
+
+    private fun clear() {
+        main.removeCallbacks(expire)
         generation++
+        opening?.error("preview","暂时无法载入模型",null)
+        opening = null
+        ready = false
+        moved = false
+        active = false
+        ship = -1
+        val old = texture ?: return
         texture = null
         frame?.let { worker.removeCallbacks(it) }
         worker.post {
@@ -82,7 +163,8 @@ internal class ShipSurface(private val context: Context, private val registry: T
             main.post { old.release() }
         }
     }
-    fun dispose() { close(); thread.quitSafely() }
+
+    fun dispose() { clear(); thread.quitSafely() }
 }
 
 private class Scene {
@@ -98,7 +180,8 @@ private class Scene {
     private var uv = false
     private val names = IntArray(3)
     private val loaded = FloatArray(3)
-    fun init(surface: Surface, size: Int, model: HoloMesh.Model, color: Int) {
+    private var dirty = false
+    fun init(surface: Surface, width: Int, height: Int, model: HoloMesh.Model, color: Int, id: Int) {
         check(eglInitialize(display,null,0,null,0))
         val configs = arrayOfNulls<android.opengl.EGLConfig>(1)
         val attrs = intArrayOf(EGL_RED_SIZE,8,EGL_GREEN_SIZE,8,EGL_BLUE_SIZE,8,EGL_ALPHA_SIZE,8,
@@ -107,7 +190,7 @@ private class Scene {
         ctx = eglCreateContext(display,configs[0],EGL_NO_CONTEXT,intArrayOf(EGL_CONTEXT_CLIENT_VERSION,3,EGL_NONE),0)
         target = eglCreateWindowSurface(display,configs[0],surface,intArrayOf(EGL_NONE),0)
         check(eglMakeCurrent(display,target,target,ctx))
-        glViewport(0,0,size,size)
+        glViewport(0,0,width,height)
         glEnable(GL_DEPTH_TEST)
         glClearColor(0f,0f,0f,0f)
         program = glCreateProgram()
@@ -152,6 +235,7 @@ private class Scene {
             glEnableVertexAttribArray(3)
             glEnableVertexAttribArray(4)
         }
+        glUniform1f(loc("variant"),when (id) { 164 -> 2f; 163 -> 1f; else -> 0f })
         glUniform1f(loc("uvSkin"), if (uv) 1f else 0f)
         glUniform1f(loc("packedMesh"), if (geo.packed) 1f else 0f)
         for (i in 0..2) glEnableVertexAttribArray(i)
@@ -196,8 +280,11 @@ private class Scene {
         glGenerateMipmap(GL_TEXTURE_2D)
         loaded[index] = 1f
         glUniform3fv(loc("layers"),1,loaded,0)
-        draw()
+        dirty = true
     }
+    fun flushPaint() { if (dirty) draw() }
+    fun home(aspect: Float) = render(if (aspect > 1f) 1.5708f else 2.29f,
+        if (aspect > 1f) .20f else .57f,1f,aspect)
     fun render(yaw: Float,pitch: Float,zoom: Float,aspect: Float,dx: Float = 0f,dy: Float = 0f) {
         // Match the displayed viewport. Keep the same GPU surface throughout
         // rotation, including intermediate aspect ratios and zoomed gestures.
@@ -209,6 +296,7 @@ private class Scene {
         draw()
     }
     private fun draw() {
+        dirty = false
         glClear(GL_COLOR_BUFFER_BIT or GL_DEPTH_BUFFER_BIT)
         glUniform1f(loc("windowPass"),0f)
         glDrawElements(GL_TRIANGLES,count-glassIndices,GL_UNSIGNED_INT,0)
@@ -252,7 +340,9 @@ vec3 orbit(vec3 p) {
 void main() {
     vec3 point=position*mix(1.,32767./64000.,packedMesh);
     vec3 p=orbit(point);
-    gl_Position=vec4(p.xy*vec2(1.,aspect)*1.84*turn.z+offsetNdc,-p.z,1.);
+    vec2 pointOnScreen=p.xy*vec2(1.,aspect)*1.84*turn.z+offsetNdc;
+    if(aspect>1.) pointOnScreen=vec2(-pointOnScreen.y,pointOnScreen.x);
+    gl_Position=vec4(pointOnScreen,-p.z,1.);
     n=normal;
     vn=orbit(normal);
     st=texcoord;
@@ -268,7 +358,7 @@ uniform vec3 base;
 uniform float baked;
 uniform sampler2D plan,profile,finish;
 uniform vec3 layers;
-uniform float windowPass,uvSkin;
+uniform float windowPass,uvSkin,variant;
 in vec2 st;
 in vec4 frame;
 out vec4 frag;
@@ -306,6 +396,14 @@ void main() {
         if(abs(frame.w)>.5) {
             if(layers.x>.5) tint=panel(plan,st).rgb;
             if(layers.z>.5) material=texture(finish,st).rgb;
+            // The three transports share one UV atlas. Refinish pale painted
+            // armour only, leaving red markings, labels, weapons and glass intact.
+            if(variant>.5) {
+                float lightPaint=smoothstep(.30,.58,min(tint.r,min(tint.g,tint.b)));
+                vec3 finishColor=variant>1.5 ? vec3(.215,.247,.29) : vec3(.52,.56,.59);
+                tint=mix(tint,tint*finishColor,lightPaint);
+                if(variant>1.5) tint.r+=.09*smoothstep(.14,.33,tint.r-max(tint.g,tint.b));
+            }
             if(layers.y>.5) {
                 vec3 t=normalize(frame.xyz-N*dot(N,frame.xyz)+vec3(.000001));
                 vec3 b=cross(N,t)*frame.w;

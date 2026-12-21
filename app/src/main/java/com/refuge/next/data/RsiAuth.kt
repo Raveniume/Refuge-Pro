@@ -865,6 +865,40 @@ class RsiAuthDataSource(context: Context) : RsiAuthRepository, CatalogCartGatewa
             }
         }
 
+    private val recovery = RepositoryRefresh<String>()
+
+    // Session expiry can also arrive from a web gate or an older request, after
+    // another reader has already renewed the session. Never replay the original
+    // operation here, especially a checkout or friend request.
+    internal suspend fun recoverForUi(): String {
+        val original = session() ?: return "manual"
+        return recovery.await(original.generation.toString()) {
+            fun pending(): String? = when {
+                session()?.generation != original.generation -> "changed"
+                recoveryStep != null -> "challenge"
+                !remembersPassword() -> "manual"
+                prefs.getLong(KEY_RETRY_AT, 0) > System.currentTimeMillis() -> "wait"
+                else -> null
+            }
+            pending()?.let { return@await it }
+            try {
+                renewReadSession(original.generation)
+                val latest = refreshCsrfToken()
+                if (latest.generation != original.generation) return@await "changed"
+                val identity = graphql(latest, IDENTITY)
+                when {
+                    session()?.generation != original.generation -> "changed"
+                    authenticatedAccountRead(identity, latest) -> "ready"
+                    else -> pending() ?: "retry"
+                }
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                pending() ?: "retry"
+            }
+        }
+    }
+
     private suspend fun restoreRememberedLogin(active: RsiSession) = signInLock.withLock {
         val current = session() ?: throw RsiWebSessionExpired()
         check(current.generation == active.generation) { "账户已切换" }
@@ -884,7 +918,14 @@ class RsiAuthDataSource(context: Context) : RsiAuthRepository, CatalogCartGatewa
         restoring = active
         pendingEnvelope = envelope
         try {
-            val result = sendPassword(password, null)
+            val result = try {
+                sendPassword(password, null)
+            } catch (failure: java.io.IOException) {
+                // A dropped connection is not a rejected password. Permit one
+                // delayed foreground retry rather than blocking for 15 minutes.
+                prefs.edit().putLong(KEY_RETRY_AT,System.currentTimeMillis()+60_000L).apply()
+                throw failure
+            }
             if (!result.success) throw RsiWebSessionExpired()
         } finally {
             if (recoveryStep == null) clearChallenge()
