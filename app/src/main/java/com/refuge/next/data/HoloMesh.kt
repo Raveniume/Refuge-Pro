@@ -24,7 +24,7 @@ internal object HoloMesh {
         OkHttpClient.Builder().followRedirects(false).callTimeout(45, TimeUnit.SECONDS).build()
     }
 
-    class Geometry(val vertices: ByteBuffer, val indices: ByteBuffer, val baked: Boolean)
+    class Geometry(val vertices: ByteBuffer, val indices: ByteBuffer, val baked: Boolean, val packed: Boolean = false)
     class Model(val geometry: Geometry, val paint: List<CompletableFuture<Bitmap?>>)
 
     private fun download(url: String, limit: Int, seconds: Long): ByteArray {
@@ -55,6 +55,43 @@ internal object HoloMesh {
         }
     }
 
+    @Volatile private var fleet: org.json.JSONObject? = null
+
+    @Synchronized
+    private fun fleetIndex(context: Context): org.json.JSONObject {
+        fleet?.let { return it }
+        return try {
+            context.assets.open("ships/fleet/index.json").bufferedReader().use { org.json.JSONObject(it.readText()) }
+        } catch (_: java.io.FileNotFoundException) { org.json.JSONObject() }.also { fleet = it }
+    }
+
+    // Optional personal assets. Inflate directly into GL-ready buffers in bounded
+    // chunks. Neither CTM reconstruction nor a second copy of a capital ship is needed.
+    private fun packed(context: Context, id: Int): Geometry? {
+        val key = fleetIndex(context).optString(id.toString())
+        if (key.isEmpty()) return null
+        return context.assets.open("ships/fleet/$key.pack").use { stream ->
+            java.util.zip.GZIPInputStream(stream, 65536).use { input ->
+                val scratch = ByteArray(65536)
+                fun read(length: Int): ByteBuffer {
+                    val out = buffer(length)
+                    while (out.hasRemaining()) {
+                        val count = input.read(scratch,0,min(scratch.size,out.remaining()))
+                        require(count > 0)
+                        out.put(scratch,0,count)
+                    }
+                    out.rewind()
+                    return out
+                }
+                val header = read(8)
+                val n = header.int
+                val count = header.int
+                require(n in 3..1580000 && count in 3..5100000 && count % 3 == 0)
+                Geometry(read(n * 10),read(count * 4),false,true).also { require(input.read() == -1) }
+            }
+        }
+    }
+
     private val paintPool = Executors.newFixedThreadPool(2)
     private var recent: SoftReference<Pair<Int,Model>>? = null
 
@@ -65,8 +102,8 @@ internal object HoloMesh {
     private var requested = 0
 
     @Synchronized
-    fun warm(context: Context, id: Int) {
-        if (pending.isEmpty()) load(context, id)
+    fun warm(context: Context, id: Int, metered: Boolean) {
+        if (pending.isEmpty() && (!metered || fleetIndex(context).length() > 0)) load(context, id)
     }
 
     @Synchronized
@@ -100,10 +137,13 @@ internal object HoloMesh {
             try { tmp.writeBytes(bytes); tmp.renameTo(file) } finally { tmp.delete() }
             return bytes
         }
+        val offline = packed(context,id) ?: local(context,id)
         val sources = listOf("top","side").map { angle ->
             CompletableFuture.supplyAsync({
                 fun fetch(small: Boolean): Bitmap? {
                     val link = gallery.modelPaint(id,angle,small) ?: return null
+                    if (offline != null && context.getSystemService(android.net.ConnectivityManager::class.java)
+                            .isActiveNetworkMetered && !File(directory,"v4-$id-$angle-" + link.hashCode()).isFile) return null
                     val bytes = cached(angle,link,6*1024*1024,if (small) 4 else 6)
                     val opts = BitmapFactory.Options().apply { inJustDecodeBounds=true }
                     BitmapFactory.decodeByteArray(bytes,0,bytes.size,opts)
@@ -115,7 +155,7 @@ internal object HoloMesh {
                 runCatching { fetch(false) }.getOrNull() ?: runCatching { fetch(true) }.getOrNull()
             },paintPool)
         }
-        val geo = local(context,id) ?: run {
+        val geo = offline ?: run {
             try {
                 val data = cached("model",url,LIMIT,42)
                 // Bound the peak memory used by CTM expansion and normal reconstruction.

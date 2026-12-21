@@ -11,17 +11,41 @@ class _HoloView extends StatefulWidget {
 }
 
 class _HoloViewState extends State<_HoloView> {
-  late Future<int> mesh = load();
+  late Future<int> mesh;
+  Size? viewport;
+  bool ready = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final size = MediaQuery.sizeOf(context);
+    if (size == viewport) return;
+    viewport = size;
+    final wide = ((size.aspectRatio - .96) / .65).clamp(0.0, 1.0);
+    yaw = 2.29 + (math.pi / 2 - 2.29) * wide;
+    pitch = .57 - .37 * wide;
+    zoom = 1;
+    moved = false;
+    if (!ready) {
+      ready = true;
+      mesh = load();
+    } else {
+      updateCamera();
+    }
+  }
+
   int? texture;
   Future<int> load() async {
     final id = await appCall<int>('terminal.model', {
       'id': widget.id,
+      'aspect': viewport!.aspectRatio,
       'color': widget.paint.toARGB32(),
     });
     if (!mounted) {
       await release(id);
     } else {
       texture = id;
+      updateCamera();
     }
     return id;
   }
@@ -42,6 +66,7 @@ class _HoloViewState extends State<_HoloView> {
         'yaw': yaw,
         'pitch': pitch,
         'zoom': zoom,
+        'aspect': viewport!.aspectRatio,
       }),
     );
   }
@@ -50,8 +75,9 @@ class _HoloViewState extends State<_HoloView> {
   double baseline = 1;
   bool moved = false;
   void reset() => setState(() {
-    yaw = 2.29;
-    pitch = .57;
+    final wide = viewport!.aspectRatio > 1;
+    yaw = wide ? math.pi / 2 : 2.29;
+    pitch = wide ? .20 : .57;
     zoom = 1;
     moved = false;
     updateCamera();
@@ -81,10 +107,8 @@ class _HoloViewState extends State<_HoloView> {
                   errorBuilder: (_, _, _) => const SizedBox.shrink(),
                 ),
               ),
-            const Positioned(
-              bottom: 60,
-              child: CupertinoActivityIndicator(color: CupertinoColors.white),
-            ),
+            if (widget.preview == null)
+              const CupertinoActivityIndicator(color: CupertinoColors.white),
           ],
         );
       }
@@ -115,12 +139,7 @@ class _HoloViewState extends State<_HoloView> {
                   colors: [Color(0xff213349), Color(0xff000000)],
                 ),
               ),
-              child: Center(
-                child: AspectRatio(
-                  aspectRatio: 1,
-                  child: Texture(textureId: id),
-                ),
-              ),
+              child: Texture(textureId: id),
             ),
           ),
           Positioned(

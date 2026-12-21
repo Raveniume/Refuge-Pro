@@ -68,6 +68,7 @@ class RefugePreferences extends InheritedWidget {
     this.checkForUpdates,
     required this.logout,
     required this.reauthenticate,
+    this.enableAutoLogin,
     required super.child,
   });
   final Future<void> Function(BuildContext)? checkForUpdates;
@@ -80,6 +81,7 @@ class RefugePreferences extends InheritedWidget {
   final Future<void> Function(String key, bool value) change;
   final Future<void> Function() logout;
   final Future<void> Function() reauthenticate;
+  final Future<void> Function()? enableAutoLogin;
 
   static RefugePreferences of(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<RefugePreferences>()!;

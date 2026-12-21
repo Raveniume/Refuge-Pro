@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:prism_ui/prism_ui.dart' as prism;
 import 'package:refuge_chrome/app_api.dart';
 import 'package:refuge_chrome/pages/secondary_loadout.dart';
+import 'package:refuge_chrome/pages/secondary_account.dart';
 import 'package:refuge_chrome/pages/secondary_components.dart';
 import 'package:refuge_chrome/strings.dart';
 
@@ -33,6 +34,120 @@ void main() {
       ),
     );
   }
+
+  testWidgets(
+    'friend lookup never sends before confirmation and consumes the selected ticket once',
+    (t) async {
+      final api =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      final sends = <String>[];
+      api.setMockMethodCallHandler(refugeApi, (call) async {
+        if (call.method == 'tools.groups')
+          return {
+            'groups': [
+              {
+                'title': '工具',
+                'items': [
+                  {'id': 'friend-add', 'title': '添加好友'},
+                ],
+              },
+            ],
+          };
+        if (call.method == 'tools.friendSearch')
+          return {
+            'members': [
+              {'name': 'Pilot', 'handle': 'TestPilot', 'ticket': 'once'},
+            ],
+          };
+        if (call.method == 'tools.friendRequest') {
+          sends.add(call.arguments['ticket']);
+          return {'sent': true};
+        }
+        return null;
+      });
+      addTearDown(() => api.setMockMethodCallHandler(refugeApi, null));
+      await openLoadout(t, home: const ToolsPage());
+      await t.pumpAndSettle();
+      await t.tap(find.text('添加好友').first);
+      await t.pumpAndSettle();
+      await t.enterText(find.byType(EditableText).last, '@TestPilot');
+      await t.testTextInput.receiveAction(TextInputAction.search);
+      await t.pumpAndSettle();
+      await t.tap(find.text('添加'));
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 550));
+      expect(sends, isEmpty);
+      await t.tap(find.text('发送'));
+      await t.pumpAndSettle();
+      expect(sends, ['once']);
+      expect(find.text('已发送'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'matching point defenses collapse and editable parents keep their own picker',
+    (t) async {
+      final calls = <MethodCall>[];
+      final api =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      api.setMockMethodCallHandler(refugeApi, (call) async {
+        calls.add(call);
+        if (call.method == 'erkul.get')
+          return {
+            'ship': 'TEST',
+            'ships': [
+              {'id': 'TEST', 'name': 'Test ship'},
+            ],
+            'branch': 'LIVE',
+            'version': '4.10',
+            'slots': [
+              for (final slot in ['left', 'right']) ...[
+                {
+                  'id': slot,
+                  'value': 'M2C',
+                  'item': 'pdc',
+                  'control': 'pdc',
+                  'type': 'Turret',
+                  'editable': true,
+                  'group': 'armament',
+                },
+                {
+                  'id': '$slot/gun',
+                  'value': 'Repeater',
+                  'item': 'laser',
+                  'type': 'WeaponGun',
+                  'editable': true,
+                  'group': 'armament',
+                },
+              ],
+            ],
+          };
+        if (call.method == 'erkul.options')
+          return {
+            'rows': [
+              {'id': 'other', 'name': 'Alternate'},
+            ],
+          };
+        return null;
+      });
+      addTearDown(() => api.setMockMethodCallHandler(refugeApi, null));
+      await openLoadout(t);
+      await t.pumpAndSettle();
+      expect(find.text('Repeater'), findsNothing);
+      await t.tap(find.textContaining('×2'));
+      await t.pumpAndSettle();
+      expect(find.text('Repeater'), findsNWidgets(2));
+      await t.tap(find.text('M2C').first);
+      await t.pumpAndSettle();
+      expect(
+        calls
+            .lastWhere((call) => call.method == 'erkul.options')
+            .arguments['path'],
+        'left',
+      );
+      expect(find.text('Alternate'), findsOneWidget);
+    },
+  );
 
   testWidgets(
     'component comparison aligns metrics, sorts and filters without a maker column',
@@ -78,7 +193,7 @@ void main() {
       await t.pumpAndSettle();
       await t.tap(find.text('选择'));
       await t.pumpAndSettle();
-      expect(find.text('S3 组件'), findsOneWidget);
+      expect(find.text('S3 发电机'), findsOneWidget);
       expect(find.textContaining('厂商不应'), findsNothing);
       expect(
         t.getCenter(find.text('杜兰戈')).dy,
@@ -240,145 +355,139 @@ void main() {
       expect(find.text('能源分配'), findsOneWidget);
     },
   );
-  testWidgets('an equipped weapon opens its slot data and stock comparison', (
-    t,
-  ) async {
-    final calls = <MethodCall>[];
-    final rows = {
-      'ship': 'TEST',
-      'ships': [
-        {'id': 'TEST', 'name': 'Test ship'},
-      ],
-      'branch': 'LIVE',
-      'version': '4.10',
-      'flightMode': 'SCM',
-      'gimbalMode': 'LOCK',
-      'slots': [
-        {
-          'id': 'left/gun',
-          'label': '左翼武器',
-          'value': 'CF Laser',
-          'item': 'laser',
-          'group': 'armament',
-          'size': 2,
-          'location': '驾驶员',
-          'enabled': true,
-        },
-      ],
-      'sections': [
-        {
-          'title': '武器与防护',
-          'rows': [
-            {'label': '爆发 DPS', 'value': '490'},
-          ],
-        },
-      ],
-      'stock': [
-        {
-          'title': '原厂火力与防护',
-          'rows': [
-            {'label': '爆发 DPS', 'value': '350'},
-          ],
-        },
-      ],
-      'weapons': [
-        {
-          'name': '驾驶员',
-          'count': 1,
-          'alpha': '18',
-          'sustained': '320',
-          'burst': '490',
-        },
-      ],
-    };
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(refugeApi, (call) async {
-          calls.add(call);
-          if (call.method == 'erkul.get') return rows;
-          if (call.method == 'erkul.component')
-            return {
-              'name': 'CF Laser',
-              'className': 'laser_cf',
-              'description': 'A laser repeater',
-              'finderUrl': 'https://erkul.games/finder?item=laser',
-              'canReplace': true,
-              'shopSections': [
-                {
-                  'title': '购买地点  LIVE',
-                  'rows': [
-                    {'label': 'Stanton  Area18', 'value': '198,000 aUEC'},
-                  ],
-                },
-              ],
-              'blueprint': true,
-              'sections': [
-                {
-                  'title': '组件参数',
-                  'rows': [
-                    {'label': '电容弹量', 'value': '47'},
-                  ],
-                },
-              ],
-            };
-          throw PlatformException(code: 'unexpected', message: call.method);
-        });
-    addTearDown(
-      () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-          .setMockMethodCallHandler(refugeApi, null),
-    );
-    t.view.devicePixelRatio = 1;
-    t.view.physicalSize = const Size(410, 980);
-    addTearDown(t.view.reset);
-    await openLoadout(t);
-    await t.pumpAndSettle();
-    await t.tap(find.text('武器'));
-    await t.pumpAndSettle();
-    expect(find.text('左翼武器'), findsNothing);
-    await t.tap(find.text('武器'));
-    await t.pumpAndSettle();
-    await t.tap(find.bySemanticsLabel('左翼武器操作'));
-    await t.pumpAndSettle();
-    await t.tap(find.text('组件详情'));
-    await t.pumpAndSettle();
-    expect(calls.last.arguments['path'], 'left/gun');
-    expect(calls.last.arguments['ship'], 'TEST');
-    expect(find.text('电容弹量'), findsOneWidget);
-    expect(find.text('47'), findsOneWidget);
-    expect(find.text('查看制造蓝图与获取任务'), findsOneWidget);
-    expect(find.text('更换组件'), findsOneWidget);
-    final references = find.ancestor(
-      of: find.text('组件百科'),
-      matching: find.byType(DataGroup),
-    );
-    expect(
-      find.descendant(of: references, matching: find.text('Erkul Finder')),
-      findsOneWidget,
-    );
-    expect(
-      find.descendant(of: references, matching: find.text('查看制造蓝图与获取任务')),
-      findsOneWidget,
-    );
-    await t.tap(find.text('购买地点'));
-    await t.pumpAndSettle();
-    expect(find.text('198,000 aUEC'), findsOneWidget);
-    expect(find.text('电容弹量'), findsNothing);
-    await t.tap(find.text('参数'));
-    await t.pumpAndSettle();
-    expect(find.text('电容弹量'), findsOneWidget);
-    await t.tap(find.bySemanticsLabel('返回').last);
-    await t.pumpAndSettle();
-    await t.tap(find.text('性能'));
-    await t.pumpAndSettle();
-    expect(find.text('驾驶员  1 门'), findsOneWidget);
-    expect(find.text('原厂火力与防护'), findsNothing);
-    await t.tap(find.byType(prism.Switch));
-    await t.pumpAndSettle();
-    await t.scrollUntilVisible(
-      find.text('原厂火力与防护'),
-      280,
-      scrollable: find.byType(Scrollable).first,
-    );
-    expect(find.text('原厂火力与防护'), findsOneWidget);
-    expect(find.text('350'), findsOneWidget);
-  });
+  testWidgets(
+    'an equipped weapon opens its slot data without a redundant stock toggle',
+    (t) async {
+      final calls = <MethodCall>[];
+      final rows = {
+        'ship': 'TEST',
+        'ships': [
+          {'id': 'TEST', 'name': 'Test ship'},
+        ],
+        'branch': 'LIVE',
+        'version': '4.10',
+        'flightMode': 'SCM',
+        'gimbalMode': 'LOCK',
+        'slots': [
+          {
+            'id': 'left/gun',
+            'label': '左翼武器',
+            'value': 'CF Laser',
+            'item': 'laser',
+            'group': 'armament',
+            'size': 2,
+            'location': '驾驶员',
+            'enabled': true,
+          },
+        ],
+        'sections': [
+          {
+            'title': '武器与防护',
+            'rows': [
+              {'label': '爆发 DPS', 'value': '490'},
+            ],
+          },
+        ],
+        'stock': [
+          {
+            'title': '原厂火力与防护',
+            'rows': [
+              {'label': '爆发 DPS', 'value': '350'},
+            ],
+          },
+        ],
+        'weapons': [
+          {
+            'name': '驾驶员',
+            'count': 1,
+            'alpha': '18',
+            'sustained': '320',
+            'burst': '490',
+          },
+        ],
+      };
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(refugeApi, (call) async {
+            calls.add(call);
+            if (call.method == 'erkul.get') return rows;
+            if (call.method == 'erkul.component')
+              return {
+                'name': 'CF Laser',
+                'className': 'laser_cf',
+                'description': 'A laser repeater',
+                'finderUrl': 'https://erkul.games/finder?item=laser',
+                'canReplace': true,
+                'shopSections': [
+                  {
+                    'title': '购买地点  LIVE',
+                    'rows': [
+                      {'label': 'Stanton  Area18', 'value': '198,000 aUEC'},
+                    ],
+                  },
+                ],
+                'blueprint': true,
+                'sections': [
+                  {
+                    'title': '组件参数',
+                    'rows': [
+                      {'label': '电容弹量', 'value': '47'},
+                    ],
+                  },
+                ],
+              };
+            throw PlatformException(code: 'unexpected', message: call.method);
+          });
+      addTearDown(
+        () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(refugeApi, null),
+      );
+      t.view.devicePixelRatio = 1;
+      t.view.physicalSize = const Size(410, 980);
+      addTearDown(t.view.reset);
+      await openLoadout(t);
+      await t.pumpAndSettle();
+      await t.tap(find.text('武器'));
+      await t.pumpAndSettle();
+      expect(find.text('左翼武器'), findsNothing);
+      await t.tap(find.text('武器'));
+      await t.pumpAndSettle();
+      await t.tap(find.bySemanticsLabel('左翼武器操作'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('组件详情'));
+      await t.pumpAndSettle();
+      expect(calls.last.arguments['path'], 'left/gun');
+      expect(calls.last.arguments['ship'], 'TEST');
+      expect(find.text('电容弹量'), findsOneWidget);
+      expect(find.text('47'), findsOneWidget);
+      expect(find.text('查看制造蓝图与获取任务'), findsOneWidget);
+      expect(find.text('更换组件'), findsOneWidget);
+      final references = find.ancestor(
+        of: find.text('组件百科'),
+        matching: find.byType(DataGroup),
+      );
+      expect(
+        find.descendant(of: references, matching: find.text('Erkul Finder')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: references, matching: find.text('查看制造蓝图与获取任务')),
+        findsOneWidget,
+      );
+      await t.tap(find.text('购买地点'));
+      await t.pumpAndSettle();
+      expect(find.text('198,000 aUEC'), findsOneWidget);
+      expect(find.text('电容弹量'), findsNothing);
+      await t.tap(find.text('参数'));
+      await t.pumpAndSettle();
+      expect(find.text('电容弹量'), findsOneWidget);
+      await t.tap(find.bySemanticsLabel('返回').last);
+      await t.pumpAndSettle();
+      await t.tap(find.text('性能'));
+      await t.pumpAndSettle();
+      expect(find.text('驾驶员  1 门'), findsOneWidget);
+      expect(find.text('原厂火力与防护'), findsNothing);
+      expect(find.text('对比原厂'), findsNothing);
+      expect(find.byType(prism.Switch), findsNothing);
+    },
+  );
 }

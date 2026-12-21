@@ -8,6 +8,7 @@ import hashlib
 import json
 from pathlib import Path
 import struct
+import gzip
 from zipfile import ZipFile
 
 import moderngl as gl
@@ -38,6 +39,26 @@ def sources(models, personal):
         groups.setdefault(key, []).append(m)
     for key, entries in groups.items():
         yield key, entries, (CACHE / (key + '.bin')).read_bytes()
+
+
+def packed_sources(models):
+    """Check the same quantized vertices, normals, occlusion and triangles sent to GLES."""
+    directory = ROOT / 'app/build/generated/personalAssets/ships/fleet'
+    groups = {}
+    for model in models:
+        key = hashlib.sha256(model['url'].encode()).hexdigest()[:18]
+        groups.setdefault(key, []).append(model)
+    for path in sorted(directory.glob('*.pack')):
+        buf = gzip.decompress(path.read_bytes())
+        count, indices = struct.unpack_from('<II', buf)
+        assert len(buf) == 8 + count * 10 + indices * 4
+        verts = np.frombuffer(buf, dtype=[('pos','<i2',3),('norm','i1',3),('ao','u1')],count=count,offset=8)
+        out = np.zeros(count, dtype=[('pos','<f4',3),('norm','i1',4),('color','u1',4)])
+        out['pos'] = verts['pos'] / 64000.
+        out['norm'][:,:3] = verts['norm']
+        assert verts['ao'].min() >= 157
+        out['color'][:,:3] = verts['ao'][:,None]
+        yield path.stem, groups[path.stem], struct.pack('<I',count) + out.tobytes() + buf[8+count*10:]
 
 
 def render(ctx, prog, fb, size, raw):
@@ -79,9 +100,11 @@ def render(ctx, prog, fb, size, raw):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--personal', action='store_true')
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--personal', action='store_true')
+    mode.add_argument('--fleet', action='store_true')
     args = parser.parse_args()
-    output = CACHE / ('personal' if args.personal else 'public')
+    output = CACHE / ('personal' if args.personal else 'fleet' if args.fleet else 'public')
     output.mkdir(exist_ok=True, parents=True)
     models = json.loads((ROOT/'app/src/main/assets/data/holoviews.json').read_bytes())['models']
     ctx = gl.create_standalone_context()
@@ -95,10 +118,12 @@ def main():
     # No color projection here. This makes geometry gaps visible.
     tex = ctx.texture((1, 1), 4, bytes(4))
     tex.use()
+    prog['aspect'].value = 1.0
     prog['base'].value = (.79, .84, .9)
     prog['baked'].value = int(args.personal)
     results = []
-    for key, entries, raw in sources(models, args.personal):
+    stream = packed_sources(models) if args.fleet else sources(models, args.personal)
+    for key, entries, raw in stream:
         sheet, info = render(ctx, prog, fb, size, raw)
         file = output / (key + '.png')
         sheet.save(file)

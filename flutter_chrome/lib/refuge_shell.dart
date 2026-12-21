@@ -151,7 +151,10 @@ class _RefugeShellState extends State<RefugeShell> {
     });
     final write = colorWrite.then((_) async {
       try {
-        await appCall('app.settings', {'accent': next.name, 'customColors': palette});
+        await appCall('app.settings', {
+          'accent': next.name,
+          'customColors': palette,
+        });
         persistedAccent = next;
         persistedPalette = palette;
       } catch (_) {
@@ -247,7 +250,7 @@ class _RefugeShellState extends State<RefugeShell> {
     setState(() => authenticated = false);
   }
 
-  Future<void> reauthenticate() async {
+  Future<void> reauthenticate({bool enableAutoLogin = false}) async {
     final settings = await appMap('app.settings');
     final nav = navigator.currentState;
     if (!mounted || nav == null) return;
@@ -257,7 +260,7 @@ class _RefugeShellState extends State<RefugeShell> {
         builder: (context) => LoginPage(
           emailDraft: settings['emailDraft'] as String? ?? '',
           recoveryStep: settings['recoveryStep'] as String?,
-          remember: settings['remember'] == true,
+          remember: enableAutoLogin || settings['remember'] == true,
           onAuthenticated: () => Navigator.pop(context, true),
           onCancel: () => Navigator.pop(context, false),
         ),
@@ -357,6 +360,7 @@ class _RefugeShellState extends State<RefugeShell> {
               change: change,
               logout: logout,
               reauthenticate: reauthenticate,
+              enableAutoLogin: () => reauthenticate(enableAutoLogin: true),
               child: prism.ViewScope(
                 size: viewSize,
                 isMobile: true,

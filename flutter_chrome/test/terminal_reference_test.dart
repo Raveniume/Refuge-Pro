@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:prism_ui/prism_ui.dart' as prism;
@@ -65,9 +66,10 @@ void main() {
       addTearDown(t.view.reset);
       final messenger =
           TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
-      messenger.setMockMethodCallHandler(
-        refugeApi,
-        (call) async => call.method == 'terminal.model'
+      final cameras = <MethodCall>[];
+      messenger.setMockMethodCallHandler(refugeApi, (call) async {
+        if (call.method == 'terminal.model.turn') cameras.add(call);
+        return call.method == 'terminal.model'
             ? 42
             : call.method != 'terminal.detail'
             ? <String, dynamic>{}
@@ -127,8 +129,8 @@ void main() {
                     ],
                   },
                 ],
-              },
-      );
+              };
+      });
       addTearDown(() => messenger.setMockMethodCallHandler(refugeApi, null));
       await t.pumpWidget(
         const RefugeShell(
@@ -156,6 +158,18 @@ void main() {
       await t.tap(find.text('3D'));
       await t.pumpAndSettle();
       expect(find.text('拖动旋转，双指缩放'), findsOneWidget);
+      expect(t.getSize(find.byType(Texture)), const Size(390, 1080));
+      final fingerA = await t.startGesture(const Offset(170, 540), pointer: 11);
+      final fingerB = await t.startGesture(const Offset(220, 540), pointer: 12);
+      await fingerA.moveTo(const Offset(130, 540));
+      await fingerB.moveTo(const Offset(260, 540));
+      await t.pump();
+      await fingerA.moveTo(const Offset(75, 540));
+      await fingerB.moveTo(const Offset(315, 540));
+      await fingerA.up();
+      await fingerB.up();
+      await t.pumpAndSettle();
+      expect(cameras.last.arguments['zoom'], greaterThan(1));
       final turn = find.bySemanticsLabel('切换到横屏');
       final preview = t.element(find.byType(Texture));
       await t.tap(turn);
@@ -164,7 +178,9 @@ void main() {
       expect(t.getSize(find.byType(Texture)).width, greaterThan(390));
       await t.pumpAndSettle();
       expect(t.element(find.byType(Texture)), same(preview));
-      expect(t.getSize(find.byType(Texture)), const Size(390, 390));
+      expect(t.getSize(find.byType(Texture)), const Size(1080, 390));
+      expect(cameras.last.arguments['yaw'], closeTo(1.5708, .001));
+      expect(cameras.last.arguments['aspect'], closeTo(1080 / 390, .001));
       await t.tap(find.bySemanticsLabel('切换到竖屏'));
       await t.pumpAndSettle();
       expect(turn.hitTestable(), findsOneWidget);

@@ -224,25 +224,9 @@ class _ErkulPartPageState extends State<ErkulPartPage> {
   }
 }
 
-List<Widget> performanceSections(
-  BuildContext c,
-  RecordMap data,
-  bool compare,
-  ValueChanged<bool> setCompare,
-) {
+List<Widget> performanceSections(BuildContext c, RecordMap data) {
   final weapons = records(data['weapons']);
   return [
-    if (records(data['stock']).isNotEmpty)
-      inset(
-        DataGroup(
-          children: [
-            DataRowItem(
-              '对比原厂',
-              trailing: prism.Switch(value: compare, onChanged: setCompare),
-            ),
-          ],
-        ),
-      ),
     if (weapons.isNotEmpty) ...[
       inset(const SectionLabel('武器来源')),
       inset(
@@ -283,7 +267,7 @@ List<Widget> performanceSections(
         ),
       ),
     ],
-    if (compare) ...detailSections({'sections': data['stock']}),
+
     if (records(data['sections']).isEmpty)
       inset(const RequestStatus(empty: true)),
   ];

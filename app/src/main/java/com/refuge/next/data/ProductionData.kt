@@ -352,6 +352,7 @@ private val productionToolGroups: List<Pair<String, List<ToolItem>>> = listOf(
         ToolItem("crowdfunding", "众筹查询", "查看项目进度和支持统计"),
         ToolItem("player-search", "玩家搜索", "通过 Handle 查询公开资料"),
         ToolItem("social", "社交", "组织、邀请与玩家关系"),
+        ToolItem("friend-add", "添加好友", "搜索 Spectrum 玩家并发送好友申请"),
         ToolItem("gift-redeem", "礼物兑换", "兑换待领取的礼物码与礼包"),
     ),
     "资料中心" to listOf(

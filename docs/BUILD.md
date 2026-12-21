@@ -70,3 +70,9 @@ python scripts/store_frames.py compare inventory-final inventory-tuned
 设备上已装的应用私有苹方字体会随覆盖更新保留。未安装该字体时，Android 使用系统回退；普通设备持有人可通过下面的本地安装脚本写入自己的字体。Android 系统选择器与官网结算网页仍使用宿主字体。
 
 安装应用后运行 `python scripts/install-local-typefaces.py "<简体、繁体 TTF 所在的目录>"`。脚本用 Python fontTools 校正本地工作副本的字重，使用 ADB 写入应用私有目录。应用逐个校验 SHA-256 后原子切换字体包。应用下次启动生效。覆盖安装 APK 保留字体；清除应用数据或卸载后需重新安装。物理设备可传入 `--serial <设备序列号>`。字体文件由设备持有人提供；仓库和公开 APK 仅包含加载逻辑。未安装字体时使用系统回退字体。
+
+## 个人版离线几何
+
+先用 ModelReviewTest 生成当前公开目录对应的解码网格，放在 `qa/current/meshcheck/`。有本地材质烘焙的船优先使用 `scripts/bake_local_ship.py` 的产物。运行 `python scripts/pack_local_fleet.py` 可将剩下的网格按来源去重，烘焙遮蔽并写入忽略提交的 `app/build/generated/personalAssets/ships/fleet/`。该步骤需要 NumPy、ModernGL 和可用的本机 OpenGL 上下文。运行 `python scripts/review_ship_models.py --fleet` 检查压缩数据和六个视角，然后按上节构建个人版。构建脚本会在离线目录存在时校验每个舰船编号的来源与文件。清理 Gradle 产物后需要重新生成。
+
+公开版保留按需下载，不打包上述模型或个人字体。个人版仅几何可离线，附加视图纹理仍取自缓存或网络。材质缺少底面来源时，使用侧面、原始法线与遮蔽信息着色。

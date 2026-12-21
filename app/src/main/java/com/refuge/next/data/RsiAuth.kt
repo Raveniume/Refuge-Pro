@@ -76,7 +76,7 @@ class RsiAuthDataSource(context: Context) : RsiAuthRepository, CatalogCartGatewa
     internal suspend fun signOut() = signInLock.withLock { logout() }
 
     fun loginEmailDraft(): String = if (recoveryStep != null) session()?.email.orEmpty()
-        else prefs.getString(KEY_LOGIN_EMAIL_DRAFT, "").orEmpty()
+        else prefs.getString(KEY_LOGIN_EMAIL_DRAFT, "").orEmpty().ifBlank { session()?.email.orEmpty() }
 
     suspend fun forgetPassword() = signInLock.withLock {
         clearChallenge()
@@ -598,6 +598,13 @@ class RsiAuthDataSource(context: Context) : RsiAuthRepository, CatalogCartGatewa
     }
 
     /** Initial Spectrum friend state. This endpoint is read-only despite using POST. */
+    internal suspend fun sendFriendRequest(member: String, owner: String, generation: Long) = withContext(Dispatchers.IO) {
+        val active = refreshCsrfToken()
+        check(active.generation == generation && accountSnapshotKey(active.email) == owner) { "账户已切换" }
+        mutationPost("api/spectrum/v2/relationship/friend-request/create", JSONObject().put("member_id", member),
+            owner, "spectrum/community/SC", generation)
+    }
+
     suspend fun spectrumIdentify(): JSONObject = withContext(Dispatchers.IO) {
         val initial = refreshCsrfToken()
         val first = try {
@@ -835,6 +842,8 @@ class RsiAuthDataSource(context: Context) : RsiAuthRepository, CatalogCartGatewa
                 renewWebSession(generation)
                 null
             } catch (e: RsiWebGrantRejected) { e }
+              catch (e: RsiWebSessionExpired) { e }
+              catch (e: RsiGraphqlUnauthorized) { e }
             // setAuthToken may acknowledge an already anonymous launcher session.
             // As in RefugeNext, only an explicit anonymous identity permits a password attempt.
             if (rejected != null || remembersPassword()) {
@@ -844,7 +853,14 @@ class RsiAuthDataSource(context: Context) : RsiAuthRepository, CatalogCartGatewa
                 check(session()?.generation == generation) { "账户已切换" }
                 if (answer.confirmsAnonymousAccount()) {
                     restoreRememberedLogin(latest)
-                    renewWebSession(generation)
+                    // The password path has already proved this account on GraphQL.
+                    // A missing site grant must not undo that verified session.
+                    try { renewWebSession(generation) } catch (_: RsiWebGrantRejected) {
+                        val restored = refreshCsrfToken()
+                        check(restored.generation == generation)
+                        if (!authenticatedAccountRead(graphql(restored, IDENTITY), restored))
+                            throw RsiWebSessionExpired()
+                    }
                 } else if (rejected != null) throw rejected
             }
         }
@@ -1294,7 +1310,8 @@ class RsiAuthDataSource(context: Context) : RsiAuthRepository, CatalogCartGatewa
                 .putLong(KEY_GENERATION, stored.generation).putLong(KEY_TOKEN_REVISION, stored.tokenRevision)
                 .putLong(KEY_DEVICE_REVISION, stored.deviceRevision).putLong(KEY_AUTH_REVISION, stored.authRevision)
                 .remove(KEY_CSRF)
-            if (recovery == null) update.remove(KEY_RETRY_AT)
+            // Cool down failures only. A verified recovery must not block the next expiry.
+            update.remove(KEY_RETRY_AT)
             update.apply()
             stored
         }

@@ -23,7 +23,7 @@ internal class ShipSurface(private val context: Context, private val registry: T
     private var texture: TextureRegistry.SurfaceTextureEntry? = null
     private var renderer: Scene? = null
     @Volatile private var generation = 0
-    fun open(id: Int, color: Int, result: MethodChannel.Result) {
+    fun open(id: Int, color: Int, aspect: Float, result: MethodChannel.Result) {
         close()
         val ticket = generation
         val entry = registry.createSurfaceTexture()
@@ -44,7 +44,7 @@ internal class ShipSurface(private val context: Context, private val registry: T
                         val scene = Scene()
                         renderer = scene
                         scene.init(surface, size, model, color)
-                        scene.render(2.29f, .57f, 1f)
+                        scene.render(if (aspect > 1f) 1.5708f else 2.29f, if (aspect > 1f) .20f else .57f, 1f, aspect)
                         result.success(entry.id())
                         // Late textures update the current angle without blocking first interaction.
                         model.paint.forEachIndexed { index, future ->
@@ -64,10 +64,10 @@ internal class ShipSurface(private val context: Context, private val registry: T
     }
 
     private var frame: Runnable? = null
-    fun rotate(id: Long, yaw: Float, pitch: Float, zoom: Float) {
+    fun rotate(id: Long, yaw: Float, pitch: Float, zoom: Float, aspect: Float) {
         if (texture?.id() != id) return
         frame?.let { worker.removeCallbacks(it) }
-        frame = Runnable { renderer?.render(yaw,pitch,zoom) }.also { worker.post(it) }
+        frame = Runnable { renderer?.render(yaw,pitch,zoom,aspect) }.also { worker.post(it) }
     }
 
     fun close(id: Long? = null) {
@@ -92,6 +92,8 @@ private class Scene {
     private var program = 0
     private var count = 0
     private var fit = 1f
+    private var profileHeight = 1f
+    private var profileWidth = 1f
     private val names = IntArray(2)
     fun init(surface: Surface, size: Int, model: HoloMesh.Model, color: Int) {
         check(eglInitialize(display,null,0,null,0))
@@ -129,22 +131,32 @@ private class Scene {
         glBindBuffer(GL_ELEMENT_ARRAY_BUFFER,buffers[1])
         glBufferData(GL_ELEMENT_ARRAY_BUFFER,geo.indices.remaining(),geo.indices,GL_STATIC_DRAW)
         count = geo.indices.remaining()/4
-        glVertexAttribPointer(0,3,GL_FLOAT,false,20,0)
-        glVertexAttribPointer(1,3,GL_BYTE,true,20,12)
-        glVertexAttribPointer(2,3,GL_UNSIGNED_BYTE,true,20,16)
+        val stride = if (geo.packed) 10 else 20
+        if (geo.packed) {
+            glVertexAttribPointer(0,3,GL_SHORT,true,stride,0)
+            glVertexAttribPointer(1,3,GL_BYTE,true,stride,6)
+            glVertexAttribPointer(2,1,GL_UNSIGNED_BYTE,true,stride,9)
+        } else {
+            glVertexAttribPointer(0,3,GL_FLOAT,false,stride,0)
+            glVertexAttribPointer(1,3,GL_BYTE,true,stride,12)
+            glVertexAttribPointer(2,3,GL_UNSIGNED_BYTE,true,stride,16)
+        }
+        glUniform1f(loc("packedMesh"), if (geo.packed) 1f else 0f)
         for (i in 0..2) glEnableVertexAttribArray(i)
         val lo = FloatArray(3) { 1f }
         val hi = FloatArray(3) { -1f }
         var radius2 = 0f
-        for (i in 0 until geo.vertices.limit() step 20) {
+        for (i in 0 until geo.vertices.limit() step stride) {
             var distance2 = 0f
             for (j in 0..2) {
-                val v = geo.vertices.getFloat(i+4*j)
+                val v = if (geo.packed) geo.vertices.getShort(i+2*j)/64000f else geo.vertices.getFloat(i+4*j)
                 distance2 += v*v
                 lo[j] = min(lo[j],v); hi[j] = max(hi[j],v)
             }
             radius2 = max(radius2,distance2)
         }
+        profileHeight = hi[1] - lo[1]
+        profileWidth = hi[0] - lo[0]
         fit = min(1f, .52f / kotlin.math.sqrt(radius2))
         glUniform3fv(loc("lower"),1,lo,0)
         glUniform3fv(loc("span"),1,FloatArray(3){max(.001f,hi[it]-lo[it])},0)
@@ -172,8 +184,13 @@ private class Scene {
         glGenerateMipmap(GL_TEXTURE_2D)
         draw()
     }
-    fun render(yaw: Float,pitch: Float,zoom: Float) {
-        glUniform3f(loc("turn"),yaw,pitch,zoom*fit)
+    fun render(yaw: Float,pitch: Float,zoom: Float,aspect: Float) {
+        // Match the displayed viewport. Keep the same GPU surface throughout
+        // rotation, including intermediate aspect ratios and zoomed gestures.
+        val height = .981f * profileHeight + .199f * profileWidth
+        val framing = if (aspect > 1f) min(fit, .97f / max(.01f, aspect * height)) else fit
+        glUniform1f(loc("aspect"),aspect)
+        glUniform3f(loc("turn"),yaw,pitch,zoom*framing)
         draw()
     }
     private fun draw() {
@@ -195,6 +212,7 @@ layout(location=0) in vec3 position;
 layout(location=1) in vec3 normal;
 layout(location=2) in vec3 paint;
 uniform vec3 lower,span,turn;
+uniform float packedMesh,aspect;
 out vec3 uvw,albedo,n,vn;
 vec3 orbit(vec3 p) {
     vec2 c=cos(turn.xy),s=sin(turn.xy);
@@ -202,12 +220,13 @@ vec3 orbit(vec3 p) {
     return vec3(p.x*c.x+p.z*s.x,p.y*c.y-d*s.y,p.y*s.y+d*c.y);
 }
 void main() {
-    vec3 p=orbit(position);
-    gl_Position=vec4(p.xy*1.84*turn.z,-p.z,1.);
+    vec3 point=position*mix(1.,32767./64000.,packedMesh);
+    vec3 p=orbit(point);
+    gl_Position=vec4(p.xy*vec2(1.,aspect)*1.84*turn.z,-p.z,1.);
     n=normal;
     vn=orbit(normal);
-    uvw=(position-lower)/span;
-    albedo=paint;
+    uvw=(point-lower)/span;
+    albedo=mix(paint,vec3(paint.r),packedMesh);
 }
 """
         private const val FRAG = """#version 300 es
@@ -240,9 +259,19 @@ void main() {
     float coverage=planWeight*a.a+sideWeight*b.a;
     // GLUtils supplies premultiplied bitmaps. Use available views only.
     vec3 photo=(a.rgb*planWeight+b.rgb*sideWeight)/max(.001,coverage);
-    vec3 pigment=mix(base*.81,albedo,baked);
+    // Recover a cooler lower hull from the profile and local surface slope.
+    // Use the measured ambient visibility in packed assets, never a mirrored roof.
+    float underside=(1.-smoothstep(-.58,.12,localNormal.y))*(1.-smoothstep(.40,.71,uvw.y));
+    float ao=albedo.r;
+    float facing=clamp(dot(localNormal,normalize(vec3(.26,-.82,.50))),0.,1.);
+    vec3 shell=mix(base*.81,vec3(.32,.395,.49)+base*.17,underside);
+    vec4 skirt=panel(profile,vec2(uvw.z,1.-clamp(uvw.y,.13,.38)));
+    shell=mix(shell,skirt.rgb/max(.01,skirt.a),.30*underside*smoothstep(.55,.96,skirt.a));
+    shell*=mix(1.,.68+.34*facing,underside);
+    vec3 pigment=mix(shell*ao,albedo,baked);
     float weight=smoothstep(.10,.95,coverage)*mix(.96,.79,baked);
-    pigment=mix(pigment,photo,weight);
+        pigment=mix(pigment,photo,weight);
+    pigment*=1.-.14*underside*baked;
     float lum=dot(pigment,vec3(.2126,.7152,.0722));
     float chroma=max(max(pigment.r,pigment.g),pigment.b)-min(min(pigment.r,pigment.g),pigment.b);
     // Lift saturated lacquer separately from bare metal and neutral whites.
@@ -256,6 +285,8 @@ void main() {
     float strip=1.-smoothstep(.01,.16,abs(dot(reflectDir,normalize(vec3(.18,.94,.28)))-.72));
     float gloss=1.-smoothstep(.22,.9,lum);
     vec3 col=pigment*key;
+    float horizon=smoothstep(.24,.86,reflectDir.y)-smoothstep(.87,.99,reflectDir.y);
+    col+=vec3(.08,.105,.13)*horizon*underside;
     col+=vec3(.72,.86,1.)*(.109*rim+.14*spec+.070*strip*(.20+gloss));
     col+=vec3(.08,.126,.168)*max(0.,dot(N,normalize(vec3(1.,.3,-.35))));
     col+=vec3(.065,.038,.018)*max(0.,dot(N,normalize(vec3(-.85,-.45,-.22))));

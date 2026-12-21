@@ -59,9 +59,9 @@ class MainActivity : FlutterFragmentActivity() {
                         .also { scene = it }
                     fun arg(k: String) = arguments[k] as Number
                     when (call.method) {
-                        "terminal.model" -> view.open(arg("id").toInt(),arg("color").toInt(),result)
+                        "terminal.model" -> view.open(arg("id").toInt(),arg("color").toInt(),arg("aspect").toFloat(),result)
                         "terminal.model.turn" -> {
-                            view.rotate(arg("texture").toLong(),arg("yaw").toFloat(),arg("pitch").toFloat(),arg("zoom").toFloat())
+                            view.rotate(arg("texture").toLong(),arg("yaw").toFloat(),arg("pitch").toFloat(),arg("zoom").toFloat(),arg("aspect").toFloat())
                             result.success(null)
                         }
                         "terminal.model.close" -> { view.close(arg("texture").toLong()); result.success(null) }

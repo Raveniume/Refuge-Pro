@@ -30,6 +30,7 @@ internal class RefugeData(val activity: FlutterFragmentActivity, onDictionaryUpd
     val purchases by lazy { RsiLiveCcuPurchaseRepository(context, auth) }
     val terminal by lazy { WikiTerminalRepository(context, translation, ProductionTerminalRepository(cache)) }
     val profile by lazy { RsiLiveProfileRepository(context, auth, ProductionProfileRepository(cache), hangar) }
+    private val friends by lazy { SpectrumFriends(auth) }
     val tools by lazy { RsiLiveUtilityRepository(auth, ProductionUtilityRepository(cache)) }
     val presence by lazy { UserStatusSource(context) }
     private var cartAccount: String? = null
@@ -112,6 +113,8 @@ internal class RefugeData(val activity: FlutterFragmentActivity, onDictionaryUpd
         "settings.info" -> mapOf("version" to BuildConfig.VERSION_NAME, "remember" to auth.remembersPassword())
         "app.forgetPassword" -> { auth.forgetPassword(); true }
         "app.cancelChallenge" -> { auth.cancelChallenge(); true }
+        "tools.friendSearch" -> friends.search(a.string("query"))
+        "tools.friendRequest" -> friends.send(a.string("ticket"))
         "tools.gifts" -> gifts.load()
         "tools.claimGift" -> gifts.claim(a.string("id"))
         "settings.licenses" -> mapOf("licenses" to context.assets.list("licenses").orEmpty().sorted().map { file ->

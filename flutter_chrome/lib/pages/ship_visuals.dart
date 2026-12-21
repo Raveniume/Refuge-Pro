@@ -44,7 +44,7 @@ class _ShipViewsState extends State<_ShipViews> {
     _preloadKey = key;
     final model = widget.visuals['modelId'];
     if (model is int) {
-      Future<void>.delayed(const Duration(milliseconds: 650), () async {
+      Future<void>.delayed(const Duration(milliseconds: 160), () async {
         if (!mounted ||
             _preloadKey != key ||
             ModalRoute.of(context)?.isCurrent != true)

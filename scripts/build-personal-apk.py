@@ -1,6 +1,7 @@
 """Build the private, font-inclusive Refuge APK from an owner's local PingFang files."""
 import argparse
 import hashlib
+import json
 import os
 from pathlib import Path
 import subprocess
@@ -38,6 +39,18 @@ def main():
                     for n in z.namelist() if n.startswith(prefix) and not n.endswith("/")}
         if contents != expected:
             raise RuntimeError("Personal APK font manifest does not match the prepared family")
+        fleet = BUILD / "generated/personalAssets/ships/fleet"
+        if fleet.exists():
+            refs = json.loads(z.read("assets/ships/fleet/index.json"))
+            models = json.loads((ROOT / "app/src/main/assets/data/holoviews.json").read_bytes())["models"]
+            for model in models:
+                code = str(model["id"])
+                if f"assets/ships/{code}.mesh" in z.namelist():
+                    continue
+                key = hashlib.sha256(model["url"].encode()).hexdigest()[:18]
+                if refs.get(code) != key or z.getinfo(f"assets/ships/fleet/{key}.pack").file_size < 8:
+                    raise RuntimeError(f"Incomplete offline asset for {code}")
+            print(f"Offline geometry: {len(models)} ship entries")
         for abi in ["armeabi-v7a", "arm64-v8a", "x86_64"]:
             for lib in ["libapp.so", "libflutter.so"]:
                 if z.getinfo(f"lib/{abi}/{lib}").file_size == 0:

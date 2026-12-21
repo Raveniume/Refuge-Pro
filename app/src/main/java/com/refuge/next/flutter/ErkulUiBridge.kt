@@ -11,8 +11,7 @@ internal class ErkulUiBridge(private val data: RefugeData) {
     private val repo = ErkulLoadoutRepository.shared(data.context)
     private val references = ShipReferenceCatalog.shared(data.context)
     private val draftLock = Mutex()
-    private var stockShip: Triple<String,String,String>? = null
-    private var stockMetrics: ErkulMetrics? = null
+
     suspend fun call(method: String, a: Args): Any {
         if (a["source"] == "Wiki") return wiki.call(method,a)
         val branch = a.string("branch").ifEmpty { "LIVE" }
@@ -69,7 +68,7 @@ internal class ErkulUiBridge(private val data: RefugeData) {
                 return@withLock mapOf("rows" to cat.components.values.filter { erkulSlotAccepts(target,it) }.sortedBy { it.itemName() }.map {
                     val rating = EquipmentRating.read(it)
                     (selection(it) - "subtitle") + mapOf(
-                        "component" to true, "size" to it.number("size")?.toInt(),
+                        "component" to true, "type" to it.optString("type"), "size" to it.number("size")?.toInt(),
                         "rating" to rating?.label(settings.english), "ratingTerms" to rating?.terms,
                         "metrics" to moduleMetrics(it, settings.english))
                 })
@@ -141,12 +140,6 @@ internal class ErkulUiBridge(private val data: RefugeData) {
             val active = activeErkulSlots(slots, draft)
             val disabled = draft.strings("disabled")
             val signatures = erkulSignatures(ship,active,power,m.cooling,m.coolingUsed)
-            val stockKey = Triple(branch,cat.version,id)
-            val reference = stockMetrics?.takeIf { stockShip == stockKey && a["refresh"] != true }
-                ?: calculateErkulMetrics(ship, resolveErkulSlots(ship,cat,JSONObject()), JSONObject()).also {
-                    stockShip = stockKey
-                    stockMetrics = it
-                }
             val modes = draft.optString("flightMode","SCM") to draft.optString("gimbalMode","LOCK")
             val weapons = active.filter { it.item?.optString("type") == "WeaponGun" && modes.first != "NAV" }
             val ratio = if (m.weaponDemand > 0.0) (power.supplied("weapons") / m.weaponDemand).coerceIn(0.0,1.0) else 1.0
@@ -191,7 +184,7 @@ internal class ErkulUiBridge(private val data: RefugeData) {
                 "ships" to selectable.map { selection(it) },
                 "slots" to slots.filter { it.item != null || erkulSlotCanEdit(it) && it.port.objects("accepts").isNotEmpty() }.map { s ->
                     mapOf("id" to s.path, "label" to erkulPortLabel(s, !settings.english),
-                        "editable" to erkulSlotCanEdit(s), "removable" to erkulSlotCanRemove(s),
+                        "control" to erkulWeaponLocation(s), "editable" to erkulSlotCanEdit(s), "removable" to erkulSlotCanRemove(s),
                         "changed" to overrides.has(s.path), "depth" to s.depth,
                         "metrics" to s.item?.let { moduleMetrics(it, settings.english) },
                         "grade" to s.item?.optString("grade"),
@@ -220,12 +213,6 @@ internal class ErkulUiBridge(private val data: RefugeData) {
                         "sustained" to metric(parts.sumOf { weaponSustained(it,ratio) }),
                         "burst" to metric(parts.sumOf(::weaponBurst)))
                 },
-                "stock" to listOf(
-                    section("原厂火力与防护",listOf("爆发 DPS" to metric(reference.burst),"持续 DPS" to metric(reference.sustained),
-                        "驾驶员 DPS" to metric(reference.pilotBurst),"护盾" to metric(reference.shield),"护盾恢复" to metric(reference.shieldRegen))),
-                    section("原厂能源与航行",listOf("供电" to metric(reference.power),"用电" to metric(reference.powerUsed),
-                        "散热" to metric(reference.cooling),"热负荷" to metric(reference.coolingUsed),"质量 (kg)" to metric(reference.mass),
-                        "量子速度 (km/s)" to metric(reference.quantumSpeed?.div(1000)),"量子航程 (Gm)" to metric(reference.quantumRange)))),
                 "plans" to repo.savedPlans(branch,cat.version,id).map { option(it.first) },
                 "controls" to groupedPowerColumns(power),
                 "sections" to listOf(section("武器与防护",listOf("爆发 DPS" to metric(m.burst), "持续 DPS" to metric(m.sustained),
@@ -471,6 +458,15 @@ internal fun moduleMetrics(item: JSONObject, english: Boolean): List<Map<String,
             "组件生命值" -> if (english) "Health" else "耐久"
             "制导方式" -> if (english) "Tracking" else "制导"
             else -> key
+        }
+        if (key == "制导方式") {
+            val short = when (value.lowercase().filter(Char::isLetterOrDigit)) {
+                "infrared", "ir" -> if (english) "IR" else "红外"
+                "electromagnetic", "em" -> if (english) "EM" else "电磁"
+                "crosssection", "cs" -> if (english) "CS" else "截面"
+                else -> value
+            }
+            return@mapNotNull mapOf("key" to key, "name" to name, "value" to short, "unit" to "")
         }
         val unit = value.substringAfter(" ", "").let { if (it == "格" && english) "pips" else it }
         mapOf("key" to key,"name" to name,"value" to value.substringBefore(" "),"unit" to unit)

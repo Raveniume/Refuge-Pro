@@ -446,6 +446,26 @@ class _PartComparisonState extends State<_PartComparison> {
         for (final m in records(row['metrics'])) field(m, 'key'): m,
     };
     final keys = specs.keys.take(2).toList();
+    final types = widget.all
+        .map((row) => field(row, 'type'))
+        .where((type) => type.isNotEmpty)
+        .toSet();
+    final heading = switch (types.length == 1
+        ? types.single
+        : keys.firstOrNull) {
+      'WeaponGun' || '爆发 DPS' => english ? 'Gun' : '舰炮',
+      'Missile' || '单枚伤害' => english ? 'Missile' : '导弹',
+      'Bomb' => english ? 'Bomb' : '炸弹',
+      'MissileLauncher' => english ? 'Rack' : '导弹架',
+      'Shield' || '护盾容量' => english ? 'Shield' : '护盾',
+      'PowerPlant' || '发电量' => english ? 'Power plant' : '发电机',
+      'Cooler' || '冷却能力' => english ? 'Cooler' : '冷却器',
+      'Radar' || '瞄准辅助上限' => english ? 'Radar' : '雷达',
+      'QuantumDrive' || '量子速度' => english ? 'Quantum drive' : '量子引擎',
+      'Turret' || 'TurretBase' => english ? 'Turret' : '炮塔',
+      'WeaponMount' => english ? 'Mount' : '挂架',
+      _ => english ? 'Model' : '型号',
+    };
     final rows = [...widget.rows];
     if (sort != null) {
       double? value(RecordMap row) => double.tryParse(
@@ -485,7 +505,11 @@ class _PartComparisonState extends State<_PartComparison> {
       final unit = field(def, 'unit');
       final name = field(def, 'name');
       final selected = field(row ?? {}, 'id') == widget.current;
-      final width = keys.length > 1 ? (english ? 70.0 : 63.0) : 77.0;
+      final width = k == '制导方式'
+          ? (english ? 56.0 : 44.0)
+          : keys.length > 1
+          ? (english ? 62.0 : 54.0)
+          : 75.0;
       return SizedBox(
         width: width,
         child: Align(
@@ -494,6 +518,7 @@ class _PartComparisonState extends State<_PartComparison> {
               ? CupertinoButton(
                   padding: EdgeInsets.zero,
                   minimumSize: Size(width, 44),
+                  alignment: Alignment.centerRight,
                   onPressed: () => setState(() {
                     if (active && !descending) {
                       sort = null;
@@ -551,7 +576,7 @@ class _PartComparisonState extends State<_PartComparison> {
       final selected = row != null && widget.current == row['id'];
       final rating = field(row ?? {}, 'rating');
       final name = row == null
-          ? '$size${english ? 'Component' : '组件'}'
+          ? '$size$heading'
           : field(row, 'name', field(row, 'label'));
       final title = Row(
         children: [
@@ -628,7 +653,10 @@ class _PartComparisonState extends State<_PartComparison> {
                       children: [
                         Expanded(child: title),
                         if (!narrow)
-                          for (final k in keys) column(k, row),
+                          for (final k in keys) ...[
+                            const SizedBox(width: 12),
+                            column(k, row),
+                          ],
                       ],
                     ),
             ),

@@ -1,5 +1,14 @@
 # Changelog
 
+## 4.10.0 (2026-12-21)
+
+- Find Spectrum players by username or @handle in Profile → Tools → Add friend. Confirm the display name and handle before sending. Unconfirmed requests are never replayed automatically.
+- Turning on automatic login now carries the selection into verification. Successful recovery clears the failure cooldown. Saved credentials can restore a session, with RSI challenges still requiring user input.
+- Loadouts order pilot, manned, remote and point-defense mounts by role. Identical turrets expand into individual hardpoints. Tap an editable parent to replace it or the arrow to expand its children. Fixed mounts remain locked.
+- Replacement lists identify the part type and separate damage from guidance. Shield capacity and regeneration align with other power readings. Removed the stock comparison switch.
+- The 3D camera fills the viewport, turns side-on in landscape and shades surfaces with no underside photograph. Public builds still fetch each model on first use and reuse cached assets.
+- Verification limits: Private hangar and Spectrum sign-in checks did not pass on the shared emulator. Live password recovery and friend delivery remain unverified. No real invitations were sent. The live Erkul catalog and RSI upgrade quote checks passed.
+
 ## 4.9.0 (2026-12-21)
 
 - Compare replacements in aligned columns with a shared size heading and tap a metric to sort. A check marks the installed part. Equipment lists and slots show names, class, grade and key figures without a manufacturer line.

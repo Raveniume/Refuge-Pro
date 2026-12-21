@@ -71,7 +71,7 @@ internal class WikiLoadoutBridge(private val data: RefugeData) {
                 return mapOf("rows" to rows.filter { terminalPortAccepts(port,it,version) }.sortedBy { name(it) }.map {
                     val part = (drafts.cachedCatalog("LIVE") ?: StockFittings.shared(data.context).catalog)
                         .referenceEquipment(it)
-                    selection(it) + mapOf("component" to true, "ratingTerms" to rating(it)?.terms,
+                    selection(it) + mapOf("component" to true, "type" to part?.optString("type"), "ratingTerms" to rating(it)?.terms,
                         "size" to it.size, "rating" to rating(it)?.label(settings.english),
                         "metrics" to part?.let { component -> moduleMetrics(component,settings.english) })
                 })
@@ -152,17 +152,17 @@ internal class WikiLoadoutBridge(private val data: RefugeData) {
                     "ratingTerms" to item?.let { rating(it)?.terms },
                     "size" to p.maxSize, "group" to (groups[terminalPortCategory(p)] ?: "other"))
             },
-            "sections" to wikiPerformanceSections(stats, stock = false),
-            "stock" to if (overrides.isEmpty()) emptyList() else wikiPerformanceSections(ship.performance ?: TerminalPerformance(), stock = true),
+            "sections" to wikiPerformanceSections(stats),
+
         )
     }
 }
 
-private fun wikiPerformanceSections(stats: TerminalPerformance, stock: Boolean) = listOf(
-    section(if (stock) "原厂火力与防护" else "武器与防护", listOf(
+private fun wikiPerformanceSections(stats: TerminalPerformance) = listOf(
+    section("武器与防护", listOf(
         "驾驶员 DPS" to stats.pilotDps, "持续 DPS" to stats.sustainedDps,
         "护盾 (HP)" to stats.shieldHp, "护盾恢复" to stats.shieldRegen)),
-    section(if (stock) "原厂能源与航行" else "能源与航行", listOf(
+    section("能源与航行", listOf(
         "供电 (格)" to stats.powerGeneration, "用电" to stats.powerUsage, "散热" to stats.coolingGeneration,
         "热负荷" to stats.coolingUsage, "质量 (kg)" to stats.massTotalKg,
         "SCM 速度 (m/s)" to stats.scmSpeed, "最高速度 (m/s)" to stats.maxSpeed)),

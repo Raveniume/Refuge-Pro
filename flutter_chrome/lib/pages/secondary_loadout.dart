@@ -57,7 +57,7 @@ class _LoadoutPageState extends State<LoadoutPage> {
   late String? ship = widget.initialShip;
   int slot = 0, generation = 0;
   String partQuery = '';
-  bool performance = false, compareStock = false;
+  bool performance = false;
   bool busy = false, mutating = false;
   RecordMap data = {};
   String? error;
@@ -396,12 +396,7 @@ class _LoadoutPageState extends State<LoadoutPage> {
                   auto: () => change('autoPower'),
                 ),
               ),
-            ...performanceSections(
-              context,
-              data,
-              compareStock,
-              (v) => setState(() => compareStock = v),
-            ),
+            ...performanceSections(context, data),
           ] else ...[
             inset(
               CupertinoSearchTextField(
@@ -475,15 +470,13 @@ class _LoadoutPageState extends State<LoadoutPage> {
                 inset(
                   DataGroup(
                     children: [
-                      for (final mount in groups[group]!.entries)
-                        ...mountRows(
-                          context,
-                          group,
-                          mount.key,
-                          mount.value,
-                          enabled: enabled,
-                          searching: query.isNotEmpty,
-                        ),
+                      ...groupRows(
+                        context,
+                        group,
+                        groups[group]!,
+                        enabled,
+                        query.isNotEmpty,
+                      ),
                     ],
                   ),
                 ),
@@ -541,6 +534,90 @@ class _LoadoutPageState extends State<LoadoutPage> {
     );
   }
 
+  // Keep the catalogue's port order within a control role. Only identical
+  // assemblies collapse together. Every edit still addresses one full path.
+  List<Widget> groupRows(
+    BuildContext c,
+    String group,
+    Map<String, List<RecordMap>> mounts,
+    bool enabled,
+    bool searching,
+  ) {
+    final buckets = <String, List<MapEntry<String, List<RecordMap>>>>{};
+    const roles = ['pilot', 'mannedTurret', 'remoteOperator', 'pdc'];
+    final sorted = group == 'armament'
+        ? [
+            for (final role in [...roles, 'other'])
+              for (final m in mounts.entries)
+                if ((roles.contains(m.value.first['control'])
+                        ? m.value.first['control']
+                        : 'other') ==
+                    role)
+                  m,
+          ]
+        : mounts.entries;
+    for (final m in sorted) {
+      final root = m.value.first;
+      final merge =
+          !searching &&
+          group == 'armament' &&
+          (root['control'] == 'pdc' ||
+              {'Turret', 'TurretBase'}.contains(root['type']) &&
+                  root['control'] != 'pilot') &&
+          root['item'] != null;
+      final signature = merge
+          ? m.value
+                .map(
+                  (p) => [
+                    field(p, 'id').substring(m.key.length),
+                    p['control'],
+                    p['type'],
+                    p['item'],
+                    p['size'],
+                    p['editable'],
+                    p['enabled'],
+                    p['changed'],
+                  ].join(':'),
+                )
+                .join('|')
+          : m.key;
+      (buckets[signature] ??= []).add(m);
+    }
+    final result = <Widget>[];
+    for (final list in buckets.values) {
+      if (list.length > 1) {
+        final root = list.first.value.first;
+        final key = '$branch/$ship/group/${list.first.key}';
+        final open = mountVisibility[key] ?? false;
+        result.add(
+          DataRowItem(
+            "${field(root, 'value')}  ×${list.length}",
+            leading: _equipmentIcon(c, _groups[group]?.$2),
+            trailing: Icon(
+              open ? CupertinoIcons.chevron_down : CupertinoIcons.chevron_right,
+              size: 16,
+            ),
+            onTap: () => setState(() => mountVisibility[key] = !open),
+          ),
+        );
+        if (!open) continue;
+      }
+      for (final m in list) {
+        result.addAll(
+          mountRows(
+            c,
+            group,
+            m.key,
+            m.value,
+            enabled: enabled,
+            searching: searching,
+          ),
+        );
+      }
+    }
+    return result;
+  }
+
   List<Widget> mountRows(
     BuildContext context,
     String group,
@@ -551,28 +628,15 @@ class _LoadoutPageState extends State<LoadoutPage> {
   }) {
     final colors = prism.Theme.of(context).colorScheme;
     final result = <Widget>[];
-    final key = '$branch/$ship/$mount';
-    final expanded = searching || (mountVisibility[key] ?? rows.length <= 4);
-    final hasRoot = field(rows.first, 'id') == mount;
-    if (!hasRoot && rows.length > 1 && !searching) {
-      result.add(
-        DataRowItem(
-          field(rows.first, 'mountLabel', field(rows.first, 'label')),
-          subtitle: '${rows.length} 个关联挂点',
-          trailing: Icon(
-            expanded
-                ? CupertinoIcons.chevron_down
-                : CupertinoIcons.chevron_right,
-            size: 15,
-          ),
-          onTap: () => setState(() => mountVisibility[key] = !expanded),
-        ),
-      );
-    }
+    final hidden = <String>[];
     for (final p in rows) {
-      final root = field(p, 'id') == mount;
-      final parent = root && rows.length > 1;
-      if (!root && !expanded && rows.length > 1) continue;
+      final path = field(p, 'id');
+      if (hidden.any((prefix) => path.startsWith(prefix))) continue;
+      final key = '$branch/$ship/$path';
+      final parent = rows.any((row) => field(row, 'id').startsWith('$path/'));
+      final expanded = searching || (mountVisibility[key] ?? rows.length <= 4);
+      if (parent && !expanded) hidden.add('$path/');
+      void toggle() => setState(() => mountVisibility[key] = !expanded);
       final depth =
           (p['depth'] as int?) ?? field(p, 'id').split('/').length - 1;
       final editable = p['editable'] != false;
@@ -599,10 +663,10 @@ class _LoadoutPageState extends State<LoadoutPage> {
               ),
             );
       void activate() {
-        if (parent && !searching) {
-          setState(() => mountVisibility[key] = !expanded);
-        } else if (editable) {
+        if (editable) {
           pickComponent(p);
+        } else if (parent && !searching) {
+          toggle();
         } else if (installed) {
           componentDetails(p);
         }
@@ -660,12 +724,20 @@ class _LoadoutPageState extends State<LoadoutPage> {
                             ),
                           ),
                     trailing: parent && !searching
-                        ? Icon(
-                            expanded
-                                ? CupertinoIcons.chevron_down
-                                : CupertinoIcons.chevron_right,
-                            size: 15,
-                            color: colors.onSurfaceVariant,
+                        ? CupertinoButton(
+                            padding: EdgeInsets.zero,
+                            minimumSize: const Size(44, 44),
+                            onPressed: toggle,
+                            child: Icon(
+                              expanded
+                                  ? CupertinoIcons.chevron_down
+                                  : CupertinoIcons.chevron_right,
+                              size: 16,
+                              semanticLabel: interfaceLabel(
+                                context,
+                                expanded ? '收起' : '展开',
+                              ),
+                            ),
                           )
                         : metrics.isNotEmpty
                         ? SizedBox(
@@ -955,20 +1027,45 @@ class _PowerBank extends StatelessWidget {
           ),
         if (data['shieldActive'] != null && data['shieldActive'] != '0.0')
           Padding(
-            padding: const EdgeInsets.fromLTRB(14, 8, 14, 0),
-            child: Wrap(
-              spacing: 12,
-              runSpacing: 4,
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            child: Row(
               children: [
                 RefugeText(
-                  "${interfaceLabel(c, '护盾')}  ${data['shieldActive']} HP",
-                  style: const TextStyle(fontSize: 13),
-                ),
-                RefugeText(
-                  "+${data['regenActive']} HP/s",
+                  '护盾',
                   style: TextStyle(
                     fontSize: 13,
                     color: colors.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Align(
+                    alignment: Alignment.centerRight,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Row(
+                        children: [
+                          Text(
+                            "${data['shieldActive']} HP",
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                              color: colors.onSurface,
+                            ),
+                          ),
+                          if (data['regenActive'] != null) ...[
+                            const SizedBox(width: 14),
+                            Text(
+                              "+${data['regenActive']} HP/s",
+                              style: TextStyle(
+                                fontSize: 13,
+                                color: colors.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
                   ),
                 ),
               ],
@@ -1105,40 +1202,6 @@ class _PowerBank extends StatelessWidget {
                                                           3,
                                                         ),
                                                   ),
-                                                  child: sizes[i] > 1
-                                                      ? FittedBox(
-                                                          child: RefugeText(
-                                                            '${sizes[i]}',
-                                                            style: TextStyle(
-                                                              fontSize: 12,
-                                                              fontWeight:
-                                                                  FontWeight
-                                                                      .w600,
-                                                              color:
-                                                                  assigned >=
-                                                                      sizes
-                                                                          .take(
-                                                                            i + 1,
-                                                                          )
-                                                                          .fold<
-                                                                            int
-                                                                          >(
-                                                                            0,
-                                                                            (
-                                                                              a,
-                                                                              b,
-                                                                            ) =>
-                                                                                a +
-                                                                                b,
-                                                                          )
-                                                                  ? colors
-                                                                        .onPrimary
-                                                                  : colors
-                                                                        .onSurfaceVariant,
-                                                            ),
-                                                          ),
-                                                        )
-                                                      : null,
                                                 ),
                                               ),
                                           ],

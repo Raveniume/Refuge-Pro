@@ -23,6 +23,7 @@ import 'secondary_pages.dart' show TerminalPage;
 
 part 'theme_settings.dart';
 part 'account_gifts.dart';
+part 'spectrum_friends.dart';
 
 class FlexibleAccountValue extends StatelessWidget {
   const FlexibleAccountValue(this.value);
@@ -372,6 +373,7 @@ IconData _accountIcon(String id) => switch (id) {
   'uec' => CupertinoIcons.check_mark_circled,
   'rec' => CupertinoIcons.slider_horizontal_3,
   'currentValue' || 'web-hangar' => CupertinoIcons.bag,
+  'friend-add' => CupertinoIcons.person_badge_plus,
   'player-search' => CupertinoIcons.search,
   'social' || 'my-fleet' => CupertinoIcons.person_2,
   'gift-redeem' || 'referralCode' => CupertinoIcons.tag,
@@ -393,7 +395,9 @@ Future<void> _openTool(BuildContext context, RecordMap row) async {
     return;
   }
   final id = field(row, 'id');
-  if (id == 'gift-redeem') {
+  if (id == 'friend-add') {
+    openPage(context, const _FriendPage());
+  } else if (id == 'gift-redeem') {
     openPage(context, const _GiftPage());
   } else if (id == 'ships' || id == 'equipment') {
     openPage(
@@ -747,13 +751,15 @@ class _SettingsPageState extends State<SettingsPage> {
             children: [
               DataRowItem(
                 '自动登录',
-                subtitle: info['remember'] == true ? '关闭后删除本机保存的密码' : '验证时开启',
+                subtitle: info['remember'] == true
+                    ? '关闭后删除本机保存的密码'
+                    : '验证一次后自动续登',
                 trailing: prism.Switch(
                   value: info['remember'] == true,
                   semanticLabel: interfaceLabel(context, '自动登录'),
                   onChanged: (value) => run('remember', () async {
                     if (value) {
-                      await p.reauthenticate();
+                      await (p.enableAutoLogin ?? p.reauthenticate)();
                     } else {
                       await appCall('app.forgetPassword');
                     }
