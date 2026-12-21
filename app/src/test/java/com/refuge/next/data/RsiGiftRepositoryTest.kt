@@ -40,6 +40,26 @@ class RsiGiftRepositoryTest {
             assertTrue(runCatching { officialEventPage(url, true) }.isFailure)
     }
 
+    @Test fun officialSuccessWinsOverAStaleStatus() = runBlocking {
+        val body = JSONObject("""{"rewardBundle":{"redeemReward":{"success":true,"code":"OK"}}}""")
+        assertTrue(confirmCalendarClaim(send = { body }, read = { error("Receipt already confirms claim") }))
+    }
+
+    @Test fun missingOrNegativeReceiptDoesNotCountAsSuccess() = runBlocking {
+        val body = JSONObject("""{"rewardBundle":{"redeemReward":{"success":false}}}""")
+        var sends = 0
+        assertFalse(confirmCalendarClaim(send = { sends++; body }, read = { false }))
+        assertEquals(1, sends)
+        assertTrue(confirmCalendarClaim(send = { JSONObject() }, read = { true }))
+    }
+
+    @Test fun calendarNamesUnopenedGiftsByOfficialPosition() {
+        val calendar = CalendarWidget("token", listOf("old", "new"), "https://robertsspaceindustries.com/en/comm-link/transmission/21461-Luminalia-2956")
+        val data = JSONObject("""{"rewardBundle":{"getRewards":[{"redeemed":false,"reward":{"slug":"new","name":null,
+            "publishStart":"2026-12-10T00:00:00Z","publishEnd":"2027-01-11T00:00:00Z"}}]}}""")
+        assertEquals("Luminalia 2956 Day 2", calendar.available(data, Instant.parse("2026-12-22T00:00:00Z")).single().label)
+    }
+
     @Test fun lostClaimAcknowledgementOnlyRetriesRead() = runBlocking {
         var sends = 0
         var reads = 0

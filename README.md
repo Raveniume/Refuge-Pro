@@ -73,9 +73,11 @@ Refuge Pro 是一款采用 Flutter 界面、Kotlin 账户与数据服务的《St
 
 ## 本地构建
 
-**4.12.0（41）** 导弹按架更换，选择列表统一使用「名称」。商品与涂装的缩略图留出上下边距。会话失效时先尝试自动恢复。3D 在详情页预先渲染，按屏幕尺寸提高画面精度。大力神改为长 94 米、宽 70 米、高 23 米。C2、M2、A2 分别采用白、灰、深色机身。
+**4.12.1（42）** 安装后即可离线打开现有 248 个舰船条目的 3D 模型。A2、M2、C2 各自使用独立的机身网格和挂载。直接覆盖更新即可，无需导入模型或清理缓存。安装包约 1.1 GB，建议使用 Wi-Fi 下载。部分舰船的附加涂装图片仍按需联网获取。
 
-已安装公开签名版的用户，可在「我的 → 设置 → 大力神高清模型」选择本人持有的 `Hercules-HD.zip`，无需解压。导入后覆盖升级和清理图片缓存会保留模型。没有导入时继续使用公开模型。自用安装包可直接内置该资源。公开发布不附带私人模型和字体。
+光灯节礼物领取成功后立即显示「已领取」。连接中断时，可点「刷新状态」查询结果。刷新不会重复提交领取请求。
+
+**4.12.0（41）** 导弹按架更换，选择列表统一使用「名称」。商品与涂装的缩略图留出上下边距。会话失效时先尝试自动恢复。3D 在详情页预先渲染，按屏幕尺寸提高画面精度。大力神改为长 94 米、宽 70 米、高 23 米。C2、M2、A2 分别采用白、灰、深色机身。
 
 **4.11.0（40）** 修复自动登录时 RSI 首页跳转导致的核验失败。3D 预览支持双指平移和最高 8 倍的定点缩放，可查看风挡与机身细节。检索点防御时仍可展开同组炮塔。带自备资源的个人版可显示实体座舱、透光玻璃及大力神各型的独立挂载。
 
@@ -193,9 +195,11 @@ Download the latest APK from [GitHub Releases](https://github.com/Raveniume/Refu
 
 ## Build from source
 
-**4.12.0 (41)** replaces missiles by rack, labels the name column consistently and gives product thumbnails more breathing room. Confirmed expiry triggers recovery before a sign-in prompt. 3D scenes preload on the details page and use a screen-sized render target. The Hercules diagram now shows 94 m length, 70 m beam and 23 m height. C2, M2 and A2 use distinct finishes.
+**4.12.1 (42)** bundles 3D geometry for all 248 current ship entries. The A2, M2 and C2 have distinct hulls and mounts. Install the update in place without an import or cache reset. The APK is about 1.1 GB, so Wi-Fi is recommended. Additional paint images for some ships still load on demand.
 
-To load the optional owner-supplied models in a signed public build, select `Hercules-HD.zip` in Profile → Settings → Hercules HD models. Leave the archive compressed. The import survives in-place updates and photo cache cleanup. Public builds fall back to the public models and exclude private models and fonts.
+Luminalia claims show as claimed as soon as RSI reports success. After a connection failure, use Refresh status to check the result without submitting a second claim.
+
+**4.12.0 (41)** replaces missiles by rack, labels the name column consistently and gives product thumbnails more breathing room. Confirmed expiry triggers recovery before a sign-in prompt. 3D scenes preload on the details page and use a screen-sized render target. The Hercules diagram now shows 94 m length, 70 m beam and 23 m height. C2, M2 and A2 use distinct finishes.
 
 **4.11.0 (40)** handles the localized RSI home page during automatic sign-in. Pan with two fingers and zoom up to 8× around the pinch point. Matching point-defense turrets stay grouped during search. Personal builds with owner-supplied assets support transparent cockpit glass and Hercules variant mounts.
 

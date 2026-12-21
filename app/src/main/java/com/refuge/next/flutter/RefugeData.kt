@@ -110,14 +110,7 @@ internal class RefugeData(val activity: FlutterFragmentActivity, onDictionaryUpd
 
     private suspend fun dispatch(method: String, a: Map<String, Any?>): Any? = when (method) {
         "app.settings", "settings.update" -> updateSettings(a)
-        "settings.info" -> mapOf("version" to BuildConfig.VERSION_NAME, "remember" to auth.remembersPassword(),
-            "hasHercules" to (HerculesPack.installed(context) != null || HerculesPack.included(context)))
-        "settings.importHercules" -> {
-            openDocument("application/zip")?.let { uri ->
-                HerculesPack.install(context,uri)
-                true
-            } ?: false
-        }
+        "settings.info" -> mapOf("version" to BuildConfig.VERSION_NAME, "remember" to auth.remembersPassword())
         "app.recoverSession" -> auth.recoverForUi()
         "app.forgetPassword" -> { auth.forgetPassword(); true }
         "app.cancelChallenge" -> { auth.cancelChallenge(); true }

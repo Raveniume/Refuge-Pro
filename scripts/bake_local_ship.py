@@ -1,6 +1,6 @@
-"""Bake a user's StarBreaker GLB into the private Android assets. Requires NumPy and ModernGL.
+"""Bake a user's StarBreaker GLB into the shared Android assets. Requires NumPy and ModernGL.
 Run starbreaker entity export <name> out.glb --no-interior --no-lights --materials colors --lod 1
-then python scripts/bake_local_ship.py <holoview id> out.glb. Never stage the generated mesh.
+then python scripts/bake_local_ship.py <holoview id> out.glb. Keep the raw GLB out of source control.
 600i and 350r require the same model's decoded RSI flight hull under
 qa/current/meshcheck (ModelReviewTest) and SciPy for material transfer.
 """
@@ -14,7 +14,7 @@ import struct
 import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
-OUTPUT = ROOT / 'app/build/generated/personalAssets/ships'
+OUTPUT = ROOT / 'app/src/main/assets/ships'
 PAINTS = [
     ('glass|canopy', (24, 46, 68)), ('glow', (83, 201, 249)),
     ('accent', (51, 173, 211)), ('white', (227, 230, 235)),

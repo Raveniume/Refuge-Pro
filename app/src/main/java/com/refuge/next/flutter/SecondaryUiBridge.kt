@@ -51,9 +51,9 @@ internal class SecondaryUiBridge(private val data: RefugeData) {
                 "PROXY ${address.hostString}:${address.port}" else null
         }
         "terminal.warmModel" -> {
-            val connection = data.context.getSystemService(android.net.ConnectivityManager::class.java)
             val id = a.int("id")
-            id>0 && HoloMesh.warm(data.context,id,connection.isActiveNetworkMetered)
+            if (id > 0) HoloMesh.load(data.context, id)
+            id > 0
         }
         "terminal.gallery" -> illustrations.gallery(data.translation::translate)
         "terminal.region" -> withContext(Dispatchers.IO) {

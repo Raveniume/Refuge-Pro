@@ -105,6 +105,8 @@ try {
         } finally { Pop-Location }
         & .\gradlew.bat --no-daemon :app:test :app:lintDebug :app:assembleDeviceTest :app:assembleDeviceTestAndroidTest :app:assembleReview
         if ($LASTEXITCODE -ne 0) { throw 'Build, lint, or unit tests failed.' }
+        & python scripts/verify_ship_assets.py app/build/outputs/apk/review/app-review.apk
+        if ($LASTEXITCODE -ne 0) { throw 'Packaged ship model verification failed.' }
     }
     # Direct instrumentation preserves the user's login and lets us collect
     # screenshots before a Gradle connected-test task can uninstall the app.

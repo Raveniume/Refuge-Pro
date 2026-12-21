@@ -1,5 +1,12 @@
 # Changelog
 
+## 4.12.1 (2026-12-22)
+
+- The APK now includes 223 distinct meshes for all 248 ship entries and is about 1.1 GB. The viewer reads geometry directly from the installed app, even offline. Additional paint images for some ships still load on demand.
+- Each Hercules variant has its own mounts. The cockpit, glass and materials ship with the update. The dedicated settings row and import flow are gone. Install in place without clearing data.
+- Luminalia names use calendar order when RSI omits the title. A successful receipt updates the row immediately. After a connection loss, automatic and manual status checks never submit a second claim.
+- No live rewards were claimed during testing. The shared emulator used an in-place update with its existing test signature. Installation over a production build on the user's phone remains untested.
+
 ## 4.12.0 (2026-12-21)
 
 - Replacement lists use a Name column. Matching missiles appear once per rack with their quantity. Replacing, removing or restoring a load affects only the selected rack.

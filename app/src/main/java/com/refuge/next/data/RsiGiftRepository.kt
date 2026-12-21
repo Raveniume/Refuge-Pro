@@ -60,7 +60,9 @@ internal fun officialEventPage(url: String, content: Boolean = false): String {
     return uri.toString()
 }
 
-internal class CalendarWidget(val token: String, val slugs: List<String>) {
+internal class CalendarWidget(val token: String, val slugs: List<String>, val page: String? = null) {
+    private val season = page?.let { Regex("(?i)luminalia-(\\d{4})").find(it)?.groupValues?.get(1) }
+
     fun available(data: JSONObject, now: Instant): List<Reward> {
         val statuses = data.getJSONObject("rewardBundle").getJSONArray("getRewards")
         val bySlug = (0 until statuses.length()).map { statuses.getJSONObject(it) }
@@ -70,13 +72,15 @@ internal class CalendarWidget(val token: String, val slugs: List<String>) {
             val reward = entry.getJSONObject("reward")
             val until = Instant.parse(reward.getString("publishEnd"))
             if (now < Instant.parse(reward.getString("publishStart")) || now >= until) return@mapIndexedNotNull null
-            val label = (reward.opt("name") as? String)?.trim().orEmpty().ifEmpty { "Luminalia #${index + 1}" }
+            val label = (reward.opt("name") as? String)?.trim().orEmpty().ifEmpty {
+                "Luminalia${season?.let { " $it" }.orEmpty()} Day ${index + 1}"
+            }
             Reward(label, slug, token, true, entry.getBoolean("redeemed"), until)
         }
     }
 
     companion object {
-        fun parse(html: String): CalendarWidget {
+        fun parse(html: String, page: String? = null): CalendarWidget {
             val raw = Jsoup.parseBodyFragment(html).selectFirst("rsi-store-component[name=RewardsWidget]")
                 ?.attr("data-rewards").orEmpty()
             require(raw.startsWith("json://"))
@@ -84,7 +88,7 @@ internal class CalendarWidget(val token: String, val slugs: List<String>) {
             val token = data.getString("rewardsToken")
             val slugs = data.objects("items").map { it.getString("slug") }
             require(token.isNotBlank() && slugs.isNotEmpty() && slugs.none { it.isBlank() } && slugs.distinct() == slugs)
-            return CalendarWidget(token, slugs)
+            return CalendarWidget(token, slugs, page?.let { officialEventPage(it) })
         }
     }
 }
@@ -96,10 +100,17 @@ internal fun promotionAcknowledgement(data: JSONObject): Map<String, Any> {
         (result.opt("error") as? String)?.trim()?.takeIf(String::isNotEmpty) ?: "兑换码不可用")
 }
 
-internal suspend fun confirmCalendarClaim(send: suspend () -> Unit, read: suspend () -> Boolean): Boolean {
-    try { send() } catch (_: java.io.IOException) {
-        // A dropped acknowledgement must only trigger reads.
+// A successful redemption is authoritative even while the calendar replica is stale.
+// Recover a lost or negative response with status reads only, never a second mutation.
+internal suspend fun confirmCalendarClaim(send: suspend () -> JSONObject, read: suspend () -> Boolean): Boolean {
+    val receipt = try {
+        send().optJSONObject("rewardBundle")?.optJSONObject("redeemReward")
+    } catch (_: java.io.IOException) {
+        null
+    } catch (_: org.json.JSONException) {
+        null
     }
+    if (receipt?.optBoolean("success") == true) return true
     repeat(3) { poll ->
         if (poll > 0) delay(600L * poll)
         try { if (read()) return true } catch (failure: java.io.IOException) { if (poll == 2) throw failure }
@@ -114,6 +125,8 @@ internal class RsiGiftRepository(private val auth: RsiAuthDataSource) {
     private val lock = Mutex()
     private var generation = -1L
     private var widget: CalendarWidget? = null
+    // A pull-to-refresh can hit a lagging replica immediately after a successful claim.
+    private val receipts = mutableSetOf<String>()
     private var selection: Map<String, Reward> = emptyMap()
 
     private fun fetch(url: String): String =
@@ -138,7 +151,7 @@ internal class RsiGiftRepository(private val auth: RsiAuthDataSource) {
         val props = page.selectFirst("[data-platform-client-props]")?.attr("data-platform-client-props").orEmpty()
         val content = JSONObject(props).getJSONObject("routerParams").getJSONObject("props")
             .getJSONObject("content").getString("htmlUrl")
-        return CalendarWidget.parse(fetch(officialEventPage(content, true)))
+        return CalendarWidget.parse(fetch(officialEventPage(content, true)), address)
     }
 
     private fun variables(calendar: CalendarWidget) =
@@ -171,12 +184,14 @@ internal class RsiGiftRepository(private val auth: RsiAuthDataSource) {
             }
         }
         check(auth.session()?.generation == active.generation) { "账户已切换" }
+        if (generation != active.generation || widget?.page != calendar?.page || anonymous) receipts.clear()
         generation = active.generation
         widget = calendar
         val offers = (gifts.orEmpty() + promotions.orEmpty()).associateBy { UUID.randomUUID().toString() }
         selection = if (anonymous) emptyMap() else offers
         mapOf("needsLogin" to anonymous, "calendarUrl" to page.orEmpty(), "items" to offers.map { (id, reward) ->
-            mapOf("id" to id, "title" to reward.label, "calendar" to reward.calendar, "claimed" to reward.claimed)
+            mapOf("id" to id, "title" to reward.label, "calendar" to reward.calendar,
+                "claimed" to (reward.claimed || reward.calendar && reward.item in receipts))
         }, "incomplete" to (promotions == null || (page != null && gifts == null)))
     }
 
@@ -190,12 +205,15 @@ internal class RsiGiftRepository(private val auth: RsiAuthDataSource) {
             promotionAcknowledgement(auth.submitGift(VALIDATE, reward.payload(), generation))
         } else {
             val calendar = checkNotNull(widget)
-            fun received(rows: List<Reward>) = rows.any { it.item == reward.item && it.claimed }
-            val claimed = received(status(calendar, generation)) || confirmCalendarClaim(
-                send = { auth.submitGift(CLAIM, reward.payload(), generation) },
-                read = { received(status(calendar, generation)) },
+            suspend fun received() = checkNotNull(status(calendar, generation).find { it.item == reward.item }) {
+                "请刷新礼物列表"
+            }.claimed
+            val claimed = reward.item in receipts || received() || confirmCalendarClaim(
+                send = { auth.submitGift(CLAIM, reward.payload(), generation, calendar.page) },
+                read = { received() },
             )
-            mapOf("claimed" to claimed, "message" to if (claimed) "已领取" else "RSI 未确认领取结果")
+            if (claimed) receipts.add(reward.item)
+            mapOf("claimed" to claimed, "message" to if (claimed) "已领取" else "未领取")
         }
     }
 }

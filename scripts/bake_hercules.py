@@ -1,4 +1,4 @@
-"""Build private Hercules assets with Blender's FBX importer, SciPy, Pillow and NumPy.
+"""Build runtime Hercules assets with Blender's FBX importer, SciPy, Pillow and NumPy.
 
 Use a dedicated Python process with bpy. Supply the folder containing hercules.fbx and
 its three textures, then the bundled CRUS_Starlifter_A2 GLB exported with interiors,

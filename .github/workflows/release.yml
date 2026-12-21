@@ -117,6 +117,8 @@ jobs:
           for field in "name='com.refuge.next.compose'" "versionCode='$code'" "versionName='${RELEASE_TAG#v}'"; do
             grep -Fq "$field" <<< "$metadata" || { echo "::error::Missing APK manifest field $field"; exit 1; }
           done
+          python3 scripts/verify_ship_assets.py "$apk"
+          sha256sum "$apk"
           unzip -Z1 "$apk" > "$RUNNER_TEMP/refuge-public-assets.txt"
           if grep -Eq '^assets/flutter_assets/personal_fonts/' "$RUNNER_TEMP/refuge-public-assets.txt"; then
             echo "::error::Personal font assets found in the public release"

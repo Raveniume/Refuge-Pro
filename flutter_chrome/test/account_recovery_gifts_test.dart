@@ -1,5 +1,6 @@
 // ignore_for_file: deprecated_member_use
 import 'package:flutter/cupertino.dart';
+import 'package:flutter/services.dart' show PlatformException;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:prism_ui/prism_ui.dart' as prism;
 import 'package:refuge_chrome/app_api.dart';
@@ -83,6 +84,7 @@ void main() {
     final messenger =
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
     final grants = <String>[];
+    var reads = 0;
     messenger.setMockMethodCallHandler(refugeApi, (call) async {
       if (call.method == 'tools.groups')
         return {
@@ -95,15 +97,23 @@ void main() {
             },
           ],
         };
-      if (call.method == 'tools.gifts')
+      if (call.method == 'tools.gifts') {
+        reads++;
         return {
           'items': [
-            {'id': '1', 'title': 'Fixture', 'calendar': true, 'claimed': false},
+            {
+              'id': 'gift-$reads',
+              'title': 'Fixture',
+              'calendar': true,
+              'claimed': false,
+            },
             {'id': '2', 'title': 'Done', 'claimed': true},
           ],
         };
+      }
       if (call.method == 'tools.claimGift') {
         grants.add(call.arguments['id']);
+        if (grants.length == 1) throw PlatformException(code: 'offline');
         return {'claimed': true, 'message': '已领取'};
       }
       return <String, dynamic>{};
@@ -131,7 +141,18 @@ void main() {
     await t.pumpAndSettle();
     await t.tap(find.text('领取').last);
     await t.pumpAndSettle();
-    expect(grants, ['1']);
+    expect(grants, ['gift-1']);
+    expect(find.text('刷新状态'), findsOneWidget);
+    await t.tap(find.text('刷新状态'));
+    await t.pumpAndSettle();
+    expect(reads, 2);
+    expect(grants, ['gift-1']);
+    await t.tap(find.text('领取'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('领取').last);
+    await t.pumpAndSettle();
+    expect(grants, ['gift-1', 'gift-2']);
+    expect(find.text('已领取'), findsNWidgets(2));
     expect(find.text('领取'), findsNothing);
   });
 }

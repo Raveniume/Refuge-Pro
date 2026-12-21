@@ -16,8 +16,7 @@ import java.nio.ByteOrder
 import java.util.concurrent.TimeUnit
 import kotlin.math.*
 
-/** Read only the geometry streams of the public OpenCTM v5 files. All buffers
- * are bounded. Compute normals on the source topology before uploading once to GL. */
+/** Packaged geometry is authoritative. Only optional paint references use the network. */
 internal object HoloMesh {
     private const val LIMIT = 16 * 1024 * 1024
     private val client by lazy {
@@ -77,12 +76,11 @@ internal object HoloMesh {
     @Synchronized
     private fun fleetIndex(context: Context): org.json.JSONObject {
         fleet?.let { return it }
-        return try {
-            context.assets.open("ships/fleet/index.json").bufferedReader().use { org.json.JSONObject(it.readText()) }
-        } catch (_: java.io.FileNotFoundException) { org.json.JSONObject() }.also { fleet = it }
+        return context.assets.open("ships/fleet/index.json").bufferedReader()
+            .use { org.json.JSONObject(it.readText()) }.also { fleet = it }
     }
 
-    // Optional personal assets. Inflate directly into GL-ready buffers in bounded
+    // Inflate directly into GL-ready buffers in bounded
     // chunks. Neither CTM reconstruction nor a second copy of a capital ship is needed.
     private fun packed(context: Context, id: Int): Geometry? {
         val key = fleetIndex(context).optString(id.toString())
@@ -111,11 +109,7 @@ internal object HoloMesh {
 
     private fun textured(context: Context,id: Int): Model? {
         if (id !in 162..164) return null
-        val imported = HerculesPack.installed(context)
-        val stream = try { imported?.let { File(it,"$id.uvmesh").inputStream() }
-            ?: context.assets.open("ships/$id.uvmesh") }
-            catch (_: java.io.FileNotFoundException) { return null }
-        val geo = stream.use { source ->
+        val geo = context.assets.open("ships/$id.uvmesh").use { source ->
             val input = java.io.DataInputStream(source)
             fun int() = Integer.reverseBytes(input.readInt())
             require(int() == 0x31565552) // RUV1
@@ -142,7 +136,7 @@ internal object HoloMesh {
             CompletableFuture.supplyAsync<Bitmap?>({
                 val opts = BitmapFactory.Options().apply { inSampleSize = if (lowRam) 2 else 1 }
                 val name = "hercules_$layer.webp"
-                (imported?.let { File(it,name).inputStream() } ?: context.assets.open("ships/$name"))
+                context.assets.open("ships/$name")
                     .use { BitmapFactory.decodeStream(it,null,opts) }
             },paintPool)
         }
@@ -152,24 +146,10 @@ internal object HoloMesh {
     private val paintPool = Executors.newFixedThreadPool(2)
     private var recent: SoftReference<Pair<Int,Model>>? = null
 
-    // A speculative fetch must never occupy the GL queue or both download lanes.
+    // Prepare the packaged model off the GL queue.
     private val downloads = Executors.newFixedThreadPool(2)
     private val pending = mutableMapOf<Int, CompletableFuture<Model>>()
-    private val decodeLock = Any()
     private var requested = 0
-
-    @Synchronized
-    fun invalidateHercules() {
-        if (recent?.get()?.first in 162..164) recent = null
-        for (id in 162..164) pending.remove(id)
-    }
-
-    fun warm(context: Context, id: Int, metered: Boolean): Boolean {
-        if (metered && fleetIndex(context).length() == 0 &&
-            !(id in 162..164 && HerculesPack.installed(context) != null)) return false
-        load(context,id)
-        return true
-    }
 
     @Synchronized
     fun load(context: Context, id: Int): CompletableFuture<Model> {
@@ -193,9 +173,7 @@ internal object HoloMesh {
     private fun read(context: Context, id: Int): Model {
         textured(context,id)?.let { return it }
         val gallery = ShipGallery.read(context)
-        val url = gallery.model(id).getString("url")
-        require(id > 0 && (url.startsWith("https://media.robertsspaceindustries.com/") ||
-            url.startsWith("https://robertsspaceindustries.com/media/")) && url.endsWith(".ctm"))
+        val geometry = packed(context,id) ?: requireNotNull(local(context,id)) { "Missing packaged hull $id" }
         val directory = File(context.cacheDir, "ship-mesh").apply { mkdirs() }
         fun cached(key: String, uri: String, limit: Int, seconds: Long): ByteArray {
             val file = File(directory,"v4-$id-$key-" + uri.hashCode())
@@ -205,12 +183,11 @@ internal object HoloMesh {
             try { tmp.writeBytes(bytes); tmp.renameTo(file) } finally { tmp.delete() }
             return bytes
         }
-        val offline = packed(context,id) ?: local(context,id)
         val sources = listOf("top","side").map { angle ->
             CompletableFuture.supplyAsync({
                 fun fetch(small: Boolean): Bitmap? {
                     val link = gallery.modelPaint(id,angle,small) ?: return null
-                    if (offline != null && context.getSystemService(android.net.ConnectivityManager::class.java)
+                    if (context.getSystemService(android.net.ConnectivityManager::class.java)
                             .isActiveNetworkMetered && !File(directory,"v4-$id-$angle-" + link.hashCode()).isFile) return null
                     val bytes = cached(angle,link,6*1024*1024,if (small) 4 else 6)
                     val opts = BitmapFactory.Options().apply { inJustDecodeBounds=true }
@@ -223,23 +200,12 @@ internal object HoloMesh {
                 runCatching { fetch(false) }.getOrNull() ?: runCatching { fetch(true) }.getOrNull()
             },paintPool)
         }
-        val geo = offline ?: run {
-            try {
-                val data = cached("model",url,LIMIT,42)
-                // Bound the peak memory used by CTM expansion and normal reconstruction.
-                synchronized(decodeLock) { decode(data) }
-            }
-            catch (failure: Exception) {
-                File(directory,"v4-$id-model-" + url.hashCode()).delete()
-                throw failure
-            }
-        }
         var space = 0L
         directory.listFiles()?.sortedByDescending { it.lastModified() }?.forEach {
             space += it.length()
             if (!it.name.endsWith(".tmp") && (space > 96L*1024*1024 || !it.name.startsWith("v4-"))) it.delete()
         }
-        return Model(geo,sources)
+        return Model(geometry,sources)
     }
 
     internal fun decode(bytes: ByteArray): Geometry {

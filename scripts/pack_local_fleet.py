@@ -1,5 +1,5 @@
-"""Prepare the optional private offline fleet from the validated ModelReviewTest exports.
-Requires numpy and moderngl. Assets stay in the ignored personal build variant.
+"""Prepare the bundled offline fleet from the validated ModelReviewTest exports.
+Requires numpy and moderngl. Only the runtime assets belong in the Android source set.
 """
 import gzip
 import hashlib

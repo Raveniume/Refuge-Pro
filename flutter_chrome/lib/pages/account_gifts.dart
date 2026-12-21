@@ -8,7 +8,7 @@ class _GiftPage extends StatefulWidget {
 
 class _GiftPageState extends State<_GiftPage> {
   List<RecordMap> offers = const [];
-  final results = <String, String>{};
+  final results = <String, ({bool claimed, String message})>{};
   String? pending, message;
   bool loading = false, needsLogin = false;
   String calendarUrl = '';
@@ -57,13 +57,25 @@ class _GiftPageState extends State<_GiftPage> {
         return;
       setState(() => pending = id);
       final response = await appMap('tools.claimGift', {'id': id});
-      if (mounted) results[id] = field(response, 'message');
+      if (mounted) {
+        final claimed = response['claimed'] == true;
+        results[id] = (
+          claimed: claimed,
+          message: claimed && item['calendar'] == true
+              ? '已领取'
+              : field(response, 'message'),
+        );
+      }
     } catch (e) {
       if (mounted) {
-        results[id] = e is PlatformException && e.code == 'rsi_session_expired'
-            ? '请重新登录 RSI'
-            : 'RSI 未确认领取结果';
-        if (e is PlatformException && e.code == 'rsi_session_expired') {
+        final expired =
+            e is PlatformException && e.code == 'rsi_session_expired';
+        results[id] = (
+          claimed: false,
+          message: expired ? '请重新登录 RSI' : '请刷新礼物列表',
+        );
+        if (expired) {
+          needsLogin = true;
           const SessionReadStatus(expired: true).dispatch(context);
         }
       }
@@ -74,7 +86,9 @@ class _GiftPageState extends State<_GiftPage> {
 
   Widget row(RecordMap gift) {
     final id = field(gift, 'id');
-    final result = gift['claimed'] == true ? '已领取' : results[id];
+    final result = results[id];
+    final claimed = gift['claimed'] == true || result?.claimed == true;
+    final enabled = pending == null && !loading;
     return DataRowItem(
       field(gift, 'title'),
       leading: Icon(
@@ -82,15 +96,19 @@ class _GiftPageState extends State<_GiftPage> {
             ? CupertinoIcons.calendar
             : CupertinoIcons.gift,
       ),
-      subtitle: result,
-      trailing: result != null || needsLogin
+      subtitle: gift['claimed'] == true ? '已领取' : result?.message,
+      trailing: claimed || needsLogin
           ? null
           : pending == id
           ? const CupertinoActivityIndicator()
           : CupertinoButton(
               padding: const EdgeInsets.symmetric(horizontal: 8),
-              onPressed: pending == null && !loading ? () => claim(gift) : null,
-              child: const RefugeText('领取'),
+              onPressed: !enabled
+                  ? null
+                  : result == null
+                  ? () => claim(gift)
+                  : load,
+              child: RefugeText(result == null ? '领取' : '刷新状态'),
             ),
     );
   }

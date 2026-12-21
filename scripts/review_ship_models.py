@@ -51,7 +51,7 @@ def sources(models, personal):
 
 def packed_sources(models):
     """Check the same quantized vertices, normals, occlusion and triangles sent to GLES."""
-    directory = ROOT / 'app/build/generated/personalAssets/ships/fleet'
+    directory = ROOT / 'app/src/main/assets/ships/fleet'
     groups = {}
     for model in models:
         key = hashlib.sha256(model['url'].encode()).hexdigest()[:18]

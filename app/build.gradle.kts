@@ -101,7 +101,7 @@ android {
     }
 
     if (providers.gradleProperty("personalFonts").orNull == "true") {
-        sourceSets.getByName("personal").assets.directories.add(layout.buildDirectory.dir("generated/personalAssets").get().asFile.path)
+        sourceSets.getByName("personal").assets.directories.add(layout.buildDirectory.dir("generated/personalFonts").get().asFile.path)
     }
 
     packaging {

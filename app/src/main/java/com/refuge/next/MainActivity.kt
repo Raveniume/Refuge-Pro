@@ -63,7 +63,6 @@ class MainActivity : FlutterFragmentActivity() {
                             view.prepare(arg("id").toInt(),arg("color").toInt(),arg("aspect").toFloat())
                             result.success(null)
                         }
-                        "terminal.model.invalidate" -> { view.trimIdle(); result.success(null) }
                         "terminal.model" -> view.open(arg("id").toInt(),arg("color").toInt(),arg("aspect").toFloat(),result)
                         "terminal.model.turn" -> {
                             view.rotate(arg("texture").toLong(),arg("yaw").toFloat(),arg("pitch").toFloat(),arg("zoom").toFloat(),arg("aspect").toFloat(),

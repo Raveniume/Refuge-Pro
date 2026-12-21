@@ -946,15 +946,17 @@ class RsiAuthDataSource(context: Context) : RsiAuthRepository, CatalogCartGatewa
         return response.getJSONObject("data")
     }
 
-    internal suspend fun submitGift(query: String, variables: JSONObject, generation: Long): JSONObject {
+    internal suspend fun submitGift(query: String, variables: JSONObject, generation: Long,
+        page: String? = null): JSONObject {
         // promotionalCode.validate can award a gift even though the API labels it a query.
         giftStatus(IDENTITY, JSONObject(), generation)
         val active = session() ?: throw RsiWebSessionExpired()
         check(active.generation == generation) { "账户已切换" }
         val result = mutationPost("graphql", JSONObject().put("query", query).put("variables", variables),
-            accountSnapshotKey(active.email), "account/pledges", generation)
+            accountSnapshotKey(active.email), page?.let { officialEventPage(it).removePrefix(BASE_URL) }
+                ?: "account/pledges", generation)
         check(session()?.generation == generation) { "账户已切换" }
-        check((result.optJSONArray("errors")?.length() ?: 0) == 0) { "RSI 未确认领取结果" }
+        if ((result.optJSONArray("errors")?.length() ?: 0) != 0) throw java.io.IOException("请刷新礼物列表")
         return result.getJSONObject("data")
     }
 

@@ -15,7 +15,7 @@ internal fun hullMeasurements(name: String): List<Double>? = when (
     else -> null
 }
 
-/** Only the index is bundled. An artwork URL is never an RSI account request. */
+/** Geometry is bundled. An artwork URL is never an RSI account request. */
 internal class ShipGallery(private val catalog: JSONObject, private val art: JSONObject, editions: JSONObject = JSONObject(), holo: JSONObject = JSONObject()) {
     private fun key(value: String) = shipAlias(value).filter(Char::isLetterOrDigit)
     private val edition = Regex("""(?i)\b(?:best[ -]in[ -]show|bis|showdown)\b""")

@@ -71,20 +71,14 @@ python scripts/store_frames.py compare inventory-final inventory-tuned
 
 安装应用后运行 `python scripts/install-local-typefaces.py "<简体、繁体 TTF 所在的目录>"`。脚本用 Python fontTools 校正本地工作副本的字重，使用 ADB 写入应用私有目录。应用逐个校验 SHA-256 后原子切换字体包。应用下次启动生效。覆盖安装 APK 保留字体；清除应用数据或卸载后需重新安装。物理设备可传入 `--serial <设备序列号>`。字体文件由设备持有人提供；仓库和公开 APK 仅包含加载逻辑。未安装字体时使用系统回退字体。
 
-## 个人版离线几何
+## 内置舰船几何
 
-先用 ModelReviewTest 生成当前公开目录对应的解码网格，放在 `qa/current/meshcheck/`。有本地材质烘焙的船优先使用 `scripts/bake_local_ship.py` 的产物。运行 `python scripts/pack_local_fleet.py` 可将剩下的网格按来源去重，烘焙遮蔽并写入忽略提交的 `app/build/generated/personalAssets/ships/fleet/`。该步骤需要 NumPy、ModernGL 和可用的本机 OpenGL 上下文。运行 `python scripts/review_ship_models.py --fleet` 检查压缩数据和六个视角，然后按上节构建个人版。构建脚本会在离线目录存在时校验每个舰船编号的来源与文件。清理 Gradle 产物后需要重新生成。
+所有变体直接使用 Git 跟踪的 `app/src/main/assets/ships/`。常规构建不需要本机解包文件。原始 FBX、GLB、CTM、贴图输入和个人字体不进仓库。更新模型时先处理特定船型，再用 `python scripts/pack_local_fleet.py` 根据 `holoviews.json` 补齐其余条目。该工具读取 ModelReviewTest 输出的 `qa/current/meshcheck/` 网格，依赖 NumPy、ModernGL 和本机 OpenGL。按来源复用相同网格，在压缩前烘焙遮蔽。更新同一来源的网格时先检查已有的 pack 文件，确认旧产物后再重新生成。用 `python scripts/review_ship_models.py --fleet` 查看六个方向。
 
-公开版保留按需下载，不打包上述模型或个人字体。个人版仅几何可离线，附加视图纹理仍取自缓存或网络。材质缺少底面来源时，使用侧面、原始法线与遮蔽信息着色。
+构建后使用 `python scripts/verify_ship_assets.py <APK>`。验证脚本逐项核对 3D 目录、型号映射、网格和材质的摘要。安卓打包时会展开 .mesh.gz 及 .uvmesh.gz。CI 在签名后检查正式 APK，个人版和 review 使用同样的检查。运行时所有舰船几何直接来自 APK，部分涂装参考图从缓存或网络读取。
 
 ## 大力神和透明玻璃
 
-个人构建可在打包通用舰队前执行 `python scripts/bake_hercules.py "<FBX 及贴图目录>" "<A2 含座舱的 GLB>"`。使用独立的 Python 进程，需要 bpy、NumPy、Pillow、SciPy。输入为 hercules.fbx、hercules_BaseColor.png、hercules_Normal.png、hercules_MaskMap.png。同一份 FBX 仅作为大力神三型的共同外壳。A2 的源场景可由 StarBreaker 的 `entity export CRUS_Starlifter_A2 herculesCab.glb --no-lights --materials colors --lod 1` 生成，保留驾驶舱。RUV1 按 28 字节存储顶点，包含位置、法线、底色、UV 与含方向符号的切线。风挡索引排在最后，在实体物件后单独绘制。贴图复用同一份资源。
+重新烘焙时可在打包通用舰队前执行 `python scripts/bake_hercules.py "<FBX 及贴图目录>" "<A2 含座舱的 GLB>"`。使用独立的 Python 进程，需要 bpy、NumPy、Pillow、SciPy。输入为 hercules.fbx、hercules_BaseColor.png、hercules_Normal.png、hercules_MaskMap.png。同一份 FBX 仅作为大力神三型的共同外壳。A2 的源场景可由 StarBreaker 的 `entity export CRUS_Starlifter_A2 herculesCab.glb --no-lights --materials colors --lod 1` 生成，保留驾驶舱。RUV1 按 28 字节存储顶点，包含位置、法线、底色、UV 与含方向符号的切线。风挡索引排在最后，在实体物件后单独绘制。贴图复用同一份资源。
 
-旧版烘焙模型可重跑 `bake_local_ship.py` 生成同编号的 .panes 表，使用该脚本保留的玻璃颜色识别透明三角形。构建后执行 `python scripts/review_ship_models.py --personal` 检查自备模型的六视角和法线。所有输入、贴图和生成物仅供本机使用。
-
-## 离线模型包
-
-生成私人版大力神三型后，执行 `python scripts/package_hercules.py`，在忽略提交的 `app/build/outputs/models/` 中得到 `Hercules-HD.zip`。源码仅保留六个解压后文件的 SHA-256 清单。更新源文件后须重新生成清单并测试相应构建。不要将压缩包、原始模型、贴图或游戏文件加入公开仓库或 Release。
-
-公开签名版在设置中通过系统文档选择器打开自备包，不需要存储权限。只解出清单内名称，限制归档与各文件体积，六项都通过校验后再发布到应用私有目录。导入失败保留原数据。自用版已包含文件时显示已安装。
+旧版烘焙模型可重跑 `bake_local_ship.py` 生成同编号的 .panes 表，使用该脚本保留的玻璃颜色识别透明三角形。构建后执行 `python scripts/review_ship_models.py --personal` 检查自备模型的六视角和法线。仅提交运行时网格、玻璃索引和处理后的材质。
