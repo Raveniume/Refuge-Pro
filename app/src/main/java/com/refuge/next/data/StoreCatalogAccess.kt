@@ -1,6 +1,6 @@
 package com.refuge.next.data
 
-internal class StoreIdentityUnconfirmed : IllegalStateException("官网商店账户未确认")
+internal class StoreIdentityUnconfirmed : IllegalStateException("无法读取商店账户")
 
 internal data class StoreCatalogLogin(val owner: String, val generation: Long) {
     val key = "$owner:$generation"

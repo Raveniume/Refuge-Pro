@@ -70,17 +70,17 @@ internal class StoreUiBridge(private val data: RefugeData) {
             if (excerpt.isNullOrBlank()) item else item.copy(description = excerpt)
         } else item
         if (chinese) verifiedStoreTranslation(storeTranslations, current)?.let { return ProductCopy(it) }
-        val translated = storeProductCopy(current, reference, null, data.translation::translate, chinese)
+        val translated = storeProductCopy(current, reference, null, data.translation::translate, chinese, translatePassage = data.translation::translatePassage)
         current.paintIdentity()?.let { paint ->
             if (verifiedStorePaint(current) != null || translated.heading == "商品介绍" &&
                 (!chinese || translated.text.any { it in '㐀'..'鿿' })) return translated
             val livery = data.terminal.paintForStore(paint) ?: return translated
-            return storeProductCopy(current, reference, null, data.translation::translate, chinese, livery)
+            return storeProductCopy(current, reference, null, data.translation::translate, chinese, livery, translatePassage = data.translation::translatePassage)
         }
         val model = current.singleModel() ?: return translated
         if (translated.text.isNotBlank() && (!chinese || translated.text.any { it in '㐀'..'鿿' })) return translated
         val match = data.terminal.vehicleForStore(model, chinese) ?: return translated
-        return storeProductCopy(current, reference, match, data.translation::translate, chinese)
+        return storeProductCopy(current, reference, match, data.translation::translate, chinese, translatePassage = data.translation::translatePassage)
     }
 
     private suspend fun offerDetails(id: String): Map<String, Any?> {

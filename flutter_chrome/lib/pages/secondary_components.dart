@@ -795,3 +795,27 @@ class _PickerState extends State<_Picker> {
     );
   }
 }
+
+/// Keep the layout and hit region stable while the fill grows into place.
+class MeterEntrance extends StatelessWidget {
+  const MeterEntrance({super.key, required this.child, this.vertical = false});
+  final Widget child;
+  final bool vertical;
+  @override
+  Widget build(BuildContext context) {
+    if (MediaQuery.disableAnimationsOf(context)) return child;
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0.0, end: 1.0),
+      duration: const Duration(milliseconds: 620),
+      curve: Curves.easeOutCubic,
+      child: child,
+      builder: (_, value, body) => Transform.scale(
+        alignment: vertical ? Alignment.bottomCenter : Alignment.centerLeft,
+        scaleX: vertical ? 1 : value,
+        scaleY: vertical ? value : 1,
+        transformHitTests: false,
+        child: body,
+      ),
+    );
+  }
+}

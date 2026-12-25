@@ -138,6 +138,7 @@ class ProductionTranslationRepository(context: Context, private val onUpdated: (
     }
 
     override fun translate(value: String): String = (downloaded ?: saved).translator.translate(value)
+    internal fun translatePassage(value: String): String = (downloaded ?: saved).translator.translatePassage(value)
     override fun translateGameItem(value: String): String = (downloaded ?: saved).translator.translateGameItem(value)
 
     private fun loadMap(context: Context, path: String): Map<String, String> = runCatching {
@@ -189,6 +190,9 @@ internal class LegacyNameTranslator(
         templates to finishes
     }
 
+    // Free text may contain both "to" and "special-edition". Never apply SKU rules here.
+    internal fun translatePassage(value: String): String = translations[normalize(value)] ?: value
+
     private fun catalogName(key: String): String? {
         translations[key]?.let { return it }
         if (key.length > 110) return null
@@ -220,7 +224,7 @@ internal class LegacyNameTranslator(
         catalogName(normalized)?.let { return it }
         gameShipNames[compactIdentifier(normalized)]?.let { return it }
         val translated = normalized.split(" - ").joinToString(" - ") { part ->
-            if (part.contains(" to ", true) && part.contains("Edition", true)) translateUpgradePart(part)
+            if (part.contains(" to ", true) && upgradeEdition.containsMatchIn(part)) translateUpgradePart(part)
             else part.split(" \u00b7 ").joinToString("  ") { segment ->
                 catalogName(segment) ?: segment.split(" / ").joinToString(" / ") { term ->
                     catalogName(term) ?: term
@@ -303,7 +307,7 @@ internal class LegacyNameTranslator(
         val whitespace = Regex("\\s+")
         val shipNamePrefix = Regex("(?i)^event_shipname_")
         val itemNamePrefix = Regex("(?i)^itemname_")
-        val upgradeEdition = Regex("(?i)\\s*(Warbond|Standard) Edition\\s*")
+        val upgradeEdition = Regex("(?i)\\s+(Warbond|Standard) Edition\\s*$")
         val upgradeSeparator = Regex("(?i)\\s+to\\s+")
         val shipManufacturer = Regex("(?i)\\b(Banu|Drake|Crusader|Argo|Esperia|CNOU|Aegis|Anvil|RSI)\\b")
         val corrections = mapOf(

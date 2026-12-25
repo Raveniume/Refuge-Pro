@@ -21,21 +21,33 @@ internal fun section(title: String, rows: List<Pair<String, Any?>>) = mapOf("tit
     "rows" to rows.filter { it.second != null && it.second.toString().isNotBlank() }.map { mapOf("label" to it.first, "value" to it.second.toString()) })
 internal fun <T> List<T>.page(a: Args) = drop(a.int("offset").coerceAtLeast(0)).take(a.int("limit", 40).coerceIn(1, 120))
 
+private val embeddedStats = mapOf(
+    "射速" to "射速", "Rate of Fire" to "射速", "Rate of fire" to "射速",
+    "有效射程" to "有效射程", "Effective Range" to "有效射程", "Effective range" to "有效射程",
+    "弹匣容量" to "弹匣容量", "弹夹容量" to "弹匣容量", "Magazine Size" to "弹匣容量", "Magazine Capacity" to "弹匣容量",
+)
+
 /** The game description often starts with labelled specifications before its prose. */
 internal fun terminalIntroduction(description: String): Pair<List<Pair<String, String>>, String> {
-    val labels = setOf("制造商", "厂商", "物品类型", "类型", "尺寸", "等级", "分类", "Manufacturer", "Item type", "Item Type", "Type", "Size", "Grade", "Class")
+    val labels = setOf("制造商", "厂商", "物品类型", "类型", "尺寸", "等级", "分类", "类别", "附件", "可搭载附件", "Manufacturer", "Item type", "Item Type", "Type", "Size", "Grade", "Class") + embeddedStats.keys
     val lines = description.trim().lines()
     val facts = mutableListOf<Pair<String, String>>()
-    for (line in lines) {
+    // Translations may separate type, ammunition and attachments with blank lines.
+    // Stop at the first prose line and preserve all subsequent paragraphs verbatim.
+    for ((index, line) in lines.withIndex()) {
+        if (line.isBlank()) continue
         val split = line.indexOfAny(charArrayOf(':', '：'))
-        if (split <= 0 || line.substring(0, split).trim() !in labels) break
+        if (split <= 0 || line.substring(0, split).trim() !in labels)
+            return facts to lines.drop(index).joinToString("\n").trim()
         facts += line.substring(0, split).trim() to line.substring(split + 1).trim()
     }
-    return facts to lines.drop(facts.size).joinToString("\n").trim()
+    return facts to ""
 }
 
 internal class SecondaryUiBridge(private val data: RefugeData) {
     private val illustrations by lazy { ShipGallery.read(data.context) }
+    private val acquisition by lazy { Acquisition(data.context) }
+    private val armory by lazy { WeaponViews(data.context) }
     private val charts by lazy { ShipCharts(data.context) }
     private val knowledge by lazy { KnowledgeUiBridge(data) }
     private val erkul by lazy { ErkulUiBridge(data) }
@@ -50,10 +62,10 @@ internal class SecondaryUiBridge(private val data: RefugeData) {
             if (route?.type() == java.net.Proxy.Type.HTTP && address != null)
                 "PROXY ${address.hostString}:${address.port}" else null
         }
+        "terminal.weaponPreview" -> withContext(Dispatchers.IO) { armory.preview(a.string("id")) }
         "terminal.warmModel" -> {
             val id = a.int("id")
-            if (id > 0) HoloMesh.load(data.context, id)
-            id > 0
+            id > 0 && HoloMesh.warm(data.context, id)
         }
         "terminal.gallery" -> illustrations.gallery(data.translation::translate)
         "terminal.region" -> withContext(Dispatchers.IO) {
@@ -91,7 +103,7 @@ internal class SecondaryUiBridge(private val data: RefugeData) {
             val id = a.string("id")
             val detail = if (a.string("input").isBlank()) data.tools.detail(id) else data.tools.query(id, a.string("input"))
             mapOf("title" to data.tools.groups().flatMap { it.second }.firstOrNull { it.id == id }?.title,
-                "sections" to listOf(section("", detail.rows)), "externalUrl" to detail.externalUrl)
+                "sections" to listOf(section("", detail.rows.filterNot { it.first == "账户变更" || it.first == "外部跳转" })), "externalUrl" to detail.externalUrl)
         }
         "settings.checkUpdate" -> {
             val release = updater.latestRelease()
@@ -138,7 +150,7 @@ internal class SecondaryUiBridge(private val data: RefugeData) {
             wikiRows.filterNot { it.isWikeloEdition() } to erkulIndex.await()
         }
         val directory = canonicalDirectory(wiki)
-        val rows = if (catalog == null) directory else directory + additionalErkulEquipment(directory, catalog)
+        val rows = if (catalog == null) directory else directory.map(catalog::currentEquipment) + additionalErkulEquipment(directory, catalog)
         if (detail) {
             val key = a.string("id")
             val source = rows.firstOrNull { it.id == key } ?: wiki.firstOrNull { it.id == key } ?: rows.singleOrNull { it.className?.equals(key, true) == true }
@@ -146,7 +158,9 @@ internal class SecondaryUiBridge(private val data: RefugeData) {
             val canHaveShops = source.category !in setOf(TerminalCategory.VEHICLES, TerminalCategory.PERSONAL, TerminalCategory.ATTACHMENTS)
             val (record, shops) = coroutineScope {
                 val snapshot = async { if (canHaveShops) repo.prices(refresh) else null }
-                val record = if (a["cacheOnly"] == true || wiki.none { it.id == source.id }) source else data.terminal.detail(source)
+                val raw = wiki.firstOrNull { it.id == source.id }
+                val remote = if (a["cacheOnly"] == true || raw == null) source else data.terminal.detail(raw)
+                val record = catalog?.currentEquipment(remote) ?: remote
                 record to snapshot.await()
             }
             val item = record.localizedNames(chinese, data.translation)
@@ -175,11 +189,35 @@ internal class SecondaryUiBridge(private val data: RefugeData) {
             (chartData?.get("capacity") as? Int)?.let { defaults["货舱容量"] = "$it SCU" }
             val specs = wikiReferenceSections(item, overview, part?.let(::erkulComponentRows).orEmpty(), defaults)
             val equipmentRows = factoryEquipmentFor(record, directory, catalog, chinese, data.translation, data.context)
+            val loot = if (visuals == null) acquisition.record(record) else null
+            val falloff = loot?.optJSONArray("falloff")?.let { curve ->
+                (0 until curve.length()).map { curve.getDouble(it) }
+            }
+            val weapon = armory.view(record)
+            fun family(v: TerminalItem) = armory.family(v) ?: gunFamily(v)
+            val group = family(record)
+            val skins = if (group == null) emptyList() else directory.filter { family(it)==group && !it.className.orEmpty().endsWith("_test_inf_ammo") }
+                .sortedBy { it.className?.lowercase()!=group }.map { skin ->
+                    val named = skin.localizedNames(chinese,data.translation)
+                    mapOf("id" to skin.id,"name" to named.name,"selected" to (skin.id==record.id),
+                        "rendered" to (armory.family(skin)!=null),
+                        "imageUrl" to (skin.imageUrl ?: "https://cdn2.flowcld.com/uifimages/${skin.id}.png?size=preview"))
+                }
+            val plans = if (visuals != null) emptyList() else
+                TerminalKnowledgeRepository.shared(data.context).blueprintFor(item.className.orEmpty()).map {
+                    mapOf("id" to it.optLong("id").toString(),"name" to it.blueprintTitle(chinese),
+                        "imageUrl" to it.optString("thumbnailUrl"))
+                }
+            val places = if (loot == null) emptyList() else acquisition.groups(loot,chinese,data.translation::translate,quotes.isEmpty())
+                .map { group -> mapOf("title" to group.name,"rows" to group.rows.map {
+                    mapOf("label" to it.first, "value" to it.second)
+                }) }
             return mapOf("id" to item.id, "originalName" to source.wikiName(false), "title" to item.wikiName(chinese), "description" to prose,
                 "rating" to rating?.label(data.settings.load().english), "size" to (item.size ?: part?.number("size")?.toInt()),
                 "imageUrl" to if (record.category == TerminalCategory.VEHICLES) illustrations.hero(record) else item.imageUrl,
                 "category" to item.category.name, "images" to item.imageUrls,
-                "visuals" to visuals,
+                "visuals" to visuals, "weaponView" to weapon,
+                "lowestPrice" to overview.firstOrNull { it.first == "游戏内最低价" || it.first == "游戏内价格" }?.second,
                 "charts" to chartData,
                 "variants" to if (variants.size <= 1) emptyList() else variants.map {
                     mapOf("id" to it.id, "name" to it.variantLabel(!data.settings.load().english),
@@ -192,13 +230,17 @@ internal class SecondaryUiBridge(private val data: RefugeData) {
                 }.map { mapOf("id" to it.id, "name" to if (chinese) data.translation.translate(it.title) else it.title,
                     "imageUrl" to it.imageUrl, "price" to formatHangarCents(it.priceCents),
                     "paint" to (it.category == StoreCategory.PAINTS)) },
-                "className" to item.className, "source" to "Star Citizen Wiki",
-                "hasShopTab" to (canHaveShops || quotes.isNotEmpty()),
+                "className" to item.className, "source" to if (part == null) "Star Citizen Wiki" else "Erkul",
+                "version" to item.sourceVersion,
+                "hasShopTab" to (canHaveShops || quotes.isNotEmpty() || places.isNotEmpty() || plans.isNotEmpty()),
+                "skins" to skins, "plans" to plans, "falloff" to falloff,
+                "acquisition" to places, "lootVersion" to loot?.let { acquisition.version },
                 "finderUrl" to if (canHaveShops) erkulFinderUrl(part?.optString("className") ?: item.className) else null,
                 "shopSections" to quotes,
                 "sections" to specs.mapNotNull { group ->
                     val fields = (group["rows"] as List<*>).filterNot { row ->
                         val label = (row as Map<*, *>)["label"]
+                        (falloff != null && label in listOf("物理初始伤害","物理衰减起点","物理最低伤害","最低物理伤害","每米衰减","伤害衰减")) ||
                         (rating != null && (label in setOf("厂商","分类","等级","规格","类别") ||
                             label == "尺寸" && (item.size != null || part?.number("size") != null))) ||
                         (visuals?.get("dimensions") != null && label in listOf("长度","宽度","高度")) ||
@@ -207,7 +249,11 @@ internal class SecondaryUiBridge(private val data: RefugeData) {
                     (group + ("rows" to fields)).takeIf { fields.isNotEmpty() }
                 })
         }
-        val subset = rows.filter { cat == null || it.category == cat }
+        val filtered = rows.filter { cat == null || it.category == cat }.filterNot {
+            it.category == TerminalCategory.PERSONAL && (it.className == "vlk_spewgun_ballistic_reference" ||
+                it.className.orEmpty().endsWith("_test_inf_ammo"))
+        }
+        val subset = if (catalog == null) filtered else currentCatalogRows(filtered, catalog.version)
         val english = data.settings.load().english
         val ratings = if (!equipment) emptyMap() else buildMap {
             for (row in subset) {
@@ -228,13 +274,14 @@ internal class SecondaryUiBridge(private val data: RefugeData) {
         val filters = a["filters"] as? Map<*, *>
         val constraint = if (equipment) RatingQuery(a.string("query")) else null
         val query = constraint?.words ?: BilingualQuery(a.string("query"))
-        val visible = subset.filter { item ->
+        val matches = subset.filter { item ->
             (constraint?.rating == null || constraint.rating == ratings[item.id]) &&
             keys.all { k -> filters?.get(k).let { it == null || it == "" || facet(item,k) == it } } &&
                 (query.empty || item.localizedNames(true, data.translation).let { translated ->
                     query.matches(listOf(item.wikiName(false), item.wikiName(true), item.name, item.className, item.manufacturer, translated.name, translated.manufacturer, ratings[item.id]?.terms, item.size?.let { "S$it" }) + item.tags + translated.tags)
                 })
         }.sortedWith(if (a["descending"] == true) compareByDescending { it.name } else compareBy { it.name })
+        val visible = if (cat == TerminalCategory.PERSONAL) displayWeaponRows(matches) else matches
         return mapOf("rows" to visible.page(a).map { original ->
             val it = original.localizedNames(chinese, data.translation)
             mapOf("id" to it.id, "name" to it.wikiName(chinese), "manufacturer" to it.manufacturer,
@@ -282,6 +329,11 @@ internal fun wikiReferenceSections(item: TerminalItem, overview: List<Pair<Strin
             "每发伤害" -> "单发伤害"
             "弹道射程" -> "射程"
             "制造商", "Manufacturer" -> "厂商"
+            "Size" -> "尺寸"
+            "类别" -> if (item.category == TerminalCategory.PERSONAL && overview.any { it.first == "分类" &&
+                (it.second == value || (it.second == "实弹" && value == "Ballistic") || (it.second == "能量" && value == "Energy"))
+            }) return else label
+            "Grade" -> "等级"
             "Item type", "物品类型" -> "类型"
             "索赔时间" -> "理赔时间"
             "加快索赔" -> "加急时间"
@@ -307,7 +359,7 @@ internal fun wikiReferenceSections(item: TerminalItem, overview: List<Pair<Strin
         "爆发 DPS" -> "原厂火力"
         else -> "飞行性能"
     }, label, value)
-    for ((label,value) in overview) collect("资料",label,value)
+    for ((label,value) in overview) if (label !in embeddedStats) collect("资料",label,value)
     // Give matched LIVE weapon figures the same precedence as the fitting calculator.
     for ((label,value) in equipment) if (label in setOf("爆发 DPS","射程","单发伤害","射速","护盾容量","护盾回复"))
         collect("组件性能",label,value)
@@ -315,6 +367,8 @@ internal fun wikiReferenceSections(item: TerminalItem, overview: List<Pair<Strin
         collect(terminalGameGroup(label) ?: group.title,label,value)
     }
     for ((label,value) in equipment) collect("组件性能",label,value)
+    // Localized lore often embeds older numbers before the actual description.
+    for ((label,value) in overview) embeddedStats[label]?.let { collect("基本信息",it,value) }
     val order = listOf("资料", "生命与防护", "飞行性能", "姿态机动", "基本信息", "船员与载运", "燃料与量子航行", "原厂配置", "原厂组件", "信号与系统", "保险理赔", "物理属性", "舰船档案")
     val entries = if (item.category == TerminalCategory.VEHICLES)
         groups.entries.sortedBy { order.indexOf(it.key).takeIf { index -> index >= 0 } ?: order.size }

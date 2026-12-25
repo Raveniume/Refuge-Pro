@@ -7,6 +7,8 @@ import 'package:flutter/services.dart';
 import '../app_api.dart';
 import '../challenge_field.dart';
 import '../header_model.dart';
+import 'secondary_components.dart' show openPage;
+import 'network_diagnostics.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({
@@ -310,6 +312,11 @@ class _LoginPageState extends State<LoginPage> with WidgetsBindingObserver {
                         color: CupertinoColors.white,
                       )
                     : RefugeText(_verifying ? '验证' : '登录'),
+              ),
+              CupertinoButton(
+                onPressed: () =>
+                    openPage(context, const NetworkDiagnosticsPage()),
+                child: const RefugeText('网络诊断'),
               ),
               if (widget.onCancel != null)
                 CupertinoButton(

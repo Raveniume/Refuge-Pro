@@ -257,7 +257,7 @@ class RsiLiveCcuPurchaseRepository(
                     (sku.optBoolean("unlimitedStock", false) || sku.optInt("availableStock", 0) > 0)) { "该版本当前不可售" }
                 val price = sku.opt("upgradePrice") as? Number ?: error("RSI 未返回升级差价")
                 check(price.toDouble() > 0 && price.toDouble() == price.toInt().toDouble()) { "RSI 升级差价无效" }
-                val terms = upgradePriceTerms(response) ?: error("RSI 未确认报价的币种或税费")
+                val terms = upgradePriceTerms(response) ?: error("报价缺少币种或税费，请刷新")
                 return UpgradePriceQuote(sourceShipId, targetShipId, skuId, price.toInt(), terms)
             }
         }
@@ -1494,13 +1494,10 @@ class WikiTerminalRepository(
     private val translation: TranslationRepository,
     private val fallback: TerminalRepository? = null,
 ) : TerminalRepository {
-    private val client = OkHttpClient.Builder().build()
+    private val client = OkHttpClient.Builder().recordNetwork().build()
     @Volatile private var lastSuccessful: List<TerminalItem> = emptyList()
     private val snapshotFile = File(context.filesDir, "terminal_items.json")
     private val wikiDetailDirectory = File(context.filesDir, "wiki-details").apply { mkdirs() }
-    private val snapshotLoad = CoroutineScope(SupervisorJob() + Dispatchers.IO).async {
-        readTerminalSnapshot().also { if (it.isNotEmpty()) lastSuccessful = it }
-    }
     private val refresh = RepositoryRefresh<List<TerminalItem>>(minimumIntervalMillis = 1_000L)
 
     private data class Dataset(
@@ -1519,6 +1516,15 @@ class WikiTerminalRepository(
         Dataset(TerminalCategory.POWER_PLANTS, "vehicle-items", "PowerPlant"),
         Dataset(TerminalCategory.QUANTUM_DRIVES, "vehicle-items", "QuantumDrive"),
     )
+
+    private val snapshotLoad = CoroutineScope(SupervisorJob() + Dispatchers.IO).async {
+        readTerminalSnapshot().ifEmpty {
+            val root = context.assets.open("data/wiki_directory.json").bufferedReader().use { JSONObject(it.readText()) }
+            datasets.flatMap { dataset ->
+                root.objects(dataset.type ?: dataset.endpoint).mapNotNull { terminalItem(it,dataset.category) }
+            }
+        }.also { if (it.isNotEmpty()) lastSuccessful = it }
+    }
 
     // The terminal is opened infrequently and its public datasets are large.
     // Do not start eight paginated requests while the application is booting;
@@ -1603,17 +1609,9 @@ class WikiTerminalRepository(
                 val entry = root.optJSONObject("data") ?: error("${dataset.endpoint} 详情为空")
                 val remote = terminalItem(entry, item.category, fullPorts = true) ?: error("${dataset.endpoint} 详情无法解析")
                 require(remote.id.equals(item.id, ignoreCase = true)) { "组件编号不匹配" }
-                remote.copy(
-                    name = remote.name.ifBlank { item.name },
-                    manufacturer = remote.manufacturer.takeUnless { it == "—" }.orEmpty().ifBlank { item.manufacturer },
-                    tags = (remote.tags + item.tags).distinct().take(3),
-                    value = remote.value.takeUnless { it == "—" } ?: item.value,
-                    usd = remote.usd.takeUnless { it == "—" } ?: item.usd,
-                    description = remote.description.ifBlank { item.description },
-                    imageUrl = terminalImage(entry, preferOriginal = true) ?: remote.imageUrl ?: item.imageUrl,
-                    imageUrls = (TerminalWikiParser.imageUrls(entry.terminalMap(), preferOriginal = true) + item.imageUrls).distinct(),
-                    details = remote.details + item.details.filterNot { old -> remote.details.any { it.first == old.first } },
-                )
+                if (sameEquipmentBuild(item.sourceVersion,remote.sourceVersion)) remote.combineReference(item)
+                else if (buildNumber(remote.sourceVersion) >= buildNumber(item.sourceVersion)) remote
+                else item
             }
         }.getOrElse { item }
         val enriched = mergeWikiDetails(apiEnriched, wiki).withComponentArtwork()
@@ -1850,7 +1848,9 @@ class WikiTerminalRepository(
         runCatching {
             val remote = coroutineScope {
                 datasets.chunked(2).flatMap { batch -> batch.map { dataset -> async { fetchDataset(dataset) } }.awaitAll().flatten() }
-            }.distinctBy { it.id }
+            }.groupBy { it.category to it.id.lowercase() }.values.map { rows ->
+                rows.reduce { a,b -> if (buildNumber(b.sourceVersion)>buildNumber(a.sourceVersion)) b else a.combineReference(b) }
+            }
             check(remote.isNotEmpty()) { "Wiki 数据为空" }
             lastSuccessful = remote
             writeTerminalSnapshot(remote)
@@ -2454,7 +2454,7 @@ class RsiLiveUtilityRepository(
     private val auth: RsiAuthDataSource,
     private val fallback: UtilityRepository,
 ) : UtilityRepository {
-    private val client = OkHttpClient.Builder().build()
+    private val client = OkHttpClient.Builder().recordNetwork().build()
 
     override suspend fun groups(): List<Pair<String, List<ToolItem>>> = withContext(Dispatchers.IO) {
         // The bundled projection lazily parses JSON. Keep that fallback off the

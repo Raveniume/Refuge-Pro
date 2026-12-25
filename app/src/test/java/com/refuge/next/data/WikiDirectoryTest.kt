@@ -59,6 +59,10 @@ class WikiDirectoryTest {
             assertEquals(view["dimensions"], hullMeasurements("Crusader $variant Hercules Starlifter"))
             assertEquals(false, view["measuredHull"])
         }
+        for (variant in listOf("Nox","Nox Kue")) {
+            val view = gallery.forShip(vehicle("n",variant,"XIAN_Nox"),listOf(1.45,1.32,5.15))
+            assertEquals(listOf(5.15,1.45,1.32),view["dimensions"])
+        }
         val dims=listOf(32.0,17.3,6.4)
         val info=gallery.forShip(v,dims)
         assertEquals(dims,info["dimensions"])

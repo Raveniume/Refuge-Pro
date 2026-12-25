@@ -120,7 +120,7 @@ internal suspend fun confirmCalendarClaim(send: suspend () -> JSONObject, read: 
 
 internal class RsiGiftRepository(private val auth: RsiAuthDataSource) {
     // Public directory clients have no RSI cookies, headers or redirect handling.
-    private val public = OkHttpClient.Builder().followRedirects(false).followSslRedirects(false)
+    private val public = OkHttpClient.Builder().recordNetwork().followRedirects(false).followSslRedirects(false)
         .callTimeout(10, TimeUnit.SECONDS).build()
     private val lock = Mutex()
     private var generation = -1L

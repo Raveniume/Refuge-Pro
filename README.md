@@ -73,9 +73,15 @@ Refuge Pro 是一款采用 Flutter 界面、Kotlin 账户与数据服务的《St
 
 ## 本地构建
 
-**4.12.1（42）** 安装后即可离线打开现有 248 个舰船条目的 3D 模型。A2、M2、C2 各自使用独立的机身网格和挂载。直接覆盖更新即可，无需导入模型或清理缓存。安装包约 1.1 GB，建议使用 Wi-Fi 下载。部分舰船的附加涂装图片仍按需联网获取。
+**5.0.0（44）** 直接覆盖安装 4.12.0 或 4.12.1。离线内置 A2、M2 和 C2，其他舰船打开时按需下载，近期使用的模型留在缓存里。219 个型号新增机腹投影材质，Nox 和 Nox Kue 的标尺为长 5.15、宽 1.45、高 1.32 米。光灯节会优先采用领取成功回执。
 
-光灯节礼物领取成功后立即显示「已领取」。连接中断时，可点「刷新状态」查询结果。刷新不会重复提交领取请求。
+在「终端 → 手机互联」输入电脑的局域网 IPv4 地址和游戏遥测口令。游戏中打开 Options → Comms, FOIP, VR & Head Tracking，将 Game Telemetry 设为 Yes，允许 Local Services Access 局域网访问。实时显示当前可用的飞行、生命体征、位置和性能数据。需要手动控制时另开 Game Telemetry Actions。仅在可信网络使用，游戏的 2942 端口使用明文传输。应用只记住地址，口令仅驻留当前页面。
+
+武器侧视图标出模型的长、宽、高和配件尺寸。伤害曲线下方可切换外观。
+
+商店已整理 666 件公开商品的中文介绍，可查看套装内容、涂装适用型号和交付条件。
+
+登录页或「我的 → 设置 → 网络诊断」可测试服务连接并导出本次运行日志。资料库支持外观切换、伤害曲线和获取方式。蓝图可跳转到成品与关联任务，查看声望、冷却和奖励概率。4.12.1 的全量模型包已撤回。
 
 **4.12.0（41）** 导弹按架更换，选择列表统一使用「名称」。商品与涂装的缩略图留出上下边距。会话失效时先尝试自动恢复。3D 在详情页预先渲染，按屏幕尺寸提高画面精度。大力神改为长 94 米、宽 70 米、高 23 米。C2、M2、A2 分别采用白、灰、深色机身。
 
@@ -195,9 +201,15 @@ Download the latest APK from [GitHub Releases](https://github.com/Raveniume/Refu
 
 ## Build from source
 
-**4.12.1 (42)** bundles 3D geometry for all 248 current ship entries. The A2, M2 and C2 have distinct hulls and mounts. Install the update in place without an import or cache reset. The APK is about 1.1 GB, so Wi-Fi is recommended. Additional paint images for some ships still load on demand.
+**5.0.0 (44)** installs over 4.12.0 or 4.12.1. A2, M2 and C2 geometry ships with the APK. Other ships download on demand and recent models remain cached. Includes 219 underside projections, corrected Nox dimensions and the Luminalia receipt fix. The large 4.12.1 package has been withdrawn.
 
-Luminalia claims show as claimed as soon as RSI reports success. After a connection failure, use Refresh status to check the result without submitting a second claim.
+Open Terminal → Link game. In the game's Comms settings, enable Game Telemetry and permit LAN clients under Local Services Access. Enter the computer's private IPv4 address and the game passphrase on your phone. Optionally enable Game Telemetry Actions for confirmed manual controls. The game's port 2942 uses plaintext. Use a trusted network. Only the computer address is saved.
+
+Weapon side views show model dimensions and attachment sizes. Switch finishes below the damage chart.
+
+Chinese descriptions for 666 public offers include compatible models, bundle contents and delivery terms.
+
+Open Network diagnostics on the login page or in Settings to test connectivity and export the current session log. The item reference adds skin selection, damage falloff charts and acquisition details. Blueprints link to items and mission requirements, including rank, cooldown and reward chance.
 
 **4.12.0 (41)** replaces missiles by rack, labels the name column consistently and gives product thumbnails more breathing room. Confirmed expiry triggers recovery before a sign-in prompt. 3D scenes preload on the details page and use a screen-sized render target. The Hercules diagram now shows 94 m length, 70 m beam and 23 m height. C2, M2 and A2 use distinct finishes.
 

@@ -50,7 +50,7 @@ internal data class ErkulCatalog(
 
     /** Read-only reference. Fitting calculations always use their own source's build. */
     fun referenceEquipment(item: TerminalItem): JSONObject? {
-        if (branch != "LIVE" || !liveGameBuild.matches(version) || !liveGameBuild.matches(item.sourceVersion.orEmpty())) return null
+        if (branch != "LIVE" || !liveGameBuild.matches(version) || !sameEquipmentBuild(version,item.sourceVersion)) return null
         if (!erkulUuid.matches(item.id) || item.className.isNullOrBlank()) return null
         return part(item.id, item.className)?.takeIf { erkulEquipmentCategory(it) == item.category }
     }
@@ -70,6 +70,24 @@ internal fun erkulEquipmentCategory(part: JSONObject): TerminalCategory? = when 
     "WeaponGun", "Turret", "Missile", "MissileLauncher", "Radar", "JumpDrive",
     "MiningLaser", "MiningArm", "TractorBeam", "SalvageHead", "EMP", "QuantumInterdictionGenerator" -> TerminalCategory.SHIP_COMPONENTS
     else -> null
+}
+
+/** Replace older component stats with the current LIVE record. Stable names,
+ * artwork and descriptions are display metadata, never imported combat figures. */
+internal fun ErkulCatalog.currentEquipment(item: TerminalItem): TerminalItem {
+    if (branch != "LIVE" || !liveGameBuild.matches(version) || buildNumber(version) < buildNumber(item.sourceVersion)) return item
+    val row = part(item.id,item.className) ?: return item
+    if (erkulEquipmentCategory(row) != item.category) return item
+    val same = sameEquipmentBuild(version,item.sourceVersion)
+    val maker = manufacturerOf(row)
+    return item.copy(sourceVersion = version, size = row.number("size")?.toInt() ?: item.size,
+        manufacturer = item.manufacturer.takeUnless { it.isBlank() || it=="—" } ?: maker ?: "—",
+        className = row.getString("className"), sourceType = row.optString("type"),
+        description = item.description.ifBlank { row.obj("i18n").optString("description") },
+        details = if (same) item.details else emptyList(), performance=if (same) item.performance else null,
+        value=if (same) item.value else "—", filterAttributes=if (same) item.filterAttributes else emptyMap(),
+        shops=item.shops.filter { sameEquipmentBuild(it.version,version) },
+        ports=if (same) item.ports else emptyList())
 }
 
 internal fun additionalErkulEquipment(wiki: List<TerminalItem>, catalog: ErkulCatalog): List<TerminalItem> {
@@ -113,7 +131,7 @@ internal class ErkulLoadoutRepository(private val context: Context) {
         }
     }
     private val stock by lazy { StockFittings.shared(context) }
-    private val client = OkHttpClient.Builder().connectTimeout(15, TimeUnit.SECONDS).readTimeout(40, TimeUnit.SECONDS).build()
+    private val client = OkHttpClient.Builder().recordNetwork().connectTimeout(15, TimeUnit.SECONDS).readTimeout(40, TimeUnit.SECONDS).build()
     private val dir = File(context.filesDir, "erkul-v8").apply { mkdirs() }
     private val lock = Mutex()
     private val cache = java.util.concurrent.ConcurrentHashMap<String, ErkulCatalog>()
@@ -149,10 +167,15 @@ internal class ErkulLoadoutRepository(private val context: Context) {
         }
 
     private val priceChecks = RepositoryRefresh<JSONObject?>(60_000)
+    private val bundledPrices by lazy {
+        JSONObject(decode(context.assets.open("data/finder.bin").use { it.readBytes() }))
+    }
     @Volatile private var priceSnapshot: JSONObject? = null
     suspend fun prices(refresh: Boolean): JSONObject? = withContext(Dispatchers.IO) {
         val file = File(dir, "finder-prices-v2.json")
-        fun disk() = priceSnapshot ?: runCatching { JSONObject(file.readText()) }.getOrNull()?.also { priceSnapshot = it }
+        fun disk() = priceSnapshot ?: (runCatching { JSONObject(file.readText()) }.getOrNull()
+            ?.takeIf { buildNumber(it.obj("catalog").optString("LIVE")) >= buildNumber(bundledPrices.obj("catalog").optString("LIVE")) }
+            ?: bundledPrices).also { priceSnapshot = it }
         if (!refresh) return@withContext disk()
         priceChecks.await("finder") {
             try {

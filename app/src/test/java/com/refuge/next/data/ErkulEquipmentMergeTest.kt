@@ -38,7 +38,7 @@ class ErkulEquipmentMergeTest {
         val prices = JSONObject("""{"catalog":{"LIVE":"4.10.3-live.13220821"},"generatedAt":"2026-12-10T01:00Z",
             "terminals":{"1":{"system":"Nyx","station":"Levski","name":"Teach's Item Shop"}},
             "items":{"ref":[{"buy":63000,"terminal":1}]}}""")
-        val version = "4.10.3-LIVE.13165946"
+        val version = "4.10.3-LIVE.13220821"
         val rows = listOf(
             ComponentShop("Teach's Item Shop - Levski", "Levski", 63000.0, version, "2026-12-07"),
             ComponentShop("Other Shop", "Levski", 62000.0, version, "2026-12-08"),
@@ -46,9 +46,9 @@ class ErkulEquipmentMergeTest {
             ComponentShop("Teach's Item Shop", "Levski", 64000.0, version, "2026-12-06"),
         )
         val sections = com.refuge.next.flutter.equipmentPurchaseSections(prices, "ref", "LIVE", "4.10.3-live.13220821", rows)
-        val combined = sections.single { " / " in it["title"].toString() }
-        assertEquals("Erkul Finder / UEX", combined["title"])
-        assertEquals(4, sections.sumOf { (it["rows"] as List<*>).size })
+        assertEquals("购买地点",sections.single()["title"])
+        assertEquals(3,(sections.single()["rows"] as List<*>).size)
+        assertTrue(com.refuge.next.flutter.equipmentPurchaseSections(null,"ref","LIVE","4.10.3-LIVE.13165946",rows).isEmpty())
     }
 
     @Test fun documentedLiveBuildsCanSupplySeparateReferenceStatsForExactlyTheSameEquipment() {
@@ -61,7 +61,7 @@ class ErkulEquipmentMergeTest {
         val wiki = TerminalItem(firstId, "Shimmer", "ASAS", TerminalCategory.SHIELDS,
             emptyList(), "", "", "", className = cls, sourceVersion = build)
         assertSame(part, cat.referenceEquipment(wiki))
-        assertSame(part, cat.copy(version = "4.10.3-live.13220821").referenceEquipment(wiki))
+        assertNull(cat.copy(version = "4.10.3-live.13220821").referenceEquipment(wiki))
         assertNull(cat.referenceEquipment(wiki.copy(sourceVersion = "4.10.3-PTU.13220821")))
         assertNull(cat.referenceEquipment(wiki.copy(sourceVersion = "4.10.3")))
         assertNull(cat.referenceEquipment(wiki.copy(sourceVersion = null)))

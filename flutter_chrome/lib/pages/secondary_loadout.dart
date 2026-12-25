@@ -1002,13 +1002,15 @@ class _PowerBank extends StatelessWidget {
               clipBehavior: Clip.antiAlias,
               child: Align(
                 alignment: Alignment.centerLeft,
-                child: FractionallySizedBox(
-                  widthFactor: progress.clamp(0, 1),
-                  child: ColoredBox(
-                    color: progress > 1
-                        ? CupertinoColors.systemOrange
-                        : colors.primary,
-                    child: const SizedBox.expand(),
+                child: MeterEntrance(
+                  child: FractionallySizedBox(
+                    widthFactor: progress.clamp(0, 1),
+                    child: ColoredBox(
+                      color: progress > 1
+                          ? CupertinoColors.systemOrange
+                          : colors.primary,
+                      child: const SizedBox.expand(),
+                    ),
                   ),
                 ),
               ),
@@ -1174,51 +1176,56 @@ class _PowerBank extends StatelessWidget {
                                         onTapUp: enabled
                                             ? (d) => hit(d.localPosition.dy)
                                             : null,
-                                        child: Column(
-                                          children: [
-                                            for (
-                                              int i = sizes.length - 1;
-                                              i >= 0;
-                                              i--
-                                            )
-                                              Expanded(
-                                                flex: sizes[i],
-                                                child: Container(
-                                                  margin: const EdgeInsets.only(
-                                                    bottom: 2,
-                                                  ),
-                                                  alignment: Alignment.center,
-                                                  decoration: BoxDecoration(
-                                                    color:
-                                                        assigned >=
-                                                            sizes
-                                                                .take(i + 1)
-                                                                .fold<int>(
-                                                                  0,
-                                                                  (a, b) =>
-                                                                      a + b,
-                                                                )
-                                                        ? colors.primary
-                                                              .withValues(
-                                                                alpha:
-                                                                    i >=
-                                                                        steps
-                                                                            .length
-                                                                    ? .91
-                                                                    : .68,
-                                                              )
-                                                        : colors.outlineVariant
-                                                              .withValues(
-                                                                alpha: .53,
-                                                              ),
-                                                    borderRadius:
-                                                        BorderRadius.circular(
-                                                          3,
+                                        child: MeterEntrance(
+                                          vertical: true,
+                                          child: Column(
+                                            children: [
+                                              for (
+                                                int i = sizes.length - 1;
+                                                i >= 0;
+                                                i--
+                                              )
+                                                Expanded(
+                                                  flex: sizes[i],
+                                                  child: Container(
+                                                    margin:
+                                                        const EdgeInsets.only(
+                                                          bottom: 2,
                                                         ),
+                                                    alignment: Alignment.center,
+                                                    decoration: BoxDecoration(
+                                                      color:
+                                                          assigned >=
+                                                              sizes
+                                                                  .take(i + 1)
+                                                                  .fold<int>(
+                                                                    0,
+                                                                    (a, b) =>
+                                                                        a + b,
+                                                                  )
+                                                          ? colors.primary
+                                                                .withValues(
+                                                                  alpha:
+                                                                      i >=
+                                                                          steps
+                                                                              .length
+                                                                      ? .91
+                                                                      : .68,
+                                                                )
+                                                          : colors
+                                                                .outlineVariant
+                                                                .withValues(
+                                                                  alpha: .53,
+                                                                ),
+                                                      borderRadius:
+                                                          BorderRadius.circular(
+                                                            3,
+                                                          ),
+                                                    ),
                                                   ),
                                                 ),
-                                              ),
-                                          ],
+                                            ],
+                                          ),
                                         ),
                                       ),
                                     ),

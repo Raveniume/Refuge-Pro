@@ -294,7 +294,7 @@ class _RefugeShellState extends State<RefugeShell> {
         return;
       if (status == 'retry' || status == 'wait') {
         final c = navigator.currentState?.overlay?.context;
-        if (c != null) await notice(c, '自动登录暂未完成', '请稍后重试，或在设置中重新验证账户。');
+        if (c != null) await notice(c, '自动登录失败', '稍后再试，或前往设置重新验证账户。');
         return;
       }
       settings = await appMap('app.settings');

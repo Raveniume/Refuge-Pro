@@ -71,11 +71,11 @@ python scripts/store_frames.py compare inventory-final inventory-tuned
 
 安装应用后运行 `python scripts/install-local-typefaces.py "<简体、繁体 TTF 所在的目录>"`。脚本用 Python fontTools 校正本地工作副本的字重，使用 ADB 写入应用私有目录。应用逐个校验 SHA-256 后原子切换字体包。应用下次启动生效。覆盖安装 APK 保留字体；清除应用数据或卸载后需重新安装。物理设备可传入 `--serial <设备序列号>`。字体文件由设备持有人提供；仓库和公开 APK 仅包含加载逻辑。未安装字体时使用系统回退字体。
 
-## 内置舰船几何
+## 舰船资源与体积控制
 
-所有变体直接使用 Git 跟踪的 `app/src/main/assets/ships/`。常规构建不需要本机解包文件。原始 FBX、GLB、CTM、贴图输入和个人字体不进仓库。更新模型时先处理特定船型，再用 `python scripts/pack_local_fleet.py` 根据 `holoviews.json` 补齐其余条目。该工具读取 ModelReviewTest 输出的 `qa/current/meshcheck/` 网格，依赖 NumPy、ModernGL 和本机 OpenGL。按来源复用相同网格，在压缩前烘焙遮蔽。更新同一来源的网格时先检查已有的 pack 文件，确认旧产物后再重新生成。用 `python scripts/review_ship_models.py --fleet` 查看六个方向。
+公开包与个人包使用相同的 3D 资源规则。`app/src/main/assets/ships` 只允许 162、163、164 三份 RUV1 几何、共用的三张 WebP 和 underside 目录。其他优化网格放在 APK 源集之外的 `model_data`，经 `python scripts/verify_ship_assets.py --index` 生成下载索引。当前内容的不可变远端路径固定在已上传的提交 45435c1。变更远端几何时需先发布资源并同步修改 HoloMesh.ASSET_BASE 和目录结构。不能使用过期的旧前缀。缺少增强网格或校验失败时会回退到对应的 RSI CTM。
 
-构建后使用 `python scripts/verify_ship_assets.py <APK>`。验证脚本逐项核对 3D 目录、型号映射、网格和材质的摘要。安卓打包时会展开 .mesh.gz 及 .uvmesh.gz。CI 在签名后检查正式 APK，个人版和 review 使用同样的检查。运行时所有舰船几何直接来自 APK，部分涂装参考图从缓存或网络读取。
+普通构建不需要原始 FBX、GLB、CTM 或字体。若更新机腹颜色，先用本机 StarBreaker 将舰船导出为 materials colors、LOD 1、no-interior、no-lights 的 GLB，按小写 class_name 命名。使用 `python scripts/bake_underbody.py <GLB目录> <编号到类名的JSON>` 生成底视投影。按编号检查朝向、底色与边缘。脚本跳过已有图，需要重烘时先指定空的 `--out` 目录验收。全量预计算网格可用 `scripts/pack_local_fleet.py` 更新。通过 `scripts/review_ship_models.py --fleet` 检查压缩网格和着色器。构建后运行 `python scripts/verify_ship_assets.py <APK>` 逐项比较内置文件和索引，并限制意外体积增长。
 
 ## 大力神和透明玻璃
 

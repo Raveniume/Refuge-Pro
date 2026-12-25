@@ -20,7 +20,8 @@ internal fun shipChartData(ship: JSONObject?, wiki: JSONObject?): Map<String,Any
             (0..5).map { packed.getJSONArray(i).getInt(it) }
         }
         val sum = boxes.sumOf { it[3]*it[4]*it[5] }
-        if (sum == wiki.optInt("capacity") && sum > 0) {
+        val liveCapacity = ship?.obj("precomputed")?.number("cargo")
+        if (sum == wiki.optInt("capacity") && sum > 0 && (liveCapacity == null || liveCapacity == sum.toDouble())) {
             put("capacity", sum)
             put("boxes", boxes)
         }
@@ -33,7 +34,8 @@ internal fun shipChartData(ship: JSONObject?, wiki: JSONObject?): Map<String,Any
         listOf(rate,flight.number("boosted"+axis.replaceFirstChar { it.uppercase() }))
     }
     if (turns.size == 3) put("turn",turns)
-    val mass = wiki?.number("mass")?.takeIf { it > 0 } ?: return@buildMap
+    val mass = (pre.number("massFixedKg") ?: ship.obj("vehicle").number("totalMass"))
+        ?.takeIf { it > 0 } ?: return@buildMap
     val slots = ship.objects("slots")
     val controller = slots.firstOrNull { it.obj("item").optString("type")=="FlightController" }
         ?.obj("item")?.obj("params") ?: return@buildMap

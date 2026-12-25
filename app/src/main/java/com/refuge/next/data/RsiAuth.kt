@@ -15,7 +15,7 @@ import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONObject
 
-internal class RsiStoreThrottled : IllegalStateException("RSI 商店暂时限制请求，请稍后刷新")
+internal class RsiStoreThrottled : IllegalStateException("商店刷新过于频繁，请稍后再试")
 
 /** Persisted RSI session. The optional encrypted sign-in secret is kept separate. */
 data class RsiSession(
@@ -111,7 +111,7 @@ class RsiAuthDataSource(context: Context) : RsiAuthRepository, CatalogCartGatewa
     private val cookieJar = RsiCookieJar(sessionProvider = ::session)
     private val challengeJar = RsiCookieJar(keepChallengeCredentials = true) { null }
     // Reading the local account to draw the first frame does not need a TLS client.
-    private val client by lazy { OkHttpClient.Builder()
+    private val client by lazy { OkHttpClient.Builder().recordNetwork()
         .cookieJar(cookieJar)
         .addNetworkInterceptor { chain ->
             val request = chain.request()
@@ -170,7 +170,7 @@ class RsiAuthDataSource(context: Context) : RsiAuthRepository, CatalogCartGatewa
             }
         """.trimIndent())
         check((response.optJSONArray("errors")?.length() ?: 0) == 0) { "官网购物车暂时无法读取" }
-        check(currentAccountSnapshotKey() == owner && authenticatedAccountRead(response, active)) { "官网购物车账户未确认，请重新登录 RSI" }
+        check(currentAccountSnapshotKey() == owner && authenticatedAccountRead(response, active)) { "无法读取购物车，请重新登录 RSI" }
         val rows = response.getJSONObject("data").getJSONObject("store").getJSONObject("cart").getJSONArray("lineItems")
         (0 until rows.length()).sumOf { index ->
             val row = rows.getJSONObject(index)
@@ -199,7 +199,7 @@ class RsiAuthDataSource(context: Context) : RsiAuthRepository, CatalogCartGatewa
                 prefs.edit().remove(key).apply()
                 return@withContext UpgradeActionResult(UpgradeActionStatus.CONFIRMED, "官网购物车中已有此升级")
             }
-            check(!prefs.contains(key)) { "上次加购结果未确认，请核对官网购物车" }
+            check(!prefs.contains(key)) { "再加一次前，请先查看官网购物车" }
             prepareUpgradeContext()
             val root = mutationPost("pledge-store/api/upgrade/graphql", JSONObject()
                 .put("query", "mutation addToCart(\$from: Int!, \$to: Int!) { addToCart(from: \$from, to: \$to) { jwt } }")
@@ -225,7 +225,7 @@ class RsiAuthDataSource(context: Context) : RsiAuthRepository, CatalogCartGatewa
         val active = refreshCsrfToken()
         val response = accountReadWithRenewal(active, catalogCartOfferQuery, variables)
         check(currentAccountSnapshotKey() == account) { "账户已变更，请重新打开商品" }
-        check(authenticatedAccountRead(response, active)) { "官网购物车账户未确认，请重新登录 RSI" }
+        check(authenticatedAccountRead(response, active)) { "无法读取购物车，请重新登录 RSI" }
         parseCatalogCartOffer(response, account, sku).copy(needsCartReview = prefs.contains("catalog_cart_pending:$account:$sku"))
     }
 
@@ -244,7 +244,7 @@ class RsiAuthDataSource(context: Context) : RsiAuthRepository, CatalogCartGatewa
                 val key = "catalog_cart_pending:${offer.account}:${offer.sku}"
                 submitUpgradeOnce(
                     validate = {
-                        check(!prefs.contains(key)) { "上次加入结果未确认，请先打开 RSI 购物车核对" }
+                        check(!prefs.contains(key)) { "再加一次前，请先查看官网购物车" }
                         validateCatalogCartAdd(offer, catalogCartOffer(offer.account, offer.sku), quantity)
                     },
                     markPending = { check(prefs.edit().putBoolean(key, true).commit()) },
@@ -282,7 +282,7 @@ class RsiAuthDataSource(context: Context) : RsiAuthRepository, CatalogCartGatewa
             .header("x-csrf-token", active.csrf).build()
         return client.newBuilder().retryOnConnectionFailure(false).followRedirects(false).followSslRedirects(false)
             .build().newCall(request).execute().use { response ->
-                check(response.isSuccessful) { "RSI 响应未确认（HTTP ${response.code}）" }
+                check(response.isSuccessful) { "RSI 请求出错（HTTP ${response.code}）" }
                 JSONObject(response.body?.string().orEmpty())
             }
     }
@@ -798,10 +798,10 @@ class RsiAuthDataSource(context: Context) : RsiAuthRepository, CatalogCartGatewa
             .build()
         return client.newBuilder().cookieJar(CookieJar.NO_COOKIES).retryOnConnectionFailure(false)
             .followRedirects(false).followSslRedirects(false).build().newCall(call).execute().use { response ->
-                check(response.isSuccessful) { "RSI 响应未确认（HTTP ${response.code}）" }
+                check(response.isSuccessful) { "RSI 请求出错（HTTP ${response.code}）" }
                 JSONObject(response.body?.string().orEmpty()).also {
                     val result = (it.opt("success") as? Number)?.toDouble()
-                    check(result == 0.0 || result == 1.0) { "RSI 未返回明确操作结果" }
+                    check(result == 0.0 || result == 1.0) { "RSI 没有返回操作结果" }
                 }
             }
     }
@@ -984,7 +984,7 @@ class RsiAuthDataSource(context: Context) : RsiAuthRepository, CatalogCartGatewa
     }
 
     private val identityClient by lazy {
-        OkHttpClient.Builder().followRedirects(false).followSslRedirects(false).build()
+        OkHttpClient.Builder().recordNetwork().followRedirects(false).followSslRedirects(false).build()
     }
 
     // Unlike normal page reads, the isolated client does not follow redirects.
@@ -1061,7 +1061,7 @@ class RsiAuthDataSource(context: Context) : RsiAuthRepository, CatalogCartGatewa
         check(active.generation == generation) { "账户已切换" }
         val exchange = authenticatedPost(WEB_AUTH_ENDPOINT, JSONObject(), active)
         if (exchange.opt("success") == false || exchange.opt("success") == 0) throw RsiWebGrantRejected()
-        check(exchange.optInt("success") == 1 || exchange.optBoolean("success")) { "RSI 未确认会话续期" }
+        check(exchange.optInt("success") == 1 || exchange.optBoolean("success")) { "登录续期失败" }
         check(session()?.generation == active.generation) { "RSI 账户已变更，请重试" }
     }
 

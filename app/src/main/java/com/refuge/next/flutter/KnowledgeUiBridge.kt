@@ -22,12 +22,17 @@ internal class KnowledgeUiBridge(private val data: RefugeData) {
             }
             if (method == "knowledge.detail") {
                 val m = cat.find(id) ?: error("未找到任务")
-                val links = m.objects("blueprintRewards").flatMap { reward ->
-                    cat.source.obj("blueprintPools").obj(reward.optString("blueprintPool")).objects("blueprints").map { b ->
-                        mapOf("kind" to "blueprints", "id" to b.optString("name"), "title" to b.optString("name"))
-                    }
-                }
-                return mapOf("title" to cat.text(m,"title",zh), "description" to cat.text(m,"description",zh), "source" to "SCMDB",
+                val links = cat.rewards(m).mapNotNull { (b,probability) ->
+                    val plan = repo.blueprintByGuid(b.optString("blueprintRecord"),cat.version)
+                    val key = plan?.optLong("id")?.toString() ?: b.optString("name")
+                    if(key.isBlank()) return@mapNotNull null
+                    mapOf("kind" to "blueprints", "id" to key, "title" to (plan?.blueprintTitle(zh) ?: b.optString("name")),
+                        "imageUrl" to plan?.optString("thumbnailUrl"), "chance" to chanceText(probability))
+                }.distinctBy { it["id"] }
+                fun flag(key: String)= if (!m.has(key) || m.isNull(key)) null else if (m.optBoolean(key)) "是" else "否"
+                fun duration(key: String)=m.number(key)?.takeIf { it>0 }?.let { it.toInt().toString()+" min" }
+                val requirements = m.obj("prerequisites")
+                return mapOf("title" to cat.text(m,"title",zh), "description" to cat.text(m,"description",zh),
                     "titleMarkup" to cat.markedText(m,"title",zh), "descriptionMarkup" to cat.markedText(m,"description",zh),
                     "version" to cat.version, "links" to links, "sections" to listOf(section("委托概况",listOf(
                         "委托方" to cat.text(m,"contractorName",zh), "类型" to cat.text(m,"missionType",zh),
@@ -35,7 +40,15 @@ internal class KnowledgeUiBridge(private val data: RefugeData) {
                         "星系" to m.strings("availableSystems").joinToString(" / "))), section("接取与执行",listOf(
                         "合法性" to if (!m.has("illegal")) null else if (m.optBoolean("illegal")) "非法任务" else "合法任务",
                         "共享" to if (!m.has("canBeShared")) null else if (m.optBoolean("canBeShared")) "可共享" else "不可共享",
-                        "最低声望" to cat.translated(m.obj("minStanding").optString("nameKey"), m.obj("minStanding").optString("name"), zh),
+                        "最低声望" to cat.standing(m,"minStanding",zh),
+                        "最高声望" to cat.standing(m,"maxStanding",zh),
+                        "所需前置任务数" to requirements.obj("completedContractTags").number("requiredCountValue")?.toInt(),
+                        "派罗区域" to m.strings("pyroRegion").joinToString(" / "),
+                        "仅限一次" to flag("onceOnly"),
+                        "放弃后可重接" to flag("canReacceptAfterAbandoning"),
+                        "失败后可重接" to flag("canReacceptAfterFailing"),
+                        "冷却时间" to duration("personalCooldownTime"),
+                        "放弃后冷却" to duration("abandonedCooldownTime"),
                         "接取条件" to m.obj("prerequisites").objects("location").joinToString { it.optString("name") },
                         "任务地点" to cat.locations(m, "locations").joinToString(" / "), "目的地" to cat.locations(m,"destinations").joinToString(" / ")))) )
             }
@@ -48,7 +61,7 @@ internal class KnowledgeUiBridge(private val data: RefugeData) {
             return mapOf("rows" to rows.page(a).map { m -> mapOf("id" to m.optString("id"), "name" to cat.text(m,"title",zh),
                 "titleMarkup" to cat.markedText(m,"title",zh), "reward" to m.number("rewardUEC")?.let { String.format(Locale.US, "%,.0f aUEC", it) },
                 "subtitle" to listOf(cat.text(m,"contractorName",zh),m.strings("availableSystems").joinToString("/")).filter(String::isNotBlank).joinToString("  ")) },
-                "total" to rows.size, "source" to "SCMDB", "version" to cat.version, "hasChinese" to (cat.language != null),
+                "total" to rows.size,  "version" to cat.version, "hasChinese" to (cat.language != null),
                 "facets" to listOf(facet("system","星系",all.flatMap { it.strings("availableSystems") }),
                     facet("type","类型",all.map { it.optString("missionType") })))
         }
@@ -72,24 +85,51 @@ internal class KnowledgeUiBridge(private val data: RefugeData) {
                         blueprintModifiers(opt,quality,zh).map { it.first to String.format(Locale.US,"%+.2f%%",it.second) }
                 }
                 mapOf("id" to key,"rows" to rows.orEmpty().map { (label,value) -> mapOf("label" to label,"value" to value) },"label" to label(slot,"slotDisplayName"),"options" to opts.mapIndexed { i,opt ->
-                    mapOf("id" to i.toString(),"name" to label(opt,"materialName"),"minQuality" to opt.optInt("minQuality").coerceIn(0,1000)) })
+                    mapOf("id" to i.toString(),"name" to label(opt,"materialName"),"minQuality" to opt.optInt("minQuality").coerceIn(0,1000),
+                    "imageUrl" to repo.materialIcon(opt,b.optString("dataVersion"))) })
             }
             fun array(key: String) = b.optJSONArray(key) ?: runCatching { JSONArray(b.optString(key)) }.getOrDefault(JSONArray())
             val ids = array("rewardMissionIds")
             val names = array(if (zh && b.optString("rewardMissionsCn").isNotBlank()) "rewardMissionsCn" else "rewardMissions")
-            return mapOf("title" to b.blueprintTitle(zh),"source" to "SCM", "version" to b.optString("dataVersion"),"imageUrl" to b.optString("thumbnailUrlHd"),
-                "craftSeconds" to craftSeconds, "originalName" to b.optString("blueprintName").takeUnless { it == "null" }, "materials" to materials, "links" to (0 until ids.length()).map { i ->
-                    mapOf("kind" to "missions", "id" to ids.optString(i), "title" to names.optString(i).ifBlank { "查看任务" }) })
+            val version = b.optString("dataVersion")
+            val summary = repo.summary(numeric,version)
+            val guid = b.optString("recordGuid").ifBlank { summary?.optString("recordGuid").orEmpty() }
+            val catalog = repo.cachedMissionCatalog()?.takeIf { matchingKnowledgeVersions(version,it.version) }
+            val links = linkedMapOf<String,Map<String,Any?>>()
+            fun addContract(m: JSONObject, chance: Double? = null) {
+                val key=m.getString("id")
+                val subtitle=listOfNotNull(catalog?.text(m,"contractorName",zh),catalog?.standing(m,"minStanding",zh),
+                    m.strings("availableSystems").joinToString("/")).filter(String::isNotBlank).joinToString("  ")
+                links.putIfAbsent(key,mapOf("kind" to "missions","id" to key,"title" to catalog?.text(m,"title",zh),
+                    "subtitle" to subtitle,"chance" to chance?.let(::chanceText)))
+            }
+            catalog?.rewardMissions(guid)?.forEach { (m,chance) -> addContract(m,chance) }
+            for (i in 0 until ids.length()) {
+                val key=ids.optString(i)
+                val match=catalog?.find(key)
+                if(match!=null) addContract(match)
+                else if(key.isNotBlank()) links.putIfAbsent(key,mapOf("kind" to "missions","id" to key,
+                    "title" to names.optString(i).ifBlank { "查看任务" }))
+            }
+            val linked=b.obj("linkedItem")
+            val item=data.terminal.awaitCachedItems().firstOrNull { it.id.equals(linked.optString("uuid"),true) }
+            return mapOf("title" to b.blueprintTitle(zh), "version" to version,
+                "imageUrl" to ((b.opt("thumbnailUrlHd") as? String) ?: summary?.optString("thumbnailUrl")),
+                "product" to item?.let { mapOf("id" to it.id,"name" to it.localizedNames(zh,data.translation).name,"category" to it.category.name) },
+                "craftSeconds" to craftSeconds, "originalName" to b.optString("blueprintName").takeUnless { it == "null" },
+                "materials" to materials, "links" to links.values.toList())
         }
         val offset = a.int("offset").coerceAtLeast(0)
         val category = filters?.get("category")?.toString().orEmpty()
         val reward = filters?.get("rewardOnly") == true
         val page = offset / 40 + 1
         val result = if (refresh) repo.blueprints(query, category, page, reward, true) else
-            repo.cachedBlueprintPage(query,category,page,reward) ?: repo.blueprints(query,category,page,reward)
+            repo.cachedBlueprintPage(query,category,page,reward)
         val visible = result.rows.drop(offset % 40).take(a.int("limit",40).coerceIn(1,40))
         return mapOf("total" to result.total,"version" to result.version,"rows" to visible.map {
             mapOf("id" to it.optString("id"), "name" to it.blueprintTitle(zh), "subtitle" to it.optString("categoryName"), "imageUrl" to it.optString("thumbnailUrlHd"))
         },"facets" to listOf(facet("category","类别",result.rows.map { it.optString("categoryName") })))
     }
 }
+
+private fun chanceText(value: Double) = String.format(Locale.US,"%.2f",value*100).trimEnd('0').trimEnd('.')+"%"

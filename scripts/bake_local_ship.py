@@ -14,7 +14,7 @@ import struct
 import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
-OUTPUT = ROOT / 'app/src/main/assets/ships'
+OUTPUT = ROOT / 'model_data'
 PAINTS = [
     ('glass|canopy', (24, 46, 68)), ('glow', (83, 201, 249)),
     ('accent', (51, 173, 211)), ('white', (227, 230, 235)),

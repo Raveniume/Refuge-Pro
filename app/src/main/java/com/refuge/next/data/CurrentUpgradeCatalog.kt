@@ -30,7 +30,7 @@ internal fun currentUpgradeCatalog(dictionary: JSONObject, filtered: JSONObject)
     val data = JSONObject().put("ships", merged)
     val catalogTerms = upgradePriceTerms(dictionary)
     val saleTerms = upgradePriceTerms(filtered)
-    check(catalogTerms != null && catalogTerms == saleTerms) { "RSI 目录计价方式未确认，请刷新" }
+    check(catalogTerms != null && catalogTerms == saleTerms) { "商店计价信息不一致，请刷新报价" }
     data.put("app", filtered.getJSONObject("data").getJSONObject("app"))
     val sources = filtered.getJSONObject("data").optJSONObject("from")?.optJSONArray("ships")
     return JSONObject().put("data", data).apply { if (sources != null) put("fromIds", JSONArray(sources.objects().map { it.getInt("id") })) }
@@ -93,7 +93,7 @@ internal data class SourceUpgradeOffers(
 )
 
 internal fun sourceUpgradeOffers(response: JSONObject): SourceUpgradeOffers {
-    val terms = upgradePriceTerms(response) ?: error("RSI 未确认报价币种")
+    val terms = upgradePriceTerms(response) ?: error("报价缺少币种，请刷新")
     val rows = response.getJSONObject("data").getJSONObject("to").getJSONArray("ships").objects()
     val uncertain = mutableSetOf<Int>()
     val offers = rows.associate { ship ->

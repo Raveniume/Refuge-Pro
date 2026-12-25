@@ -146,7 +146,11 @@ List<RecordMap> _remainingFacts(RecordMap data) {
   ];
 }
 
-List<Widget> _wikiOverview(BuildContext c, RecordMap data) {
+List<Widget> _wikiOverview(
+  BuildContext c,
+  RecordMap data, {
+  bool hideStats = false,
+}) {
   final stats = _keyStats(data);
   final cs = prism.Theme.of(c).colorScheme;
   final variants = records(data['variants']);
@@ -215,7 +219,7 @@ List<Widget> _wikiOverview(BuildContext c, RecordMap data) {
       ? 1
       : 2;
   return [
-    if (stats.isNotEmpty)
+    if (!hideStats && stats.isNotEmpty)
       inset(
         DataGroup(
           children: [

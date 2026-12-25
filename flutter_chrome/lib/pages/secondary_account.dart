@@ -18,6 +18,7 @@ import '../refuge_preferences.dart';
 import '../refuge_dialogs.dart' show refugeConfirm;
 import '../root_tab_actions.dart';
 import 'secondary_components.dart';
+import 'network_diagnostics.dart';
 import 'secondary_data.dart';
 import 'secondary_pages.dart' show TerminalPage;
 
@@ -700,6 +701,13 @@ class _SettingsPageState extends State<SettingsPage> {
         _settingsInset(
           DataGroup(
             children: [
+              DataRowItem(
+                '网络诊断',
+                leading: const Icon(
+                  CupertinoIcons.antenna_radiowaves_left_right,
+                ),
+                onTap: () => openPage(context, const NetworkDiagnosticsPage()),
+              ),
               DataRowItem(
                 '清理图片缓存',
                 value: pending.contains('cache') ? '正在清理…' : null,

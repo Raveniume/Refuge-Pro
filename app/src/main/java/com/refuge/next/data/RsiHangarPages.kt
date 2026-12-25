@@ -3,7 +3,7 @@ package com.refuge.next.data
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Element
 
-internal class RsiHangarRestricted : IllegalStateException("RSI 暂未允许读取机库")
+internal class RsiHangarRestricted : IllegalStateException("无法访问 RSI 机库")
 internal class RsiWebGrantRejected : IllegalStateException("RSI 未接受会话续期")
 
 internal class RsiWebSessionExpired : IllegalStateException("RSI 登录已失效")

@@ -400,9 +400,9 @@ void main() {
             // armour only, leaving red markings, labels, weapons and glass intact.
             if(variant>.5) {
                 float lightPaint=smoothstep(.30,.58,min(tint.r,min(tint.g,tint.b)));
-                vec3 finishColor=variant>1.5 ? vec3(.215,.247,.29) : vec3(.52,.56,.59);
+                vec3 finishColor=variant>1.5 ? vec3(.29,.33,.375) : vec3(.52,.56,.59);
                 tint=mix(tint,tint*finishColor,lightPaint);
-                if(variant>1.5) tint.r+=.09*smoothstep(.14,.33,tint.r-max(tint.g,tint.b));
+                if(variant>1.5) tint.r+=.135*smoothstep(.14,.33,tint.r-max(tint.g,tint.b));
             }
             if(layers.y>.5) {
                 vec3 t=normalize(frame.xyz-N*dot(N,frame.xyz)+vec3(.000001));
@@ -426,27 +426,31 @@ void main() {
     }
     vec4 a=panel(plan,vec2(uvw.z,1.-uvw.x));
     vec4 b=panel(profile,vec2(uvw.z,1.-uvw.y));
-    // There is no bottom photograph. Keep the baked skin on the belly
-    // instead of projecting the roof canopy through the hull.
+    // Reserve the underside for the ship-specific lower projection.
     float f=smoothstep(.22,.78,abs(localNormal.y));
     float planWeight=f*smoothstep(.12,.62,localNormal.y)*smoothstep(.08,.32,uvw.y);
     float sideWeight=(1.-f)*smoothstep(.03,.45,abs(localNormal.x));
     float coverage=planWeight*a.a+sideWeight*b.a;
     // GLUtils supplies premultiplied bitmaps. Use available views only.
     vec3 photo=(a.rgb*planWeight+b.rgb*sideWeight)/max(.001,coverage);
-    // Recover a cooler lower hull from the profile and local surface slope.
-    // Use the measured ambient visibility in packed assets, never a mirrored roof.
-    float underside=(1.-smoothstep(-.58,.12,localNormal.y))*(1.-smoothstep(.40,.71,uvw.y));
-    float ao=albedo.r;
-    float facing=clamp(dot(localNormal,normalize(vec3(.26,-.82,.50))),0.,1.);
-    vec3 shell=mix(base*.81,vec3(.32,.395,.49)+base*.17,underside);
-    vec4 skirt=panel(profile,vec2(uvw.z,1.-clamp(uvw.y,.13,.38)));
-    shell=mix(shell,skirt.rgb/max(.01,skirt.a),.30*underside*smoothstep(.55,.96,skirt.a));
-    shell*=mix(1.,.68+.34*facing,underside);
-    vec3 pigment=mix(shell*ao,albedo,baked);
+    // Interpolate actual lower-surface colours where available. For concepts
+    // use the lower side paint, never the canopy or a fixed blue fallback.
+    float underside=(1.-smoothstep(-.67,.06,localNormal.y))*(1.-smoothstep(.51,.89,uvw.y));
+    vec4 bottom=panel(finish,vec2(uvw.z,1.-uvw.x));
+    vec4 skirt=panel(profile,vec2(uvw.z,1.-clamp(uvw.y,.18,.43)));
+    vec4 midline=texture(profile,vec2(uvw.z,.52),1.8);
+    vec4 sampled=mix(midline,skirt,smoothstep(.32,.96,skirt.a));
+    vec3 neutral=mix(vec3(.42,.42,.415),base,.14);
+    vec3 shell=mix(neutral,sampled.rgb/max(.01,sampled.a),smoothstep(.2,.9,sampled.a)*.80);
+    float visibility=mix(albedo.r,1.,baked);
+    vec3 pigment=mix(shell,albedo,baked);
     float weight=smoothstep(.10,.95,coverage)*mix(.96,.79,baked);
     pigment=mix(pigment,photo,weight);
-    pigment*=1.-.14*underside*baked;
+    vec3 lowerPaint=bottom.rgb/max(.01,bottom.a);
+    float matchWeight=smoothstep(.26,.93,bottom.a)*layers.z*underside;
+    pigment=mix(pigment,lowerPaint,mix(.90,.64,baked)*matchWeight);
+    float relief=clamp(length(fwidth(localNormal))*.35,0.,.19);
+    pigment*=mix(.56,1.,smoothstep(.52,1.,visibility))*(1.-relief*.65);
     float lum=dot(pigment,vec3(.2126,.7152,.0722));
     float chroma=max(max(pigment.r,pigment.g),pigment.b)-min(min(pigment.r,pigment.g),pigment.b);
     // Lift saturated lacquer separately from bare metal and neutral whites.
@@ -459,11 +463,13 @@ void main() {
     vec3 reflectDir=reflect(vec3(0.,0.,-1.),N);
     float strip=1.-smoothstep(.01,.16,abs(dot(reflectDir,normalize(vec3(.18,.94,.28)))-.72));
     float gloss=1.-smoothstep(.22,.9,lum);
+    // A broad fill reveals etched details on dark hulls without bleaching white paint.
     vec3 col=pigment*key;
+    col+=.20*pigment*(1.-smoothstep(.14,.40,lum))*max(0.,N.z);
     float horizon=smoothstep(.24,.86,reflectDir.y)-smoothstep(.87,.99,reflectDir.y);
-    col+=vec3(.08,.105,.13)*horizon*underside;
+    col+=vec3(.053,.049,.045)*horizon*underside;
     col+=vec3(.72,.86,1.)*(.109*rim+.14*spec+.070*strip*(.20+gloss));
-    col+=vec3(.08,.126,.168)*max(0.,dot(N,normalize(vec3(1.,.3,-.35))));
+    col+=vec3(.085,.096,.11)*max(0.,dot(N,normalize(vec3(1.,.3,-.35))));
     col+=vec3(.065,.038,.018)*max(0.,dot(N,normalize(vec3(-.85,-.45,-.22))));
     // Sealed public meshes have no interior. Reflect light on blue-tinted
     // glazing only, preserving opacity where there is nothing behind it.

@@ -140,9 +140,11 @@ class _Bar extends StatelessWidget {
     ),
     child: Align(
       alignment: Alignment.centerLeft,
-      child: FractionallySizedBox(
-        widthFactor: value.clamp(0, 1),
-        child: ColoredBox(color: tint, child: const SizedBox.expand()),
+      child: MeterEntrance(
+        child: FractionallySizedBox(
+          widthFactor: value.clamp(0, 1),
+          child: ColoredBox(color: tint, child: const SizedBox.expand()),
+        ),
       ),
     ),
   );

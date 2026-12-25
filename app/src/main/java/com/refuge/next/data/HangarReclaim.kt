@@ -40,7 +40,7 @@ data class HangarReclaimResult(
     val message: String get() = buildString {
         append(if (complete) "已回收 ${confirmedIds.size} 件" else "已确认回收 ${confirmedIds.size}/$requested 件")
         failure?.let { append("。$it") }
-        if (uncertainId != null) append("。编号 $uncertainId 的结果未确认，请核对机库和日志，勿重复提交")
+        if (uncertainId != null) append("。请先在机库日志查看编号 $uncertainId 的回收记录，避免重复提交")
         refreshFailure?.let { append("。机库刷新失败：$it") }
     }
 }

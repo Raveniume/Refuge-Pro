@@ -43,6 +43,40 @@ class StoreProductDetailsTest {
         }
     }
 
+    @Test fun publicStoreCopyCoverage() {
+        val extra = JSONObject(java.io.File("src/main/assets/data/store_descriptions.json").readText())
+        for (id in extra.keys()) {
+            val entry = extra.getJSONObject(id)
+            assertTrue(entry.getString("zh_CN").any { it in '㐀'..'鿿' })
+            assertTrue(entry.getString("sourceSha256").matches(Regex("[a-f0-9]{64}")))
+        }
+        val file = System.getenv("REFUGE_PUBLIC_STORE_LISTING") ?: return
+        val missing = JSONArray(java.io.File(file).readText()).objects().mapNotNull { row ->
+            val item = sku(row.getString("id"), row.getString("title"), StoreCategory.SHIPS, storeSkuDescription(row))
+            val translation = verifiedStoreTranslation(extra, item)
+                ?: return@mapNotNull item.id
+            item.id.takeIf { translation.none { it in '㐀'..'鿿' } || translation.contains("tribute 到") }
+        }
+        assertTrue("Untranslated IDs $missing", missing.isEmpty())
+    }
+
+    @Test fun productProseCannotBecomeAnUpgradeAndKeepsItsOwnTranslation() {
+        val dictionary = JSONObject(java.io.File("src/main/assets/data/store_descriptions.json").readText())
+        val english = "Created as part of the ‘Masters of Flight’ series in conjunction with the flight-sim Arena Commander, the Renegade pays tribute to famed pilot Danny Solomon for his notable work with the Advocacy to bring justice to Bremen. This Avenger Titan comes equipped with a dogfighting focused loadout and a special-edition livery honoring his iconic ship."
+        val item = sku("9212", "Avenger Titan Renegade", StoreCategory.SHIPS, english)
+        val translator = LegacyNameTranslator(mapOf("Titan" to "泰坦"))
+        assertEquals(english, translator.translate(english))
+        assertEquals(english, translator.translatePassage(english))
+        assertEquals("Titan to Titan Standard Edition", translator.translatePassage("Titan to Titan Standard Edition"))
+        assertEquals("泰坦 到 泰坦 标准版", translator.translate("Titan to Titan Standard Edition"))
+        val localized = verifiedStoreTranslation(dictionary, item)!!
+        assertTrue(localized.contains("所罗门") && localized.contains("涂装"))
+        assertFalse(localized.contains("tribute"))
+        assertEquals(localized, verifiedStoreTranslation(dictionary, item.copy(description = "<p>" + english.replace('‘','’') + "</p>")))
+        assertNull(verifiedStoreTranslation(dictionary, item.copy(description = english + " Includes extra gear.")))
+        assertEquals(english, storeProductCopy(item,null,null,translator::translate,false).text)
+    }
+
     @Test fun liveSkuExcerptUsesTheRefugeDictionaryAndPreservesUntranslatedOfferTerms() {
         val json = JSONObject(java.io.File("src/main/assets/data/translation.1.2.6.json").readText())
         val translator = LegacyNameTranslator(json.keys().asSequence().associateWith { json.getString(it) })

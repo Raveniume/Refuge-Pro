@@ -67,8 +67,8 @@ class ShipReviewTest {
             assertEquals(listOf(38.0,45.6),rotation.first())
             val thrust = chart.getValue("acceleration") as List<*>
             val forward = thrust.first() as List<*>
-            assertEquals(14.19,forward[0] as Double,.02)
-            assertEquals(23.42,forward[1] as Double,.02)
+            assertEquals(15.76,forward[0] as Double,.02)
+            assertEquals(26.01,forward[1] as Double,.02)
             assertEquals(6,thrust.filterNotNull().size)
         }
     }

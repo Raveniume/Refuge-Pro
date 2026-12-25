@@ -16,11 +16,11 @@ import java.nio.ByteOrder
 import java.util.concurrent.TimeUnit
 import kotlin.math.*
 
-/** Packaged geometry is authoritative. Only optional paint references use the network. */
+/** The three Hercules hulls are self-contained. Other models use a bounded, content-addressed cache. */
 internal object HoloMesh {
     private const val LIMIT = 16 * 1024 * 1024
     private val client by lazy {
-        OkHttpClient.Builder().followRedirects(false).callTimeout(45, TimeUnit.SECONDS).build()
+        OkHttpClient.Builder().recordNetwork().followRedirects(false).callTimeout(45, TimeUnit.SECONDS).build()
     }
 
     class Geometry(val vertices: ByteBuffer, val indices: ByteBuffer, val baked: Boolean, val packed: Boolean = false,
@@ -40,9 +40,8 @@ internal object HoloMesh {
 
     private fun buffer(size: Int) = ByteBuffer.allocateDirect(size).order(ByteOrder.LITTLE_ENDIAN)
 
-    private fun local(context: Context, id: Int): Geometry? {
-        val stream = try { context.assets.open("ships/$id.mesh") } catch (_: java.io.FileNotFoundException) { return null }
-        return stream.use { zip ->
+    private fun bakedMesh(bytes: ByteArray, glass: ByteArray): Geometry {
+        return java.util.zip.GZIPInputStream(ByteArrayInputStream(bytes)).use { zip ->
             val input = ByteBuffer.wrap(zip.readBytes()).order(ByteOrder.LITTLE_ENDIAN)
             val n = input.int
             require(n in 3..1100000 && input.remaining() > n*20 && (input.remaining()-n*20)%12 == 0)
@@ -52,11 +51,9 @@ internal object HoloMesh {
             input.limit(end)
             val indices = buffer(input.remaining()).apply { put(input); rewind() }
             // Optional baked face IDs identify glazing, without classifying dark hull paint.
-            val glass = try { context.assets.open("ships/$id.panes").use { it.readBytes() } }
-                catch (_: java.io.FileNotFoundException) { null }
-            val ids = glass?.let { ByteBuffer.wrap(it).order(ByteOrder.LITTLE_ENDIAN).asIntBuffer() }
+            val ids = glass.let { ByteBuffer.wrap(it).order(ByteOrder.LITTLE_ENDIAN).asIntBuffer() }
             var last = indices.limit()
-            if (ids != null) for (index in ids.limit()-1 downTo 0) {
+            for (index in ids.limit()-1 downTo 0) {
                 val face = ids.get(index)
                 last -= 12
                 require(face in 0..last/12)
@@ -76,16 +73,14 @@ internal object HoloMesh {
     @Synchronized
     private fun fleetIndex(context: Context): org.json.JSONObject {
         fleet?.let { return it }
-        return context.assets.open("ships/fleet/index.json").bufferedReader()
+        return context.assets.open("data/ship_models.json").bufferedReader()
             .use { org.json.JSONObject(it.readText()) }.also { fleet = it }
     }
 
     // Inflate directly into GL-ready buffers in bounded
     // chunks. Neither CTM reconstruction nor a second copy of a capital ship is needed.
-    private fun packed(context: Context, id: Int): Geometry? {
-        val key = fleetIndex(context).optString(id.toString())
-        if (key.isEmpty()) return null
-        return context.assets.open("ships/fleet/$key.pack").use { stream ->
+    private fun packed(bytes: ByteArray): Geometry {
+        return ByteArrayInputStream(bytes).use { stream ->
             java.util.zip.GZIPInputStream(stream, 65536).use { input ->
                 val scratch = ByteArray(65536)
                 fun read(length: Int): ByteBuffer {
@@ -170,15 +165,43 @@ internal object HoloMesh {
         return task
     }
 
+    fun warm(context: Context, id: Int): Boolean {
+        val metered = context.getSystemService(android.net.ConnectivityManager::class.java).isActiveNetworkMetered
+        if (id !in 162..164 && metered && !File(context.cacheDir,"ship-mesh").listFiles().orEmpty().any {
+                it.name.startsWith("v5-$id-mesh-") || it.name.startsWith("v4-$id-model-") }) return false
+        load(context,id)
+        return true
+    }
+
+    private val decodeLock = Any()
+    private const val ASSET_BASE = "https://raw.githubusercontent.com/Raveniume/Refuge-Pro/45435c1ccff405e8dcb9940d9c560fe6910fa454/app/src/main/assets/ships/"
+
     private fun read(context: Context, id: Int): Model {
         textured(context,id)?.let { return it }
         val gallery = ShipGallery.read(context)
-        val geometry = packed(context,id) ?: requireNotNull(local(context,id)) { "Missing packaged hull $id" }
+        val official = gallery.model(id).getString("url")
+        require((official.startsWith("https://media.robertsspaceindustries.com/") ||
+            official.startsWith("https://robertsspaceindustries.com/media/")) && official.endsWith(".ctm"))
         val directory = File(context.cacheDir, "ship-mesh").apply { mkdirs() }
         fun cached(key: String, uri: String, limit: Int, seconds: Long): ByteArray {
             val file = File(directory,"v4-$id-$key-" + uri.hashCode())
             if (file.length() in 1..limit.toLong()) return file.readBytes()
             val bytes = download(uri,limit,seconds)
+            val tmp = File.createTempFile("asset-", ".tmp", directory)
+            try { tmp.writeBytes(bytes); tmp.renameTo(file) } finally { tmp.delete() }
+            return bytes
+        }
+        fun verified(name: String, digest: String, key: String): ByteArray {
+            val file = File(directory,"v5-$id-$key-$digest")
+            fun valid(raw: ByteArray) = java.security.MessageDigest.getInstance("SHA-256")
+                .digest(raw).joinToString("") { "%02x".format(it) } == digest
+            if (file.length() in 1..LIMIT.toLong()) {
+                val saved = file.readBytes()
+                if (valid(saved)) { file.setLastModified(System.currentTimeMillis()); return saved }
+                file.delete()
+            }
+            val bytes = download(ASSET_BASE + name,LIMIT,18)
+            require(valid(bytes))
             val tmp = File.createTempFile("asset-", ".tmp", directory)
             try { tmp.writeBytes(bytes); tmp.renameTo(file) } finally { tmp.delete() }
             return bytes
@@ -200,12 +223,30 @@ internal object HoloMesh {
                 runCatching { fetch(false) }.getOrNull() ?: runCatching { fetch(true) }.getOrNull()
             },paintPool)
         }
+        val underside = try {
+            context.assets.open("ships/underside/$id.webp").use { BitmapFactory.decodeStream(it) }
+        } catch (_: java.io.FileNotFoundException) { null }
+        val entry = fleetIndex(context).optJSONObject(id.toString())
+        val geometry = try {
+            if (entry == null) null else {
+                val name = entry.getString("file")
+                val bytes = verified(name,entry.getString("digest"),"mesh")
+                if (name.endsWith(".pack")) packed(bytes)
+                else bakedMesh(bytes,verified("$id.panes",entry.getString("glass"),"glass"))
+            }
+        } catch (_: Exception) { null } ?: synchronized(decodeLock) {
+            try { decode(cached("model",official,LIMIT,40)) }
+            catch (failure: Exception) {
+                File(directory,"v4-$id-model-"+official.hashCode()).delete()
+                throw failure
+            }
+        }
         var space = 0L
         directory.listFiles()?.sortedByDescending { it.lastModified() }?.forEach {
             space += it.length()
-            if (!it.name.endsWith(".tmp") && (space > 96L*1024*1024 || !it.name.startsWith("v4-"))) it.delete()
+            if (!it.name.endsWith(".tmp") && (space > 160L*1024*1024 || !it.name.startsWith("v4-") && !it.name.startsWith("v5-"))) it.delete()
         }
-        return Model(geometry,sources)
+        return Model(geometry,sources + CompletableFuture.completedFuture(underside))
     }
 
     internal fun decode(bytes: ByteArray): Geometry {

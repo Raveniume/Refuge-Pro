@@ -698,8 +698,7 @@ class _UpgradeStoreState extends State<_UpgradeStorePage> {
                         ),
                       if (outcome == 'IN_CART')
                         _info("官网购物车中已有 ${quote?['inCart']} 件", c),
-                      if (outcome == 'UNCERTAIN')
-                        _info('上次加购结果未确认，请核对官网购物车', c),
+                      if (outcome == 'UNCERTAIN') _info('再加一次前，请先查看官网购物车', c),
                     ],
                   ),
                 ),

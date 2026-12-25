@@ -38,7 +38,7 @@ def main():
     refs = {}
     for model in models:
         code = str(model["id"])
-        if any((OUTPUT / (code + suffix)).exists() for suffix in (".mesh.gz", ".uvmesh.gz")):
+        if (OUTPUT / (code + ".mesh.gz")).exists() or (ROOT / "app/src/main/assets/ships" / (code + ".uvmesh.gz")).exists():
             continue
         key = hashlib.sha256(model["url"].encode()).hexdigest()[:18]
         target = directory / (key + ".pack")

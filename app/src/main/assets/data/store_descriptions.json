@@ -48,5 +48,3335 @@
     "title": "Sabre - Blue Steel Paint",
     "zh_CN": "圣盾军刀的蓝钢涂装采用抛光蓝色表面，搭配醒目的金属高光。仅向主席俱乐部会员提供。",
     "sourceSha256": "40b37150c87018ea273ad2faf68d0757f943ebd723b943a4d8f3f8078b4897b6"
+  },
+  "19737": {
+    "title": "Constellation Mk IV - Emerald Paint",
+    "zh_CN": "大胆的人总能得到幸运女神的眷顾。这款特别版幸运涂装为 RSI 星座 Mk IV 披上醒目的翡翠绿。",
+    "sourceSha256": "44144c827c041e9457b88720bb5bd132d08e4faa1c39f13203624be517a315d9"
+  },
+  "9212": {
+    "title": "Avenger Titan Renegade",
+    "zh_CN": "「变节者」出自《竞技场指挥官》的「飞行大师」系列。这架复仇者泰坦换上了专为近距格斗调校的武装，涂装复刻了丹尼·所罗门的座机。他曾协助督导局在不莱梅星系伸张正义。",
+    "sourceSha256": "827739133bbe8995b46509cef0bc141f732000244a69918914da40a557d3710d"
+  },
+  "17742": {
+    "title": "Sabre",
+    "zh_CN": "军刀是圣盾动力第二阶段新机计划中的制空战斗机，适合需要隐蔽行动的任务。它能迅速赶赴战场，在多种作战环境下夺取制空权。",
+    "sourceSha256": "3af09d99f28754d04ec95881fec2821242b1c2338a4c9bee8f3f85780e0447ea"
+  },
+  "15829": {
+    "title": "Sabre Comet",
+    "zh_CN": "军刀彗星是与飞行模拟游戏《竞技场指挥官》合作推出的「飞行大师」系列机型，纪念卡穆尔·达利昂上尉与圣盾动力携手开创战斗机设计新时代。这架军刀配备了近距格斗武装，并以定制涂装重现这架经典座机的风采。",
+    "sourceSha256": "318a9e2becef32617b1db57e643ce832b3a9ca0c658cfce141c1868c669f24ea"
+  },
+  "16993": {
+    "title": "Sabre Firebird",
+    "zh_CN": "火鸟将军刀的速度与强劲的弹道火力结合起来。定制发射器可容纳 12 枚 S3 导弹，另有两门加特林机炮。紧凑的机身和高性能推进系统让它能迅速切入战场，在敌人反击前脱离。",
+    "sourceSha256": "421b0cb47a95f5b65b83a65f08567d5be514688f6e4a585732a4e204001cfc7a"
+  },
+  "17139": {
+    "title": "Sabre Peregrine",
+    "zh_CN": "游隼是迄今速度最快的军刀。它保留了军用机体的流线轮廓，采用定制推进器和内置引擎增压装置，进一步提升了直线极速。",
+    "sourceSha256": "06855a6e361c62fe6f1726a95d65ca0157b014b0ba9a2b97460d54877147cf98"
+  },
+  "19623": {
+    "title": "Sabre Raven EX",
+    "zh_CN": "圣盾军刀渡鸦 EX 沿袭了军刀系列的制空设计，兼具军刀的火力与渡鸦的轮廓。新增的量子阻尼器能截留目标，让敌机难以逃出火力范围。",
+    "sourceSha256": "987e9ee79abda63236a67b67f211a4e3aadbed28529c605b5fdff3fb009eaa05"
+  },
+  "19539": {
+    "title": "HM6 Auxilia",
+    "zh_CN": "铁砧 HM6 辅助车以久经实战检验的阿特拉斯底盘为基础，配有物品制造机和二级医疗床，能随部队移动，提供现场制造和医疗支援。",
+    "sourceSha256": "b456b19221aeadd2f8c40e59553d2e724f1bcc73d642749b321d93fa0196048d"
+  },
+  "19538": {
+    "title": "HM6 Auxilia",
+    "zh_CN": "铁砧 HM6 辅助车以久经实战检验的阿特拉斯底盘为基础，配有物品制造机和二级医疗床，能随部队移动，提供现场制造和医疗支援。",
+    "sourceSha256": "b456b19221aeadd2f8c40e59553d2e724f1bcc73d642749b321d93fa0196048d"
+  },
+  "11916": {
+    "title": "HM6 Ballista",
+    "zh_CN": "HM6 弩炮自行防空系统可携带十枚制导导弹，能击穿护盾，使进入 2,000 米范围内的各类空中目标失去行动能力，甚至将其摧毁。它既能在前线压制敌军，也能守卫战略要地。",
+    "sourceSha256": "4afa1fb714185671b7ca876bf37e8f8ff7482a3f32f3ede88c151d9bb19c1e49"
+  },
+  "15340": {
+    "title": "HM6 Centurion",
+    "zh_CN": "铁砧 HM6 百夫长以阿特拉斯平台为基础，专为近程防空设计。定制的能量防空炮塔能迅速应对战区上空的威胁，掩护地面部队。",
+    "sourceSha256": "2af9a2a33a95a0153adb3b1ecbc9d46575c9d8575101f99fc068baea263735bf"
+  },
+  "15979": {
+    "title": "Hurricane",
+    "zh_CN": "飓风把六门火炮装进了小巧的机身。设计师压缩了座舱的舒适空间，把位置留给了武器。",
+    "sourceSha256": "b595508d8dca2464c4c36f8bb1d5a8b6e3b0c75c513dfb8efe2dcbc4a7c232fd"
+  },
+  "19772": {
+    "title": "Liberator - 2 Year",
+    "zh_CN": "源自军用设计的铁砧解放者可同时运送并保障最多三艘舰船和两辆载具。它能将作战编队送往目的地，并在战斗间隙提供整备支援。另赠一套 Virgil Tailwind「铁砧」飞行服。",
+    "sourceSha256": "95b128bed48c3287e323530db9e94ed542e8ad7b23bdff0fd5b4e5fefb1b6ecf"
+  },
+  "19763": {
+    "title": "Liberator",
+    "zh_CN": "源自军用设计的铁砧解放者可同时运送并保障最多三艘舰船和两辆载具。它能将作战编队送往目的地，并在战斗间隙提供整备支援。",
+    "sourceSha256": "f3e74b098669f2763769923b95bfe184a3daee4f0b03b712293a625d952a9391"
+  },
+  "17381": {
+    "title": "ATLS",
+    "zh_CN": "穿上 ATLS 动力装甲，无需调动车辆也能胜任重体力工作。专利支撑结构与内置电源为外骨骼提供动力，增强使用者的力量、平衡能力和负重能力。",
+    "sourceSha256": "7c44eb5167313d99ed2384a0c300e89826b98c06f3b17961b2427ffafa63ab56"
+  },
+  "18024": {
+    "title": "ATLS GEO",
+    "zh_CN": "GEO 沿用久经考验的南船座 ATLS 动力装甲底盘，搭载专用采矿组件和跳跃背包，让矿工也能深入地势险峻、矿藏丰富的偏远地带。",
+    "sourceSha256": "38d030ba6da20fa13ec93f7344981c836ab9e17f8d3b6ad09db865a942dc24af"
+  },
+  "18724": {
+    "title": "RAFT",
+    "zh_CN": "南船座木筏满载可运送 192 SCU 货物，主要跑本地货运航线。",
+    "sourceSha256": "cc520618100868722cd44f5a8a9d2b3f2e006e29b2a8457f779c6d2e120cf5c0"
+  },
+  "13611": {
+    "title": "Defender",
+    "zh_CN": "巴奴防卫者是一架融合多种技术的多人战斗机，搭载西安推进器、泰瓦林护盾和四门炽焰快子炮。虽然货舱有限，机内仍设有简单的起居设施，船员也很容易接触和检修各个组件。",
+    "sourceSha256": "d598765d97b5a155f382da3a67c5ce7577006f3fb6242c5dbebb6accdd8b7bfe"
+  },
+  "17634": {
+    "title": "Intrepid",
+    "zh_CN": "无畏是一艘信号特征微弱的单座飞船，擅长短途货运和快递任务。预算有限的飞行员可以从它起步，逐渐承接更大的生意。",
+    "sourceSha256": "4ecf172b8d9e4fe409c6bc1c49619002e5afb1fc6a47b813fd621c875e539099"
+  },
+  "16326": {
+    "title": "A1 Spirit",
+    "zh_CN": "十字军工业面向民用市场推出 星灵 A1。这艘中型多用途飞船按轻型轰炸机配置，也能灵活应对其他角色和临时任务。",
+    "sourceSha256": "feb27ff1bb2c989206dc574a9bf45dcd7eea2b280ae27e9f2cb03d5b11f32343"
+  },
+  "16249": {
+    "title": "Cutter Scout",
+    "zh_CN": "德雷克小刀坚固耐用、用途广泛且易于上手，适合仍在探索职业方向的新飞行员。侦察型出厂即配备增强扫描系统，可用于探路、测绘、侦察和隐蔽情报搜集。",
+    "sourceSha256": "b781853ddbd1f6d8798984d3d84dc6904f3dde95b51a99fb40d71e1b3896f5a2"
+  },
+  "16566": {
+    "title": "Cutter Rambler",
+    "zh_CN": "德雷克小刀坚固耐用、用途广泛且易于上手，适合仍在探索职业方向的新飞行员。漫步者出厂配备食品制作机、护甲储物柜和货物空间，适合长时间作业与远途探险。",
+    "sourceSha256": "c1659a3c5dac7371a42fc53fc912f7b520a5f35d4cfbbdc3d916bd00f8bcef0f"
+  },
+  "18015": {
+    "title": "Golem",
+    "zh_CN": "魔像是德雷克进军采矿业的首款机型，保留了深空碎岩作业需要的基本装备。驾驶它就能开始自己的采矿生涯。",
+    "sourceSha256": "e0822379a8a9ea36c6c21a2840c3372f798da5c5d51cd8d0ce20096ea1b63747"
+  },
+  "19906": {
+    "title": "Hyūn",
+    "zh_CN": "盖塔克的 Hyūn 将采矿和残骸回收设备装入同一艘工业飞船，既能开凿矿石，也能拆解残骸。西安特有的有机造型让它在人类星域中格外醒目。",
+    "sourceSha256": "64997935ca10a0434ab91fd0e497194a592bdfb1a813fb8683435c66e8685e8d"
+  },
+  "19908": {
+    "title": "Hyūn",
+    "zh_CN": "盖塔克的 Hyūn 将采矿和残骸回收设备装入同一艘工业飞船，既能开凿矿石，也能拆解残骸。西安特有的有机造型让它在人类星域中格外醒目。",
+    "sourceSha256": "64997935ca10a0434ab91fd0e497194a592bdfb1a813fb8683435c66e8685e8d"
+  },
+  "19755": {
+    "title": "Marauder",
+    "zh_CN": "劫掠者是德雷克为民间飞行员打造的制空战斗机。设计目标是以火力压倒同级对手，并为不同的交战环境提供多种战术选择。",
+    "sourceSha256": "6cb9b4d3d28ad4f4db13667f832625c7129f94af562b7f3cb220d09a8c48d0bc"
+  },
+  "19757": {
+    "title": "Marauder",
+    "zh_CN": "劫掠者是德雷克为民间飞行员打造的制空战斗机。设计目标是以火力压倒同级对手，并为不同的交战环境提供多种战术选择。",
+    "sourceSha256": "6cb9b4d3d28ad4f4db13667f832625c7129f94af562b7f3cb220d09a8c48d0bc"
+  },
+  "19642": {
+    "title": "Constellation Mk V Centaurus",
+    "zh_CN": "RSI 星座 Mk V 半人马座让经典设计重获新生。重型武器、宽敞的货舱和随舰搭载的短程战斗机，让它有能力应对各地的挑战。",
+    "sourceSha256": "c9eca14c7a0960322da6016fc372843a7af353cac7abde2eb12062e102c14212"
+  },
+  "19554": {
+    "title": "MFC",
+    "zh_CN": "灰猫 MFC 专为偏远地区的制造和拆解作业设计，能随地面队伍深入星球腹地，为条件艰苦的远征提供现场保障。",
+    "sourceSha256": "53b8dd35f1e68a1a78b1434edd316d87f1817bdfc5c100593aec2dc04c6e3be8"
+  },
+  "19553": {
+    "title": "MFC",
+    "zh_CN": "灰猫 MFC 专为偏远地区的制造和拆解作业设计，能随地面队伍深入星球腹地，为条件艰苦的远征提供现场保障。",
+    "sourceSha256": "53b8dd35f1e68a1a78b1434edd316d87f1817bdfc5c100593aec2dc04c6e3be8"
+  },
+  "18385": {
+    "title": "L-21 Wolf",
+    "zh_CN": "克鲁格为 L-21 狼式融入航空黄金时代的造型与现代技术，把经典外观和出色的飞行表现结合在一起。",
+    "sourceSha256": "3f7f3051f3e5af48634fc9987d4a89a425715412c8d0965329e8e73d0f7c57c7"
+  },
+  "15826": {
+    "title": "P-72 Archimedes",
+    "zh_CN": "克鲁格星际的 P-72 阿基米德是一架灵活的短程伴飞机，适合护航、探索星系或休闲飞行。与姊妹机相比，它多了一处进气口，机身也更轻，操控和加力表现尤为出色。",
+    "sourceSha256": "abee7d9f247ef620d69bf6f3a1583f971595631467f8f676f396f392469db288"
+  },
+  "17064": {
+    "title": "Pulse LX",
+    "zh_CN": "未来工业的脉冲将前沿西安重力悬浮技术与传承千年的设计理念相结合，兼顾极速与精准操控。专为竞速调校的 LX 另配一台辅助机动推进器，让车手在赛道上占得先机。",
+    "sourceSha256": "529a539ff5eefe4fbdd900033c64c8ebe6c2dd49ec214a5b977a69294dc61341"
+  },
+  "19157": {
+    "title": "Hull A",
+    "zh_CN": "货轮 A 是 MISC 货轮系列中体型最小的一款。它沿用大型同系舰船的伸缩式中轴，满载可运输 64 SCU 货物，适合准备独自开拓星际货运业务的飞行员。",
+    "sourceSha256": "7be285411d40cb2949b6cc7d963e903e30eed1721aee260f1d9e96c22703d0d2"
+  },
+  "14742": {
+    "title": "400i",
+    "zh_CN": "400i 是起源跃动为星际探路设计的高性能探索船。",
+    "sourceSha256": "759a990f1e9fd66cf01c9acf05e814df757426ec790f819a2dac2c9d92238b53"
+  },
+  "15814": {
+    "title": "600i Explorer",
+    "zh_CN": "起源 600i 探索型预装了探索模块，配备强大的扫描阵列和额外的通用挂点，为深入未知星域的远征提供支援。",
+    "sourceSha256": "09cee0f14616e9bb3f91e192bca768aafb510f3faf9ba50f9598af28373ba996"
+  },
+  "19937": {
+    "title": "M60",
+    "zh_CN": "起源为经典轻型截击机增配了火炮和抗畸变装甲，用于追击危险目标。M60 是各地维和力量的标志，令市民安心，也令罪犯生畏。",
+    "sourceSha256": "02f1710979fcf86b0bebe44fbaffaa45da354444ead72fe9408c8526e1af3bed"
+  },
+  "19936": {
+    "title": "M60",
+    "zh_CN": "起源为经典轻型截击机增配了火炮和抗畸变装甲，用于追击危险目标。M60 是各地维和力量的标志，令市民安心，也令罪犯生畏。",
+    "sourceSha256": "02f1710979fcf86b0bebe44fbaffaa45da354444ead72fe9408c8526e1af3bed"
+  },
+  "18979": {
+    "title": "Aurora Mk II",
+    "zh_CN": "RSI 极光 Mk II 采用可收放机翼和模块化机体，可按需要承担货运、战斗等任务，为初入宇宙的飞行员提供了多种选择。",
+    "sourceSha256": "26ed902a23d6ca05625077d3d14adca98eb1082ae394eb8584aa1c90d15a2646"
+  },
+  "19851": {
+    "title": "Galaxy Complete - 2 Year",
+    "zh_CN": "RSI 银河的模块化船体可针对货运、医疗等任务重新配置，让多人船组能在危险星系中协同作业。本套装包含货运、医疗和精炼三个模块。精炼模块将在后续补丁中交付。",
+    "sourceSha256": "108989297d8eec1d93591222ffeda60e9fd50c368f6591d6df451eb1c2b41a47"
+  },
+  "19853": {
+    "title": "Galaxy Freighter - 2 Year",
+    "zh_CN": "RSI 银河能通过更换模块适应不同任务。货运模块在标准配置的重火力与高防护之外，增加了一座大型货舱，适合专职货运。",
+    "sourceSha256": "6304e33e40b5397840e5500cf3b2ef8c7f867066797867aad0c3b118a18276c8"
+  },
+  "19855": {
+    "title": "Galaxy Hospital - 2 Year",
+    "zh_CN": "RSI 银河能通过更换模块适应不同任务。医疗模块提供一整套医疗设施，将飞船改为战地医院，支援深入危险区域的远征队。",
+    "sourceSha256": "27b39364684bf8bf4cc0a0829006a2a4b31a6edf256d72f9e5e6a532d26978d0"
+  },
+  "19857": {
+    "title": "Galaxy Refinery - 2 Year",
+    "zh_CN": "RSI 银河能通过更换模块适应不同任务。精炼模块让它能够独立完成矿石精炼，为专业采矿作业和工业船队提供支援。精炼模块将在后续补丁中交付。",
+    "sourceSha256": "5da8660fc8f0ac09b03d87bf9e5bfc8b489e42a16934a59f2ef6534483ba6782"
+  },
+  "19833": {
+    "title": "Galaxy - 2 Year",
+    "zh_CN": "RSI 银河的模块化船体可针对货运、医疗等任务重新配置，让多人船组能在危险星系中协同作业。",
+    "sourceSha256": "b0408b233c232c7d3250921108e4b266e8d87ee9d0063b7fceca8d4432053343"
+  },
+  "19836": {
+    "title": "Galaxy",
+    "zh_CN": "RSI 银河的模块化船体可针对货运、医疗等任务重新配置，让多人船组能在危险星系中协同作业。",
+    "sourceSha256": "b0408b233c232c7d3250921108e4b266e8d87ee9d0063b7fceca8d4432053343"
+  },
+  "18519": {
+    "title": "Salvation",
+    "zh_CN": "RSI 拯救专为快速切割和拆解废弃船体设计，适合想要投身深空残骸回收行业的飞行员。",
+    "sourceSha256": "a01c2d431f3a5b48d9d31cba3dd907009bf316c6bba596d632deb6a0d3a9e728"
+  },
+  "15681": {
+    "title": "Scorpius",
+    "zh_CN": "RSI 天蝎座出自基利安星系的研发团队。可变双翼和轨道式遥控炮塔让这架重型战斗机拥有宽广的射界，既能主动出击，也能执行拦截与防卫任务。",
+    "sourceSha256": "7802d314f3f70f5fa613e97024567539743d45e0b37e8056a53aeb0274c91b8c"
+  },
+  "16700": {
+    "title": "Zeus Mk II ES",
+    "zh_CN": "宙斯 Mk II 沿袭了 2140 年载人飞向群星的经典设计。八个世纪后，RSI 保留了原作的核心特色，并按现代标准更新了整艘飞船。探索型 ES 配备强大的雷达系统，便于发现未知目标，并以增强的武器与护盾保障返航。",
+    "sourceSha256": "18f8d995a2439a8877e5ed12caaf50fcc865ff499945b494ebcf885962b6acbd"
+  },
+  "17419": {
+    "title": "Zeus Mk II CL",
+    "zh_CN": "宙斯 Mk II 沿袭了 2140 年载人飞向群星的经典设计。八个世纪后，RSI 保留了原作的核心特色，并按现代标准更新了整艘飞船。商用型 CL 增加了货舱空间，并配有牵引光束，便于装卸大批货物。",
+    "sourceSha256": "d2550bc47582527d84246d38ddd74c5941bad0b5a87361b2899c80c5541eb5b4"
+  },
+  "17665": {
+    "title": "Gemini F55 ‘Starchaser’ LMG",
+    "zh_CN": "双子座 F55 轻机枪的「逐星者」版采用亮紫色与黑白装饰，纪念 2954 年星际航空航天博览会。",
+    "sourceSha256": "07f16264a53d63c80b40b6300185b2218e60f91a0fc090bfee291059bc52e781"
+  },
+  "17664": {
+    "title": "Gemini C54 ‘Starchaser’ SMG",
+    "zh_CN": "C54 能全自动发射 10 毫米弹药，以密集火力迅速压制目标，为队友提供掩护。纪念 2954 年星际航空航天博览会的「逐星者」版以亮紫色为主，搭配黑白细节。",
+    "sourceSha256": "c2d486e9d956e18b663d16ef72cf9a349f12be07653dd7e3a645f60b5a2f8aa8"
+  },
+  "17663": {
+    "title": "Kastak Arms Devastator ‘Starchaser’ Shotgun",
+    "zh_CN": "需要强劲火力时，毁灭者霰弹枪能够胜任。纪念 2954 年星际航空航天博览会的「逐星者」版以亮紫色为主，搭配黑白细节。",
+    "sourceSha256": "66a6ba96766e11b15cd750d2a8556e58d613dca9685baf7e537d8b0e8ba68b7e"
+  },
+  "16521": {
+    "title": "Novikov Ascension Exploration Suit",
+    "zh_CN": "卡尔德拉为诺维科夫探索服配备了能根据外界环境自动调节的传感器，帮助穿戴者在严寒中保持体温。先进的生命维持系统和宽敞的背包为探索陌生地貌提供支持。2953 年博览会特别版与 RSI 和 Syang Fabrication 合作设计，铜白相间的大马士革纹路取材于盖塔克的速伦。背包将在后续补丁中交付。",
+    "sourceSha256": "7ba22504bccbe10a2b55a37933c914cfcac3b813e155f15b8c913779c5c7e658"
+  },
+  "16524": {
+    "title": "Karna Ascension Rifle",
+    "zh_CN": "卡尔纳是卡斯塔克武器公司的经典中程等离子突击步枪，支持点射、蓄力和全自动射击。「飞升」版为纪念 2953 年博览会而设计，灵感来自盖塔克速伦，配有钢色和铜色饰件。原定于 2024 年第一季度在游戏内交付。",
+    "sourceSha256": "8ccc6b65aa085d38ea65675d4fd6c451bcd260ba0e438658c00b2cf926c2edb1"
+  },
+  "19556": {
+    "title": "MXC Trio Pack",
+    "zh_CN": "灰猫 MXC 全系列套装包含 MFC 移动制造车、MDC 防空平台和 MTC 战术运输车，可分别担负地面行动中的制造、防空与人员运输任务。",
+    "sourceSha256": "2bbb8de28bfb99dfa8208897ee80c8b881fdbc8732166aed62217d1eedc978eb"
+  },
+  "19551": {
+    "title": "HM6 Auxilia & MFC Pack",
+    "zh_CN": "灰猫 MFC 负责野外制造，铁砧 HM6 辅助车则兼备制造能力和二级医疗设施，可充当地面小队的移动支援基地。",
+    "sourceSha256": "ba77a9a8e7f97b7b75892bf151391d0f03ab9c293cb742f041198245c8cb734e"
+  },
+  "19549": {
+    "title": "Anvil Dropship Pack",
+    "zh_CN": "铁砧阿斯加德能运送和部署大型载具，可将 HM6 辅助车直接送到最需要支援的前线。",
+    "sourceSha256": "ca2f3758f4bd57a381ba3cf806e91bbc8eb67f2c012fdaf8211eb877811fb383"
+  },
+  "19453": {
+    "title": "ATLS Duo Pack",
+    "zh_CN": "套装包含南船座 ATLS 和 ATLS GEO 动力装甲，既能协助货船装卸，也能深入以往难以到达的矿区碎岩。",
+    "sourceSha256": "d4d983bbfe43388a7f6997f740b62e8e0419dc1d02beed05ff3e1320fd358290"
+  },
+  "19454": {
+    "title": "Golem Duo Pack",
+    "zh_CN": "德雷克魔像方便不同经验水平的矿工高效碎岩。专职运输的 OX 则配备宽敞的货舱和专用牵引光束，负责运走货物。",
+    "sourceSha256": "2d4e95141f81943201b7f54277623e6ad50abdec9a9542003a05a51b99626900"
+  },
+  "19455": {
+    "title": "MOLE & MOTH Duo Pack",
+    "zh_CN": "南船座 MOLE 和 MOTH 分别负责采矿与残骸回收。两艘工业船都适合多人协作，配合得当时，每次出航能比各自行动带回更多物资。",
+    "sourceSha256": "e113298bb299178300e202112d7a1f197af7d30e158b167abe34aeeb09957239"
+  },
+  "19933": {
+    "title": "Derivation - Bundle",
+    "zh_CN": "套装采用深绿色与金属色细节，包含 Quirinus Tech 帕拉蒂诺护甲、卡斯塔克裁决轻机枪和圣盾军刀系列配套涂装。护甲采用轻质吸能材料，裁决则可利用过热状态进一步提高火力。",
+    "sourceSha256": "e34c56fa3605ed6d0c2837f77c520c69ba511f6fbb215bc1f6d2c89c092bfe03"
+  },
+  "19607": {
+    "title": "Star Citizen First Flight Pack",
+    "zh_CN": "从配备收放式机翼和模块化机体的 RSI 极光 Mk II 开始你的旅程。套装包含游戏本体和初始飞船，另提供三艘船的 30 天借用权。你可以驾驶德雷克魔像采矿、用 MISC 财富回收残骸，或驾驶十字军无畏运输货物。",
+    "sourceSha256": "7d73eaa98df935e8a20c99057bfb6fb4c6f50ab095aadbe67fd7d347757abba8"
+  },
+  "19494": {
+    "title": "Mining Career Kit",
+    "zh_CN": "采矿入门套装包含全套护甲、背包、内衬服，以及配有 OreBit 采矿附件的 Pyro RYT 多功能工具。",
+    "sourceSha256": "ac381e66039fee7f510816edbf07c62dcfd52e805c89063cde1c8213eefa760e"
+  },
+  "19493": {
+    "title": "Salvage Career Kit",
+    "zh_CN": "回收入门套装包含全套护甲、背包、内衬服、Cambio SRT 和 Pyro RYT 多功能工具，另配 SRT 回收附件与牵引光束附件。",
+    "sourceSha256": "2ef8306a89e23fd14aa158840e30a6e2282559cea01d1018cd21788280fba45e"
+  },
+  "19491": {
+    "title": "Combat Career Kit",
+    "zh_CN": "战斗入门套装包含全套护甲、背包、内衬服、P4-AR「夜行者」步枪和双子座 LH86 手枪。",
+    "sourceSha256": "ce076021f1984f7327df700d57bf7663dd7793cfae6466c2e588da236d3952e3"
+  },
+  "19490": {
+    "title": "Cargo Career Kit",
+    "zh_CN": "货运入门套装包含全套护甲、背包、内衬服、MaxLift 牵引光束，以及配有 TruHold 牵引附件的 Pyro RYT 多功能工具。",
+    "sourceSha256": "d1fc3325468a1baf494532fb439ad85c064058ffbdf90fed28380cfbd26c3529"
+  },
+  "19495": {
+    "title": "Ready for Anything Career Kit",
+    "zh_CN": "综合探险套装包含全套护甲、背包、内衬服、P4-AR 步枪和通用容器，另配 Pyro RYT 多功能工具及采矿、牵引、回收和治疗附件。",
+    "sourceSha256": "df3bc898710a43fd586eb0b1f251e309546ce012262042493d4dd23c991f3170"
+  },
+  "19492": {
+    "title": "Medical Career Kit - Medium",
+    "zh_CN": "医疗入门套装包含全套护甲、背包、内衬服和 ParaMed 医疗设备。",
+    "sourceSha256": "c64e10de8810ef36772dd50f6701c5324458ec4968771d5536067b2fe98504c8"
+  },
+  "19536": {
+    "title": "Kruger Snub Ballistic Weapons Kit",
+    "zh_CN": "用 P-52 梅林的速射弹道武器改装 S-65 黄貂鱼。套装包含两门 S2 虎击 T-19P 加特林机炮。",
+    "sourceSha256": "b0e7727ca9ee799711a951642129b87e23fc2244c7ab1912495bbd62fd5bc0d7"
+  },
+  "19534": {
+    "title": "Kruger Snub Laser Weapons Kit",
+    "zh_CN": "将 S-65 黄貂鱼的激光武器安装到 P-52 梅林的中央挂点。套装包含一门 S2 鞭尾 STR-E2 激光速射炮。",
+    "sourceSha256": "d268d11edb8232dadc947966b4a4d691938df5790348e1e7b8ea2dd0bd7daa96"
+  },
+  "18727": {
+    "title": "Kruger Ballistic Weapons Kit",
+    "zh_CN": "为头狼或 S-65 黄貂鱼加装来自 L-21 狼式的穿甲弹道武器。克鲁格的旋转机炮兼顾高射速与可靠性，也可和激光武器混装。包含两门 S4 克鲁格无情 L-21 加特林机炮。",
+    "sourceSha256": "57b07d639d1449cf14fec8574127294d53e388016b3bc904db94f7486447eadd"
+  },
+  "18726": {
+    "title": "Kruger Laser Weapons Kit",
+    "zh_CN": "为 L-21 狼式加装源自 L-22 头狼和 S-65 黄貂鱼的激光武器。精密制造的速射炮适合激烈交战，也能与弹道武器混装。包含两门 S4 克鲁格公理 L-22 激光速射炮。",
+    "sourceSha256": "7ae08da37c3bc8b9a6540f6f8665c553bb82c3a1e0a98d6b954a1fe2c35abce9"
+  },
+  "13591": {
+    "title": "Aegis Gear Pack",
+    "zh_CN": "穿上圣盾动力的官方游戏内服饰，用帽子或舒适的 T 恤展示你对太空飞行与这个品牌的热爱。",
+    "sourceSha256": "e778af18b83b94eac857c4bf2190190b7e85ad8594efd997ad6a6c31106b2be0"
+  },
+  "13247": {
+    "title": "Consolidated Outland Gear Pack",
+    "zh_CN": "穿上联合外域的官方游戏内服饰，用帽子或舒适的 T 恤展示你对太空飞行与这个品牌的热爱。",
+    "sourceSha256": "73adb2254f4602ee5502c5f407ce39285c0f2fa073ffe23ae523c1e395a66ffb"
+  },
+  "13248": {
+    "title": "Crusader Gear Pack",
+    "zh_CN": "穿上十字军工业的官方游戏内服饰，用帽子或舒适的 T 恤展示你对太空飞行与这个品牌的热爱。",
+    "sourceSha256": "e11f220cb13d142bddfc34298c9a826e9e982ee345a9f26b998b3f2b5c002f88"
+  },
+  "13253": {
+    "title": "Origin Gear Pack",
+    "zh_CN": "穿上起源跃动的官方游戏内服饰，用帽子或舒适的 T 恤展示你对太空飞行与这个品牌的热爱。",
+    "sourceSha256": "cca282788349fdd2807e029cfef0ff285d1232f20b6719804499f09a20452616"
+  },
+  "13246": {
+    "title": "RSI Gear Pack",
+    "zh_CN": "穿上RSI的官方游戏内服饰，用帽子或舒适的 T 恤展示你对太空飞行与这个品牌的热爱。",
+    "sourceSha256": "a32e5bbd53d58b9f6b9411d0f400a8324298cd5c8aec244621ad940df582b6da"
+  },
+  "19840": {
+    "title": "Galaxy - Cargo Module",
+    "zh_CN": "货运模块为 RSI 银河增加了一座大型货舱。飞船保留标准配置的重型武器和防护能力，可专门执行货运任务。",
+    "sourceSha256": "c1a1b778efb5a5394676644ccde0d7c1c1e26807e5dca1f472dcfb1d5c85a221"
+  },
+  "18981": {
+    "title": "Aurora Mk II Cargo Module",
+    "zh_CN": "货运模块为 RSI 极光 Mk II 增加了 6 SCU 储物空间，并配有便于装卸的坡道。",
+    "sourceSha256": "7d05936f5dcdf77bcb67bbb5b39e711d85290b44447f011113e27e6f4359cd17"
+  },
+  "19839": {
+    "title": "Galaxy - Med Bay Module",
+    "zh_CN": "医疗模块为 RSI 银河配备完整的医疗设施，使其成为一座能随队进入危险区域的战地医院。",
+    "sourceSha256": "9cc11931aa4754710fada02075487db42892666c94e7a5d2aad82607eba62262"
+  },
+  "19838": {
+    "title": "Galaxy - Refinery Module",
+    "zh_CN": "精炼模块使 RSI 银河能够独立精炼矿石，为专业采矿作业和工业船队提供保障。此模块将在后续补丁中交付。",
+    "sourceSha256": "178200abae354bffbfec7ae0fc3d250041f5b8cc0ffaed580d48d8ff33098c51"
+  },
+  "18983": {
+    "title": "Aurora Mk II Combat Module",
+    "zh_CN": "战斗模块为 RSI 极光 Mk II 增配导弹架和一台护盾发生器，增强火力与防御能力。",
+    "sourceSha256": "4221ff674b9514794252890250be27e503759276d12f78438755674aabccdf0c"
+  },
+  "19773": {
+    "title": "Virgil Tailwind ‘Anvil’ Flight Suit",
+    "zh_CN": "顺风飞行服和头盔从早期航空装备汲取灵感，注重实用性。铁砧版采用黄绿配色，并印有厂商标志。",
+    "sourceSha256": "f77a467e29f66a121dfb6c4a20d0ab3aad04b63daa2e1510b2d7e0d7ea292259"
+  },
+  "17662": {
+    "title": "Caldera Pembroke ‘Starchaser’ Edition",
+    "zh_CN": "彭布罗克「逐星者」专为高温恶劣环境设计，帮助穿戴者抵御酷热。此款采用 2954 年博览会限定配色。",
+    "sourceSha256": "d973edd50c8aa68ac8503834f8cab5d6fd2313eb77b2d5403d9ee2b0314c72d5"
+  },
+  "390": {
+    "title": "Star Citizen Gift Card - $10",
+    "zh_CN": "《星际公民》礼品卡可用于选购游戏包或升级飞船。购买后可从「我的机库」赠送给亲友。如果这是账户首次消费，需等待 30 天才能向其他账户赠送。收礼人须在自己的机库中将礼品卡兑换为商店信用点。",
+    "sourceSha256": "b844638878ba9329a9c4ae9bba8de42fdec133dd93bbd2cef5244723e8d4c190"
+  },
+  "391": {
+    "title": "Star Citizen Gift Card - $25",
+    "zh_CN": "《星际公民》礼品卡可用于选购游戏包或升级飞船。购买后可从「我的机库」赠送给亲友。如果这是账户首次消费，需等待 30 天才能向其他账户赠送。收礼人须在自己的机库中将礼品卡兑换为商店信用点。",
+    "sourceSha256": "b844638878ba9329a9c4ae9bba8de42fdec133dd93bbd2cef5244723e8d4c190"
+  },
+  "487": {
+    "title": "Handle Change Pass",
+    "zh_CN": "本凭证可更改一次账户 Handle。购买后前往官网个人账户的「My Settings」设置页面使用。",
+    "sourceSha256": "0e61e5c4aca2cc4f0c94b724d97ad85815f0a5966dd5582419a656cf5cd84a22"
+  },
+  "392": {
+    "title": "Star Citizen Gift Card - $50",
+    "zh_CN": "《星际公民》礼品卡可用于选购游戏包或升级飞船。购买后可从「我的机库」赠送给亲友。如果这是账户首次消费，需等待 30 天才能向其他账户赠送。收礼人须在自己的机库中将礼品卡兑换为商店信用点。",
+    "sourceSha256": "b844638878ba9329a9c4ae9bba8de42fdec133dd93bbd2cef5244723e8d4c190"
+  },
+  "393": {
+    "title": "Star Citizen Gift Card - $100",
+    "zh_CN": "《星际公民》礼品卡可用于选购游戏包或升级飞船。购买后可从「我的机库」赠送给亲友。如果这是账户首次消费，需等待 30 天才能向其他账户赠送。收礼人须在自己的机库中将礼品卡兑换为商店信用点。",
+    "sourceSha256": "b844638878ba9329a9c4ae9bba8de42fdec133dd93bbd2cef5244723e8d4c190"
+  },
+  "92": {
+    "title": "Game universe map",
+    "zh_CN": "数字版全彩宇宙地图将展示已知星系及其跳跃点，并提供资源与阵营关系等信息，方便规划航线。此为预购商品，临近游戏正式发行时提供。",
+    "sourceSha256": "0f69977255660bd350cdd5eda39698603aff03cc36f1a6eefaa2374f5150c9bd"
+  },
+  "93": {
+    "title": "Full Star Citizen Soundtrack (Digital)",
+    "zh_CN": "数字版原声集收录为《星际公民》创作的全部游戏音乐，可下载到本地欣赏。此为预购商品，临近游戏正式发行时提供。",
+    "sourceSha256": "b65416b9dac266ab40fc1433d2d11f5bf92a3eb857a82062e7490bd2f79f2323"
+  },
+  "95": {
+    "title": "42 page book “The Making of Star Citizen” (Digital)",
+    "zh_CN": "这本 42 页的数字制作特辑收录概念设计图、设计笔记和幕后故事，记录从 10 月 10 日首次公布、众筹到游戏开发的历程。此为预购商品，临近游戏正式发行时提供。",
+    "sourceSha256": "4272976d9ddd1668849a1110c1edc3d148ea14abcbab342da5829c573cfc5227"
+  },
+  "97": {
+    "title": "Star Citizen Novella",
+    "zh_CN": "《时间胶囊》和《光谱通讯》的作者戴夫·哈多克执笔，讲述《星际公民》宇宙中的全新冒险。此为预购商品，临近游戏正式发行时提供。",
+    "sourceSha256": "67024675d6a031d0ee9559f0ac5d23b09a3a6a5809046f12fa66ab31e85ff217"
+  },
+  "19944": {
+    "title": "100 Series - Deck the Hull Paint",
+    "zh_CN": "以红绿双色装点船身，让光明节的节日气氛伴随全年的航程。",
+    "sourceSha256": "e642f69d88bbfc40c2363fe8f581d3429ce9f08c5dcd89a2f6a0f782aff7da6e"
+  },
+  "19945": {
+    "title": "100 Series - IceBreak Paint",
+    "zh_CN": "以白、灰、蓝三色装点船身，让光明节的节日气氛伴随全年的航程。",
+    "sourceSha256": "e72a3d7386a6f83d07f514586d80c4e1b7d09a80054d66e697fade63f4a7a966"
+  },
+  "19989": {
+    "title": "400i - Deck the Hull Paint",
+    "zh_CN": "以红绿双色装点船身，让光明节的节日气氛伴随全年的航程。",
+    "sourceSha256": "7c7e7e0a4acf1ea7dff40d832ada66ddf37906d427cff5e99fde5d16a17039b4"
+  },
+  "19032": {
+    "title": "Racing Paint Collection",
+    "zh_CN": "从地下车会到慕雷杯资格赛，八款竞速涂装涵盖三大主题。未来竞速适用于狂怒和剃刀，慕雷杯适用于 M50、野马和 P-72 阿基米德，星空猫适用于军刀、Nox 和脉冲。",
+    "sourceSha256": "0cd45d424332dd6cf2865b0ccf47d6759b016f553d60e1c529378da03796b236"
+  },
+  "19988": {
+    "title": "400i - IceBreak Paint",
+    "zh_CN": "以白、灰、蓝三色装点船身，让光明节的节日气氛伴随全年的航程。",
+    "sourceSha256": "8acddf288e0eb7680770ccc280dbcc11866ca38bdbb16a21e9fcf2c2697985f0"
+  },
+  "19947": {
+    "title": "Avenger - Deck the Hull Paint",
+    "zh_CN": "以红绿双色装点船身，让光明节的节日气氛伴随全年的航程。",
+    "sourceSha256": "3a00d077e8e223edfee16377f0bb5af46e967ead42dbca554109264dc6eb62f1"
+  },
+  "19946": {
+    "title": "Avenger - IceBreak Paint",
+    "zh_CN": "以白、灰、蓝三色装点船身，让光明节的节日气氛伴随全年的航程。",
+    "sourceSha256": "99ec831a72037229de2f3121c5b6e766b3a6129cde553b758390e17a272dd9b5"
+  },
+  "19948": {
+    "title": "Caterpillar - Deck the Hull Paint",
+    "zh_CN": "以红绿双色装点船身，让光明节的节日气氛伴随全年的航程。",
+    "sourceSha256": "f89ed4e38f24722269fc18e7c0155997025d803877ba2cedf8a79669daf0ba7f"
+  },
+  "19949": {
+    "title": "Caterpillar - IceBreak Paint",
+    "zh_CN": "以白、灰、蓝三色装点船身，让光明节的节日气氛伴随全年的航程。",
+    "sourceSha256": "18b6d37a953a7517a82353b995c1d909730a932c6bf2eea1bdff3fbf3c716abf"
+  },
+  "19951": {
+    "title": "Cutter - Deck the Hull Paint",
+    "zh_CN": "以红绿双色装点船身，让光明节的节日气氛伴随全年的航程。",
+    "sourceSha256": "79d5f6af7129e0b279b09bcebd5ea13bd62e0270945ee068e5eaccd8acbf9a59"
+  },
+  "19950": {
+    "title": "Cutter - IceBreak Paint",
+    "zh_CN": "以白、灰、蓝三色装点船身，让光明节的节日气氛伴随全年的航程。",
+    "sourceSha256": "97395dabde6a9acebe55e625c82c6f8e47141ddd42bc7e9723d35b97dc3daf14"
+  },
+  "19952": {
+    "title": "Freelancer - Deck the Hull Paint",
+    "zh_CN": "以红绿双色装点船身，让光明节的节日气氛伴随全年的航程。",
+    "sourceSha256": "14b1a4da12a45c5254d021d32e25eeb06917d72c89cf926d40db73ce9958f1b6"
+  },
+  "19953": {
+    "title": "Freelancer - IceBreak Paint",
+    "zh_CN": "以白、灰、蓝三色装点船身，让光明节的节日气氛伴随全年的航程。",
+    "sourceSha256": "d9cc0a80385f703c56085b79e4b6042b8f478e7e2609802060d0e782d1b218f4"
+  },
+  "19982": {
+    "title": "Gladius - Deck the Hull Paint",
+    "zh_CN": "以红绿双色装点船身，让光明节的节日气氛伴随全年的航程。",
+    "sourceSha256": "e7c38a4720e2c3dc24aa39b4aa7266799c199feec80093c666dc649efddc0791"
+  },
+  "19983": {
+    "title": "Gladius - IceBreak Paint",
+    "zh_CN": "以白、灰、蓝三色装点船身，让光明节的节日气氛伴随全年的航程。",
+    "sourceSha256": "7f7a370e744ae10583e96e0032ab797c927e0ec78c7bf94f8d84cbbcdb005188"
+  },
+  "19955": {
+    "title": "Golem - Deck the Hull Paint",
+    "zh_CN": "以红绿双色装点船身，让光明节的节日气氛伴随全年的航程。",
+    "sourceSha256": "0ee0c7fd9b8a8840d6cc6bbf7caae3a393d0d1752f2631de838815cd71deb346"
+  },
+  "19954": {
+    "title": "Golem - IceBreak Paint",
+    "zh_CN": "以白、灰、蓝三色装点船身，让光明节的节日气氛伴随全年的航程。",
+    "sourceSha256": "64dd32616ecc02c2da65348500342fbac8129ce2ad0a0d1973f94d0b30b61b4f"
+  },
+  "19956": {
+    "title": "Nomad - Deck the Hull Paint",
+    "zh_CN": "以红绿双色装点船身，让光明节的节日气氛伴随全年的航程。",
+    "sourceSha256": "5582e0b609d80b04a6ddf3fae589cd40ccc9d4f7b346819d7c5f6e755019a7a1"
+  },
+  "19957": {
+    "title": "Nomad - IceBreak Paint",
+    "zh_CN": "以白、灰、蓝三色装点船身，让光明节的节日气氛伴随全年的航程。",
+    "sourceSha256": "a41ed9f2f7ccebe6cf7f049adc6ecbb7ce1492aca315992f4184c0e4996eaa7d"
+  },
+  "19986": {
+    "title": "Archimedes - Deck the Hull Paint",
+    "zh_CN": "以红绿双色装点船身，让光明节的节日气氛伴随全年的航程。",
+    "sourceSha256": "97211f39ac18e68604ce2dabbe462659ef1e7a8029dcce1aa7e80563e2d57a8f"
+  },
+  "19987": {
+    "title": "Archimedes - IceBreak Paint",
+    "zh_CN": "以白、灰、蓝三色装点船身，让光明节的节日气氛伴随全年的航程。",
+    "sourceSha256": "47499c81c9b2d26261ea479feddadef8ec1d0bdbb637f06ae38ce5710cc8bee7"
+  },
+  "19959": {
+    "title": "Prospector - Deck the Hull Paint",
+    "zh_CN": "以红绿双色装点船身，让光明节的节日气氛伴随全年的航程。",
+    "sourceSha256": "069a46fc7a4469e6b9e3007891418bdc83b4e20508443369c464fd05e45cb006"
+  },
+  "19958": {
+    "title": "Prospector - IceBreak Paint",
+    "zh_CN": "以白、灰、蓝三色装点船身，让光明节的节日气氛伴随全年的航程。",
+    "sourceSha256": "fd51842e443bfa2bf1d5ea0f7680a5afb6fee956eb1b4de7b51471b1236734a3"
+  },
+  "19960": {
+    "title": "Scorpius - Deck the Hull Paint",
+    "zh_CN": "以红绿双色装点船身，让光明节的节日气氛伴随全年的航程。",
+    "sourceSha256": "5138dcb560a98506b0a7aacf8d65d48a6f31079e77b80a1a4e4e73abbc266c02"
+  },
+  "19961": {
+    "title": "Scorpius - IceBreak Paint",
+    "zh_CN": "以白、灰、蓝三色装点船身，让光明节的节日气氛伴随全年的航程。",
+    "sourceSha256": "0db7577a04cb81aae88d894ce0a06e044ef9e9e918a685aaf20a6dcad0fc0cf9"
+  },
+  "19963": {
+    "title": "Spirit - Deck the Hull Paint",
+    "zh_CN": "以红绿双色装点船身，让光明节的节日气氛伴随全年的航程。",
+    "sourceSha256": "034361e71b1fbfa3a886e5ef1ae5e54089a1cedd72d3e9284e1c8daedfe78a5f"
+  },
+  "19962": {
+    "title": "Spirit - IceBreak Paint",
+    "zh_CN": "以白、灰、蓝三色装点船身，让光明节的节日气氛伴随全年的航程。",
+    "sourceSha256": "2fa04ceed057e50497a0af65e31d8c1e9ff812f713c9f98649a8387a796ca49d"
+  },
+  "19964": {
+    "title": "Terrapin - Deck the Hull Paint",
+    "zh_CN": "以红绿双色装点船身，让光明节的节日气氛伴随全年的航程。",
+    "sourceSha256": "dec4e0369d4628834535cdcb56b409c20e2c01bfda58b6c1e8a6b2164b40992d"
+  },
+  "19965": {
+    "title": "Terrapin - IceBreak Paint",
+    "zh_CN": "以白、灰、蓝三色装点船身，让光明节的节日气氛伴随全年的航程。",
+    "sourceSha256": "d03ec3fc6e5aadc491d26607f96be069bd2c7f2ae1e9107df9c06f67af3d74a1"
+  },
+  "19985": {
+    "title": "Ursa - Deck the Hull Paint",
+    "zh_CN": "以红绿双色装点船身，让光明节的节日气氛伴随全年的航程。",
+    "sourceSha256": "175df90f97094297694df4de262c564d2b55f9bd7e3235309baec45efa782ebb"
+  },
+  "19984": {
+    "title": "Ursa - IceBreak Paint",
+    "zh_CN": "以白、灰、蓝三色装点船身，让光明节的节日气氛伴随全年的航程。",
+    "sourceSha256": "f6e5b4da110770cb03fcc4ec18dd4d6293003142d1dec829d1dbf8aec0172f48"
+  },
+  "19967": {
+    "title": "Vulture - Deck the Hull Paint",
+    "zh_CN": "以红绿双色装点船身，让光明节的节日气氛伴随全年的航程。",
+    "sourceSha256": "791c2672878672e4c02ccbbb958caedc580dcec61eaeee704264fcc13ff9d5e0"
+  },
+  "19966": {
+    "title": "Vulture - IceBreak Paint",
+    "zh_CN": "以白、灰、蓝三色装点船身，让光明节的节日气氛伴随全年的航程。",
+    "sourceSha256": "e9ef2e3ad00e8ece0d7876124645d3354bc390df4dd7ba89e3a5b1972a190863"
+  },
+  "15914": {
+    "title": "Avenger - Ironweave Paint",
+    "zh_CN": "复仇者采用黑色机身与镀铬装饰，轮廓分明。适用于该系列的所有型号。",
+    "sourceSha256": "77cfe320ff41eb8d13acf9afe37fe94401339fb403c9a904df96fdbac38e7bb9"
+  },
+  "15915": {
+    "title": "Avenger - Shroud Paint",
+    "zh_CN": "复仇者的浅灰色机身上掠过米色与深灰色的尾迹纹。适用于该系列的所有型号。",
+    "sourceSha256": "a9cf7c0ac6bb00582ebc7eba4d4669e8e9ef44690679b44139ced905063b7886"
+  },
+  "13537": {
+    "title": "Avenger - Olive Green Paint",
+    "zh_CN": "橄榄绿取材于帝国航道上巡逻的海军复仇者，纪念它从日常巡逻到秘密行动的服役历史。适用于该系列的所有型号。",
+    "sourceSha256": "aad5c67ef84f84b2625697765821082396ed95548fffbf588dd7b1fb3fc0d915"
+  },
+  "13536": {
+    "title": "Avenger - Splinter Paint",
+    "zh_CN": "碎片迷彩取材于在帝国各地执行地面警戒任务的海军复仇者。适用于该系列的所有型号。",
+    "sourceSha256": "80691b97c07924c9024867c2b152142510d33d95b5c1ef73327d3312fedfff0a"
+  },
+  "13544": {
+    "title": "Retaliator - Grey Paint",
+    "zh_CN": "报复者是远程轰炸和重型突击的主力。这款灰色涂装还原了军方机队的配色。适用于该系列的所有型号。",
+    "sourceSha256": "8480aa51da11ee5948d20f64fa2be478eca904cb1003745fc06b9f6cca7d8adf"
+  },
+  "13545": {
+    "title": "Retaliator - Twilight Paint",
+    "zh_CN": "暮色涂装重现了军方报复者机队的外观。这型舰船常用于远程轰炸和重型突击。适用于该系列的所有型号。",
+    "sourceSha256": "ca1bbcd05f9eca3857bacd6e313b8e57754b1dab73a68d9dfb5116def4f5e55b"
+  },
+  "19628": {
+    "title": "Sabre - Beyond Paint",
+    "zh_CN": "军刀采用深青色机身与黄色滚边。",
+    "sourceSha256": "1b3d7d27bbac336412f2aefe86a1a8768d26554781639e0eb1ecfa8d975df080"
+  },
+  "17148": {
+    "title": "Sabre - Harvest Paint",
+    "zh_CN": "军刀的黑色底漆与醒目的橙色饰条形成强烈对比。",
+    "sourceSha256": "a95fb7245f6866a927d5c5f3010e870a23817ca50d780561ebe327f7006aa08f"
+  },
+  "19029": {
+    "title": "Sabre - Star Kitten Paint",
+    "zh_CN": "灵感来自赛车吉祥物星空猫莎莉。亮粉、鲜蓝与纯白为军刀增添了赛道上的活泼气息。",
+    "sourceSha256": "7f6aea3e374d4014cc2a7dff36526a91486c69f301269c77eee922670d7b1b76"
+  },
+  "19629": {
+    "title": "Sabre - Tribunal Paint",
+    "zh_CN": "军刀采用军绿色机身和黄色滚边，呈现前线作战风格。",
+    "sourceSha256": "f11ff6714b9445a4700d12518ef01285d1f92439572c637c384b79960ba59b9b"
+  },
+  "17001": {
+    "title": "Sabre - Windbreak Paint",
+    "zh_CN": "军刀以绿色机身搭配深灰色机翼，银色与橙色细节勾勒轮廓。适用于该系列的所有型号。",
+    "sourceSha256": "b0ce341abb9833be23796d36c4972f4e447c3f800a3ed4dd30ff6070cff3c98f"
+  },
+  "19170": {
+    "title": "Tiburon  - Colmillos Paint",
+    "zh_CN": "钢蓝色底漆上绘有凶猛的鲨鱼利齿，让 Tiburon 更具攻击性。",
+    "sourceSha256": "67c460f96421ebe8308955ff5ccced5863cd4d8e808a11dea64f12baf78e1f2f"
+  },
+  "19169": {
+    "title": "Tiburon  - Pinnacle Paint",
+    "zh_CN": "Tiburon 以军绿色为主，点缀少量红色，整体沉稳。",
+    "sourceSha256": "31bf0c48c62975b1ba178bff31a61a022e6cb54e89fadf50fbc04933fe07d561"
+  },
+  "14361": {
+    "title": "Vanguard - Frostbite Paint",
+    "zh_CN": "先锋的冰霜迷彩取材于凛冽寒风中的冬季景观。适用于该系列的所有型号。",
+    "sourceSha256": "49f2edac2e12d7044920d0985364a510ce998dbf1fcf520de0c3b961054c022b"
+  },
+  "14360": {
+    "title": "Vanguard - Timberline Paint",
+    "zh_CN": "先锋的橄榄绿机身搭配橙色点缀。适用于该系列的所有型号。",
+    "sourceSha256": "a976deeda0d5db60fcc0e33f99e6d4f15ec25efbe18cc09b9da0e5a77cceaa4e"
+  },
+  "13528": {
+    "title": "Arrow  - Twilight Paint",
+    "zh_CN": "铁砧箭矢以格斗机动性见长。暮色涂装还原了 UEE 现役部队的配色。适用于该系列的所有型号。",
+    "sourceSha256": "6f2fb5c23563c752244fff9bade38f81f4286ae25e583d90d4fa26b10b7d259f"
+  },
+  "13526": {
+    "title": "Arrow - Light Green and Grey Paint",
+    "zh_CN": "铁砧箭矢的浅绿与灰色搭配取材于 UEE 现役部队。适用于该系列的所有型号。",
+    "sourceSha256": "1befe55e3aeaf02ee894d665e9c032ac7b6809ea28174264eb5afe08c511562c"
+  },
+  "13527": {
+    "title": "Arrow - Metallic Grey Paint",
+    "zh_CN": "铁砧箭矢的金属灰涂装还原了 UEE 现役部队的配色。适用于该系列的所有型号。",
+    "sourceSha256": "04ca40c5403bedb3b5c145485d0cea104bfe9eb8cbf9c41626885a25dcae8fd1"
+  },
+  "13524": {
+    "title": "Arrow - Tan and Green Paint",
+    "zh_CN": "铁砧箭矢的黄褐与绿色搭配取材于 UEE 现役部队。适用于该系列的所有型号。",
+    "sourceSha256": "ccc8d2c5f166a3729de2f423a564740db95fe22a8f875b377cb0bb47d835560a"
+  },
+  "19610": {
+    "title": "Asgard - Sky Forge Paint",
+    "zh_CN": "阿斯加德以蓝色为主，黑色和红色点缀其间。",
+    "sourceSha256": "9f44de2914c795f05abcf4ca164785718a6e5f62c780545772370eaa78cdefda"
+  },
+  "14812": {
+    "title": "Carrack - Polar Paint",
+    "zh_CN": "为微科星博览会特别设计的克拉克白灰迷彩。适用于该系列的所有型号。",
+    "sourceSha256": "e437a2e18bf879a04df7353a1b019774b5fa3e4b0b41e158a40d14ae71f05231"
+  },
+  "14811": {
+    "title": "Carrack - Stormbringer Paint",
+    "zh_CN": "纪念微科星博览会的克拉克涂装，在深浅不一的灰色间加入亮蓝饰条。适用于该系列的所有型号。",
+    "sourceSha256": "b6ac5d2bb52d0df32d4064db21c9e40fa376557ad7e63a01f8d27cebe8bbe9ea"
+  },
+  "19545": {
+    "title": "HM6 - Arbor Camo Paint",
+    "zh_CN": "HM6 系列采用绿、黑、红棕三色林地迷彩。",
+    "sourceSha256": "b8e2dd1ac913689eacbaff9b70dad144da858edeebfd3d85861efadaedda1f63"
+  },
+  "19544": {
+    "title": "HM6 - Firefront Paint",
+    "zh_CN": "HM6 系列以黑色打底，搭配大面积醒目红色和少量白色装饰。",
+    "sourceSha256": "e88ea07bc0bc3abca16537b4e9f4584f440e18c25f8f05b617a36d5736dae0c9"
+  },
+  "15349": {
+    "title": "HM6 - Ice Storm Paint",
+    "zh_CN": "深海蓝迷彩打散了 HM6 系列的车身轮廓。",
+    "sourceSha256": "b5aa95e77e02c4504579aa590bc0e1968980ff29c64e3d03af7158deb3aedc94"
+  },
+  "14853": {
+    "title": "HM6 - Polar Paint",
+    "zh_CN": "为铁砧 HM6 系列换上白灰双色迷彩。",
+    "sourceSha256": "22326ba0b8d7e51bfa2ca0ff9dafdb7fd090064b3343a05cbe31ef554ac5e124"
+  },
+  "14877": {
+    "title": "HM6 - Ranger Paint",
+    "zh_CN": "绿色迷彩适合 HM6 系列在草原和森林中部署部队。",
+    "sourceSha256": "7d2a9ce85ad31a64cdc892e61053e2b8ef6f9ef3cab664e0785f78b8c71f97e0"
+  },
+  "15348": {
+    "title": "HM6 - Sandstorm Paint",
+    "zh_CN": "HM6 系列采用深黄褐色与绿色交织的沙暴迷彩。",
+    "sourceSha256": "07eb996fc06f08029d51ea4ee023f4f055bf5ca50f48d7f889471cb3eb2b190e"
+  },
+  "14878": {
+    "title": "HM6 - Sidewinder Paint",
+    "zh_CN": "让 HM6 系列融入多岩石的荒漠地貌。",
+    "sourceSha256": "508a0cbf3def8a9bd5e76a29aa477ff416ff913f089eed2c018013f6c061e7b4"
+  },
+  "19543": {
+    "title": "HM6 - Stonefall Paint",
+    "zh_CN": "HM6 系列以浅灰装甲搭配低调的沙黄色饰条。",
+    "sourceSha256": "2afe19d1dd21e048699b321a0bd843c4247f367e318cf938364501e0bd82e866"
+  },
+  "16815": {
+    "title": "F7A Hornet Mk II - Simoom Paint",
+    "zh_CN": "黄褐色迷彩配黑色细节，适合在沙漠巡逻与探索。仅限 F7A 大黄蜂 Mk II，不适用于 F7C 大黄蜂 Mk II 的任何型号。",
+    "sourceSha256": "7f02bb988a51ad6dde5372ce5f46b24219b1a7e56a5bcb0075123f10d545abd4"
+  },
+  "17699": {
+    "title": "F7 Hornet Mk II - Blacksmith Paint",
+    "zh_CN": "大黄蜂 Mk II 采用低调利落的黑灰双色涂装。适用于该系列的所有型号。各型号的船体结构不同，涂装效果略有差异。",
+    "sourceSha256": "27966121fc24d27a297483b87f29584dfffbe1f12e28df3ae4b68db1a098cfa1"
+  },
+  "17697": {
+    "title": "F7 Hornet Mk II - Bracken Paint",
+    "zh_CN": "深橙色饰条为大黄蜂 Mk II 增添了醒目的色彩。适用于该系列的所有型号。各型号的船体结构不同，涂装效果略有差异。",
+    "sourceSha256": "ae43f9b080b44c8e302834d62af5c49b9c5f62079b8765ad5c5a5acabe0b9056"
+  },
+  "16814": {
+    "title": "F7 Hornet Mk II - Icebound paint",
+    "zh_CN": "大黄蜂 Mk II 的纯白机身以浅蓝色点缀。适用于该系列的所有型号。各型号的船体结构不同，涂装效果略有差异。",
+    "sourceSha256": "91f3ada4bd0b451590e1cef71f29851f673feaf59c34ed608d460ac247304ce5"
+  },
+  "17971": {
+    "title": "F7 Hornet Mk II - Quicksand Paint",
+    "zh_CN": "为大黄蜂 Mk II 换上黄褐与黑色搭配的流沙涂装。适用于该系列的所有型号。各型号的船体结构不同，涂装效果略有差异。",
+    "sourceSha256": "ac9c2a8bf610ced9edfdb1310751628d8689bab903cce1ca1d5dd56676322ccb"
+  },
+  "17698": {
+    "title": "F7 Hornet Mk II - Regalia Paint",
+    "zh_CN": "翡翠绿机身配上醒目的金色饰条，勾勒出大黄蜂 Mk II 的外形。适用于该系列的所有型号。各型号的船体结构不同，涂装效果略有差异。",
+    "sourceSha256": "89fe86299e2b0cda19a77fdb95ed8934a7d181706d382342d670403688f3dfaa"
+  },
+  "17972": {
+    "title": "F7 Hornet Mk II - Silva Paint",
+    "zh_CN": "为大黄蜂 Mk II 换上灰绿双色涂装。适用于该系列的所有型号。各型号的船体结构不同，涂装效果略有差异。",
+    "sourceSha256": "a8c0392f63b28bb3e89fc4e967b21f57c7d24557cfc2993a8442051aecb4e9ff"
+  },
+  "19768": {
+    "title": "Liberator - Brigade Paint",
+    "zh_CN": "解放者的军绿色船体配有醒目的红色条纹。",
+    "sourceSha256": "22d7cd17cf52081f9eda4b8d07d962eadb579db561d9ee317176efe69b65b946"
+  },
+  "19770": {
+    "title": "Liberator - Galahad Paint",
+    "zh_CN": "解放者采用白色底漆与黑灰色装饰，便于融入云层。",
+    "sourceSha256": "ae5d22724c9826e7cca4207df41e5d2cff9bb0d7560f87fcbb5e9984f6b055b6"
+  },
+  "19769": {
+    "title": "Liberator - Last Light Paint",
+    "zh_CN": "解放者以黑色为底，搭配黄色饰条。",
+    "sourceSha256": "7831452e9dcea5fed52d8bb51f2cde29ab8f80a928237869b7d8762c70d46141"
+  },
+  "18608": {
+    "title": "Paladin - Carmine Paint",
+    "zh_CN": "圣骑士的灰色底漆上有醒目的红色装饰，便于友军在混战中辨识。",
+    "sourceSha256": "818f4eabb7da9ef369605cbc53762b51659446da5d6891e5e240f44dcf35b8b6"
+  },
+  "18607": {
+    "title": "Paladin - Downstream Paint",
+    "zh_CN": "圣骑士以低调的蓝黑色接近投放区。",
+    "sourceSha256": "57e7850278934f5a08c4022331eeee883bbede327417056e05fb43a825ac824f"
+  },
+  "18606": {
+    "title": "Paladin - Galahad Paint",
+    "zh_CN": "圣骑士采用白色底漆与黑灰色装饰，便于在出击前隐入云层。",
+    "sourceSha256": "d79dba636785739588ec815e78f644f63d758db9242a93d62e3cd32808df5f80"
+  },
+  "18652": {
+    "title": "Paladin - Steadfast Paint",
+    "zh_CN": "圣骑士以灰色为底，搭配绿色饰条。",
+    "sourceSha256": "38d7073956e16d377727092b693ddf23ae33e78c980d9a64e0765cc6746a307f"
+  },
+  "15514": {
+    "title": "C8 Pisces - Heartbeat Paint",
+    "zh_CN": "C8 双鱼座采用亮红色与荧光黄，便于在搜救行动中快速辨识。适用于该系列的所有型号。",
+    "sourceSha256": "125aa342ea3ffea054f7ff223b86c392ea27d3c2b34d554a3af8d2bc3edd0ac4"
+  },
+  "15512": {
+    "title": "C8 Pisces - Responder Paint",
+    "zh_CN": "C8 双鱼座以洁白机身搭配红色饰条，呈现经典医疗配色。适用于该系列的所有型号。",
+    "sourceSha256": "9ed1dda771c6a279a562faa9c0db900a68bed353a1ce53b8e73ad2bb0e59a648"
+  },
+  "15307": {
+    "title": "C8 Pisces - Scrubland Paint",
+    "zh_CN": "绿色迷彩适合驾驶 C8 双鱼座穿越林区和草原。适用于该系列的所有型号。",
+    "sourceSha256": "9c105a6ab529160aca37008ec7f5448f0db5dd29644097ce99ef7672a34635d7"
+  },
+  "17722": {
+    "title": "Terrapin - Seabed Paint",
+    "zh_CN": "水龟以蓝色为主，点缀灰色与绿色。适用于该系列的所有型号。",
+    "sourceSha256": "4c79e6469a55f6df8a725b301e066a256cf3cafa069f4e7946fcd795e848dc49"
+  },
+  "17721": {
+    "title": "Terrapin - Vitality Paint",
+    "zh_CN": "水龟的亮白色底漆配有青绿色与红色装饰。适用于该系列的所有型号。",
+    "sourceSha256": "0ed0ee920b3ca2df5456b20e5f3df2518d6ff214b2934657c65ccb8b798f2188"
+  },
+  "13552": {
+    "title": "Valkyrie - Light Grey Paint",
+    "zh_CN": "浅灰色涂装让民用女武神拥有 UEE 现役军用运输机的外观。适用于该系列的所有型号。",
+    "sourceSha256": "774fe66c8a2b1b287e1780c70fe99e1d2334184fc1e68f9dbf0e27919d610421"
+  },
+  "13553": {
+    "title": "Valkyrie - Sage Paint",
+    "zh_CN": "鼠尾草绿色涂装将 UEE 现役军用运输机的配色带到民用女武神上。适用于该系列的所有型号。",
+    "sourceSha256": "16e1c553da6101dc51b1b1214cb1d90b4a5cadc48048f30d37cbb3a7c1509929"
+  },
+  "13554": {
+    "title": "Valkyrie - Splinter Paint",
+    "zh_CN": "碎片迷彩使民用女武神与 UEE 现役军用运输机外观一致。适用于该系列的所有型号。",
+    "sourceSha256": "f162b90ad25253d7b097213ddf29fab4235ebef67c8387de3ecbc610e043733f"
+  },
+  "19028": {
+    "title": "Nox - Star Kitten Paint",
+    "zh_CN": "Nox 采用赛车吉祥物星空猫莎莉的亮粉、鲜蓝和纯白配色，给赛道增添几分俏皮。",
+    "sourceSha256": "81b24529e860a169df5405513e33222e1111a90b88cbe1b48704aeff98c6be74"
+  },
+  "18034": {
+    "title": "ATLS - Granite Paint",
+    "zh_CN": "灰色装甲配青柠绿字样与橙色线缆。适用于 ATLS 系列。",
+    "sourceSha256": "8254c9b1ada1b95f2285ef9231cc3cc104cbcab9b10205b2f7cb8e21e8707444"
+  },
+  "18033": {
+    "title": "ATLS - Safety Orange Paint",
+    "zh_CN": "亮橙色与白色条纹让繁忙工地上的操作者更易辨认。适用于 ATLS 系列。",
+    "sourceSha256": "f19614210425f50f1cea0f12dc3a573934ad893e1605de6a04ecbf2088778483"
+  },
+  "19813": {
+    "title": "MOTH - Skylight Paint",
+    "zh_CN": "黄色为主，辅以灰蓝色装饰，让南船座 MOTH 更容易被看见。",
+    "sourceSha256": "2bb536e669e6f17ca427932e793eda267e701f4a5fe9b7094d060a0a724a0a1a"
+  },
+  "19812": {
+    "title": "MOTH - Stargazer Paint",
+    "zh_CN": "金属漆搭配灰色细节，让 MOTH 船体映出星光。",
+    "sourceSha256": "e332885b10291f584026c747ef0474263315659b75077baf8aac30f77e8191cb"
+  },
+  "16904": {
+    "title": "MPUV - Storm Grey Paint",
+    "zh_CN": "南船座 MPUV 的全灰涂装低调内敛。",
+    "sourceSha256": "a78e87551b3d27cf6cbc1f06a13390d304b1ea11c4ca85eff643ba1063a15de3"
+  },
+  "16905": {
+    "title": "MPUV - Sunlight Paint",
+    "zh_CN": "醒目的黄色使南船座 MPUV 在回收作业中更容易辨认。",
+    "sourceSha256": "cb12ffd38c6843f355b4c384923b4977ee0f1e18ac756bbc18fa76454507b0d3"
+  },
+  "15594": {
+    "title": "Mustang - Guardian Paint",
+    "zh_CN": "鲜亮的黄色让野马更显眼。适用于该系列的所有型号。",
+    "sourceSha256": "7b762b5790221dfd0dfa287c5b56c24977eb8778a147186493c772725af7a36a"
+  },
+  "14849": {
+    "title": "Mustang - Polar Paint",
+    "zh_CN": "为微科星博览会特别设计的野马白灰双色涂装。适用于该系列的所有型号。",
+    "sourceSha256": "ecc1cd2185476da04565e102addd1c69fdc693c560376809f60829c2f54ac2c4"
+  },
+  "14858": {
+    "title": "Mustang - Stormbringer Paint",
+    "zh_CN": "野马以深灰、电光蓝和白色搭配，纪念微科星博览会。适用于该系列的所有型号。",
+    "sourceSha256": "177d2cefd439bc601f592bcaaa1a663a0da22389f4097c1fa1a0558f739c3d03"
+  },
+  "15304": {
+    "title": "Ares - Celestial Blue Paint",
+    "zh_CN": "战神星际战斗机以浅蓝色为底，搭配灰色装饰。适用于该系列的所有型号。",
+    "sourceSha256": "080e0cf5219b66e9f2acc522ab7cccabad9f03d7ac96a32d25404c6b5b3762bb"
+  },
+  "14764": {
+    "title": "Ares - Cinder Paint",
+    "zh_CN": "战神以灰色为主，黑色饰边沿机身线条延伸，围绕座舱。适用于该系列的所有型号。",
+    "sourceSha256": "dfa48078d516ecc498baf86d32804cd3bdf142d6769993bc433490b538347aba"
+  },
+  "14765": {
+    "title": "Ares - Outrider Paint",
+    "zh_CN": "黑色与深军绿相间，突出战神的战斗风格。适用于该系列的所有型号。",
+    "sourceSha256": "3d88815d4acbb3c3e0f620b09cfa39faf2d082c15e7671a26ff7f1c817911c05"
+  },
+  "14845": {
+    "title": "Ares - Polar Paint",
+    "zh_CN": "为微科星博览会特别设计的战神白灰迷彩。适用于该系列的所有型号。",
+    "sourceSha256": "7961f57ef609a2c2f9998e83e0f93ea626890e93b878eb851544d06460e8faf4"
+  },
+  "15303": {
+    "title": "Ares - Scrubland Paint",
+    "zh_CN": "战神采用绿色迷彩，适合在森林和草原上空飞行。适用于该系列的所有型号。",
+    "sourceSha256": "99af2679af185a8474c31e5609f9e53ed932afb002acfb986a1f4cd1483f9238"
+  },
+  "14617": {
+    "title": "Hercules - Argent Paint",
+    "zh_CN": "金属银漆让大力神的轮廓格外醒目。适用于该系列的所有型号。",
+    "sourceSha256": "06ef6a2b690735376261af0d2dc215e7f8a2978a84f11a3b81089f179f8b73c5"
+  },
+  "14368": {
+    "title": "Hercules - Cerberus Paint",
+    "zh_CN": "深邃的黑色让大力神融入太空背景。适用于该系列的所有型号。",
+    "sourceSha256": "dd0631b3f3364d8ae6fb3b7758e8f8fd84223b72636baf5d756a89248ca7bf97"
+  },
+  "14367": {
+    "title": "Hercules - Draco Paint",
+    "zh_CN": "大力神采用金色船体与黑色点缀。适用于该系列的所有型号。",
+    "sourceSha256": "0f86feb5c4a7ff52f7a6d38f141bde4d00b69dbfc2bdc866536399d4997063d6"
+  },
+  "14618": {
+    "title": "Hercules - Dryad Paint",
+    "zh_CN": "大力神的图案取材于林地迷彩。适用于该系列的所有型号。",
+    "sourceSha256": "01fc2bd6449d7d50c41b54d42f3d6143091ccd8100dbcee25ad43e7c9c3f51ff"
+  },
+  "14365": {
+    "title": "Hercules - Frostbite Paint",
+    "zh_CN": "大力神换上冬日冰霜迷彩。适用于该系列的所有型号。",
+    "sourceSha256": "57bf6daf5f0a7ccd6aa4e852a4b042409c8e7c09ca59f5576709194de3480fd6"
+  },
+  "14616": {
+    "title": "Hercules - Sylvan Paint",
+    "zh_CN": "大力神采用哑光绿色底漆与浅灰色装饰。适用于该系列的所有型号。",
+    "sourceSha256": "e139d0dfd941f5f1dfa463910add4216086b6f8f963fe13101e0ea9634c2abbd"
+  },
+  "14364": {
+    "title": "Hercules - Timberline Paint",
+    "zh_CN": "大力神以橄榄绿为主，搭配橙色装饰。适用于该系列的所有型号。",
+    "sourceSha256": "ba74699d844a97dcc045f617612338a99c172fb3ba7989d10f418f47c10c05e1"
+  },
+  "17648": {
+    "title": "Intrepid - Altair",
+    "zh_CN": "纯白底色配黑红细节，向十字军早期的品牌标识致敬。",
+    "sourceSha256": "c53dfa6da77bfe1ccc00584a7d3feef03af1009ec29c35de6026be1618138bfb"
+  },
+  "17707": {
+    "title": "Intrepid - Wavefront",
+    "zh_CN": "无畏的蓝绿色船体上绘有富于动感的白色纹样。",
+    "sourceSha256": "6848c617fec5df70f63676fb8c7ffc3102aa725233f0027a2fbfb767e41ddb48"
+  },
+  "16456": {
+    "title": "Spirit - Allegiant Paint",
+    "zh_CN": "星灵采用纯白底漆和红黑双色装饰。适用于该系列的所有型号。",
+    "sourceSha256": "d54a9e278bfbb30c035b33d87292a85d3cfba26071ca58fda438a130c26a27e4"
+  },
+  "16457": {
+    "title": "Spirit - Radiant Paint",
+    "zh_CN": "鲜黄色底漆和黑色饰条让星灵分外亮眼。适用于该系列的所有型号。",
+    "sourceSha256": "e13e29dbe74dd731e92dee1883300f904452ab0c1cb3c126e29e113d67f87344"
+  },
+  "16335": {
+    "title": "Spirit - Resolute Paint",
+    "zh_CN": "星灵的双色灰机身以钢蓝色镶边，风格低调。适用于该系列的所有型号。",
+    "sourceSha256": "9e92adb6e512b9b8e4b4c991f235fa15085b847d4420aee9b11ae39103933e36"
+  },
+  "16334": {
+    "title": "Spirit - Ruby Paint",
+    "zh_CN": "深红色勾勒出星灵的机身线条，灰褐色与藏蓝色点缀其间。适用于该系列的所有型号。",
+    "sourceSha256": "631c7964e3d07edead80f2580f70ede3cc5725ea98e71bd7afb2356587ab5241"
+  },
+  "16458": {
+    "title": "Spirit - Stalwart Paint",
+    "zh_CN": "星灵以天蓝色为主，辅以少量红白细节。适用于该系列的所有型号。",
+    "sourceSha256": "4856d862a77833bdc22616caeb8c3c6b5c1d8e1e410a5f3a57c1c5d8b333748b"
+  },
+  "16331": {
+    "title": "Spirit - Valor Paint",
+    "zh_CN": "星灵的深灰色机身搭配天蓝饰条和白色镶边。适用于该系列的所有型号。",
+    "sourceSha256": "c043c23298a29f1b838c87ecb1b6549369d9746b840f273e4ba46518b192bfcd"
+  },
+  "19616": {
+    "title": "Clipper - Basalt Paint",
+    "zh_CN": "德雷克 Clipper 以黑色为底，点缀红色与奶油白。",
+    "sourceSha256": "4b4f4f5bf899c0c29eabcc886b2426e676b3fb217e008b0f8b61e6f15254a588"
+  },
+  "18713": {
+    "title": "Clipper - Firewall Paint",
+    "zh_CN": "德雷克 Clipper 采用醒目的红色，辅以黑白细节。",
+    "sourceSha256": "3651abd486d52cd670e7a1674b8ed3a6efc1349e8502ffd9b3161b8914d1103c"
+  },
+  "18714": {
+    "title": "Clipper - Holt Camo Paint",
+    "zh_CN": "绿色和卡其色交织成旋涡状迷彩，让 Clipper 更隐蔽。",
+    "sourceSha256": "9f163dbd678ec27b98f76feca35a13759d83f3a138981bcde807b37d51727fee"
+  },
+  "14390": {
+    "title": "Cutlass - Coalfire Paint",
+    "zh_CN": "弯刀以灰色为主，搭配红色饰条。适用于该系列的所有型号。",
+    "sourceSha256": "62425d6d387582d836bc9292cd457be991216c97610c50027765945933518490"
+  },
+  "15069": {
+    "title": "Cutlass - Cypress Paint",
+    "zh_CN": "高对比度的破碎迷彩可模糊弯刀的机身轮廓。适用于该系列的所有型号。",
+    "sourceSha256": "860c0c73fce09f1a5d45b246b7d99cc675416ff38db9cffccab544c435028e6b"
+  },
+  "15070": {
+    "title": "Cutlass - Hawthorn Paint",
+    "zh_CN": "弯刀采用黑灰迷彩，便于融入深空。适用于该系列的所有型号。",
+    "sourceSha256": "ce3387da11185060a96ae187a8c9d59734b048f1599447a6b5181bcb45020e9e"
+  },
+  "14391": {
+    "title": "Cutlass - Mistwalker Paint",
+    "zh_CN": "弯刀采用灰色迷彩，呈现雾中穿行的效果。适用于该系列的所有型号。",
+    "sourceSha256": "64c5f34ee8440d27cf80150fe7d2b69af23f02e7cfcd68169a8fb2c36d2918d0"
+  },
+  "15068": {
+    "title": "Cutlass - Saurian Paint",
+    "zh_CN": "多层深绿色交织，覆盖弯刀的机身。适用于该系列的所有型号。",
+    "sourceSha256": "a8a73c3b0a3997368bbccc822e62ee331ba612e69549b67bf1f399df3d7294c8"
+  },
+  "16257": {
+    "title": "Cutter - Caiman Paint",
+    "zh_CN": "小刀采用绿白配色，并以橙色线条点缀。适用于该系列的所有型号。",
+    "sourceSha256": "821e79780421d4716b27883078f701e564628d5cb46c8d6b750faadb2df25efd"
+  },
+  "15921": {
+    "title": "Cutter - Carnival Paint",
+    "zh_CN": "粉红条纹在小刀的灰色船体上格外醒目。适用于该系列的所有型号。",
+    "sourceSha256": "8c0ceaae7f744e14487122e58ce357be52e1d827e48b0f34ce547255612648fe"
+  },
+  "15542": {
+    "title": "Cutter - Light Beam Paint",
+    "zh_CN": "亮黄和墨黑形成鲜明对比，让小刀更容易辨认。适用于该系列的所有型号。",
+    "sourceSha256": "b524637152752bc58ada8c61f9db1c739e4ef028b75cc29914472f2497091e29"
+  },
+  "16574": {
+    "title": "Cutter - Noble Paint",
+    "zh_CN": "简洁利落的金属漆凸显小刀的机身轮廓。适用于该系列的所有型号。",
+    "sourceSha256": "4ccec82917dc6179b488e76bb20b55e0ee4d11539c345ac231be382ce326c3aa"
+  },
+  "15922": {
+    "title": "Cutter - Pyrite Paint",
+    "zh_CN": "哑光黑色船体配有银色细节和明黄色警示条纹。适用于该系列的所有型号。",
+    "sourceSha256": "ad256c78b35c92392882b6396e28267c91d5887d45c66fd9c67d22292a5ccb1e"
+  },
+  "16256": {
+    "title": "Cutter - Rockslide Paint",
+    "zh_CN": "小刀的灰色船身上绘有橙色条纹和棕色装饰。适用于该系列的所有型号。",
+    "sourceSha256": "c7c906b8f983279113639983654a8575276a4ffaee8c30350898f994d902b2a1"
+  },
+  "16573": {
+    "title": "Cutter - Tectonic Paint",
+    "zh_CN": "棕黑底色间穿插鲜亮的橙色，为小刀增添活力。适用于该系列的所有型号。",
+    "sourceSha256": "8880166be2ea95bdb51dca4e3ba845f7df35b239d313008e15465c42aef15822"
+  },
+  "15543": {
+    "title": "Cutter - Wind Chill Paint",
+    "zh_CN": "纯白底色配漆黑饰条，让小刀的外观简洁利落。适用于该系列的所有型号。",
+    "sourceSha256": "5f86bed6acd2f3988e71cefa1c4c0475d29b2635db04f0532f30d9057c033518"
+  },
+  "14393": {
+    "title": "Dragonfly - Coalfire Paint",
+    "zh_CN": "蜻蜓采用红灰配色，突出速度感。适用于该系列的所有型号。",
+    "sourceSha256": "fa3cadbd7ed5c1617760e60fd6931f834121dcb952bce1c4a4abad5caad1c550"
+  },
+  "14394": {
+    "title": "Dragonfly - Mistwalker Paint",
+    "zh_CN": "灰色迷彩让蜻蜓融入云层。适用于该系列的所有型号。",
+    "sourceSha256": "a903d5dd1471d51c68f7da668752d33390944d707289219b1ec5a575781faf80"
+  },
+  "19752": {
+    "title": "Marauder - Bloodlet Paint",
+    "zh_CN": "德雷克劫掠者以血红色涂装亮相战场。",
+    "sourceSha256": "e201e00225dc460e2b549ddc50cc4c9708d2c92b7f0ddf1b6acd25b58f145665"
+  },
+  "19751": {
+    "title": "Marauder - Hardstrike Paint",
+    "zh_CN": "醒目的明黄色让劫掠者在交战中格外显眼。",
+    "sourceSha256": "fc832c0623dcd1109367ab3953c6187e94c077be280b926e125055868caf1f8d"
+  },
+  "19750": {
+    "title": "Marauder - Splendor Paint",
+    "zh_CN": "劫掠者以丝缎般的黑色搭配精致金边。",
+    "sourceSha256": "5b48ff3154e1024537a4ebdd11edfcdea0ab93167723bf4aa9f8b1bcecbd21ee"
+  },
+  "19200": {
+    "title": "Pitbull - Hardstrike Paint",
+    "zh_CN": "明黄色让德雷克 Pitbull 在混战中格外醒目。",
+    "sourceSha256": "c93b1e6178aad584afacda5c7080530d31f2b13df78601ac63118726205680a5"
+  },
+  "19094": {
+    "title": "Ironclad - Commando Paint",
+    "zh_CN": "铁甲以绿色为主，配有黄色饰条，便于融入森林和植被茂密的环境。",
+    "sourceSha256": "378c20056514e8f20fb005957e310282b60846edd320777f9f3f6e5a65e29875"
+  },
+  "19095": {
+    "title": "Ironclad - Sediment Paint",
+    "zh_CN": "铁甲覆以厚重的棕色，呈现远途作业的硬朗风格。",
+    "sourceSha256": "ec864a61152fc1d78299a0c17b1acfd6ffc6764ee123a62a64f71fe25384191a"
+  },
+  "19614": {
+    "title": "Prowler - Darkrift Paint",
+    "zh_CN": "涂装降低金属表面的光泽，让徘徊者在暗夜中更隐蔽。",
+    "sourceSha256": "0d6c0b01cef609b60a7cc0cb7098ffe30420aad9d87e575cb47817e434e1c423"
+  },
+  "19615": {
+    "title": "Prowler - Elysian Paint",
+    "zh_CN": "不同深浅的蓝色在徘徊者上交汇成旋涡。",
+    "sourceSha256": "afb1a3d6313bef9079b4bee904324d582272935bbacfe3a3786ef6b01d209b46"
+  },
+  "18211": {
+    "title": "Prowler - Hamada Paint",
+    "zh_CN": "徘徊者以黄褐色搭配多种棕色。适用于该系列的所有型号。",
+    "sourceSha256": "d913b26c8bb885db303012cc09cede69bd3da0125cd3fec6b6842e4cca356bbe"
+  },
+  "18506": {
+    "title": "Prowler - Panthera Paint",
+    "zh_CN": "亮橙与黑色细节点亮了徘徊者的机身。适用于该系列的所有型号。各型号的船体结构不同，涂装效果略有差异。",
+    "sourceSha256": "3e451bd48ec0be4bc7fbda8be36be7f9136431e49f5a45a6aa2538563a45fe6e"
+  },
+  "18270": {
+    "title": "Prowler - Torchbearer Paint",
+    "zh_CN": "徘徊者以鲜红色为主，配上黑色饰条。适用于该系列的所有型号。",
+    "sourceSha256": "4fec8f876cafc0bea481e8dfa89b2bae6737eb6dd37fde1db1d4fa6e25bf5630"
+  },
+  "14092": {
+    "title": "Talon - Cobalt Paint",
+    "zh_CN": "为利爪及其伯劳型专门设计的冷蓝色涂装。适用于该系列的所有型号。",
+    "sourceSha256": "98cfd9bcc6de3e24d7a96b92d8c01e238c6ed5f39dfb79e425ebc97dc9893d30"
+  },
+  "14091": {
+    "title": "Talon - Crimson Paint",
+    "zh_CN": "为利爪及其伯劳型专门设计的鲜红色涂装。适用于该系列的所有型号。",
+    "sourceSha256": "1bedec18fae6eeeb49be0a35d7dc2eee5804ea7a4658dc6d45dd7cfd48e771c1"
+  },
+  "19912": {
+    "title": "Hyūn - Ch.iing Paint",
+    "zh_CN": "盖塔克 Hyūn 的白色船身上，金色线条沿外壳自然流淌。",
+    "sourceSha256": "cfb4ff42045bb667d52e34677aa48455d02e8227a56cd40f47258ced28e9a830"
+  },
+  "19911": {
+    "title": "Hyūn - Chui'ā Paint",
+    "zh_CN": "盖塔克 Hyūn 以蓝色为底，金色大理石纹如水波般起伏。",
+    "sourceSha256": "ec1a4ab4343b752f32ba32bcfffa5e2a9ec9b92a54d198abb49ced6e33f9e14e"
+  },
+  "19913": {
+    "title": "Hyūn - Suii Paint",
+    "zh_CN": "紫色与粉色波纹在 Hyūn 的深色船体上流动，为工业船增添个性。",
+    "sourceSha256": "88ad0ccf695ae03697af3b84148e9933994e986ecb422d74b5c1e5829e98d354"
+  },
+  "19423": {
+    "title": "Basher - Razorburn Paint",
+    "zh_CN": "刻意做旧的锈蚀效果让 Grey’s Market Basher 更显凶悍。",
+    "sourceSha256": "d4a1e2404708bb7fc0ae4b8dfdcf557bfe94d8a7f485343dbd445170a8f30adc"
+  },
+  "19560": {
+    "title": "MXC - Backwoods Camo Paint",
+    "zh_CN": "灰猫 MXC 系列采用绿色与棕色相间的数码迷彩。",
+    "sourceSha256": "ec899b844cc615e5b9e0762008f441996ce6812122b0ef79f43d66d47c0ff323"
+  },
+  "18069": {
+    "title": "MXC - Boreal Paint",
+    "zh_CN": "灰猫 MXC 的金属浅灰色车身以灰色和橙色点缀。",
+    "sourceSha256": "2bff3a907a0f68da684b7fefceafe45dd4c6a65670d6f688ac27ea0b55431b7a"
+  },
+  "19613": {
+    "title": "MXC - Filament Paint",
+    "zh_CN": "灰猫 MXC 采用灰色车身和黑黄双色装饰。",
+    "sourceSha256": "0dae55943c87fe537da8f7c7eeb699743c1311b0ace8823db97365ae99db31da"
+  },
+  "19561": {
+    "title": "MXC - Purslane Paint",
+    "zh_CN": "灰猫 MXC 系列的深绿色车身点缀黄色细节，醒目而不张扬。",
+    "sourceSha256": "2cc66078aa95385003989ddd54897c2bb4f8f161648418972e3e82d8962de7d1"
+  },
+  "19559": {
+    "title": "MXC - Steelheart Paint",
+    "zh_CN": "灰色迷彩和深红滚边为灰猫 MXC 系列带来前线作战风格。",
+    "sourceSha256": "81a8f56f3e785430f6153cfbffe9a02e496d9c7092e05b4b9aa1ac370f4b9e26"
+  },
+  "19462": {
+    "title": "Stingray - Domain Camo Paint",
+    "zh_CN": "克鲁格 S-65 黄貂鱼的数码迷彩由深浅不一的灰色组成。",
+    "sourceSha256": "0cb6cd6098d261208b1cdbef6f823efb2ce1124013f113a5a71edf931e53ef27"
+  },
+  "16159": {
+    "title": "Fury - Cloudburst Paint",
+    "zh_CN": "狂怒的蓝色与浅灰色自然过渡，灵感来自水天相接的景象。适用于该系列的所有型号。",
+    "sourceSha256": "68d4dcfae4b36caaa716639ceadfe3dc10beca0ed1882ce8fb1e24e55587502e"
+  },
+  "19031": {
+    "title": "Fury - Mirai Racing Paint",
+    "zh_CN": "狂怒的竞速涂装将珊瑚红与青绿色结合，让超车瞬间格外醒目。",
+    "sourceSha256": "a050f6609477fcef6d83a7dff272c677e57b91b091efd9b6fffe0670ffb0eff3"
+  },
+  "16160": {
+    "title": "Fury - Sunrise Paint",
+    "zh_CN": "狂怒的白色机身上掠过红色线条，强调流线外形。适用于该系列的所有型号。",
+    "sourceSha256": "93e1f559c8c52214f26d77d881c8069f1d20fa4fc556f3e8353cce13dcec5ab4"
+  },
+  "15900": {
+    "title": "Fury - Templar Paint",
+    "zh_CN": "狂怒以纯白色为主，缀以红黑细节，适合穿行云间。适用于该系列的所有型号。",
+    "sourceSha256": "4981eaef30d5bb80f2af294a3c285ef43307b332bddfddf11f6363a9091cca66"
+  },
+  "16005": {
+    "title": "Fury - Tengu Paint",
+    "zh_CN": "狂怒以鲜红色打底，搭配黑色装饰。适用于该系列的所有型号。",
+    "sourceSha256": "e5bf375d7049f552a8fbea2bba2502807030cfe29ec95ff73a97849a478c3c1b"
+  },
+  "15901": {
+    "title": "Fury - Wasteland Paint",
+    "zh_CN": "黄褐色迷彩为狂怒带来经典作战风格。适用于该系列的所有型号。",
+    "sourceSha256": "01c7f37b80e00e713b289ae92647536fc79f36d1d593cad9e64c7f84c4074be3"
+  },
+  "18123": {
+    "title": "Guardian - Blackout Paint",
+    "zh_CN": "深邃的哑光黑让守护者融入夜色。适用于该系列的所有型号。各型号的船体结构不同，涂装效果略有差异。",
+    "sourceSha256": "4c7171aec68710d993c763f507ed159c1601ab3284705ddf9dbbb63674d71395"
+  },
+  "18204": {
+    "title": "Guardian - Burnout Paint",
+    "zh_CN": "守护者以鲜红色为主，搭配深黑色装饰与未来工业标志。适用于该系列的所有型号。各型号的船体结构不同，涂装效果略有差异。",
+    "sourceSha256": "cd1b86463a99c6ea4194798cf1d1fffa8baffe986f5db1c276c8fe4630dee347"
+  },
+  "17820": {
+    "title": "Guardian - Desert Dusk Paint",
+    "zh_CN": "守护者的配色取材于风沙磨蚀的岩石和昏暗的沙尘暴。适用于该系列的所有型号。",
+    "sourceSha256": "03cf279f5d27deb8155144613cdf036e74da20c1f3b6dd1cc756df6bacf5603b"
+  },
+  "18122": {
+    "title": "Guardian - Peninsula Paint",
+    "zh_CN": "岩石般的黄褐色与泥土棕色交织，令守护者更显沉稳。适用于该系列的所有型号。各型号的船体结构不同，涂装效果略有差异。",
+    "sourceSha256": "71409b5a9bc7fd7a0e9cfba3e2925ac8160aa2821c9409cab163c406400da931"
+  },
+  "17819": {
+    "title": "Guardian - Red Skies Paint",
+    "zh_CN": "鲜明的红白配色让守护者如同飞入落日余晖。适用于该系列的所有型号。",
+    "sourceSha256": "1b04e2b9f29c5a2bc291387e40a48446576a885fde7a2efbf180d52b2afa144a"
+  },
+  "19609": {
+    "title": "Guardian - Stormburst Paint",
+    "zh_CN": "银色细节为守护者低调的黄褐和灰色基调增添光泽。",
+    "sourceSha256": "20bbc65d5f83e77953ff38473d43580bc2fda00f04fecd0d76d55e3d2c2ebb7c"
+  },
+  "19612": {
+    "title": "Guardian - Vector Paint",
+    "zh_CN": "白、红、黑三色拼接成棱角分明的几何图案，突出守护者的外形。",
+    "sourceSha256": "a0399a7a1c8651910ebde95a90d20c182addbab8b9c47fecdbbb04c873dcc6f0"
+  },
+  "16845": {
+    "title": "Pulse - Corona Paint",
+    "zh_CN": "脉冲采用双色蓝，车头的橙色折线突出速度感。适用于该系列的所有型号。",
+    "sourceSha256": "4d505f25cebd07517cf3854ba5569889c5f8de318af5e0de74185b11000d2a51"
+  },
+  "16933": {
+    "title": "Pulse - Crossfire Paint",
+    "zh_CN": "浓郁的红色搭配黑色细节，下半部印有 Mirai 字样。适用于该系列的所有型号。",
+    "sourceSha256": "dfb6d53d77987d8dec440a99bcb8a5f62d5d12cc7bef57b080d56356da8fc1db"
+  },
+  "16932": {
+    "title": "Pulse - Nightrider Paint",
+    "zh_CN": "银色车身远看融入深空，近看可见下半部的 Mirai 字样。适用于该系列的所有型号。",
+    "sourceSha256": "a63ac2745b742f7a54af216a0a903c15daed69ff697437c5bec81594b396c9b7"
+  },
+  "16846": {
+    "title": "Pulse - Undertow Paint",
+    "zh_CN": "低调的黑银配色点缀蓝色细节，适合在暗处疾驰。适用于该系列的所有型号。",
+    "sourceSha256": "728b9409c195d79273f7b638ce1ab23ee6b65411cea5fddc56f832d839e059e8"
+  },
+  "14846": {
+    "title": "Razor - Polar Paint",
+    "zh_CN": "为微科星博览会特别设计的剃刀白灰双色涂装。适用于该系列的所有型号。",
+    "sourceSha256": "c7b56aca0d1985be5ac5ad14541c4976c0fa1dd1a24cbd37be8bdfde8cb5be98"
+  },
+  "14860": {
+    "title": "Razor - Stormbringer Paint",
+    "zh_CN": "剃刀以深灰和电光蓝为主，点缀白色装饰，纪念微科星博览会。适用于该系列的所有型号。",
+    "sourceSha256": "372ed8b6c5aa43405aa138019151ad4324dc2b0110b6741917a35ad025682e7d"
+  },
+  "13541": {
+    "title": "Freelancer - Black Paint",
+    "zh_CN": "自由枪骑兵凭借坚固的船身和宽敞的货舱，长期支援 UEE 海军的小规模行动。这款黑色涂装重现了军方用船的低调外观。适用于该系列的所有型号。",
+    "sourceSha256": "78f6e5588ab8b053c74023fb073f145de7c6ab2926fcb067e3829e9e7293e5e5"
+  },
+  "13542": {
+    "title": "Freelancer - Storm Surge Paint",
+    "zh_CN": "自由枪骑兵凭借坚固的船身和宽敞的货舱，长期支援 UEE 海军的小规模行动。风暴潮涂装重现了军方用船的配色。适用于该系列的所有型号。",
+    "sourceSha256": "adba88728cd63cfbf8054bfb2274383d2fd39ea5f0d76ff7b09f792ddcfdcfad"
+  },
+  "19061": {
+    "title": "Hull B - Empyrean Paint",
+    "zh_CN": "货轮 B 的白色船首与灰色工程舱之间穿插黄色饰条，三色设计为货船增添了速度感。",
+    "sourceSha256": "071c1d8112384ca9749c3d177e2aa9d32c6284715f570ec15d8701a1ff004329"
+  },
+  "19059": {
+    "title": "Hull B - Dusk Paint",
+    "zh_CN": "货轮 B 的全灰色船体配有细致的金色镶边，勾勒出经典轮廓。",
+    "sourceSha256": "6a4eeea5a6d6ebec2da988c631fac404d62bae71487415e7dc332aa75d6db859"
+  },
+  "14375": {
+    "title": "Reliant - Frostbite Paint",
+    "zh_CN": "为 MISC 信赖换上冬日冰霜迷彩。适用于该系列的所有型号。",
+    "sourceSha256": "ab6cf4018dee5907d7af161c6bce0cd09d04bc346fb8d772707a39f66adeed47"
+  },
+  "14374": {
+    "title": "Reliant - Timberline Paint",
+    "zh_CN": "MISC 信赖采用橄榄绿色与橙色点缀。适用于该系列的所有型号。",
+    "sourceSha256": "4dca013e11dbd7033f24692ed926203eda9224e2619ce6143229f3912b4a0be3"
+  },
+  "13548": {
+    "title": "Starfarer - Black Paint",
+    "zh_CN": "星际远航者经圣盾改造后成为海军主力加油船。黑色涂装让民用版也拥有军用双子型的低调外观。适用于该系列的所有型号。",
+    "sourceSha256": "b3aa26546e0dccfe25a24a731b9c67b798faffb3873f12bb6a9505a8b5dab285"
+  },
+  "13549": {
+    "title": "Starfarer - Light Grey Paint",
+    "zh_CN": "星际远航者经圣盾改造后成为海军主力加油船。浅灰色涂装让民用版也拥有军用双子型的低调外观。适用于该系列的所有型号。",
+    "sourceSha256": "65c6b3295dc2f90ad34b867b4b021a18231d03f83873f1e5640568cce29123c2"
+  },
+  "13550": {
+    "title": "Starfarer - Storm Surge Paint",
+    "zh_CN": "星际远航者经圣盾改造后成为海军主力加油船。风暴潮涂装重现了海军双子型的外观。适用于该系列的所有型号。",
+    "sourceSha256": "d84990e64e2a1fd8a1b98d9d4860def7e3d610fa41e5848697d88b91453576c1"
+  },
+  "18203": {
+    "title": "Starlancer - Atlantic Paint",
+    "zh_CN": "星枪骑兵的深蓝色船身上穿插黄色飘带。适用于星枪骑兵的两款型号。各型号的船体结构不同，涂装效果略有差异。",
+    "sourceSha256": "81fba0a64fc0f55613cbf65f0a5a589f3fd69ccc07d9e6b126d7fd643ecd3460"
+  },
+  "18199": {
+    "title": "Starlancer - Bonfire Paint",
+    "zh_CN": "星枪骑兵上部采用冷灰色，腹部采用鲜红色。适用于星枪骑兵的两款型号。各型号的船体结构不同，涂装效果略有差异。",
+    "sourceSha256": "90aa056138ff8cf8e367b42d466f09b80508f03e11f2a39c437ad9553ffddd0b"
+  },
+  "17503": {
+    "title": "Starlancer - Snowcap Paint",
+    "zh_CN": "星枪骑兵由白色船首利落地过渡到黑色船尾。游戏内从 Alpha 3.24.3 版本起提供。适用于该系列的所有型号。",
+    "sourceSha256": "01f89378fef1a6a3046e7eed3d29bef4e93e6cc6ca0684d9f0c810fdcca43c0f"
+  },
+  "18202": {
+    "title": "Starlancer - Tellus Paint",
+    "zh_CN": "橙色线条将星枪骑兵的浅绿色上部与黑色腹部分开。适用于星枪骑兵的两款型号。各型号的船体结构不同，涂装效果略有差异。",
+    "sourceSha256": "3afcfb8302451e8d6b74b04fe97f361fa7e361a8beb23fe3f96b697e709f77f0"
+  },
+  "19611": {
+    "title": "Starlancer - Updraft Paint",
+    "zh_CN": "星枪骑兵采用上部冷灰、下部纯白的简洁配色。",
+    "sourceSha256": "bb4d8e112bef718e05f83210550541af8b4a5a92295640fcd20c6110d85b310f"
+  },
+  "17504": {
+    "title": "Starlancer - Wildcat Paint",
+    "zh_CN": "星枪骑兵前半部为橙色，后半部为黑色。游戏内从 Alpha 3.24.3 版本起提供。适用于该系列的所有型号。",
+    "sourceSha256": "13edab2930381ac6e026b63ba8422d233c85e5006c0ab204fb62fc89d8e34c3e"
+  },
+  "19217": {
+    "title": "Starlite - Dusk Paint",
+    "zh_CN": "MISC Starlite 的全灰色船体配有低调的金色镶边。",
+    "sourceSha256": "0255fb556af9a00aab4a32d0e3b671f1a19a8e9d9ca3302bc13c0deeb3e694c0"
+  },
+  "13713": {
+    "title": "100 series - Blue Ametrine Paint",
+    "zh_CN": "起源 100 系列采用醒目的蓝黄撞色。适用于该系列的所有型号。",
+    "sourceSha256": "42955e3ab8d4c42061043ab72f70cf9d8fb4808e8e31e223241c702920e1f817"
+  },
+  "13715": {
+    "title": "100 series - Flame Paint",
+    "zh_CN": "起源 100 系列以灰色搭配鲜亮的橙色。适用于该系列的所有型号。",
+    "sourceSha256": "80a50cfabf0e4f5076c31155d73aaa4aa190df58a90bcb88ba5351c6e071f228"
+  },
+  "14353": {
+    "title": "100 Series - Frostbite Paint",
+    "zh_CN": "为起源 100 系列换上冬季冰霜迷彩。适用于该系列的所有型号。",
+    "sourceSha256": "1ebbca7d6bb33f2c43255bb497727b846f5d1b3965b8003c507496b78051d8ea"
+  },
+  "13714": {
+    "title": "100 series - Slate Camo Paint",
+    "zh_CN": "起源 100 系列换上硬朗的灰色迷彩。适用于该系列的所有型号。",
+    "sourceSha256": "a544a5bbac6e50b0571d8454edbf2dea24d769f3c5b1848c3856e7b141306cca"
+  },
+  "14352": {
+    "title": "100 Series - Timberline Paint",
+    "zh_CN": "起源 100 系列以橄榄绿为主，点缀橙色细节。适用于该系列的所有型号。",
+    "sourceSha256": "927292d6eb020c15ca0b9766ec81ccfd2019575e8403ee67e24375ff251281a9"
+  },
+  "15590": {
+    "title": "600i - Cold Forge Paint",
+    "zh_CN": "600i 以经典金属漆为底，搭配红黑双色细节。适用于该系列的所有型号。",
+    "sourceSha256": "704932ea926c6629368f1772ba2edd457c7ccbb3999da8a6684ac440741bfa0f"
+  },
+  "15592": {
+    "title": "600i - Sterling Paint",
+    "zh_CN": "600i 的金属漆上缀有蓝色饰条，简洁醒目。适用于该系列的所有型号。",
+    "sourceSha256": "0cc5053f75bf4f774b2690d10846759e168147bcb5488768138f36c2a2fa5033"
+  },
+  "19942": {
+    "title": "M60 - Agent Noir Paint",
+    "zh_CN": "为纪念 UEE 督导局，M60 的黑色机身印有部门徽章，并以金色勾边。",
+    "sourceSha256": "3cd005de9f3742000a8a34abd4caeebf5091b9fa440119283a1b9a64e569f1f0"
+  },
+  "19941": {
+    "title": "M60 - Sunblur Paint",
+    "zh_CN": "M60 在蓝黑底色上加入鲜黄与白色，十分醒目。",
+    "sourceSha256": "5c903c54217e90446532127d14de5b2e45f21fd0e527244ba64176da07178bba"
+  },
+  "19940": {
+    "title": "M60 - Vireo Camo Paint",
+    "zh_CN": "M60 在低饱和度的绿色之上叠加灰色迷彩。",
+    "sourceSha256": "fe324ff31795fa692dd0d9314525a2b94062fcf5b4ce45eeffc9235a0264088b"
+  },
+  "16654": {
+    "title": "X1 - Blueshift Paint",
+    "zh_CN": "起源与 Infinity Custom 合作设计，深蓝色和黑色车身上印有醒目的白色 X1 字样。适用于该系列的所有型号。",
+    "sourceSha256": "822454379d88eafa5c93d599acb378ab1565b51918a03cab50f17784d286fa50"
+  },
+  "16655": {
+    "title": "X1 - Shadow Paint",
+    "zh_CN": "起源与 Infinity Custom 为 X1 合作设计。黑色车身配有灰色字样和橙色装饰。适用于该系列的所有型号。",
+    "sourceSha256": "5adec84cc8a8258c8b9dcabcb03a63912d48ac355447328717b28d676d7636b4"
+  },
+  "16656": {
+    "title": "X1 - Supersonic Paint",
+    "zh_CN": "起源与 Infinity Custom 为 X1 合作设计，橙色点缀突出了灰色车身的流线轮廓。适用于该系列的所有型号。",
+    "sourceSha256": "54352639f6a01a5d089314d99d5623bb468391b589549cdc90d9612c31010a4d"
+  },
+  "18459": {
+    "title": "Apollo - Frontline Paint",
+    "zh_CN": "RSI 阿波罗采用低调的灰白配色，点缀红色装饰。",
+    "sourceSha256": "705a5df5f332682d8a005ff506c47cd4baef7db7a18a24e9abbb6ff88d3be40e"
+  },
+  "18458": {
+    "title": "Apollo - Lifeline Paint",
+    "zh_CN": "RSI 阿波罗以白色为底，搭配青绿与红色救援标识。",
+    "sourceSha256": "66b8bb0c39e2bd9cb950c3cdcc97c416575440169cec08706f517efcda551de6"
+  },
+  "18460": {
+    "title": "Apollo - Shockwave Paint",
+    "zh_CN": "RSI 阿波罗以蓝色为主，辅以少量橙色点缀。",
+    "sourceSha256": "2fb479367a1aad01b25a435ecef67e3e6a117004f4d4fb41fbf85c21ebfa8fe4"
+  },
+  "19693": {
+    "title": "Constellation Mk IV - Exploration Paint",
+    "zh_CN": "星座 Mk IV 的黑色船体配有白色细节，一侧印有醒目的大型公民徽章。",
+    "sourceSha256": "02a355ce65f2f3446e99c22b60b468d31a519bd1943d4e406d84f28bc6851bd8"
+  },
+  "19694": {
+    "title": "Constellation Mk IV - False Colors Paint",
+    "zh_CN": "星座 Mk IV 的黑色船体配有红银双色饰条和醒目的骷髅图案。",
+    "sourceSha256": "1a54d29830bd4f3a4eea3638fb94c55ec99b2f81c0098d370cf670de773a55ea"
+  },
+  "19696": {
+    "title": "Constellation Mk IV - High Roller Paint",
+    "zh_CN": "星座 Mk IV 采用黑、绿、金三色，船体上交错排列着信用点符号。",
+    "sourceSha256": "909d89a66ff1a982f3e7c5f7168b07b6cd462316a731d588e57387a3646270ae"
+  },
+  "14819": {
+    "title": "Constellation Mk IV - Stormbringer Paint",
+    "zh_CN": "为纪念微科星博览会，星座 Mk IV 将不同深浅的灰色与电光蓝细节搭配。",
+    "sourceSha256": "99c64d06f3a2dd1a2ae3d9214deca8af81e19d558c85ccf38adac490572bf6d4"
+  },
+  "19695": {
+    "title": "Constellation Mk IV - UEE Distinguished Service Paint",
+    "zh_CN": "这款以帝国为主题的星座 Mk IV 涂装，向与你并肩飞行的同伴表达敬意与忠诚。",
+    "sourceSha256": "4eabe6158eec4f2ff742721a3d664df31bd14f68cde4c1c8fa34b3f9888e6877"
+  },
+  "14544": {
+    "title": "Constellation Mk IV - White Heron Paint",
+    "zh_CN": "星座 Mk IV 的白色船体配有深蓝和橙色点缀。",
+    "sourceSha256": "10b5357d1c7013f4a848f42e8957882a5a7345efc81c70921242da21a23ca692"
+  },
+  "19866": {
+    "title": "Galaxy - Bravura Paint",
+    "zh_CN": "RSI 银河的烟蓝色船体搭配橙色装饰。",
+    "sourceSha256": "1440a8925707b5144ea4c8fdd1d8a3fadee40fa8e17cfcf7efee22614d3baf1e"
+  },
+  "19867": {
+    "title": "Galaxy - Candor Paint",
+    "zh_CN": "RSI 银河以深浅蓝色对比，呈现利落的实用风格。",
+    "sourceSha256": "eb771f06501880eec6fb7c5d0ce06893480b6f4b59c40e0495b5926402c2ef33"
+  },
+  "19865": {
+    "title": "Galaxy - Luster Paint",
+    "zh_CN": "RSI 银河以白色为主，辅以棕色装饰。",
+    "sourceSha256": "133f6767e8945677c1a6c5435afb761a6e1125af602eb9db05a8f37308a51233"
+  },
+  "18874": {
+    "title": "Hermes - Lockdown Paint",
+    "zh_CN": "RSI 赫尔墨斯以深黑色船体衬托醒目的黄色细节。",
+    "sourceSha256": "ae168619f4146e2fda32ce0e3aa72d7cdef446ef5cad915129d6f60d3bd9cba8"
+  },
+  "19415": {
+    "title": "Railen - Malachitus Paint",
+    "zh_CN": "盖塔克 Railen 的黑色船体饰有虹彩绿色图案，在星光下泛出光泽。",
+    "sourceSha256": "dd40f4a83661d0a4a52db39ac92b059294e1720c2bd09acc8678a11980626745"
+  },
+  "18339": {
+    "title": "Meteor - Shimmer Paint",
+    "zh_CN": "RSI 流星的漆面会随光线与视角在金色和深蓝色间变换。",
+    "sourceSha256": "09b221e5d2e616af8625bd82e9161952160d7b75071b8178467b92e1c84ef84d"
+  },
+  "18740": {
+    "title": "Perseus - Adamantine Paint",
+    "zh_CN": "RSI 英仙座以不同深浅的灰色为底，衬托橙色细节。",
+    "sourceSha256": "57976eeaa079224b99f2c7f0e3c80013b17f0cd3cc729790b835317e78c1cc34"
+  },
+  "18741": {
+    "title": "Perseus - Aftermath Paint",
+    "zh_CN": "RSI 英仙座以绿色打底，搭配米色和红色区块。",
+    "sourceSha256": "7a8903939d19fc6ba141de1c11d8dfaf424b50e47c26669b51a339de05fc60c6"
+  },
+  "18744": {
+    "title": "Perseus - Mariner Camo Paint",
+    "zh_CN": "多种蓝色和黑色交织成迷彩，打散了 RSI 英仙座的轮廓。",
+    "sourceSha256": "5eb86bd2678663d05f885940e287138ed985a0cc56a20a2e4e33e97e25535a74"
+  },
+  "18743": {
+    "title": "Perseus - Shoreline Camo Paint",
+    "zh_CN": "RSI 英仙座的棕蓝双色迷彩取材于海陆交界的景色。",
+    "sourceSha256": "cffec872550b72d042954acbfe511c4f61793a0a501fae9539ecf8f2895a293c"
+  },
+  "17628": {
+    "title": "Polaris - Apex Paint",
+    "zh_CN": "为北极星换上别具一格的绿灰双色涂装。",
+    "sourceSha256": "291bd432c8436fd68af9d45593c05ca59998ccf0b630fde87faa57e4b9fc9554"
+  },
+  "15625": {
+    "title": "Scorpius - Avalanche Paint",
+    "zh_CN": "天蝎座采用白色机身和浅灰色细节，外观干净利落。适用于该系列的所有型号。",
+    "sourceSha256": "bf5a5704e4612d9c883da6f7155dd265ee94875961a57dab0908e72d373b282e"
+  },
+  "15252": {
+    "title": "Scorpius - Blight Paint",
+    "zh_CN": "天蝎座以绿色为主，搭配黑色与黄褐色装饰。适用于该系列的所有型号。",
+    "sourceSha256": "1085724af60783a55125e47b4568a4ba82b789e7f2f8c0db6c85c478ce23765f"
+  },
+  "15626": {
+    "title": "Scorpius - Shock Force Paint",
+    "zh_CN": "天蝎座采用黄橙混合色与烟灰色镶边，突出战斗机的锐利轮廓。适用于该系列的所有型号。",
+    "sourceSha256": "107ca6729269fbf784308992c4dbc35ebfdb6d52cf14340ff96b7a06c5fc3fb8"
+  },
+  "15254": {
+    "title": "Scorpius - Storm Cloud Paint",
+    "zh_CN": "天蝎座的青灰色面板以黑色镶边，点缀少量橙色装饰。适用于该系列的所有型号。",
+    "sourceSha256": "ecd96da837015ec73efedfb8ce659500ca81e423ac8104ba82116e7ca80b8c5b"
+  },
+  "15253": {
+    "title": "Scorpius - Sunburn Paint",
+    "zh_CN": "天蝎座以白色打底，橙色和黑色细节交错其间。适用于该系列的所有型号。",
+    "sourceSha256": "182fb27b28e55a4fc83c6faf5f3fffb08057974b331387ccd4b23989bcee9c24"
+  },
+  "16891": {
+    "title": "Ursa - Aja Paint",
+    "zh_CN": "灵感来自泰拉的一种药用植物。大熊座采用深蓝色车身和白灰色装饰。适用于该系列的所有型号。",
+    "sourceSha256": "e1b9d197fa88e76ff7a3f89779cbbb5ad72e80e778f25be247f6a33e32cd7fc0"
+  },
+  "16892": {
+    "title": "Ursa - Oasis Paint",
+    "zh_CN": "大熊座采用鲜明的青绿色，配有灰白色饰条。适用于该系列的所有型号。",
+    "sourceSha256": "b0e05c1b93fd0565c96f7298f1b6a43af4cc0c2d11bfe1544c488a784b557bd6"
+  },
+  "17426": {
+    "title": "Zeus Mk II - Frontier Paint",
+    "zh_CN": "宙斯 Mk II 的白色从船首沿机身中轴和机翼边缘延伸至灰色船尾，凸显棱角分明的外形。",
+    "sourceSha256": "8f59871b588b590dc0871bc419e81e6538d4325aa52b21bc9a3b4d79814594a1"
+  },
+  "17427": {
+    "title": "Zeus Mk II - Solar Paint",
+    "zh_CN": "宙斯 Mk II 采用橙色船体和灰色中线，配色与同名宙斯太空服相呼应。",
+    "sourceSha256": "d92eea564e607721844263e707ef7aafcca12c4ff2ddfaffa5bc0bfe51d94c80"
+  },
+  "14379": {
+    "title": "Cyclone - Frostbite Paint",
+    "zh_CN": "为旋风换上冬季冰霜迷彩。适用于该系列的所有型号。",
+    "sourceSha256": "60041881da508bf72b3fa1bfaff5bf94cbd19346ba9bb25460b475836a75416d"
+  },
+  "14378": {
+    "title": "Cyclone - Timberline Paint",
+    "zh_CN": "旋风的配色灵感来自军用载具。适用于该系列的所有型号。",
+    "sourceSha256": "7408ed4c347fb1da29b84edbe5ad3d49f5ca1858b6a31f8dbe18c96e79900f8f"
+  },
+  "16292": {
+    "title": "Storm - Darkside Paint",
+    "zh_CN": "风暴采用黑灰色迷彩，在暗处更难辨认。适用于该系列的所有型号。",
+    "sourceSha256": "5b13f53490135db050e211bda4a424397e4303485fb6d6034be7d503a2333c31"
+  },
+  "16291": {
+    "title": "Storm - Frost Line Paint",
+    "zh_CN": "风暴以白色为主，辅以灰色装饰，适合寒带环境。适用于该系列的所有型号。",
+    "sourceSha256": "daedc3b624b7f4f9a2f30558cb3dfd8d3ae4c6258151e5b27a9033b4da047d90"
+  },
+  "16290": {
+    "title": "Storm - Landfall Paint",
+    "zh_CN": "风暴采用多层绿色迷彩，适合穿越森林和草原。适用于该系列的所有型号。",
+    "sourceSha256": "abc0b42cf8f58b6b4cbb157cfa36c8517bcb70eb9cb5ede890f1bdb2ea82caa0"
+  },
+  "199": {
+    "title": "Avenger Stalker",
+    "zh_CN": "复仇者追猎型由退役警用巡逻艇改装而来。它的机身坚固，改装余地大，适合执行赏金任务。",
+    "sourceSha256": "d8b6b7b8ae4ee449b1fb5e708879b0da4cc4548f0818f31fb3bbde26758a1f39"
+  },
+  "16030": {
+    "title": "Avenger Titan",
+    "zh_CN": "追猎型用来关押囚犯、术士用来安装 EMP 发生器的空间，在泰坦上全部留给了货物。它仍保留着复仇者的武装，跑轻型货运时也能自卫。",
+    "sourceSha256": "9cce04965966012b933eba6ba2d9fcddfa0bb1b730e42e2b733d2bfc38af27bb"
+  },
+  "15420": {
+    "title": "Avenger Warlock",
+    "zh_CN": "复仇者术士用贝林 REP-8 电磁脉冲发生器瘫痪附近的电子设备。需要截停目标并保留船体时，可以用它迫使对方停船。",
+    "sourceSha256": "ac979dca2475f39a29bbfbfeeef0418dec5220d3ed2d6401923fcd7b9988985e"
+  },
+  "535": {
+    "title": "Gladius",
+    "zh_CN": "短剑是一款沿用多年的轻型战斗机，历经多次改进。机身轻，速度快，适合近距格斗、拦截和护航。",
+    "sourceSha256": "d66ba34e7e63c038ff0f8533b099f3d42aaeabe67d83b27bbbbeb296338c3765"
+  },
+  "10417": {
+    "title": "Arrow",
+    "zh_CN": "铁砧箭矢是一款速度快、机动性高的轻型战斗机，配有近距格斗用的武装。",
+    "sourceSha256": "4a54aae5cf9cc52f79ba0e39bd0e01ae42cfe61e12c2a1cc128f2a3af57eec2d"
+  },
+  "15517": {
+    "title": "C8R Pisces",
+    "zh_CN": "双鱼座 C8R 配有一张三级医疗床，可处理轻伤，在转送伤员前往大船、空间站或附近医院的途中维持其生命体征，适合短程搜救。",
+    "sourceSha256": "0ae3a178988c07ed7512b2c661e69259d272cfbd98dd8fc4ba308d13df9c5fb5"
+  },
+  "13285": {
+    "title": "C8X Pisces Expedition",
+    "zh_CN": "双鱼座 C8X 远征版在标准 C8 的基础上增强了火力，附带限定涂装。小巧的机身能进入大型飞船难以通过的狭窄空间，也能独立执行探索任务。",
+    "sourceSha256": "669a6346aa287c200f2150fbe4e1bc1bd2942485cb37c635359fff50e6dde29f"
+  },
+  "16809": {
+    "title": "F7C Hornet Mk II",
+    "zh_CN": "F7C 大黄蜂 Mk II 沿袭了边境防卫战机的设计，侧重速度和攻击火力。雇佣兵、安保人员和民间飞行员都能驾驶这款制空战斗机。",
+    "sourceSha256": "69eec6f893f657b1cd598dba767939655cd73db384c841f4bfcb7d37008f9cf6"
+  },
+  "8054": {
+    "title": "Terrapin",
+    "zh_CN": "水龟用护盾和分层装甲保护船员。它主要用于探查未知星域，遭遇剜度袭击时能用双炮塔自卫。",
+    "sourceSha256": "bc34e666022a6e9893ab32d4b54c280bb81ce417986c79b18f8cd8ed89994b1a"
+  },
+  "13293": {
+    "title": "Mole",
+    "zh_CN": "南船座 MOLE 是一艘多人采矿船，适合船员分工开采矿石。本款采用南船座经典涂装。",
+    "sourceSha256": "331d321b928ef4b6af2f78d6757d5cd105d65d14929d443c7d1d0e0bf747bba0"
+  },
+  "616": {
+    "title": "Mustang Alpha",
+    "zh_CN": "联合外域用超轻合金打造野马阿尔法的流线型机身，以提高推重比。选装货舱后还能兼顾货运。",
+    "sourceSha256": "26243cb6801c023978e09c41d37c23f5115472ee314797e253a988cf80f5f217"
+  },
+  "617": {
+    "title": "Mustang Beta",
+    "zh_CN": "野马贝塔专为长途飞行设计。标配的塔尔苏斯跃迁引擎让它能前往偏远星系，Com4T 起居舱则为长途旅行提供休息空间。",
+    "sourceSha256": "b0f8cb979ea1878f175c6c0cf05a2b6f6ad5bdf011479a7b52f682ba6a4a7649"
+  },
+  "618": {
+    "title": "Mustang Gamma",
+    "zh_CN": "野马伽马是联合外域为竞速调校的型号。三台岩浆喷射引擎提供推力，加速平顺，需要时能迅速提速。",
+    "sourceSha256": "2496c8eb25303f3222511175c83aa2084d189e93fb4b98c9e3de69717187567a"
+  },
+  "13940": {
+    "title": "Nomad",
+    "zh_CN": "联合外域游牧者把中型多用途货船的功能装进了更紧凑的船体，适合独自跑货运、沿途探索的飞行员。",
+    "sourceSha256": "ba96ebf579eb7c7c25b3783380fb90fc2361ccf406b1ed516b3962c28b8eb08e"
+  },
+  "16446": {
+    "title": "C1 Spirit",
+    "zh_CN": "十字军星灵 C1 是一艘民用中型多用途飞船，主要用于货运和配送。",
+    "sourceSha256": "d89503a7b666fdabde3aebae63bf6618e49758ed38d70267ced8e0f429984cf8"
+  },
+  "15470": {
+    "title": "Caterpillar",
+    "zh_CN": "德雷克把毛虫定位为大型模块化商船，可用于贸易和长途搜救。它那一节节相连的船舱正是名字的由来。在航道上，也有人管它叫自由枪骑兵的「邪恶孪生兄弟」。",
+    "sourceSha256": "416127f1cc7dfd28435e99ab561565608549212192c881f9c0d720ad5898ca85"
+  },
+  "15977": {
+    "title": "Cutlass Black",
+    "zh_CN": "黑色弯刀是德雷克面向边缘航道推出的战斗用船。拦截货船、走私违禁品，都是它在法外之地的常见用途。",
+    "sourceSha256": "b097bfa78463e1e612015d2a743c17c341aaa73f5eede8fc4a75341d0bb4b8c1"
+  },
+  "15537": {
+    "title": "Cutter",
+    "zh_CN": "德雷克小刀的船身紧凑坚固，装得下 4 SCU 货物，也留出了自卫武器的位置。",
+    "sourceSha256": "1573d5ace1ef289e8ff19abf687acbdeb17f4a7edf9dfb7101a28ccbc057273d"
+  },
+  "12924": {
+    "title": "Dragonfly Black",
+    "zh_CN": "黑色是德雷克蜻蜓的标准量产配色。这辆双座悬浮摩托可以在地面和太空两种模式间切换。前后两座均为开放式，骑手直接暴露在外。",
+    "sourceSha256": "4a638f09a9445c3e92cc66a4e986595f607adc5ddc6392adbab99ceb32954b3f"
+  },
+  "18667": {
+    "title": "Golem OX",
+    "zh_CN": "魔像 OX 沿用魔像底盘，改为专职货运。宽敞的储货空间和内置牵引光束方便装卸货物。",
+    "sourceSha256": "f60f6cbd15e82172f5c1542a22ddd8c71026b6392948110c52b4c4bb86eaf282"
+  },
+  "15298": {
+    "title": "Mule",
+    "zh_CN": "德雷克骡是一辆六轮装卸车，能在崎岖地形上运货，也能把货箱送入大型飞船和货舱。",
+    "sourceSha256": "6b2925f7efe225f31b5f47e1b8fc268fd70f885966ea38efc381f5abdce0ddcd"
+  },
+  "15469": {
+    "title": "Vulture",
+    "zh_CN": "秃鹫是德雷克的单人回收船。一名驾驶员就能在太空中拆解残骸，独立完成回收作业。",
+    "sourceSha256": "a17a340627439649862476727f2bcc227e6dcd90dc9c981920e48756dee76eca"
+  },
+  "16427": {
+    "title": "Syulen",
+    "zh_CN": "盖塔克速伦是一艘面向人类飞行员设计的西安轻型货船，适合初次接触外星飞船的货运驾驶员。",
+    "sourceSha256": "726e46bc9984578ce6d151de2c3a51cc9e838cdfff45235acb8a634517df2b77"
+  },
+  "19728": {
+    "title": "Skylark",
+    "zh_CN": "RSI 云雀是为边境探索配备的短程寄生战斗机，机身小巧，速度快，适合日常出行时随舰携带。",
+    "sourceSha256": "c31f7e5a9f23b680b7a254c53acf85b00e1fda53891fe70f7c2740b04d88c32b"
+  },
+  "19727": {
+    "title": "Skylark",
+    "zh_CN": "RSI 云雀是为边境探索配备的短程寄生战斗机，机身小巧，速度快，适合日常出行时随舰携带。",
+    "sourceSha256": "c31f7e5a9f23b680b7a254c53acf85b00e1fda53891fe70f7c2740b04d88c32b"
+  },
+  "10898": {
+    "title": "PTV Buggy",
+    "zh_CN": "灰猫 PTV 是机库内的代步车。机库再大，也不用从这一头走到另一头。",
+    "sourceSha256": "a3784897d3a42e8c86069a918cbd0c73b05f94eea427c4597ae4c0bf12c671d9"
+  },
+  "13621": {
+    "title": "ROC",
+    "zh_CN": "灰猫 ROC 是一辆在星球表面作业的采矿车。它比手工作业快，适合还用不上整艘采矿船的小型矿点。",
+    "sourceSha256": "f675545cac5b5dfec9cba0297b19ea64d309aebad5e06882c5aa3bea77dad478"
+  },
+  "14182": {
+    "title": "ROC-DS",
+    "zh_CN": "ROC-DS 是灰猫的双人采矿车。矿石容量超过标准 ROC 的两倍，另一名矿工可以坐在专用臂架座椅上手动操作采矿激光。",
+    "sourceSha256": "34359204dc887b9aad671e6e073f0fc3369bb55e3bc019daa5d833ca1a105cea"
+  },
+  "15431": {
+    "title": "STV",
+    "zh_CN": "灰猫 STV 是一辆带内置储物空间的高速运动型地形车。",
+    "sourceSha256": "7c271cd1fc2114a0654527c34cb5d46f655a713894a50aa09886294005fda583"
+  },
+  "19138": {
+    "title": "UTV",
+    "zh_CN": "灰猫 UTV 是一辆面向地表运输与探索的多用途车辆。",
+    "sourceSha256": "de6135a78695469459b255f6b81d2d595fae414d6190f1cfe49b7eee36012113"
+  },
+  "17063": {
+    "title": "Pulse",
+    "zh_CN": "未来脉冲采用西安重力悬浮技术，转向灵敏。车头装有一门 S2 激光速射炮，适合正面冲锋、游击和侧翼突袭。",
+    "sourceSha256": "29ade44df297a00a6f2dfc126fa6962fb091bd704ce3f104a6f54fa89e780812"
+  },
+  "89": {
+    "title": "Freelancer",
+    "zh_CN": "自由枪骑兵常为大型企业跑长途货运。独立船长也会将它改成探索船，前往星系边缘。根据技术租借协议，MISC 在部分船载系统中采用了西安技术。",
+    "sourceSha256": "31720e59415932cbee99ec043c208d5292e7833f625a706aaed1505da8373f1d"
+  },
+  "11453": {
+    "title": "Freelancer DUR",
+    "zh_CN": "自由枪骑兵 DUR 将标准型四分之一的货舱空间让给增强型跃迁引擎、升级扫描仪和更大的燃料箱，适合远途探索。",
+    "sourceSha256": "3d2062413052312189623d56eec5132a48d3a64e57e75d293f8577e2497d0006"
+  },
+  "11452": {
+    "title": "Freelancer MAX",
+    "zh_CN": "自由枪骑兵 MAX 减少了武器配置，把更多空间留给货物，适合运送设备和原材料。",
+    "sourceSha256": "239da0bfae1108c88407d8b13acf4b8271b99907a9ff87b1585aaaaf6ecab4b1"
+  },
+  "10824": {
+    "title": "Freelancer MIS",
+    "zh_CN": "MIS 是 UEE 在自由枪骑兵商船基础上开发的军用型号，大部分货舱改为存放导弹。早期发生过载荷事故，因此产量很少。",
+    "sourceSha256": "ebd7e37a036ccb91697674a9a3b77cbc2180d358455f2ea51ff6131e2e8ec3af"
+  },
+  "19898": {
+    "title": "Prospector",
+    "zh_CN": "MISC 勘探者是一艘单人采矿船。机上配有采矿工具和专门存放矿产的货舱，一人就能完成勘探和开采。",
+    "sourceSha256": "c1bd070d796fa9241cd6f84b83d39fc4e5817328e34527682f18ee8d3bf62a9d"
+  },
+  "13399": {
+    "title": "Reliant Kore",
+    "zh_CN": "信赖基础型拥有全系列最大的货舱，适合两人搭档跑星系内的短途货运。除全系列标配的两个 S3 导弹架外，它还装有一座双联可动炮塔。",
+    "sourceSha256": "ed0df0a100bc3795318f905b60ab5740f5156a871f02afb2ca43aa60523bb5a5"
+  },
+  "13700": {
+    "title": "100i",
+    "zh_CN": "起源 100i 是一艘单人旅行船。高效的燃料系统让这艘小船也能胜任长途飞行。",
+    "sourceSha256": "71cfdcfa5b75654eb6599739d2e1958a7f9e23331b4927a82bc16eff85615b4f"
+  },
+  "13702": {
+    "title": "125a",
+    "zh_CN": "起源 125a 在机尾增设导弹架，增强了战斗能力，同时保留了 100 系列低油耗、长航程的特点。",
+    "sourceSha256": "eb077958a653b2c5760c3ce97c4c87214ec9479af3977ddf44227b701b10d8c4"
+  },
+  "13704": {
+    "title": "135c",
+    "zh_CN": "起源 135c 扩大了货物空间，沿用 100 系列的高效燃料系统，适合长途送货。",
+    "sourceSha256": "9f8b2395096fb60aab003746d4205a602c94e909061da5cc1e06f6d31ebd576a"
+  },
+  "13742": {
+    "title": "300i",
+    "zh_CN": "起源 300i 是一艘银色的豪华飞船，机身线条流畅，配有可用于近距格斗的粒子炮。",
+    "sourceSha256": "5995cce2050109f16a520d2376e88281a23c60633b5eeee40f0a712ca33fb714"
+  },
+  "174": {
+    "title": "315p",
+    "zh_CN": "起源 315p 专为单人探索设计。它的动力装置强于 300 系列其他型号，还配备了奇美拉通信为它定制的扫描设备。",
+    "sourceSha256": "23cb10aa88209378427aa4f41efe1ef900f600b515cc2cd17e2fa98bba92edc3"
+  },
+  "176": {
+    "title": "325a",
+    "zh_CN": "起源 325a 是 300 系列的战斗型号，配备强化武装和 WillsOp 定制瞄准系统，同时保留了舒适的座舱。",
+    "sourceSha256": "a3e76aeef566fdc40a10f87cbe39018631fd419d86bb87c54f528bbd31db6291"
+  },
+  "16643": {
+    "title": "X1",
+    "zh_CN": "起源 X1 是一款开放式座舱载具。轻质聚合物车身、内置引擎和联动矢量推进器让它能在高速行驶时灵活转向。",
+    "sourceSha256": "7dff6023c8cec72afcf22ef61da4c5f3333a94c663859089e1e6eb4e16fb6ae1"
+  },
+  "14540": {
+    "title": "Constellation Mk IV Andromeda",
+    "zh_CN": "星座 Mk IV 仙女座是一艘多人货船，带有大型货舱、有人炮塔和小型飞行甲板。遭遇袭击时，可放出随舰搭载的短程战斗机自卫。",
+    "sourceSha256": "b9094ffa86dbcea1d412034068f784976b6dbd338214cab916973599fba059c3"
+  },
+  "16632": {
+    "title": "Constellation Mk IV Aquila",
+    "zh_CN": "星座 Mk IV 天鹰座为探索任务重新设计了驾驶舱，扩大了视野。船上配备先进传感器，还搭载了一辆大熊座漫游车，方便登陆后勘察地表。",
+    "sourceSha256": "679f2b7e4db005e29fa4518f4d6088c07c0e33226ce9ec105a98bf3464fb6d98"
+  },
+  "16631": {
+    "title": "Constellation Mk IV Taurus",
+    "zh_CN": "星座 Mk IV 金牛座是专职货运型号，保留了灵活的配置选项，精简了附加设施，适合预算有限的多人船组。",
+    "sourceSha256": "12d0c8a60e38d6c4c3af573f61aaf0c0f251196817bf2fdd8626254c8a8fdac1"
+  },
+  "12680": {
+    "title": "Mantis",
+    "zh_CN": "RSI 螳螂配备 Wei-Tek 定制的量子执法设备。量子陷阱能将目标从量子航行中拉出，量子抑制器则能阻止对方再次跃迁。",
+    "sourceSha256": "0dc48a5fe74ff28a416f85a3bc2c1e1a52793c51fd8c5dd309e35b45f3ee44ed"
+  },
+  "7868": {
+    "title": "Ursa Rover",
+    "zh_CN": "RSI 大熊座漫游车面向民用探险队，具备军用级全地形通行能力，可用于地面侦察、测绘和探索。",
+    "sourceSha256": "52b54fa9d14de59307ca0350f7f5f74c5fb9b8b3887bd9c3bd53f3cbaba8aaae"
+  },
+  "8692": {
+    "title": "Cyclone",
+    "zh_CN": "旋风是一辆机动灵活的高速地面载具，适合在星球表面的定居点与前哨站之间运送物资。",
+    "sourceSha256": "ba73ab9391ee82bcb9bdffa111d5ef5ab7f1ec9cd6285dd31370bc666cd70513"
+  },
+  "17703": {
+    "title": "890 Jump - 3 Paint Pack",
+    "zh_CN": "890 跃动三件套，包含半影、天际线和子午线涂装。",
+    "sourceSha256": "b906386572e896113c235365cbbc31130a393d51037c16f9b7c9c80f329abb2d"
+  },
+  "15505": {
+    "title": "Eclipse - Ambush Paint",
+    "zh_CN": "日蚀的伏击迷彩用不规则色块打散机身轮廓。",
+    "sourceSha256": "abaee917b6fe1c699be112b3aa56d1a4caa5f2cac455657e30eac947d97d2017"
+  },
+  "15504": {
+    "title": "Eclipse - Knockout Paint",
+    "zh_CN": "绿色的终击涂装让日蚀在植被茂密的地区更隐蔽。",
+    "sourceSha256": "fc0242ec9679ef59c80eb3bf388c78daffea1403b264e80c4fcb92faa63763cd"
+  },
+  "14357": {
+    "title": "Gladius - Frostbite Paint",
+    "zh_CN": "短剑的冬季霜冻迷彩。",
+    "sourceSha256": "485319a44af913f4a7527e7f2ff3633ce70f067d210a7dff9a02abf27724a6ea"
+  },
+  "14356": {
+    "title": "Gladius - Timberline Paint",
+    "zh_CN": "短剑采用橄榄绿底漆和橙色饰条。",
+    "sourceSha256": "f736d562ebc5a73152f133380b474426cdf76fa00dc04dc7874c30514d285888"
+  },
+  "14816": {
+    "title": "Hammerhead - Polar Paint",
+    "zh_CN": "为微科星博览会设计的锤头鲨白灰迷彩。",
+    "sourceSha256": "6e6d9a1b06c2455edfdac1529adb91943e04f9938772789cc8361b9216edcb28"
+  },
+  "14815": {
+    "title": "Hammerhead - Stormbringer Paint",
+    "zh_CN": "锤头鲨的微科星博览会纪念涂装。深灰与电光蓝之间点缀少量白色。",
+    "sourceSha256": "27dd0d629cd5257551e7ffd9cfc39b461d907c455b9fcace73021a3f82304368"
+  },
+  "15240": {
+    "title": "Redeemer - Valencia Paint",
+    "zh_CN": "救赎者采用金属橙和黑色拼接。",
+    "sourceSha256": "7e6240aa1e9ec2a6411f3581777649e0ec30f529807086abc2eeb2f130c4779f"
+  },
+  "15239": {
+    "title": "Redeemer - Scrubland Paint",
+    "zh_CN": "绿色林地迷彩适合在森林和草原上空飞行。",
+    "sourceSha256": "fbdd2225af232bee3f78180b57c1f789dc19dfb3e8a17ccddc1ee858994aa1da"
+  },
+  "15027": {
+    "title": "Redeemer - Seraphim Paint",
+    "zh_CN": "救赎者的炽天使涂装以白色为主。",
+    "sourceSha256": "7ad89c0a6be669c45e4b249675b8762148a905c71f8c50f8fb86de49cd4f9e1f"
+  },
+  "15028": {
+    "title": "Redeemer - Underworld Paint",
+    "zh_CN": "地狱涂装将救赎者的船身涂成纯黑色。",
+    "sourceSha256": "950d6bab5219d8386afa78bd98c9e8a03ef3cbb6e871af1e445da477d3437cde"
+  },
+  "14843": {
+    "title": "Redeemer - Polar Paint",
+    "zh_CN": "为微科星博览会设计的救赎者白灰迷彩。",
+    "sourceSha256": "2ab942b248062991574df0c16a33bea0c78cde9654e08443096f9310a132ffdb"
+  },
+  "17012": {
+    "title": "Retaliator - Backlash Paint",
+    "zh_CN": "报复者中央有一道黑色条纹，周围是亮黄色和少量红色装饰。",
+    "sourceSha256": "51ee2c7037aa2d26ef9784c55a225582076cd050811d6837c17f6b9a6dcb9903"
+  },
+  "17011": {
+    "title": "Retaliator - Calico Paint",
+    "zh_CN": "黄褐色与棕色模拟阳光下沙地的色差，局部以红色点缀。",
+    "sourceSha256": "303ccf04540381d9eb149beb4a9f39ed70f94120b2eeb63137727c1e6b96c701"
+  },
+  "17010": {
+    "title": "Retaliator - Underbrush Paint",
+    "zh_CN": "这款报复者涂装在第一次泰瓦林战争期间推出，采用深浅不同的绿色和黄色饰条。",
+    "sourceSha256": "a25ee52dd6e5f9ac9d9601d6af61b59ca4b141ea7d7e65f25e0f51d137374497"
+  },
+  "19630": {
+    "title": "Sabre - Darkshade Paint",
+    "zh_CN": "军刀的机身采用深黑色涂装。",
+    "sourceSha256": "349b45010dd76e02f8e9291e15ee6b5e2f38b6f6ddc192e985dd49eecbb7b4cf"
+  },
+  "17147": {
+    "title": "Sabre - Firebreak Paint",
+    "zh_CN": "火障涂装在军刀的黑色机身上加入亮红色装饰。",
+    "sourceSha256": "6ba75e0763307b0fe282736939fec368cecc234485c46d12a5a2538dc580f0fc"
+  },
+  "17002": {
+    "title": "Sabre - Landslide Paint",
+    "zh_CN": "军刀的黄褐色机身搭配灰色机翼和银色饰条。",
+    "sourceSha256": "5978a484c6baa6d04b9528d5243a3cbdaeda575fc4957c5e7b3bf3b33dab9d32"
+  },
+  "13986": {
+    "title": "Sabre - Polar Paint",
+    "zh_CN": "为微科星 2950 年博览会设计的军刀白灰迷彩。",
+    "sourceSha256": "861d4f07be3c99a8b87b79e028c6935dcf247847f631fd1f45a390da20024543"
+  },
+  "13985": {
+    "title": "Sabre - Stormbringer Paint",
+    "zh_CN": "军刀的 2950 年微科星博览会纪念涂装，以深灰和电光蓝搭配白色装饰。",
+    "sourceSha256": "f74b63e6ac6761b6efca6b59b7e44e8e659b91810926062a657344f0594a981a"
+  },
+  "19168": {
+    "title": "Tiburon  - Enforcer Paint",
+    "zh_CN": "圣盾狂鲨的执法者涂装分层使用灰、白、银三色。",
+    "sourceSha256": "f5fc2ecb78034541f86ff31c0c52cac19b4b40d7681839be10821db6a29f18f2"
+  },
+  "18232": {
+    "title": "Asgard - Last Light Paint",
+    "zh_CN": "阿斯加德以黑色为底，配黄色饰条。",
+    "sourceSha256": "0cff6e197016db3dbb64d9116fa714deb753b7c585a8f8be809edfb09dc4e849"
+  },
+  "18234": {
+    "title": "Asgard - Sand Sea Paint",
+    "zh_CN": "阿斯加德采用米色底漆，黑红两色点缀其间。",
+    "sourceSha256": "511143a15039c9bec683d17ffeecc6b15a3b630fc3559ea2ff5f24b0d9f83936"
+  },
+  "18233": {
+    "title": "Asgard - Savannah Paint",
+    "zh_CN": "阿斯加德以绿色搭配黑黄细节。",
+    "sourceSha256": "9da6caba543ba6991e3fe27832b520f53fdc1a1fa2e611229f9c0351cd6940cd"
+  },
+  "14383": {
+    "title": "Hawk - Frostbite Paint",
+    "zh_CN": "铁砧猎鹰的冬季霜冻迷彩。",
+    "sourceSha256": "30eda521439a3810b23f3d92cce4346b56ef6368aae70dd347284af4f2e1cccf"
+  },
+  "14382": {
+    "title": "Hawk - Timberline Paint",
+    "zh_CN": "铁砧猎鹰采用橄榄绿色和橙色点缀。",
+    "sourceSha256": "46beb0b9524906ef45cceef7c5b5455de8a407b88d1fe4b66437146f8f3402bd"
+  },
+  "18508": {
+    "title": "F7 Hornet Mk II - Fortitude Paint",
+    "zh_CN": "适用于铁砧大黄蜂 Mk II 系列的灰蓝色「坚毅」涂装。",
+    "sourceSha256": "81868df60b31c46debe4691d69b7d44a78bdbff572521053b7afa11a4eb4c950"
+  },
+  "18507": {
+    "title": "F7 Hornet Mk II - Tigerveil Paint",
+    "zh_CN": "适用于铁砧大黄蜂 Mk II 系列的蓝橙色「虎纹」涂装。",
+    "sourceSha256": "22ef1ecfe3a1d851962c15ccc19c446dceb065181697f4521a0810497c762e3c"
+  },
+  "15994": {
+    "title": "Hurricane - Flashfire Paint",
+    "zh_CN": "飓风采用金属红与纯白双色涂装。",
+    "sourceSha256": "2e001962240e38ea247b1fbc0b9b8c1f680b813981fca54de709487360388cf4"
+  },
+  "13988": {
+    "title": "Hurricane - Polar Paint",
+    "zh_CN": "为微科星 2950 年博览会设计的飓风白灰迷彩。",
+    "sourceSha256": "aacc70891c61b064798119decac7338eab3fc571ce6df6cdb34eb188755cf6e6"
+  },
+  "13987": {
+    "title": "Hurricane - Stormbringer Paint",
+    "zh_CN": "飓风的 2950 年微科星博览会纪念涂装，采用深灰与电光蓝。",
+    "sourceSha256": "faa629c676d20c94a8ba22c39660a51f8acd998c51fab9006afc0501c8754344"
+  },
+  "15995": {
+    "title": "Hurricane - Waylay Paint",
+    "zh_CN": "飓风的经典军用迷彩。",
+    "sourceSha256": "7130a2fba14dfd2245ae82938c68cd1907741f41d25743fbcaa7e8064f87683f"
+  },
+  "14852": {
+    "title": "Khartu-al - Polar Paint",
+    "zh_CN": "为微科星博览会设计的卡图 Al 白灰双色涂装。",
+    "sourceSha256": "6a9ba0bb0dde4c78193d2009fc53299490492ff2011c33a774e200b07561688f"
+  },
+  "14862": {
+    "title": "Khartu-al - Stormbringer Paint",
+    "zh_CN": "卡图 Al 的微科星博览会纪念涂装，采用深灰与电光蓝。",
+    "sourceSha256": "1e568313c0f81ae60ae17f17b2f84545cac9407d438a47c235df12e7520eca1e"
+  },
+  "16585": {
+    "title": "San'tok.yāi - Xuā’cha Paint",
+    "zh_CN": "桑托起亚采用火红色与黑色装饰。",
+    "sourceSha256": "89ab3738e51928ab02fbc7df54682ff05f7b47fb411c0b5db7b8033dd02f41cf"
+  },
+  "16586": {
+    "title": "San'tok.yāi - Yilen Paint",
+    "zh_CN": "桑托起亚的伊伦涂装带有虹彩光泽。",
+    "sourceSha256": "fb54094a4bd92ae52d51440124307bc88d027fed7f725cc920c2c565d62df172"
+  },
+  "17385": {
+    "title": "ATLS - Carbon Black Paint",
+    "zh_CN": "ATLS 动力装甲的碳黑色涂装。",
+    "sourceSha256": "133a76021860411b92fc91dcf304464c0d780248568ff22e3dce1ddcb9dea44f"
+  },
+  "17386": {
+    "title": "ATLS - Ironside Paint",
+    "zh_CN": "适用于 ATLS 动力装甲的铁侧涂装。",
+    "sourceSha256": "aaffa5652c2759ef8d7007e58f84ebaaca8c1a9d41c6f48e02647926235c8b19"
+  },
+  "17387": {
+    "title": "ATLS - Lionheart Paint",
+    "zh_CN": "浅黄色让 ATLS 在作业现场更容易辨认。",
+    "sourceSha256": "40c91c38fc66805bbdaf28b595df4f1716619d7f4b71ccfe953563a1ffb95b16"
+  },
+  "17572": {
+    "title": "CSV - Primer Paint",
+    "zh_CN": "CSV 的纯白色启蒙涂装。",
+    "sourceSha256": "7b972999f0d122f51b8e2aea7b56561540ef06e1632fda1bbfcab0d4ad40d435"
+  },
+  "17573": {
+    "title": "CSV - Jolt Paint",
+    "zh_CN": "明黄色的 CSV 在工地上更容易辨认。",
+    "sourceSha256": "5c0f55fb68d599c2ea4a09ba8a97c5ebe5d73ad5fad23f32c44e73894e0e3366"
+  },
+  "18888": {
+    "title": "MOTH - Sundial Paint",
+    "zh_CN": "南船座飞蛾的船首为橙色，船尾为黑色。",
+    "sourceSha256": "fdf7045a1e61bff5b0b20148a0cd1e3a9d64d8e640535fdb2244b2ff72d7c768"
+  },
+  "18886": {
+    "title": "MOTH - Rockwell Paint",
+    "zh_CN": "岩壁涂装将南船座飞蛾覆以低调的灰色。",
+    "sourceSha256": "cb3f29568b93cff1e4abe0555c45da0c5b7bee9f9192bfee4347ef96d420a990"
+  },
+  "18887": {
+    "title": "MOTH - Tide Pool Paint",
+    "zh_CN": "南船座飞蛾以蓝色为主，配有灰绿色装饰。",
+    "sourceSha256": "599676aef77443587e9d669572a66ff12efeab062fe409dedbaa9797ca816185"
+  },
+  "14903": {
+    "title": "RAFT - Anchor Paint",
+    "zh_CN": "木筏采用多层灰色和绿色底漆。",
+    "sourceSha256": "267fb806f30385e6af0d24ad77f78f601024a9639a2a562de1900584afc9c55c"
+  },
+  "14904": {
+    "title": "RAFT - Hazard Paint",
+    "zh_CN": "木筏采用黑色底漆和黄色警示色。",
+    "sourceSha256": "eaafbb87a1c9c6800552a45b2d82bf067a46b152311fa6f209f2fa922893097c"
+  },
+  "14844": {
+    "title": "RAFT - Polar Paint",
+    "zh_CN": "为微科星博览会设计的木筏白灰迷彩。",
+    "sourceSha256": "a852000984e5da55692d2bc3b8c5b43341dcc01616c7f83bf4acaa0f2fb1ed5f"
+  },
+  "16272": {
+    "title": "SRV - Dark Storm Paint",
+    "zh_CN": "SRV 的黑色船身上有黄色饰条。",
+    "sourceSha256": "46dc067768fdb9101049d645367c9587f8c79e22a5af82b036f1909b204c234f"
+  },
+  "16274": {
+    "title": "SRV - Overcast Paint",
+    "zh_CN": "SRV 的阴雨救援涂装采用黑白配色。",
+    "sourceSha256": "7b690b98f824eb7d927db7164c1fd2371dbe08effa185771e911860707427f0c"
+  },
+  "16273": {
+    "title": "SRV - Sky Blue Paint",
+    "zh_CN": "浅蓝色在太空作业时更容易辨认。",
+    "sourceSha256": "12aa19a9f93d577a4d16450ce56c80dc84e4c1a27ca83afb0e69f6856f6c9495"
+  },
+  "14463": {
+    "title": "Defender - Platinum Paint",
+    "zh_CN": "深浅不同的银色勾勒出防卫者的船身轮廓。",
+    "sourceSha256": "ac7174785c0c292c62af9c3ce3c8c9c3f8add4d4709d7c5701366153319a4f6c"
+  },
+  "14851": {
+    "title": "Defender - Polar Paint",
+    "zh_CN": "为微科星博览会设计的防卫者白灰迷彩。",
+    "sourceSha256": "a82e9a26dfd6f1877b0e91c9b9364fe06dcd3f7a6cd6a7a5a2792a492197d3c5"
+  },
+  "14856": {
+    "title": "Defender - Stormbringer Paint",
+    "zh_CN": "防卫者的微科星博览会纪念涂装，采用深灰与电光蓝。",
+    "sourceSha256": "8efbec7ebc68405ab3f049a5f86273eaf9de87b7dd1a4a9c69bacbc09a39310e"
+  },
+  "15166": {
+    "title": "HoverQuad - Copperhead Paint",
+    "zh_CN": "悬浮驷采用白色、青铜色和黑色三色涂装。",
+    "sourceSha256": "02f45e7308c59d459a809664aec761effb6ccdb30183f0c15419d606bc54605b"
+  },
+  "15164": {
+    "title": "HoverQuad - Lightspeed Paint",
+    "zh_CN": "悬浮驷采用橙黄双色涂装。",
+    "sourceSha256": "576b55f3137024465a911f4ecb8013543d87a84ae94bf905d9d8340500afe1a2"
+  },
+  "15165": {
+    "title": "HoverQuad - Terminus Paint",
+    "zh_CN": "悬浮驷采用黑红双色涂装。",
+    "sourceSha256": "2230409c5f7b1df6a90fac4af1b60434ed17b42e5d61776b25c56c7aa47370c8"
+  },
+  "17984": {
+    "title": "Mustang - Murray Cup Paint",
+    "zh_CN": "联合外域野马的慕雷杯竞速涂装。",
+    "sourceSha256": "31e2315354381cf4995cb219544e2b0ba2796edd55cdf98038dfcb90618705b6"
+  },
+  "14196": {
+    "title": "Nomad - Cherry Blossom Paint",
+    "zh_CN": "游牧者采用黑白拼色，配粉色装饰。",
+    "sourceSha256": "5cde6c28442ca00b2a161cfdb1db2bdc5a6cc150f8adff9a54e36a8882dd9c9f"
+  },
+  "14195": {
+    "title": "Nomad - Conifer Paint",
+    "zh_CN": "游牧者采用绿色底漆和黄色装饰。",
+    "sourceSha256": "7174f2554274d4d7809895fad4ffd17e8b26692eeaac74a36c6b8b95602bd79c"
+  },
+  "13989": {
+    "title": "Nomad - Jackal Paint",
+    "zh_CN": "游牧者的胡狼涂装采用低调的红黑配色。",
+    "sourceSha256": "2fa7a703706e2000f3a5fbd24bc60f1574042ecc08d73e0088970896bcf2ba6f"
+  },
+  "13990": {
+    "title": "Nomad - Polar Paint",
+    "zh_CN": "纪念游牧者在 2950 年博览会上首次亮相，灵感来自举办地微科星的寒冷气候。",
+    "sourceSha256": "ab4ead774a7594b64a57112a9eec6cec2941fd33486a77d34011d96cc666d359"
+  },
+  "14194": {
+    "title": "Nomad - Sandstone Paint",
+    "zh_CN": "游牧者采用金属橙色底漆和黑白装饰。",
+    "sourceSha256": "047c8e6a262d4d1153051695871a4acc6fba782b93b83ed4caf35efe3b84ae7d"
+  },
+  "17647": {
+    "title": "Intrepid - Fusion",
+    "zh_CN": "无畏将两种亮绿色拼接，局部点缀黑色。",
+    "sourceSha256": "9102c94c8201d79091bf9fd8dbda7d40f560f7694c79c9145b9c9bb467007b37"
+  },
+  "14200": {
+    "title": "Mercury - Blackguard Paint",
+    "zh_CN": "黑胡子涂装将水星星际快运船的左翼和部分装饰涂成蓝色。",
+    "sourceSha256": "e6192aa5948d53d5d96468947bd2f3d6e9b185dacf4092ac46d5afded601b0f7"
+  },
+  "14199": {
+    "title": "Mercury - Equinox Paint",
+    "zh_CN": "橙色与黑色勾勒出水星星际快运船的不对称轮廓。",
+    "sourceSha256": "6159f780bddcfc10bcda097c672ae5761678fc554a0bc1002bf9ec2f46875310"
+  },
+  "13991": {
+    "title": "Mercury - Polar Paint",
+    "zh_CN": "极地涂装纪念十字军工业赞助的 2950 年微科星博览会。",
+    "sourceSha256": "3883905e3c4e1dbd23d9ab91524f919ea9aee45cbf66689ebc83bfa8d7d25110"
+  },
+  "14201": {
+    "title": "Mercury - Silver Spark Paint",
+    "zh_CN": "银色火花涂装在水星的灰黑船身上加入黄色饰条。",
+    "sourceSha256": "3e20633f43d1bf4dad32b7c7f6b1fba93d6870c1eb5a21b3e3628cf5826f0df0"
+  },
+  "14028": {
+    "title": "Mercury - Skyrider Paint",
+    "zh_CN": "水星星际快运船采用蓝黑双色涂装。",
+    "sourceSha256": "5752bf77333694b0145043165f8d1a1a2b5f3e7bd3a221fabc10dd1ab02f2eb4"
+  },
+  "14848": {
+    "title": "Buccaneer - Polar Paint",
+    "zh_CN": "为微科星博览会设计的掠夺者白灰迷彩。",
+    "sourceSha256": "3fd565453cd1ebfe34711b45270e7e29eaf91d58127e5e2de6a8d8fff96296d3"
+  },
+  "14855": {
+    "title": "Buccaneer - Stormbringer Paint",
+    "zh_CN": "掠夺者的微科星博览会纪念涂装，采用深灰与电光蓝。",
+    "sourceSha256": "a73d52f4000dbe4fc0d1cc4f09b7f78e4244e0f8c1d31f35834638e3fa214402"
+  },
+  "15271": {
+    "title": "Caterpillar - Mistwalker Paint",
+    "zh_CN": "毛虫的雾行者涂装用灰色迷彩模拟云层。",
+    "sourceSha256": "068a49c28cc8147e699606af08a3b3d197459fca00605e1d323e5301d2cb39da"
+  },
+  "13993": {
+    "title": "Caterpillar - Polar Paint",
+    "zh_CN": "为微科星 2950 年博览会设计的毛虫白灰双色涂装。",
+    "sourceSha256": "10fc81a43f39b1d805ff7a4921af34481b034ad1307b162c11b8021c8db834b7"
+  },
+  "13992": {
+    "title": "Caterpillar - Stormbringer Paint",
+    "zh_CN": "毛虫的 2950 年微科星博览会纪念涂装，以深灰和电光蓝搭配白色细节。",
+    "sourceSha256": "a95c986aa36b0ec38c6c530e17fcb6a7a1ae1dbad779daf5bb29e9c5fe112f38"
+  },
+  "18712": {
+    "title": "Clipper - Apis Paint",
+    "zh_CN": "快帆的黄色船体上绘有黑色条纹，灵感来自蜜蜂。",
+    "sourceSha256": "01b2449786bfb5ebb3805d284f5e1728aaedd97467e107220dbc10a4a890a91d"
+  },
+  "15611": {
+    "title": "Corsair - Commando Paint",
+    "zh_CN": "绿黄双色迷彩让海盗船在植被茂密的地区更隐蔽。",
+    "sourceSha256": "342146117c323543836b237c0f90b900a4e5d942933366ca91509ae21c9b3ca6"
+  },
+  "15610": {
+    "title": "Corsair - Eternity Paint",
+    "zh_CN": "黑色船身上点缀少量红色。",
+    "sourceSha256": "c5eb1d0c41b5877b02424bf56059ab94e0b1469fae0a15916ea2e51f3c04223c"
+  },
+  "15614": {
+    "title": "Corsair - Hinterland Paint",
+    "zh_CN": "这款涂装将沙色、黑色与灰色搭配。",
+    "sourceSha256": "aa2be144c4bb12a298a0923e1a1b235161687d71dc96bc017374029065400db3"
+  },
+  "18022": {
+    "title": "Golem - Coalheart Paint",
+    "zh_CN": "魔像的煤核涂装采用黑灰配色，适合深空采矿。",
+    "sourceSha256": "08183e4c304a4cd24f6f8d91bf4a544a67e89d11173b30e40bc450dd9ce3dc83"
+  },
+  "18023": {
+    "title": "Golem - Faultline Paint",
+    "zh_CN": "黄橙双色条纹使魔像在作业时更容易辨认。",
+    "sourceSha256": "969bb2097fa1547f684c65d9892d2f2f4e19e5f0f5046b1f584822fb398b1f00"
+  },
+  "18700": {
+    "title": "Golem - Greysteel Paint",
+    "zh_CN": "灰钢涂装在魔像的船身上交替使用不同深浅的灰色。",
+    "sourceSha256": "b1893748f6b093c63aa409447def0627c979430d2bba24a645f41f893ec509a4"
+  },
+  "18699": {
+    "title": "Golem - Strongheart Paint",
+    "zh_CN": "魔像以亮红色为主，配有黑色装饰。",
+    "sourceSha256": "45a1d5a6fbccc1a5fcee9690bcff9458cc965a9bf30fd1e0b300eb40250cdf39"
+  },
+  "14847": {
+    "title": "Herald - Polar Paint",
+    "zh_CN": "为微科星博览会设计的信使白灰双色涂装。",
+    "sourceSha256": "bc25f23ced2d02803d198e2828d8fa323a043d48f4ec13868032e066428ad41a"
+  },
+  "14857": {
+    "title": "Herald - Stormbringer Paint",
+    "zh_CN": "信使的微科星博览会纪念涂装。深灰与电光蓝之间点缀少量白色。",
+    "sourceSha256": "87bc28eaffb1f699e132cfed51277f3c895fa5d43f2c3df6daf77f23cb42e4ff"
+  },
+  "15315": {
+    "title": "Mule - Bushwacker Paint",
+    "zh_CN": "骡采用灰绿配色，适合穿越林地和草原。",
+    "sourceSha256": "3070836e8ec5b2d7175524acd735a88deb4860d534d1f85270c49ec6baa1d7cc"
+  },
+  "15314": {
+    "title": "Mule - Reburn Paint",
+    "zh_CN": "再燃涂装将骡的车身涂成红色。",
+    "sourceSha256": "68b6ca0219f97215e711e6bb0db8590ef289e080b185d445df40c0c4e7670906"
+  },
+  "19201": {
+    "title": "Pitbull - Bloodlet Paint",
+    "zh_CN": "德雷克斗牛犬的血红色涂装。",
+    "sourceSha256": "e7e9c23f5a00ddaf4dda4c59fedb57e4211e2304939d55242cc5162e2e466cd8"
+  },
+  "19202": {
+    "title": "Pitbull - Wind Chill Paint",
+    "zh_CN": "斗牛犬以白色为底，配有黑色和银色装饰。",
+    "sourceSha256": "525dc616edb932dd8f3ff77033bd646449b98b22316c91ff191218c52272e5f3"
+  },
+  "15925": {
+    "title": "Vulture - Carnival Paint",
+    "zh_CN": "粉色船体搭配黑色装饰，条纹沿回收装置的机械臂延伸。",
+    "sourceSha256": "8fabe23cc442ecc22901be5f8483b8f95deec16ce753af82f60cef7193b78a46"
+  },
+  "15927": {
+    "title": "Vulture - Pyrite Paint",
+    "zh_CN": "哑光黑与银色拼接的船身，搭配银黄双色机械臂。",
+    "sourceSha256": "0004ebea088f2a08d2e0ca4fecc71fb1242a23e20890ed1afab927c522f20fee"
+  },
+  "15489": {
+    "title": "Vulture - Assembly Paint",
+    "zh_CN": "红色覆盖整个机身，边缘以黑色和银色点缀。",
+    "sourceSha256": "7d51846e135d4e4bf365d57562a8c976b3d9e5283b3a057648acfc7878b8b597"
+  },
+  "15490": {
+    "title": "Vulture - Carbonide Paint",
+    "zh_CN": "碳化涂装将不同深浅的灰色交替排列。",
+    "sourceSha256": "467d991efb1ee808d5f719f095169d73a3aaad6c81f8b4a58cc3a712e8459a32"
+  },
+  "15491": {
+    "title": "Vulture - Longhorn Paint",
+    "zh_CN": "黑色与焦橙色搭配银色饰条，取材于工业设备。",
+    "sourceSha256": "c3489dd5d0993910f0b56361ed34f32ba0f72c389a3e76cc894464100594615a"
+  },
+  "19093": {
+    "title": "Ironclad - Wind Chill Paint",
+    "zh_CN": "铁甲采用白色底漆，搭配黑色和银色细节。",
+    "sourceSha256": "aee85f00b45771cfc6ab3c8798c41faa4a3ac49de6099a55c5555012a6acaf78"
+  },
+  "13995": {
+    "title": "Prowler - Polar Paint",
+    "zh_CN": "为微科星 2950 年博览会设计的徘徊者白灰迷彩。",
+    "sourceSha256": "bde88a8b26464e19a66938c1301369c587b8716f51b6e115cf28b37676eb17cc"
+  },
+  "13994": {
+    "title": "Prowler - Stormbringer Paint",
+    "zh_CN": "徘徊者的 2950 年微科星博览会纪念涂装，以深浅不一的灰色搭配电光蓝。",
+    "sourceSha256": "4cfe3051f55889604eeaa182b80a6461e206acfd234fb03a74ac90ff7660ba6d"
+  },
+  "18495": {
+    "title": "Stinger - Black Widow Paint",
+    "zh_CN": "毒刺的黑寡妇涂装采用黑色与深红色。",
+    "sourceSha256": "fe6223a7bbe136690543c48d19e8a21efc544aa9df0f46aeeadb30b955da426b"
+  },
+  "18494": {
+    "title": "Stinger - Mamba Paint",
+    "zh_CN": "毒刺的黑曼巴涂装为全黑配色。",
+    "sourceSha256": "ada448848df45a1c9fcf5dcd3863c14b4737e41db5a187e2faeb046d8ed6f0a7"
+  },
+  "18493": {
+    "title": "Stinger - Pit Viper Paint",
+    "zh_CN": "毒刺采用金属绿色装甲板和深青铜色饰条。",
+    "sourceSha256": "0848097dda3f1bcc15be77f027c50e1b2723118b1f77ca1169b7ab83b497080e"
+  },
+  "16423": {
+    "title": "Syulen - Ch.iing Paint",
+    "zh_CN": "速伦的白色大理石纹间点缀着金色装饰。",
+    "sourceSha256": "64ee081e58b53e534c698065af14e4a84162419cc98cb2f51fa517370b6fdbfc"
+  },
+  "16424": {
+    "title": "Syulen - Chui’ā Paint",
+    "zh_CN": "速伦采用蓝色大理石纹和金色装饰。",
+    "sourceSha256": "3dca9f4d58a913a66e6a5c51621698795ac49e41e2e9980dd8f623df57e821f2"
+  },
+  "19342": {
+    "title": "Tyilui - Agapanthia Paint",
+    "zh_CN": "深金色线条沿缇律的黑色船身延伸。",
+    "sourceSha256": "8aae879bf66a4a4938d85846bbf842859ab43026bcc324daec9879c3c2306210"
+  },
+  "19343": {
+    "title": "Tyilui - Ch.iing Paint",
+    "zh_CN": "缇律采用白色底漆，金色饰条沿船体延伸。",
+    "sourceSha256": "4f93400a273de4b6dada3131dfff5d35aad563d049a715f7ccc4c01c11a23818"
+  },
+  "19416": {
+    "title": "Tyilui - Tatomidae Paint",
+    "zh_CN": "缇律的深色船体上绘有金属酒红色图案。",
+    "sourceSha256": "de965b346ca45fbe2419dadc199a2801baaff461cd164bf5fd31d1d3e202b3bd"
+  },
+  "18632": {
+    "title": "Shiv - Blue Blossom Paint",
+    "zh_CN": "船身顶部绘有多色花纹。",
+    "sourceSha256": "0b6e053e8b140512d90f050e50a92e12d2590750b2aa0175e7f8bcd7fa638858"
+  },
+  "18633": {
+    "title": "Shiv - Nightmare Paint",
+    "zh_CN": "棕色底漆上绘有骷髅图案。",
+    "sourceSha256": "6cdc3525cfb4fc8e69d790d7fe0b83bd511e8e52afbc9543393cc3aed70c9628"
+  },
+  "18631": {
+    "title": "Shiv - Spectre Paint",
+    "zh_CN": "锈刃的幽灵涂装为全黑配色。",
+    "sourceSha256": "8f8cd3ef0553e9100466ab2e47ae92ddefe649385895a0f145760ff246baf8f9"
+  },
+  "19426": {
+    "title": "Basher - Blue Blossom Paint",
+    "zh_CN": "船身顶部绘有繁密的彩色花卉图案。",
+    "sourceSha256": "83966b145b89f48e84d898bc12796acb25ef70d936fd90d6b2caf289a37c4539"
+  },
+  "19425": {
+    "title": "Basher - Nightmare Paint",
+    "zh_CN": "梦魇涂装采用棕色底漆和骷髅图案。",
+    "sourceSha256": "67acf54738faef9f6d450ed1ba7b591397db2f0e181f78c61cd57691afdb2a08"
+  },
+  "18070": {
+    "title": "MXC - Baracus Paint",
+    "zh_CN": "灰猫 MXC 的黑色车身配有红色装饰。",
+    "sourceSha256": "a0b29e314971332c829dbabe31cd3251fbeee4a637ba33489801d6a043915184"
+  },
+  "18140": {
+    "title": "MXC - Brushwood Paint",
+    "zh_CN": "灰猫 MXC 的灌木迷彩采用绿灰数码图案。",
+    "sourceSha256": "4918379476218acb306bd437aad05f197dd8e752fcdc0504828f5775d9f0c29b"
+  },
+  "18540": {
+    "title": "MXC - Cadet Paint",
+    "zh_CN": "灰猫 MXC 以浅灰色搭配红色装饰。",
+    "sourceSha256": "0b785daa7269eccf1a095d8b402d722051755a1f637d1ca5dcd9db512351f770"
+  },
+  "18541": {
+    "title": "MXC - Timberwolf Camo Paint",
+    "zh_CN": "灰猫 MXC 的棕色林地迷彩配有少量红色细节。",
+    "sourceSha256": "188968efeae0dc5e36fbc75087bf7ced1c7185df2c136e99470badbb8dba9b35"
+  },
+  "14186": {
+    "title": "ROC - Black Cherry Paint",
+    "zh_CN": "黑色车身搭配红色饰条。",
+    "sourceSha256": "8a320ef0adc99a3ae938a4f0740583b4b26c6222533e1d36387879b184cac585"
+  },
+  "14187": {
+    "title": "ROC - Harvester Paint",
+    "zh_CN": "收割者涂装适用于 ROC 和 ROC-DS 两款采矿车。",
+    "sourceSha256": "2833cd62d60147201c9ede8227c916c79b402cfeb56eaa68175b678cb141d9ba"
+  },
+  "14191": {
+    "title": "ROC - Quicksilver Paint",
+    "zh_CN": "适用于 ROC 和 ROC-DS 两款采矿车。",
+    "sourceSha256": "a7eb018a3d256b5847688b278a76515c817835a320a0866c4182894db746c751"
+  },
+  "15438": {
+    "title": "STV - Cobalt Grey Paint",
+    "zh_CN": "STV 以黑色为底，搭配灰色装饰与蓝色座椅套。",
+    "sourceSha256": "efc413d3bba6bb2ab07d7a9407758e6790935f5bc877871dd48c9bf30bd005c2"
+  },
+  "15433": {
+    "title": "STV - Electric Green Paint",
+    "zh_CN": "亮绿色 STV 配有黑色饰条。",
+    "sourceSha256": "5934ce76bed382996dda913d319dac0e063d816c9e76e5e4b72bd09ecba0c9af"
+  },
+  "19147": {
+    "title": "UTV - Bonanza Paint",
+    "zh_CN": "灰猫 UTV 的横财涂装采用金黑配色。",
+    "sourceSha256": "b25f2fc7ddb7118531f9d094d48b0b11a4467727208e1c8d1745e37190982d4a"
+  },
+  "19146": {
+    "title": "UTV - Resistor Camo Paint",
+    "zh_CN": "灰猫 UTV 采用浅棕与灰色迷彩，局部点缀红色。",
+    "sourceSha256": "7d0a448082e3f2760c62d01f6c1f269d33b13f611b00ba278fe27b00a7dc4799"
+  },
+  "17985": {
+    "title": "Archimedes - Murray Cup Paint",
+    "zh_CN": "克鲁格 P-72 阿基米德的慕雷杯竞速涂装。",
+    "sourceSha256": "345c3eeee8ffd5f46a87a304be6628187c4c0245211ff1963d2d9d80e68b6e20"
+  },
+  "18529": {
+    "title": "Wolf - Antilles Paint",
+    "zh_CN": "克鲁格狼式采用电光蓝机身和亮红色机尾。",
+    "sourceSha256": "ad99ff118eedd8c8c3257f9de7f97e85d0dbcb613646584bd2df2a2cf58f8711"
+  },
+  "18392": {
+    "title": "Wolf - Frost Camo Paint",
+    "zh_CN": "狼式采用白色浅迷彩，配有灰红色装饰。",
+    "sourceSha256": "05cf42a36f2aed74ae8847bd97fb2457153d9ade98645e17850e49924ab03fad"
+  },
+  "18530": {
+    "title": "Wolf - Iceflash Paint",
+    "zh_CN": "狼式的灰白机身上散布着灰色斑点。",
+    "sourceSha256": "e31fedd07686777a7e6934296ac9e3d4a646ab5fbd16c6face8633dae2a6ab64"
+  },
+  "18729": {
+    "title": "Wolf - Ranger Camo Paint",
+    "zh_CN": "狼式采用绿色迷彩和亮黄色机尾。",
+    "sourceSha256": "87fc9b66e46fc08983a2cf7aeefddd14ae22292040ce7d19223f8f4f1b7d275f"
+  },
+  "18390": {
+    "title": "Wolf - Rosso Paint",
+    "zh_CN": "狼式系列的鲜红色涂装。",
+    "sourceSha256": "ff97b62cae64b7add130ac3d0e4bda52a0cf07830cbb60c3be5ea03c097e9e0a"
+  },
+  "18391": {
+    "title": "Wolf - Sylvan Camo Paint",
+    "zh_CN": "狼式系列的绿棕色林地迷彩带有红黄双色装饰。",
+    "sourceSha256": "d5f050ead3f9fb2666f07944758a5d8cb89157bf807cd5859ed0cf79b29d51c5"
+  },
+  "19463": {
+    "title": "Stingray - Manta Paint",
+    "zh_CN": "S-65 的黑色机身上划过几道亮橙色线条。",
+    "sourceSha256": "02a1fd9097c34034b04d6da582d14fb1471ab417f7863ea16b2ae6c5ca45a613"
+  },
+  "19464": {
+    "title": "Stingray - Protocol Paint",
+    "zh_CN": "S-65 以深黑色为底，用亮红色勾勒机身边缘。",
+    "sourceSha256": "15135049be247e8f0c9a9658d6e4343ecadebe2b2f65f5a73bb9241452f8895a"
+  },
+  "18768": {
+    "title": "Guardian - Eventide Paint",
+    "zh_CN": "守护者以午夜蓝和深红色为底，印有白色的 Mirai 字样与徽标。",
+    "sourceSha256": "01e6e11bde9c75e2b0f70fb29bee00f387a51339d2272a6c33658c37bc3d8f0f"
+  },
+  "17983": {
+    "title": "Pulse - Star Kitten Paint",
+    "zh_CN": "适用于未来脉冲的「星空猫」涂装。",
+    "sourceSha256": "5750e746b9030cadaefb3ef35c6cbadc8035e72b161a59f300379aee8fc0cce4"
+  },
+  "17982": {
+    "title": "Razor - Mirai Racing Paint",
+    "zh_CN": "适用于剃刀的「未来竞速」涂装。",
+    "sourceSha256": "fcfd6a4527d123386629d01bec80c75738028503e7fe65138cad3adbc6fe40c5"
+  },
+  "18778": {
+    "title": "Fortune - Iceberg Paint",
+    "zh_CN": "MISC 财运的弧形面板采用蓝色漆面。",
+    "sourceSha256": "2bdc61fcbb997d603f95b574e31b00701a7839220df4acfd4b2b03f0050f71f0"
+  },
+  "17919": {
+    "title": "Fortune - Luminance Paint",
+    "zh_CN": "MISC 财运专用的「光辉」涂装。",
+    "sourceSha256": "fcc7935a6baa12ff18158d07e74f8ec4a47e023359941ad4f167d986369c368e"
+  },
+  "17936": {
+    "title": "Fortune - Reserve Paint",
+    "zh_CN": "MISC 财运专用的「珍藏」涂装。",
+    "sourceSha256": "965dd9e88ecf893d335f21ea776af80b78e0a9018b6ce1aee7436d98d459f597"
+  },
+  "17937": {
+    "title": "Fortune - Windfall Paint",
+    "zh_CN": "MISC 财运专用的「横财」涂装。",
+    "sourceSha256": "441381a814b3a89cc37307524acaa0d2d4b240d34ecd431058cadb0ea29318fa"
+  },
+  "15209": {
+    "title": "Hull A - Dusk Paint",
+    "zh_CN": "货轮 A 的灰色船身带有金色镶边。",
+    "sourceSha256": "61298992c3c7ce19808f14de554bbf8ff6251cb34900c55b19eb3d28c4ea5b6d"
+  },
+  "15207": {
+    "title": "Hull A - Empyrean Paint",
+    "zh_CN": "货轮 A 的白色船首与灰色工程舱之间穿插着黄色饰条。",
+    "sourceSha256": "d833d1a7e6487ece9b967279f7fae03874119fac9f26a66e4dfee93cf0c990ff"
+  },
+  "15208": {
+    "title": "Hull A - Horizon Paint",
+    "zh_CN": "货轮 A 的地平线涂装采用灰白配色。",
+    "sourceSha256": "13774d8e61144d1c52808310679f8c15615d0c1edf85c99cfe9a5ff969f7c5b9"
+  },
+  "16108": {
+    "title": "Hull C - Dusk Paint",
+    "zh_CN": "货轮 C 的灰色船身带有金色镶边。",
+    "sourceSha256": "5dbcb5df788dec7501a4a43fb17bc7fde43cacef21a892c368bbe751eb770761"
+  },
+  "16110": {
+    "title": "Hull C - Empyrean Paint",
+    "zh_CN": "货轮 C 的白色船首与灰色工程舱之间穿插着黄色饰条。",
+    "sourceSha256": "b0da1a998ba745310d1f4099098ac58b6934b643c554adcff9b2f16e14240a9d"
+  },
+  "16109": {
+    "title": "Hull C - Horizon Paint",
+    "zh_CN": "货轮 C 的地平线涂装采用灰白配色。",
+    "sourceSha256": "56224c12d1d95886df87996ef5564d292e5efefa8b950a551b9fb273a98d49c4"
+  },
+  "19060": {
+    "title": "Hull B - Horizon Paint",
+    "zh_CN": "货轮 B 的地平线涂装采用灰白配色。",
+    "sourceSha256": "a48aa37077b61dc26a3ca1cfe100dfd8b7f338932c7af6e9c8f016fbc1c02337"
+  },
+  "15618": {
+    "title": "Prospector - Nebula Paint",
+    "zh_CN": "勘探者的星云涂装采用黑白拼色。",
+    "sourceSha256": "dea33c9d997f3eaccc27d30001720aecb44311df8a2922d71e3759e3b94641b9"
+  },
+  "13997": {
+    "title": "Prospector - Polar Paint",
+    "zh_CN": "为微科星 2950 年博览会设计的勘探者白灰双色涂装。",
+    "sourceSha256": "3100b68e89fcf22b6c1745278ff7845d86eadf2261852d5fe086a3d1a8871f0c"
+  },
+  "13996": {
+    "title": "Prospector - Stormbringer Paint",
+    "zh_CN": "勘探者的 2950 年微科星博览会纪念涂装，采用深灰与电光蓝。",
+    "sourceSha256": "84498b235897a741d188e4a78e979769c001c72f900616f6016965adba122356"
+  },
+  "19215": {
+    "title": "Starlite - Bonfire Paint",
+    "zh_CN": "星光的船身顶部为冷灰色，腹部为鲜红色。",
+    "sourceSha256": "e2bdd60465c66c73b07d0d080fb7d9fd0a4e6b948e8f6416e8ee8b76b3953051"
+  },
+  "19216": {
+    "title": "Starlite - Empyrean Paint",
+    "zh_CN": "MISC 星光的天界涂装采用三色拼接设计。",
+    "sourceSha256": "b022709080cc1d4e2ae726d74d379fd4997cd1aa28def28f3db01da9a682691e"
+  },
+  "14772": {
+    "title": "400i - Afterglow Paint",
+    "zh_CN": "400i 以黑色为主，配有橙色线条。",
+    "sourceSha256": "cf6e6467d25bfc8217f6f22c093e57642ad04da13ab9217feacbb8f7cf0949f1"
+  },
+  "14770": {
+    "title": "400i - Calacatta Paint",
+    "zh_CN": "黑白拼色勾勒出 400i 的船身轮廓。",
+    "sourceSha256": "689ad0eb18234a840d8aff2aa0b6c3800358f83515220448aea74d21e655d246"
+  },
+  "14850": {
+    "title": "400i - Polar Paint",
+    "zh_CN": "为微科星博览会设计的 400i 白灰迷彩。",
+    "sourceSha256": "80aa8e764bcaee357544151d24f6f9e9128e2ad946c9c5eb4563aa2d163bdc93"
+  },
+  "14854": {
+    "title": "400i - Stormbringer Paint",
+    "zh_CN": "400i 的微科星博览会纪念涂装，采用深灰与电光蓝。",
+    "sourceSha256": "71fb39237dc30fe5b30d288c8e015d067ab716c76b4346570455c586fb708bbb"
+  },
+  "14771": {
+    "title": "400i - Stratus Paint",
+    "zh_CN": "400i 的白色船身搭配灰色机翼，边缘饰以黄色。",
+    "sourceSha256": "edfee90da0be351f96c65569072e9482188ff54fcd8878601a508452868adb97"
+  },
+  "17706": {
+    "title": "890 Jump - Meridian Paint",
+    "zh_CN": "890 跃动的子午线涂装采用金属银色。",
+    "sourceSha256": "762077b026917a832c3ad27b7753d7c666e5b41779670775628d606e9db2f87c"
+  },
+  "17704": {
+    "title": "890 Jump - Penumbra Paint",
+    "zh_CN": "深黑色底漆配有亮金色饰条。",
+    "sourceSha256": "c9ad95eaec8f9904f4d7fca0097dd145fba834b00df50685ffd8c53063bbbc15"
+  },
+  "17705": {
+    "title": "890 Jump - Skyline Paint",
+    "zh_CN": "890 跃动的天际线涂装以蓝色为主，点缀红色细节。",
+    "sourceSha256": "12a82c4e367c909cf6d0d4c73ba3e8a3e3743b182b40aadd36250005b639283f"
+  },
+  "19030": {
+    "title": "M50 - Murray Cup Paint",
+    "zh_CN": "蓝黄双色竞速涂装，配有 V 形纹饰。",
+    "sourceSha256": "2d0fd89941d05397ea83080c7e3d176f6bf47d906841c467d67f972a7a68a4f8"
+  },
+  "13999": {
+    "title": "M50 - Polar Paint",
+    "zh_CN": "为微科星 2950 年博览会设计的 M50 白灰双色涂装。",
+    "sourceSha256": "483f9d47fe4e780751940197e2642756938d2339b8003b72dcacb7e9deab9971"
+  },
+  "13998": {
+    "title": "M50 - Stormbringer Paint",
+    "zh_CN": "M50 的 2950 年微科星博览会纪念涂装，采用深灰、电光蓝与白色。",
+    "sourceSha256": "600d07c4d9afe39c3741e0fc7b151213ee046b4249da0c897f61c819b34aa857"
+  },
+  "19191": {
+    "title": "M80 - Afterglow Paint",
+    "zh_CN": "M80 的黑色机身上绘有橙色线条。",
+    "sourceSha256": "e1843c307575bbab546c677b5967d8c23e68a91ebbcc51baac89af515e7bb731"
+  },
+  "19190": {
+    "title": "M80 - Dynasty Paint",
+    "zh_CN": "M80 以白色为主，配有黑色和蓝色装饰。",
+    "sourceSha256": "221402637113b27c7bf00b0257afe43a2c2d41cbc0c211a2640cff005e5bbf14"
+  },
+  "19189": {
+    "title": "M80 - Slate Camo Paint",
+    "zh_CN": "M80 的黑灰双色迷彩。",
+    "sourceSha256": "f0e5c7d67e6d85a7e770aa0cf8c5bb0068a600b4cf1d1493facf4150da56bccf"
+  },
+  "18456": {
+    "title": "Apollo - Delphi Paint",
+    "zh_CN": "阿波罗的黑色船体配有亮金色装饰。",
+    "sourceSha256": "7ea21e41ea3e32d0d85700e520f69d0c5aeefeb764e68bb142378bf9e9ee8673"
+  },
+  "18993": {
+    "title": "Aurora Mk II - Caspian Paint",
+    "zh_CN": "水蓝色底漆配有黄色装饰。",
+    "sourceSha256": "ab69edd5528447fd74eec32441850eba0f64a40f260dce397754bab201e5ca2b"
+  },
+  "18995": {
+    "title": "Aurora Mk II - Medallion Paint",
+    "zh_CN": "勋章涂装采用灰色、绿色和青铜色。",
+    "sourceSha256": "92c75ea6fda066cc5e5c5a9f9edb6454827ec42905d7eccbff7f1c6c44cf8670"
+  },
+  "18994": {
+    "title": "Aurora Mk II - Obscurity Paint",
+    "zh_CN": "金属灰底色配有白色细节，红色线条贯穿机身。",
+    "sourceSha256": "4376b5c864b5334ec8412299841c669d97a8b9dd8fcd267a526cd18f10d7261e"
+  },
+  "18992": {
+    "title": "Aurora Mk II - Shade Paint",
+    "zh_CN": "暗影涂装在深黑色底漆上加入了柔和的灰色。",
+    "sourceSha256": "6e182bd4c933510047e0c0bef97c52e25ae8145ca49a01cd88e084af06fffb53"
+  },
+  "15109": {
+    "title": "Constellation Mk IV - Auspicious Red Monkey Paint",
+    "zh_CN": "星座 Mk IV 的红色船体饰有金色细节和猴头剪影。",
+    "sourceSha256": "64bdfc4c226c04acfc74dd4bb2396d59351d7d314b171c2a30768bf4a5600a8c"
+  },
+  "14545": {
+    "title": "Constellation Mk IV - Black Heron Paint",
+    "zh_CN": "灰色底漆配绿色与橙色细节。",
+    "sourceSha256": "2ff70c35aeba1189803e3475fafb4181bb65022e3435067e127bdab26c8b8289"
+  },
+  "13538": {
+    "title": "Constellation Mk IV - Dark Green Paint",
+    "zh_CN": "深绿色涂装取材于 UEE 军用星座的配色。",
+    "sourceSha256": "60722b4f7d30146cab1a094d287c7e6d5153478b2b495c6c21d86726c23974cf"
+  },
+  "19739": {
+    "title": "Constellation Mk IV - ArcCorp Paint",
+    "zh_CN": "星座 Mk IV 采用弧光星公司的红、黄、灰三色。",
+    "sourceSha256": "e09f8e13372c2eb65609b12a32cf5a4fd8704f851bb076c176b987ed95668e49"
+  },
+  "19740": {
+    "title": "Constellation Mk IV - Crusader Paint",
+    "zh_CN": "星座 Mk IV 采用十字军工业的蓝、白、灰三色。",
+    "sourceSha256": "32749892dc5d7692bc1a2a6f20cbc08b0564594a1fcba0997e7832e368722c70"
+  },
+  "19741": {
+    "title": "Constellation Mk IV - Hurston Paint",
+    "zh_CN": "星座 Mk IV 的灰黄配色取材于赫斯顿动力。",
+    "sourceSha256": "6516ede0716e7b7ba0f7d3797f6d79fa82b3df29a12398bbfe193f8f3c7a61a0"
+  },
+  "19742": {
+    "title": "Constellation Mk IV - microTech Paint",
+    "zh_CN": "星座 Mk IV 的灰白蓝配色取材于 mobiGlas 的制造商微科。",
+    "sourceSha256": "35882a07161b11b55b74945f6ab22ee9aeff28b68e1ae8b16a5bdf3dca496752"
+  },
+  "13539": {
+    "title": "Constellation Mk IV - Invictus Blue and Gold Paint",
+    "zh_CN": "限定蓝金涂装重现了随不屈舰队巡游的海军星座外观。",
+    "sourceSha256": "1e34215ce5aa29c724daad7ffaf9083bbfd585b178f8add5e2e411db8961613e"
+  },
+  "19699": {
+    "title": "Constellation Mk IV - Nightbreak Paint",
+    "zh_CN": "星座 Mk IV 的夜影涂装以黑色为主，点缀红色。",
+    "sourceSha256": "6979db7a54f9f9b489efc9c499cf2d4ae9d66ad7d86854a449fad02da99e1dae"
+  },
+  "14546": {
+    "title": "Constellation Mk IV - Orange Heron Paint",
+    "zh_CN": "橙鹭涂装以橙色为底，搭配黑白装饰。",
+    "sourceSha256": "f9ecfabd946b3481e136913d90716b6f4856728e3ccf630c1010079633788133"
+  },
+  "14818": {
+    "title": "Constellation Mk IV - Polar Paint",
+    "zh_CN": "为微科星博览会设计的灰白迷彩。",
+    "sourceSha256": "b8b8d5b34c2003edc6f4b9266863f584720870ef8bc0b35b285317e236c6d034"
+  },
+  "19672": {
+    "title": "Constellation Mk V - Blackthorn Paint",
+    "zh_CN": "银色装甲板逐渐过渡到深靛蓝色。",
+    "sourceSha256": "e349a8d9d0b17cc60ae41aa1195e3a20b4912e8306774a5dc167afdb34040da1"
+  },
+  "19636": {
+    "title": "Constellation Mk V - Convergence Paint",
+    "zh_CN": "汇聚涂装以深蓝色为底，搭配亮黄色装饰。",
+    "sourceSha256": "21c8bd4fa6fc110dd791c43ffe5cadeac51742305c62eeaa05ca1df7b74cc327"
+  },
+  "19637": {
+    "title": "Constellation Mk V - Heritage Paint",
+    "zh_CN": "黑色底漆上装有红色面板，边缘饰以黄色。",
+    "sourceSha256": "89085396d8d7b83e6c165964bd72151bbf66aa001192fedd07073f0c92a29cd9"
+  },
+  "19638": {
+    "title": "Constellation Mk V - Patrician Paint",
+    "zh_CN": "白灰双色机身配有亮橙色装饰。",
+    "sourceSha256": "4213d87b8418b600017ff32ffb815446ce6db5c61b68672f1ab79c83aad6d6c5"
+  },
+  "18876": {
+    "title": "Hermes - Disco Paint",
+    "zh_CN": "金属深蓝、黑色与红色取材于动画《罗里·诺瓦》中王牌飞行员迪斯科的座机。",
+    "sourceSha256": "0b49766c5a65315753bc17a912a3f033d7785255b24d4a293410aaea0b75235d"
+  },
+  "19393": {
+    "title": "Railen - Agapanthia Paint",
+    "zh_CN": "深金色饰条沿锐伦的黑色船身延伸。",
+    "sourceSha256": "4d75cca466e7fa0f3c66f0f50042bd50e2c89177000139f745c09ae853e9ea50"
+  },
+  "19394": {
+    "title": "Railen - Ch.iing Paint",
+    "zh_CN": "锐伦的白色船身上饰有金色线条。",
+    "sourceSha256": "dac062f24ea7b1edf6ba3b2458e31067fa3a567489a3286d65fc8069dcab5670"
+  },
+  "18875": {
+    "title": "Hermes - Paragon Paint",
+    "zh_CN": "赫尔墨斯以白色为主，搭配蓝色和金色饰条。",
+    "sourceSha256": "132ffd9ed4a10da918377c294734a44e3348fc8fde0825ef4c88a5a65d993722"
+  },
+  "15990": {
+    "title": "Lynx - Moonshadow Paint",
+    "zh_CN": "以白色为底，配有蓝色饰条。",
+    "sourceSha256": "9b7d7f8d8c6ea01b3f718bc68a5e966e3d300af8052b81b22a79931b77c256bb"
+  },
+  "15991": {
+    "title": "Lynx - Nebula Paint",
+    "zh_CN": "星云涂装采用金属紫色漆面。",
+    "sourceSha256": "2c173068b5d7dc54b3f90e77223289c7f4d091471378a6a3bbb57337bf93be84"
+  },
+  "14002": {
+    "title": "Mantis - Polar Paint",
+    "zh_CN": "为微科星 2950 年博览会设计的螳螂白灰迷彩。",
+    "sourceSha256": "2c2cfd45286812e270983e3d3d7b1d26063630d023750118e81a6404028cabf2"
+  },
+  "14001": {
+    "title": "Mantis - Stormbringer Paint",
+    "zh_CN": "螳螂的 2950 年微科星博览会纪念涂装，采用深灰与电光蓝。",
+    "sourceSha256": "ee3885d8e38c9ab5be9d5ef8de983cfdbdbd9ba3af7d84e99ea89345fb43552c"
+  },
+  "18340": {
+    "title": "Meteor - Bolide Paint",
+    "zh_CN": "流星的火陨涂装采用红黑配色。",
+    "sourceSha256": "049de376e00437c0dce84c7153b37da6d2316c53f3616adf44c57638b3a6c2ba"
+  },
+  "18341": {
+    "title": "Meteor - Skylark Paint",
+    "zh_CN": "流星的云雀涂装采用黑色和蓝绿色。",
+    "sourceSha256": "dd8006ba6adeaea44c04a39c0d1fe2094bb61cec35944380d7f6f299d3d713f8"
+  },
+  "18662": {
+    "title": "Perseus - Deadfire Paint",
+    "zh_CN": "墨黑色底漆配有红色细节。",
+    "sourceSha256": "d4f754fcf9a84239a62da32e8b01a859627bc7fc25da6566a70e2d666ae6e86e"
+  },
+  "18736": {
+    "title": "Perseus - Flintlock Paint",
+    "zh_CN": "英仙座中段的白色区块勾勒出船身棱角。",
+    "sourceSha256": "7e2a347572cf8491791ee9fb8e15eaf6dc411f1e22cca6c7a2021ebfcfe915b5"
+  },
+  "18737": {
+    "title": "Perseus - Repute Paint",
+    "zh_CN": "前半部为黄褐色，后半部采用红蓝双色。",
+    "sourceSha256": "4fb5c78f9ea72b731872be1d7a1eed0e21b2df88e07174d435fd68316a72e3d2"
+  },
+  "18663": {
+    "title": "Perseus - Resilient Paint",
+    "zh_CN": "英仙座采用灰蓝配色与红色装饰。",
+    "sourceSha256": "cea5f74872be02a4b9b4b421b169263c76929278716bbf431c1ca0dcbdfe07dd"
+  },
+  "17627": {
+    "title": "Polaris - Sirius Paint",
+    "zh_CN": "以蓝色、灰色和黄色拼接。",
+    "sourceSha256": "93d92aac77ae7f80937d81d9a2e49137f3af4fbd9f6b886e79f149a14c988ed9"
+  },
+  "18511": {
+    "title": "Salvation - Chimaera Paint",
+    "zh_CN": "RSI 拯救的奇美拉涂装采用蓝黑配色与黄色装饰。",
+    "sourceSha256": "6576b3c51091aa3a02075e6a49dc77dad41ba32b07152c6a225b7147efcb15e4"
+  },
+  "18509": {
+    "title": "Salvation - Disco Paint",
+    "zh_CN": "拯救的金属深蓝、黑色与红色配色，取材于动画《罗里·诺瓦》中迪斯科的座机。",
+    "sourceSha256": "c629e31491179d41ff5bf1f912fb1e0dcd1eedddf6d256dbe9ec5b9f191fed2f"
+  },
+  "18510": {
+    "title": "Salvation - Safeguard Paint",
+    "zh_CN": "RSI 拯救采用亮蓝色与黄色警示条纹。",
+    "sourceSha256": "22dcc057f346446f57bd93c59d8b0081e4013a69fb16f091609710123f9c0ddb"
+  },
+  "19731": {
+    "title": "Skylark - Blackthorn Paint",
+    "zh_CN": "银色面板自然过渡至深靛蓝色。",
+    "sourceSha256": "f00f6ca177e6bee2439dbff6a64ee49a67bf61344f0008175231498c6f83198a"
+  },
+  "19734": {
+    "title": "Skylark - Convergence Paint",
+    "zh_CN": "深蓝色底漆配有亮黄色装饰。",
+    "sourceSha256": "9b5aee3a4b8d94c9b56c6997f6c51632614cf6b2b2b488ef0b93d908a761e807"
+  },
+  "19733": {
+    "title": "Skylark - Heritage Paint",
+    "zh_CN": "RSI 云雀的黑色机身配有红色面板和黄色镶边。",
+    "sourceSha256": "e80effde79f1ae979cecb62587646ed213a3bb21351719308b559f118c17dccd"
+  },
+  "19732": {
+    "title": "Skylark - Patrician Paint",
+    "zh_CN": "RSI 云雀的白灰双色机身配有橙色装饰。",
+    "sourceSha256": "ccedc5b683ddf27a641e595d0a9219c6b0b65ec5ed917b8966c019d9ae9273ba"
+  },
+  "17428": {
+    "title": "Zeus Mk II - Starscape Paint",
+    "zh_CN": "星象涂装采用黑色和钢色面板，局部点缀橙色。",
+    "sourceSha256": "8e1ecbae9614c6ea855062942a5bfd494fea054bf8f3bfb715a422e79c85f66c"
+  },
+  "17562": {
+    "title": "Zeus Mk II - Sunswept Paint",
+    "zh_CN": "宙斯 Mk II 采用亮黄色底漆和黑色装饰。",
+    "sourceSha256": "551d2ebe6a6111a27688875c246c5c688ebb7f9ce89419a2f0701c6018808051"
+  },
+  "14371": {
+    "title": "Nova Tank - Ember Storm Paint",
+    "zh_CN": "适用于盾博尔新星坦克的战地迷彩。",
+    "sourceSha256": "c3743f0714cd7eb7f2b315cc289687025279fdc8d80672ba71dbc9e62ebaf849"
+  },
+  "14372": {
+    "title": "Nova Tank - Gunmetal Paint",
+    "zh_CN": "这款涂装沿用了老式坦克的配色风格。",
+    "sourceSha256": "8aba9770c7756c52e7d76d186a25b35963534bb036b91e9cfa4617a99ba649f8"
+  },
+  "14370": {
+    "title": "Nova Tank - Timberline Paint",
+    "zh_CN": "适用于盾博尔新星的军用风格涂装。",
+    "sourceSha256": "c7860c64c375ed0a3d1c98e62907254a0f575ad987452740c2b4687cacd4c697"
+  },
+  "18982": {
+    "title": "Shiv Bodykit Collection",
+    "zh_CN": "锈刃的三套外观套件可互换，包含砍杀者、裸骨和狂人。",
+    "sourceSha256": "fe6aa02623a6782888d9659b8b23511b56cc96cadf40108fa6c517bf66235d29"
+  },
+  "19119": {
+    "title": "Shiv - Barebones Bodykit",
+    "zh_CN": "锈刃的裸骨套件采用精简外形，包括前部、后部、右后部和左后部四件。",
+    "sourceSha256": "3c8e2e1756501c8841d286c34d65c25d5f1834b77a3f58946ba11a29edd50441"
+  },
+  "18984": {
+    "title": "Shiv - Slasher Bodykit",
+    "zh_CN": "锈刃的砍杀者套件包括前部、后部、右后部和左后部四件。",
+    "sourceSha256": "7033e6f74f741cb5b0e25deda7d0b2187672d89785cf6a32c38fca3c610d26cc"
+  },
+  "19122": {
+    "title": "Shiv - Lunatic Bodykit",
+    "zh_CN": "锈刃的狂人套件采用尖锐的轮廓，包括前部、后部、右后部和左后部四件。",
+    "sourceSha256": "24c7c3328f0c4d56c37c8d22728c7c4edef88a98c2e4c843ca30c29cac7bf8a3"
+  },
+  "18220": {
+    "title": "Celebration Gear Pack",
+    "zh_CN": "游戏内品牌帽子和 T 恤合集，收录 RSI、起源、MISC、德雷克、十字军、联合外域、南船座、铁砧、圣盾和盾博尔十家厂商的款式。",
+    "sourceSha256": "5caaa3a22e1ebc49148c816498f68a75ada31504ac0edd6d9454279193be7f6e"
+  },
+  "18157": {
+    "title": "Anvil Gear Pack",
+    "zh_CN": "铁砧航空 2955 年版游戏服饰，含绿色帽子和配套 T 恤。",
+    "sourceSha256": "f653d80423b3cae697fcefd49a84bc1bf70fb016f3d70789146ffe66f8cf1477"
+  },
+  "18156": {
+    "title": "Argo Gear Pack",
+    "zh_CN": "南船座 2955 年版游戏服饰，含灰色帽子和配套 T 恤。",
+    "sourceSha256": "f51ae11323990e2d5c961079441efb680225c4716c419664fef264b82e6228fe"
+  },
+  "17046": {
+    "title": "Drake Gear Pack",
+    "zh_CN": "印有德雷克标识的游戏内服饰。",
+    "sourceSha256": "fd7b46f38e9af7a71868cc7108c3a7b2fabd8e6f0bf9854b3ada22f8d343a6b3"
+  },
+  "17070": {
+    "title": "Tumbril Gear Pack",
+    "zh_CN": "盾博尔品牌的游戏内服饰。",
+    "sourceSha256": "1303d53da2588940494affc64dc503b6084f20c340b238de8e9fc39cee07d675"
+  },
+  "18158": {
+    "title": "MISC Gear Pack",
+    "zh_CN": "MISC 2955 年版游戏服饰，含白色帽子和配套 T 恤。",
+    "sourceSha256": "b17a5ec3f9d3996677e75f625b27eb2f81b8054a3d613f8e84ca332ad625cdd1"
+  },
+  "19096": {
+    "title": "Virgil Tailwind ‘Kruger’ Flight Suit",
+    "zh_CN": "顺风飞行服与头盔的造型取自早期航空装备。克鲁格版采用灰色和橄榄色，印有厂商标志。",
+    "sourceSha256": "030a8f910c0eeab4409b453604a3b620e8dc8aa89b85ac9bce55edd01b5157c9"
+  },
+  "19068": {
+    "title": "2956 Racing Gear Pack",
+    "zh_CN": "五套竞速服均配头盔，主题分别为起源 350r、起源、未来、星空猫和慕雷杯。另含双子座 C54「起源竞速」冲锋枪、LH86「高桥竞速」手枪和 S71「慕雷杯竞速」步枪。",
+    "sourceSha256": "556be5422110d8b8b5940f1c97effbecafcd71cc6b29042a472cc87a8facddc2"
+  },
+  "17992": {
+    "title": "2955 Racing Suit Pack",
+    "zh_CN": "四套竞速服及配套头盔，主题分别为起源、未来、星空猫和慕雷杯。",
+    "sourceSha256": "28087d0bbefdd76a3d6bf7bf3dc17b91b407beff3a99ab032e851ab1370419aa"
+  },
+  "17993": {
+    "title": "2955 Racing Weapons Pack",
+    "zh_CN": "含双子座 C54「起源竞速」冲锋枪、LH86「高桥竞速」手枪和 S71「慕雷杯竞速」步枪。",
+    "sourceSha256": "50adcf2c7ee68b15577aa5a56ab6036aa1d0b3d55698c40345c6b73f679f833a"
+  },
+  "19033": {
+    "title": "Origin 350r Racing Suit",
+    "zh_CN": "起源赛车队的灰黄双色飞行服，多处印有厂商徽标和 350r 标识。",
+    "sourceSha256": "7e44247353b214667ee77454ca364c860f8591126427709b72d03ebc34b9b202"
+  },
+  "17987": {
+    "title": "Origin Racing Gear Pack",
+    "zh_CN": "含起源竞速服、头盔和双子座 C54「起源竞速」冲锋枪。",
+    "sourceSha256": "0fa07300896eae4d5979998e898b53e0e4282937808a4b7bb456b64215b94ec9"
+  },
+  "17988": {
+    "title": "Mirai Racing Suit",
+    "zh_CN": "含未来竞速服和配套头盔。",
+    "sourceSha256": "e4982d5ec314dd795841757f30b0d5ec24aa293bc1a8fb851fff46ff16e87e44"
+  },
+  "17989": {
+    "title": "Star Kitten Racing Gear Pack",
+    "zh_CN": "含星空猫竞速服、头盔和双子座 LH86「高桥竞速」手枪。",
+    "sourceSha256": "15d52cdb590f8c8949aa5bcd90e5e79955f6badfd39fcd588137fa2f0ab9c5f9"
+  },
+  "17990": {
+    "title": "Murray Cup Racing Gear Pack",
+    "zh_CN": "含慕雷杯竞速服、头盔和双子座 S71「慕雷杯竞速」步枪。",
+    "sourceSha256": "cd57853d5ddddde01346d8579db0e7d0ce8e50c6359b0af334f231d2c76330f8"
+  },
+  "17669": {
+    "title": "‘Starchaser’ Complete Combat Pack",
+    "zh_CN": "2954 年博览会「逐星者」系列全套地面战斗护甲与武器。",
+    "sourceSha256": "c6aa07ff01cfa2bb747fbc8ef6b633b170b0aa23ec20c19886db75b71b95bc2d"
+  },
+  "17668": {
+    "title": "‘Starchaser’ Cover Fire Combat Pack",
+    "zh_CN": "2954 年博览会「逐星者」套装，含彭布罗克护甲和双子座 F55 轻机枪。",
+    "sourceSha256": "e2dccfb3e4c8434fd378be8c0c01336f0577911806bfb74d4cfc50afb217051b"
+  },
+  "17667": {
+    "title": "Quirinus Tech Artimex ‘Starchaser’ Gear Pack",
+    "zh_CN": "2954 年博览会「逐星者」套装，含阿蒂麦斯中型护甲和双子座 C54 冲锋枪。",
+    "sourceSha256": "98f4f2e964cb9b6f456494b463687ff7b61a7e14fa50ea6d2b2b5a97751cebbb"
+  },
+  "17666": {
+    "title": "CC’s Conversions Aves ‘Starchaser’ Gear Pack",
+    "zh_CN": "2954 年博览会「逐星者」套装，含 CC 改装的 Aves 护甲和卡斯塔克毁灭者霰弹枪。",
+    "sourceSha256": "e6580b96ace56633241301282168228a03b74cd1a2b290c929a18996b1ec9e70"
+  },
+  "17661": {
+    "title": "Quirinus Tech Artimex ‘Starchaser’ Armor",
+    "zh_CN": "阿蒂麦斯护甲与头盔采用 2954 年博览会纪念配色。",
+    "sourceSha256": "7fd0f9aaf29734fbc1ce7478a43d87d36ac2768f5ef3fc961924f6bdf38f951e"
+  },
+  "17660": {
+    "title": "CCC Aves ‘Starchaser’ Armor",
+    "zh_CN": "Aves 护甲沿用泰瓦林风格，采用 2954 年博览会限定配色。",
+    "sourceSha256": "a18bc9f906065cdbbd3c0abcd296ffcc7b51060a210fc3037483a9fb044ccfab"
+  },
+  "16528": {
+    "title": "Ultimate Ascension Kit",
+    "zh_CN": "「飞升」系列取材于盖塔克速伦。套装含 RSI 探险家护甲、贤梭飞行服、诺维科夫探索服，以及科达手枪、S71 步枪和卡尔纳步枪。",
+    "sourceSha256": "17bac457d82c134d02945bb6fe2a07b6ada2e4752fecbfdc9643867f6b9da1af"
+  },
+  "16525": {
+    "title": "RSI Venture ‘Ascension’ Gear Pack",
+    "zh_CN": "包含 RSI 特别版探险家护甲和卡斯塔克科达「飞升」手枪。",
+    "sourceSha256": "d9f8ebfce218f848d2680a6899eee3dbe07cc278c575588e983af90afd866fec"
+  },
+  "16526": {
+    "title": "Syang Fabrication Xanthule ‘Ascension’ Gear Pack",
+    "zh_CN": "包含 Syang 特别版贤梭飞行服和双子座 S71「飞升」步枪。",
+    "sourceSha256": "c9b6a4136f1155d16cf2cc1c00f9aba03e662d8774dd415aab545f167d90c55e"
+  },
+  "16527": {
+    "title": "Caldera Novikov ‘Ascension’ Gear Pack",
+    "zh_CN": "包含卡尔德拉特别版诺维科夫探索服和卡斯塔克卡尔纳「飞升」步枪。",
+    "sourceSha256": "1d8090186868d147ebf5efb38ec97fbb57b2dfcfa3f9c50a99dcc08507fba4ad"
+  },
+  "16519": {
+    "title": "Venture Armor Ascension",
+    "zh_CN": "RSI 探险家护甲可在真空中使用，关节留有活动空间。2953 年博览会特别版由 RSI、Syang 和卡尔德拉合作设计，铜白配色取材于盖塔克速伦。",
+    "sourceSha256": "ded34ebeb09edbe82add30b2ed39989b66ca490f111218a43ff03313ac063914"
+  },
+  "16520": {
+    "title": "Xanthule Ascension Suit",
+    "zh_CN": "Syang 为人类体型调整了贤梭飞行服，使用轻便透气的碳纤维丝织物。2953 年博览会特别版与 RSI、卡尔德拉合作设计，铜白配色取材于盖塔克速伦。",
+    "sourceSha256": "21d896873170f5702b0d4de9ad46e1fa5eac4b351e920220889ad8977b36c035"
+  },
+  "16522": {
+    "title": "Coda Ascension Pistol",
+    "zh_CN": "科达手枪使用 .50 口径弹药，后坐力大、弹容量有限，适合瞄准后单发射击。2953 年博览会「飞升」版的钢色与铜色饰件取材于盖塔克速伦。",
+    "sourceSha256": "b86fbb24eee47197cde44ee6f571b490f6025315504729d3bfb72c1967162a72"
+  },
+  "16523": {
+    "title": "S71 Ascension Rifle",
+    "zh_CN": "双子座 S71 使用较小口径弹药，适合中距离精确射击。2953 年博览会「飞升」版的钢色与铜色饰件取材于盖塔克速伦。",
+    "sourceSha256": "6ffa651d54a4202b0d9e9a512d53ca8a8ce3e3dd125e652040983ec354286a3f"
+  },
+  "15564": {
+    "title": "\"Red Alert\" Weapons & Armor Collection",
+    "zh_CN": "「红色警戒」合集含 P8-SC 冲锋枪、勇敢者步枪、A03 狙击步枪、德美科轻机枪和劫掠者 212 霰弹枪。另附 ADP-mk4、伪壳、阿蒂麦斯、阿尔登 SL 和莫罗佐夫 SH 五套护甲。",
+    "sourceSha256": "88da043f943b09f4bcced4c40c0cfe90c18595fceb3a9e9ceb83249e27106577"
+  },
+  "15562": {
+    "title": "RRS Arden-SL ‘Red Alert’ Gear Pack",
+    "zh_CN": "贝林武器与 RRS 阿尔登 SL 护甲的「红色警戒」套装。",
+    "sourceSha256": "5705c51291b5d0e97e3783f0a1f94b858caa9f7fbc93feb7386755df31a3ef81"
+  },
+  "15561": {
+    "title": "Quirinus Tech Artimex ‘Red Alert’ Gear Pack",
+    "zh_CN": "双子座武器与奎里努斯科技阿蒂麦斯护甲的「红色警戒」套装。",
+    "sourceSha256": "d6794029e950212777fcdea3018ed61fe23d370ce06f9b8cb6a467c63c89f142"
+  },
+  "15560": {
+    "title": "Greycat Aril 'Red Alert' Gear Pack",
+    "zh_CN": "克劳斯与维尔纳武器和灰猫伪壳护甲的「红色警戒」套装。",
+    "sourceSha256": "accbb9054a9afd64a60ffb6ea519f065bafb955a923a7d5740ba5b230006038d"
+  },
+  "15563": {
+    "title": "RRS Morozov-SH 'Red Alert' Gear Pack",
+    "zh_CN": "克劳斯与维尔纳武器和 RRS 莫罗佐夫 SH 护甲的「红色警戒」套装。",
+    "sourceSha256": "6de8497719a1095a16d256d54a8672d834a53661945200f75d05b9ff39ac1b21"
+  },
+  "15559": {
+    "title": "CDS ADP-mk4 ‘Red Alert’ Gear Pack",
+    "zh_CN": "卡斯塔克武器和 CDS ADP-mk4 护甲的「红色警戒」套装。",
+    "sourceSha256": "f63f4459d20248ba855e529144cfa5fd736ccb19704786e81fa6c0877a6c68bd"
+  },
+  "15557": {
+    "title": "RRS Arden-SL “Red Alert” Armor",
+    "zh_CN": "RRS 阿尔登 SL 是一款安保用护甲，「红色警戒」版采用灰色与鲜红色拼接。",
+    "sourceSha256": "2f5158e5344ced6e92247cd163a5b352bd992b2b1d329bb8863bb44e26fb6ad7"
+  },
+  "15556": {
+    "title": "Quirinus Tech Artimex “Red Alert” Armor",
+    "zh_CN": "奎里努斯科技的阿蒂麦斯护甲采用「红色警戒」灰红配色。",
+    "sourceSha256": "257dfa8281eab16d54e389c2af1b9e493a665ae0282f2e1a0031012d99b690e4"
+  },
+  "15555": {
+    "title": "Greycat Aril “Red Alert” Armor",
+    "zh_CN": "灰猫伪壳护甲最初为矿工设计，附带工具腰带和背包。「红色警戒」版采用灰红配色。",
+    "sourceSha256": "db1ed6de001a9225d612a0bcfc050d99bae72d73514a243cb90e35bd277a817e"
+  },
+  "15558": {
+    "title": "RRS Morozov-SH “Red Alert” Armor",
+    "zh_CN": "莫罗佐夫 SH 护甲兼顾防护和储物空间。「红色警戒」版采用灰红配色。",
+    "sourceSha256": "74ea9b569e8f2ae455daf37fdcf7724345e267928579a63bc4c16e224f1461cc"
+  },
+  "15554": {
+    "title": "CDS ADP-mk4 “Red Alert” Armor",
+    "zh_CN": "CDS ADP-mk4 的动力框架能减轻穿戴重甲时的活动负担。「红色警戒」版采用灰红配色。",
+    "sourceSha256": "9e5ebce2b338924fd8fcf6a19ee64542c080e74d158b9208bc271f701211a383"
+  },
+  "15565": {
+    "title": "Behring P8-SC \"Red Alert\" SMG",
+    "zh_CN": "贝林 P8-SC 是 UEE 海军陆战队常用的弹道冲锋枪，也用于个人防卫。「红色警戒」版采用灰红配色。",
+    "sourceSha256": "358d8d4fb49fd0c9477d40a82eff2df49336cd0e005da267118bb0dee4360f1e"
+  },
+  "15567": {
+    "title": "Gemini A03 \"Red Alert\" Sniper Rifle",
+    "zh_CN": "双子座 A03 狙击步枪可以快速补射，连续开火时精度会下降。「红色警戒」版采用灰红配色。",
+    "sourceSha256": "2dab3171ebe714689e19d075de062d902fd016d0162f89277fcba6f6eb3d3067"
+  },
+  "15566": {
+    "title": "Gallant \"Red Alert\" Assault Rifle",
+    "zh_CN": "勇敢者能量突击步枪适合中距离持续射击，大容量供电系统减少了更换电池的次数。「红色警戒」版采用灰红配色。",
+    "sourceSha256": "cb074fdebe629df6abfef04004f5d75c5577fdaa7f4a22ff942b0227b03cbe70"
+  },
+  "15568": {
+    "title": "Demeco \"Red Alert\" LMG",
+    "zh_CN": "德美科是军方常用的中近程激光轻机枪，设计上侧重射击稳定性与精度。「红色警戒」版采用灰红配色。",
+    "sourceSha256": "0fb4e82069083db6d409f731395efc0c67b25873cd71159af01124f0d845c072"
+  },
+  "15569": {
+    "title": "Ravager-212 \"Red Alert\" Shotgun",
+    "zh_CN": "卡斯塔克劫掠者 212 为双管霰弹枪，可同时装填不同类型的弹药。「红色警戒」版采用灰红配色。",
+    "sourceSha256": "033e0b1db7739dc0564d65d21a28af98bc6b83f5e759b89a989521a3c4785084"
+  },
+  "15009": {
+    "title": "Weapons & Armor Collection",
+    "zh_CN": "含奎里努斯科技与 RRS 的护甲套装，以及双子座和贝林的配套狙击步枪。",
+    "sourceSha256": "40466a18e3e7b38aca65579bf2bfa9cc0e4dad341785ff8450e92d706dda71b2"
+  },
+  "15008": {
+    "title": "RRS Arden-SL ‘Rime’ Gear Pack",
+    "zh_CN": "含阿尔登 SL「白霜」护甲和贝林 P6-LR 弹道狙击步枪。护甲由复合板与织物拼合，步枪使用 8 毫米弹药，射速较慢，适合远距离射击。",
+    "sourceSha256": "b64b11e13a30a10eac6d05e55b25bc270039fe3b65cc7e44e029d2c8ad5ed293"
+  },
+  "15007": {
+    "title": "RRS Arden-SL ‘Archangel’ Gear Pack",
+    "zh_CN": "含阿尔登 SL「大天使」护甲和贝林 P6-LR 弹道狙击步枪。护甲由复合板与织物拼合，步枪使用 8 毫米弹药，射速较慢，适合远距离射击。",
+    "sourceSha256": "ac73a40c19aaab94d9a6652f08ea9352a5676d8e5cce3979fac8c6020640b1e2"
+  },
+  "15006": {
+    "title": "Quirinus Tech Artimex ‘Wildwood’ Gear Pack",
+    "zh_CN": "含阿蒂麦斯护甲和绿色的双子座 A03 狙击步枪。",
+    "sourceSha256": "f4b01514ef08d7c5b002092ce1b3020de1ddb9f6c46a9b9435ad9a9fb989044c"
+  },
+  "15005": {
+    "title": "Quirinus Tech Artimex ‘Canuto’ Gear Pack",
+    "zh_CN": "含阿蒂麦斯护甲和雪白色的双子座 A03 狙击步枪。",
+    "sourceSha256": "8485c5306e8a61290149f641f83ef854cd4f54d68d6509e74655c108cf32d241"
+  },
+  "15004": {
+    "title": "Quirinus Tech Artimex ‘Lodestone’ Gear Pack",
+    "zh_CN": "含阿蒂麦斯护甲和城市配色的双子座 A03 狙击步枪。",
+    "sourceSha256": "e9f3fdd80684a0878007f3343a604bdf3787d3a3c73f23b1bc01394a9e773e1d"
+  },
+  "14999": {
+    "title": "RRS Arden-SL “Rime” Armor",
+    "zh_CN": "阿尔登 SL「白霜」护甲在活动部位使用织物，其他部位配有复合装甲板。腰带可挂放常用工具。",
+    "sourceSha256": "a707e0d8a9b2037e5d13b8791ab683e6438869ae2440120c7ff1438d28c4daca"
+  },
+  "15000": {
+    "title": "RRS Arden-SL “Archangel” Armor",
+    "zh_CN": "阿尔登 SL「大天使」护甲采用复合装甲板与织物拼接，另配工具腰带。",
+    "sourceSha256": "eac0fed86d2898c2fb77f062455bf805bf2fdd02269f3e60f7425417d1f28652"
+  },
+  "15001": {
+    "title": "Quirinus Tech Artimex “Wildwood” Armor",
+    "zh_CN": "绿色款阿蒂麦斯护甲附带头罩和全封闭头盔，眼部配有霓虹装饰。",
+    "sourceSha256": "42e61e94886e3896c9a61ce78f91f50d1820a70a0509a3fb9de669e798fc60db"
+  },
+  "15002": {
+    "title": "Quirinus Tech Artimex “Canuto” Armor",
+    "zh_CN": "白色款阿蒂麦斯护甲附带头罩和全封闭头盔，眼部配有霓虹装饰。",
+    "sourceSha256": "6a7c48a8acf00ee453bfcbfd0c65c4da672ba2a0f2e3d0a4614124b1ef8c5cdf"
+  },
+  "15003": {
+    "title": "Quirinus Tech Artimex “Lodestone” Armor",
+    "zh_CN": "黄褐色阿蒂麦斯护甲附带头罩和全封闭头盔，眼部配有霓虹装饰。",
+    "sourceSha256": "1e2075e910359ddb091793045f6d28b41265644c92a2c63c303ca83144902315"
+  },
+  "14994": {
+    "title": "Behring P6-LR \"Rime\" Sniper Rifle",
+    "zh_CN": "贝林 P6-LR「白霜」狙击步枪使用 8 毫米弹药，配有可变倍率瞄准镜和高强度合金枪管。射速偏慢，适合远距离射击。",
+    "sourceSha256": "5fe635eb0bab34f36d9d7654a9ccb44c848496f2c0745a400a869ce2ccb6bd6b"
+  },
+  "14995": {
+    "title": "Behring P6-LR \"Archangel\" Sniper Rifle",
+    "zh_CN": "贝林 P6-LR「大天使」狙击步枪使用 8 毫米弹药，配有可变倍率瞄准镜和高强度合金枪管。射速偏慢，适合远距离射击。",
+    "sourceSha256": "5fe635eb0bab34f36d9d7654a9ccb44c848496f2c0745a400a869ce2ccb6bd6b"
+  },
+  "14997": {
+    "title": "Gemini A03 \"Wildwood\" Sniper Rifle",
+    "zh_CN": "双子座 A03「密林」狙击步枪由联合创始人克莱姆设计。射速较快，连续补射时会牺牲部分精度。",
+    "sourceSha256": "e8c008c27f3cf11adf14ec81996de7b5c8c4ae829e8e2cc260b60afdd43cecde"
+  },
+  "14996": {
+    "title": "Gemini A03 \"Canuto\" Sniper Rifle",
+    "zh_CN": "双子座 A03「卡努托」狙击步枪由联合创始人克莱姆设计。射速较快，连续补射时会牺牲部分精度。",
+    "sourceSha256": "e8c008c27f3cf11adf14ec81996de7b5c8c4ae829e8e2cc260b60afdd43cecde"
+  },
+  "14998": {
+    "title": "Gemini A03 \"Lodestone\" Sniper Rifle",
+    "zh_CN": "双子座 A03「磁石」狙击步枪由联合创始人克莱姆设计。射速较快，连续补射时会牺牲部分精度。",
+    "sourceSha256": "e8c008c27f3cf11adf14ec81996de7b5c8c4ae829e8e2cc260b60afdd43cecde"
+  },
+  "14204": {
+    "title": "Greycat Quicksilver Paint and Armor Kit",
+    "zh_CN": "含灰猫水银护甲和配套涂装，涂装适用于 ROC 或 ROC-DS。",
+    "sourceSha256": "fbc36a249410ce2934ff0bf33c201aeddfab6dd7c8d396c9244e5af85774bd46"
+  },
+  "14205": {
+    "title": "Greycat Harvester Paint and Armor Kit",
+    "zh_CN": "含灰猫收割者护甲和配套涂装，涂装适用于 ROC 或 ROC-DS。",
+    "sourceSha256": "040ec95a2c86e1dacbc43aa014a4449aeae76f4a7ef9050c81ac65599bb6b134"
+  },
+  "14206": {
+    "title": "Greycat Black Cherry Paint and Armor Kit",
+    "zh_CN": "含灰猫黑樱桃护甲和配套涂装，涂装适用于 ROC 或 ROC-DS。",
+    "sourceSha256": "5ab0ba6c51cd977b1c25fb4f122e035b247863ce55e41c568868aecfcc1a308f"
+  },
+  "14190": {
+    "title": "Greycat Quicksilver Armor Set",
+    "zh_CN": "灰猫水银配色的作业护甲套装。",
+    "sourceSha256": "bd9c209a00d90a4dbe7f294e0d2d738762b11e3c5711b34b70a0c2833fbf656d"
+  },
+  "14189": {
+    "title": "Greycat Harvester Armor Set",
+    "zh_CN": "灰猫收割者配色的作业护甲套装。",
+    "sourceSha256": "a7727b9968bb8c878b33ca5c9192e9ca916d7c8a2fd9d5c4e9053753b3792f54"
+  },
+  "14188": {
+    "title": "Greycat Black Cherry Armor Set",
+    "zh_CN": "灰猫黑樱桃配色的作业护甲套装。",
+    "sourceSha256": "ad7a897a6ac0a872cf1aae43ee37b31fbb449f5793c3627049f605026f631746"
+  },
+  "13709": {
+    "title": "Giocoso Helmet - Ivory",
+    "zh_CN": "象牙白款杰科索头盔采用宽面罩，方便观察两侧。内部气流系统负责散热和除湿，后部轮廓取自起源 100 系列的机尾。",
+    "sourceSha256": "951d1951b69c48a6e9c80ce5ffd2ea034bac512f76995c99c5cee7a6e477e37f"
+  },
+  "13710": {
+    "title": "Giocoso Helmet - Obsidian",
+    "zh_CN": "黑曜石款杰科索头盔采用宽面罩，方便观察两侧。内部气流系统负责散热和除湿，后部轮廓取自起源 100 系列的机尾。",
+    "sourceSha256": "951d1951b69c48a6e9c80ce5ffd2ea034bac512f76995c99c5cee7a6e477e37f"
+  },
+  "13711": {
+    "title": "Giocoso Helmet - Azure",
+    "zh_CN": "天蓝款杰科索头盔采用宽面罩，方便观察两侧。内部气流系统负责散热和除湿，后部轮廓取自起源 100 系列的机尾。",
+    "sourceSha256": "951d1951b69c48a6e9c80ce5ffd2ea034bac512f76995c99c5cee7a6e477e37f"
+  },
+  "14530": {
+    "title": "Aves Talon Shrike Armor",
+    "zh_CN": "伯劳款 Aves 护甲以泰瓦林战机为原型，装甲板采用白、蓝、洋红、灰、黑五色。",
+    "sourceSha256": "534bd34835f61f63b1adf17260f95b666101a774b389d32cf4c1e214fbe34e35"
+  },
+  "14528": {
+    "title": "Aves Talon Armor",
+    "zh_CN": "利爪款 Aves 护甲以泰瓦林战机为原型，装甲板采用白、绿、灰、黑四色。",
+    "sourceSha256": "6492e88bb3605cdfc860c3dd200070fa8b4333b0f031f80d940e3ba109cc7d22"
+  },
+  "14095": {
+    "title": "CCC Aves Armor",
+    "zh_CN": "CC 改装为配合埃斯佩里亚复刻泰瓦林飞船推出了 Aves 护甲。头盔的格栅取材于泰瓦林载具的支撑结构。",
+    "sourceSha256": "134a2a00eef135bb32b6319301f329856cef5f7211ef1ad8faee5666b43c5fd9"
   }
 }

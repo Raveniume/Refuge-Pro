@@ -16,6 +16,38 @@ internal fun isWikeloVehicle(name: String, cls: String?): Boolean {
 internal fun TerminalItem.isWikeloEdition() =
     category == TerminalCategory.VEHICLES && isWikeloVehicle(name, className)
 
+internal fun buildNumber(version: String?): Long =
+    version?.substringAfterLast('.', "")?.toLongOrNull() ?: -1L
+
+/** Only combine mutable game facts for the same identified build. */
+internal fun TerminalItem.combineReference(other: TerminalItem): TerminalItem {
+    if (category != other.category || !sameEquipmentBuild(sourceVersion,other.sourceVersion)) return this
+    if (!id.equals(other.id,true) && !className.orEmpty().removeSuffix("_Display")
+        .equals(other.className?.removeSuffix("_Display"),true)) return this
+    fun String.or(value: String) = if (isBlank() || this == "—" || this == "null") value else this
+    val attributes = (details + other.details).filterNot { it.second.isBlank() || it.second in setOf("null","—") }
+        .distinctBy { it.first.trim().lowercase() }
+    val a = performance ?: TerminalPerformance()
+    val b = other.performance ?: TerminalPerformance()
+    val merged = TerminalPerformance(a.massKg ?: b.massKg, a.massTotalKg ?: b.massTotalKg, a.cargoScu ?: b.cargoScu,
+        a.shieldHp ?: b.shieldHp, a.shieldRegen ?: b.shieldRegen, a.pilotDps ?: b.pilotDps,
+        a.sustainedDps ?: b.sustainedDps, a.burstDps ?: b.burstDps, a.scmSpeed ?: b.scmSpeed,
+        a.maxSpeed ?: b.maxSpeed, a.powerGeneration ?: b.powerGeneration, a.powerUsage ?: b.powerUsage,
+        a.coolingGeneration ?: b.coolingGeneration, a.coolingUsage ?: b.coolingUsage, a.quantumSpeed ?: b.quantumSpeed)
+    return copy(name=name.or(other.name),manufacturer=manufacturer.or(other.manufacturer),
+        value=value.or(other.value),usd=usd.or(other.usd),description=description.or(other.description),
+        englishDescription=englishDescription?.takeIf(String::isNotBlank) ?: other.englishDescription,
+        imageUrl=imageUrl ?: other.imageUrl, imageUrls=(imageUrls+other.imageUrls).distinct(),
+        tags=(tags+other.tags).distinct(),details=attributes,size=size ?: other.size,
+        sourceType=sourceType ?: other.sourceType,sourceSubType=sourceSubType ?: other.sourceSubType,
+        performance=merged.takeIf { performance != null || other.performance != null },
+        filterAttributes=other.filterAttributes+filterAttributes,portTags=portTags+other.portTags,
+        ports=(ports+other.ports).distinctBy { it.id },
+        shops=(shops+other.shops).sortedByDescending { it.updated }.distinctBy {
+            Triple(it.version.lowercase(),it.terminal.lowercase(),it.location?.lowercase())
+        })
+}
+
 /** Display-only models often have a distinct UUID but no ports or purchase data.
  * Merge only confirmed duplicate classes. A localized name alone is not an identity. */
 internal fun canonicalDirectory(items: List<TerminalItem>): List<TerminalItem> {
@@ -29,11 +61,30 @@ internal fun canonicalDirectory(items: List<TerminalItem>): List<TerminalItem> {
         val id = if (item.category == TerminalCategory.VEHICLES) cls?.removeSuffix("_display") else cls
         val key = item.category to (id ?: item.id.lowercase())
         val old = byKey[key]
-        if (old == null || score(item) > score(old)) byKey[key] = item
+        byKey[key] = when {
+            old == null -> item
+            buildNumber(item.sourceVersion) > buildNumber(old.sourceVersion) -> item
+            buildNumber(item.sourceVersion) < buildNumber(old.sourceVersion) -> old
+            score(item) > score(old) -> item.combineReference(old)
+            else -> old.combineReference(item)
+        }
     }
     return byKey.values.groupBy { it.wikiFamilyKey() }.values.map { variants ->
         variants.maxWith(compareBy<TerminalItem> { score(it) }.thenBy { -it.className.orEmpty().length })
     }
+}
+
+// A retired class (e.g. AMRS_AAgun_CC_S3) can shadow the current gun with
+// the same name. Suppress only older catalog rows. Never transfer stats or
+// ownership between their UUIDs, and leave deep links to either ID intact.
+internal fun currentCatalogRows(items: List<TerminalItem>, live: String): List<TerminalItem> {
+    data class SKU(val category: TerminalCategory, val name: String, val maker: String, val size: Int)
+    fun key(row: TerminalItem): SKU? {
+        if (row.manufacturer.isBlank() || row.manufacturer == "—" || row.name.isBlank()) return null
+        return SKU(row.category,row.name.trim().lowercase(),row.manufacturer.trim().lowercase(),row.size ?: return null)
+    }
+    val active = items.filter { sameEquipmentBuild(it.sourceVersion,live) }.mapNotNullTo(hashSetOf(), ::key)
+    return items.filterNot { buildNumber(it.sourceVersion) in 1L until buildNumber(live) && key(it) in active }
 }
 
 private val stripOffer = Regex("""\b(?:standalone ships?|paints?|warbond|edition|standard|(?:\d+ )?years?|lti)\b""")

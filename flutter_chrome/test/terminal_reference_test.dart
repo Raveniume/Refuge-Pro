@@ -226,11 +226,11 @@ void main() {
         ),
         findsWidgets,
       );
-      await t.tap(find.text('购买地点'));
+      await t.tap(find.text('获取方式'));
       await t.pumpAndSettle();
       expect(find.text('39,690,000 aUEC'), findsOneWidget);
       expect(find.text('船体生命'), findsNothing);
-      await t.tap(find.text('参数'));
+      await t.tap(find.text('基本数据'));
       await t.pumpAndSettle();
       expect(find.text('改船'), findsOneWidget);
       await t.drag(find.byType(CustomScrollView).last, const Offset(0, -1800));

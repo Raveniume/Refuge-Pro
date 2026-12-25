@@ -70,7 +70,7 @@ class _FriendPageState extends State<_FriendPage> {
       sent.add(handle);
     } catch (e) {
       rows = [];
-      report(e, '申请未确认，请先到 Spectrum 检查');
+      report(e, '先到 Spectrum 查看申请记录，再决定是否重发');
     } finally {
       if (mounted) setState(() => pending = null);
     }

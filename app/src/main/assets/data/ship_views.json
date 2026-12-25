@@ -3,7 +3,7 @@
   "directory": "https://scorg.tools/ship-information",
   "obliqueSource": "Hangar Link / StarJump",
   "obliqueManifest": "https://hangar.link/ships.json",
-  "obliqueSnapshot": "ff57cbb5-14f2-4edb-8f12-4dee1c267411",
+  "obliqueSnapshot": "37c9c059-d294-4a23-bf10-cd8469ad86be",
   "ships": [
     {
       "id": 1,
@@ -5283,41 +5283,29 @@
     },
     {
       "id": 183,
-      "page": "https://scorg.tools/ship-information/183/Anvil+Ballista",
-      "displayName": "Anvil Ballista",
+      "page": "https://scorg.tools/ship-information/183/Anvil+HM6+Ballista",
+      "displayName": "Anvil HM6 Ballista",
       "manufacturerCode": "ANVL",
-      "name": "Ballista",
+      "name": "HM6 Ballista",
       "manufacturer": "Anvil Aerospace",
       "views": {
         "top": "https://scorg.tools/media/ships/183-top.webp",
         "side": "https://scorg.tools/media/ships/183-side.webp",
         "iso": "https://scorg.tools/media/ships/183-iso.webp",
         "front": "https://scorg.tools/media/ships/183-front.webp",
-        "back": "https://scorg.tools/media/ships/183-back.webp",
-        "oblique": "https://cdn1.fleetviewer.link/ballista__iso_l_35c845181f52b2159b12b25c7af91a23.png"
+        "back": "https://scorg.tools/media/ships/183-back.webp"
       },
       "previews": {
         "top": "https://scorg.tools/media/ships/183-top-500.webp",
         "side": "https://scorg.tools/media/ships/183-side-500.webp",
         "iso": "https://scorg.tools/media/ships/183-iso-500.webp",
         "front": "https://scorg.tools/media/ships/183-front-500.webp",
-        "back": "https://scorg.tools/media/ships/183-back-500.webp",
-        "oblique": "https://cdn1.fleetviewer.link/ballista__iso_s_ccede8fc3689fd11b5234a54603953da.png"
+        "back": "https://scorg.tools/media/ships/183-back-500.webp"
       },
       "length": 17,
       "width": 7,
       "height": 5.5,
-      "mass": 96816,
-      "hangarSlug": "ballista",
-      "obliquePixels": [
-        2827,
-        2160
-      ],
-      "obliquePreviewPixels": [
-        1000,
-        764
-      ],
-      "isoToTop": 0.8
+      "mass": 96816
     },
     {
       "id": 184,
@@ -6638,41 +6626,29 @@
     },
     {
       "id": 225,
-      "page": "https://scorg.tools/ship-information/225/Anvil+Spartan",
-      "displayName": "Anvil Spartan",
+      "page": "https://scorg.tools/ship-information/225/Anvil+HM6+Spartan",
+      "displayName": "Anvil HM6 Spartan",
       "manufacturerCode": "ANVL",
-      "name": "Spartan",
+      "name": "HM6 Spartan",
       "manufacturer": "Anvil Aerospace",
       "views": {
         "top": "https://scorg.tools/media/ships/225-top.webp",
         "side": "https://scorg.tools/media/ships/225-side.webp",
         "iso": "https://scorg.tools/media/ships/225-iso.webp",
         "front": "https://scorg.tools/media/ships/225-front.webp",
-        "back": "https://scorg.tools/media/ships/225-back.webp",
-        "oblique": "https://cdn1.fleetviewer.link/spartan__iso_l_7474a7cc910354dca6760c1dd11bfec6.png"
+        "back": "https://scorg.tools/media/ships/225-back.webp"
       },
       "previews": {
         "top": "https://scorg.tools/media/ships/225-top-500.webp",
         "side": "https://scorg.tools/media/ships/225-side-500.webp",
         "iso": "https://scorg.tools/media/ships/225-iso-500.webp",
         "front": "https://scorg.tools/media/ships/225-front-500.webp",
-        "back": "https://scorg.tools/media/ships/225-back-500.webp",
-        "oblique": "https://cdn1.fleetviewer.link/spartan__iso_s_ce9c9c420f19499d89fbe1a20277484e.png"
+        "back": "https://scorg.tools/media/ships/225-back-500.webp"
       },
       "length": 17,
       "width": 7,
       "height": 5.5,
-      "mass": 213316,
-      "hangarSlug": "spartan",
-      "obliquePixels": [
-        3182,
-        2160
-      ],
-      "obliquePreviewPixels": [
-        1000,
-        679
-      ],
-      "isoToTop": 0.8
+      "mass": 213316
     },
     {
       "id": 226,
@@ -6939,41 +6915,29 @@
     },
     {
       "id": 233,
-      "page": "https://scorg.tools/ship-information/233/Anvil+Centurion",
-      "displayName": "Anvil Centurion",
+      "page": "https://scorg.tools/ship-information/233/Anvil+HM6+Centurion",
+      "displayName": "Anvil HM6 Centurion",
       "manufacturerCode": "ANVL",
-      "name": "Centurion",
+      "name": "HM6 Centurion",
       "manufacturer": "Anvil Aerospace",
       "views": {
         "top": "https://scorg.tools/media/ships/233-top.webp",
         "side": "https://scorg.tools/media/ships/233-side.webp",
         "iso": "https://scorg.tools/media/ships/233-iso.webp",
         "front": "https://scorg.tools/media/ships/233-front.webp",
-        "back": "https://scorg.tools/media/ships/233-back.webp",
-        "oblique": "https://cdn1.fleetviewer.link/centurion__iso_l_af5650e42e2d968819bbc862db37c5f3.png"
+        "back": "https://scorg.tools/media/ships/233-back.webp"
       },
       "previews": {
         "top": "https://scorg.tools/media/ships/233-top-500.webp",
         "side": "https://scorg.tools/media/ships/233-side-500.webp",
         "iso": "https://scorg.tools/media/ships/233-iso-500.webp",
         "front": "https://scorg.tools/media/ships/233-front-500.webp",
-        "back": "https://scorg.tools/media/ships/233-back-500.webp",
-        "oblique": "https://cdn1.fleetviewer.link/centurion__iso_s_930229cba65fb28bf8e59e58ee538f77.png"
+        "back": "https://scorg.tools/media/ships/233-back-500.webp"
       },
       "length": 17,
       "width": 7,
       "height": 5.5,
-      "mass": 98016,
-      "hangarSlug": "centurion",
-      "obliquePixels": [
-        2892,
-        2160
-      ],
-      "obliquePreviewPixels": [
-        1000,
-        747
-      ],
-      "isoToTop": 0.8
+      "mass": 98016
     },
     {
       "id": 234,
@@ -7887,41 +7851,29 @@
     },
     {
       "id": 268,
-      "page": "https://scorg.tools/ship-information/268/ARGO+MPUV+Tractor",
-      "displayName": "ARGO MPUV Tractor",
+      "page": "https://scorg.tools/ship-information/268/ARGO+MPUV",
+      "displayName": "ARGO MPUV",
       "manufacturerCode": "ARGO",
-      "name": "MPUV Tractor",
+      "name": "MPUV",
       "manufacturer": "ARGO Astronautics",
       "views": {
         "top": "https://scorg.tools/media/ships/268-top.webp",
         "side": "https://scorg.tools/media/ships/268-side.webp",
         "iso": "https://scorg.tools/media/ships/268-iso.webp",
         "front": "https://scorg.tools/media/ships/268-front.webp",
-        "back": "https://scorg.tools/media/ships/268-back.webp",
-        "oblique": "https://cdn1.fleetviewer.link/mpuv-tractor__iso_l_a4a71ab5cc902cf7cc37c0068cdfcee6.png"
+        "back": "https://scorg.tools/media/ships/268-back.webp"
       },
       "previews": {
         "top": "https://scorg.tools/media/ships/268-top-500.webp",
         "side": "https://scorg.tools/media/ships/268-side-500.webp",
         "iso": "https://scorg.tools/media/ships/268-iso-500.webp",
         "front": "https://scorg.tools/media/ships/268-front-500.webp",
-        "back": "https://scorg.tools/media/ships/268-back-500.webp",
-        "oblique": "https://cdn1.fleetviewer.link/mpuv-tractor__iso_s_d7c70fc2f31e08c5d6af88688169041d.png"
+        "back": "https://scorg.tools/media/ships/268-back-500.webp"
       },
       "length": 11,
       "width": 9,
       "height": 5.5,
-      "mass": 6195,
-      "hangarSlug": "mpuv-tractor",
-      "obliquePixels": [
-        2661,
-        2160
-      ],
-      "obliquePreviewPixels": [
-        1000,
-        812
-      ],
-      "isoToTop": 0.8
+      "mass": 6195
     },
     {
       "id": 269,
@@ -9148,10 +9100,10 @@
         "back": "https://scorg.tools/media/ships/306-back-500.webp",
         "oblique": "https://cdn1.fleetviewer.link/mdc__iso_s_aff16dcfca8b7eb1a08ad606bd64a334.png"
       },
-      "length": 7,
-      "width": 5.5,
-      "height": 2,
-      "mass": 40611,
+      "length": 7.2,
+      "width": 5.3,
+      "height": 5.2,
+      "mass": 26700,
       "hangarSlug": "mdc",
       "obliquePixels": [
         2692,
@@ -9716,6 +9668,74 @@
       "isoToTop": 1.0
     },
     {
+      "id": 323,
+      "page": "https://scorg.tools/ship-information/323/Anvil+HM6+Auxilia",
+      "displayName": "Anvil HM6 Auxilia",
+      "manufacturerCode": "ANVL",
+      "name": "HM6 Auxilia",
+      "manufacturer": "Anvil Aerospace",
+      "views": {
+        "oblique": "https://cdn1.fleetviewer.link/auxilia__iso_l_5ffc27b3554b0c502faf5c05879117fa3c3364a8d4ed874dfc429c2ddb9305ad.png",
+        "top": "https://cdn1.fleetviewer.link/auxilia__top_l_a83b72649c22080e78dd0dca50f79b4bab8d6699da3a895d13c2267b7c212256.png",
+        "side": "https://cdn1.fleetviewer.link/auxilia__profile_l_94c8d2273d42b30a858bf2b2e8e4c5e3dd18e0da9e32f9319721ef67d9c41169.png",
+        "front": "https://cdn1.fleetviewer.link/auxilia__front_l_5fc7a8c6b317ab70a049d92105d78ba20007a50364f723c06e970d295868a2d5.png"
+      },
+      "previews": {
+        "oblique": "https://cdn1.fleetviewer.link/auxilia__iso_s_ed5c56a4e9b51381662394365de074be652ad162bce1f711f121037792346b0b.png",
+        "top": "https://cdn1.fleetviewer.link/auxilia__top_xs_fa77ce4a68b512fbc47a6fbadedbb1a9614239cdc31676770ae06f669cbc4aaf.png",
+        "side": "https://cdn1.fleetviewer.link/auxilia__profile_xs_a878b9ea772fcab766100915611681cbd37da102cc4b9ca2f9e441fbe547a001.png",
+        "front": "https://cdn1.fleetviewer.link/auxilia__front_xs_8e268036795a1821799498217b28f77fb77e71c2f156f64d6942f9abae33a34f.png"
+      },
+      "length": 17,
+      "width": 7,
+      "height": 5.5,
+      "mass": 58816,
+      "hangarSlug": "auxilia",
+      "obliquePixels": [
+        2901,
+        2160
+      ],
+      "obliquePreviewPixels": [
+        1000,
+        745
+      ],
+      "isoToTop": 0.816448
+    },
+    {
+      "id": 324,
+      "page": "https://scorg.tools/ship-information/324/Greycat+MFC",
+      "displayName": "Greycat MFC",
+      "manufacturerCode": "GRIN",
+      "name": "MFC",
+      "manufacturer": "Greycat Industrial",
+      "views": {
+        "oblique": "https://cdn1.fleetviewer.link/mfc__iso_l_5ef7397bb08be6ec2430747a98469313b5c4bf6fb39481a12e519595ed329feb.png",
+        "top": "https://cdn1.fleetviewer.link/mfc__top_l_28d9b1ab268a98b7320a6515bbb7b5d5ff0fe8157ac3586db8bdcc2f46999499.png",
+        "side": "https://cdn1.fleetviewer.link/mfc__profile_l_3940db1547f03c1ced732efce1c9b557ef89dc002ff36befba950e2c2fcb3842.png",
+        "front": "https://cdn1.fleetviewer.link/mfc__front_l_cadecd17c7586677d3d62eb9e00aa125ded0b9fdd97cafe8bdc085c6c952c307.png"
+      },
+      "previews": {
+        "oblique": "https://cdn1.fleetviewer.link/mfc__iso_s_b9c9f08e5feb01e2aba09342f26983ce8bd74acc38a7d40627d8a243285323d7.png",
+        "top": "https://cdn1.fleetviewer.link/mfc__top_xs_15a0663783562fac477e290cc1c7e6dc3a35484aebc0ec2b131548f77f7079ef.png",
+        "side": "https://cdn1.fleetviewer.link/mfc__profile_xs_c516c03cbeae87ac8a8648018cb9b5c0922bd159b282d451c7d27ac3a51a3107.png",
+        "front": "https://cdn1.fleetviewer.link/mfc__front_xs_f004ba70039f524268cc73358d664f41b3a6dfbc9a23189b5c870af44afb0cf2.png"
+      },
+      "length": 7.2,
+      "width": 5.3,
+      "height": 3.9,
+      "mass": 26700,
+      "hangarSlug": "mfc",
+      "obliquePixels": [
+        2548,
+        2160
+      ],
+      "obliquePreviewPixels": [
+        1000,
+        848
+      ],
+      "isoToTop": 0.786517
+    },
+    {
       "id": 325,
       "page": "https://scorg.tools/ship-information/325/RSI+Constellation+Mk+V+Centaurus",
       "displayName": "RSI Constellation Mk V Centaurus",
@@ -9897,6 +9917,74 @@
         1000
       ],
       "isoToTop": 0.542857
+    },
+    {
+      "id": 331,
+      "page": "https://scorg.tools/ship-information/331/Origin+M60",
+      "displayName": "Origin M60",
+      "manufacturerCode": "ORIG",
+      "name": "M60",
+      "manufacturer": "Origin Jumpworks GmbH",
+      "views": {
+        "oblique": "https://cdn1.fleetviewer.link/m60__iso_l_00beaaa6110ecb12b6cde26e7112643bd47abb2c042579c7c44c892443d8ba09.png",
+        "top": "https://cdn1.fleetviewer.link/m60__top_l_4596e5ab9a94e4a7e238e78f3b1730c974442ac9adc7547675a76d06aa03d00d.png",
+        "side": "https://cdn1.fleetviewer.link/m60__profile_l_8a6a071f90f6c97f0ad999523de9de5bdc80780b96fd23adb84d788f8734a51a.png",
+        "front": "https://cdn1.fleetviewer.link/m60__front_l_ed38370c78f86b2fd7740e2322eb35eba5546b633e636fa0c734047cc299e2a1.png"
+      },
+      "previews": {
+        "oblique": "https://cdn1.fleetviewer.link/m60__iso_s_0894a8376cd8d9269658bd8fd69102b0331691db782c8a2d5275e708b0d0985e.png",
+        "top": "https://cdn1.fleetviewer.link/m60__top_xs_8fb98d2cf328a4b8dc1ae58d56c3280fa47d89f4c54f7b9c4ac9cb1e3641c2e5.png",
+        "side": "https://cdn1.fleetviewer.link/m60__profile_xs_9bd81d6f213341dd78c6936a1961c24d76201a8dea3f0292ea1bad56d4fef714.png",
+        "front": "https://cdn1.fleetviewer.link/m60__front_xs_300df6a335e7eb2db762f2ae1c19c1715c7718efac4f70bfdbfcd38605e61651.png"
+      },
+      "length": 12,
+      "width": 11,
+      "height": 3.5,
+      "mass": 9394,
+      "hangarSlug": "m60",
+      "obliquePixels": [
+        3132,
+        2160
+      ],
+      "obliquePreviewPixels": [
+        1000,
+        690
+      ],
+      "isoToTop": 0.902896
+    },
+    {
+      "id": 332,
+      "page": "https://scorg.tools/ship-information/332/MISC+RAPTOR",
+      "displayName": "MISC RAPTOR",
+      "manufacturerCode": "MISC",
+      "name": "RAPTOR",
+      "manufacturer": "Musashi Industrial & Starflight Concern",
+      "views": {
+        "oblique": "https://cdn1.fleetviewer.link/raptor__iso_l_4897be717e68b06a6e4b4e03787cb928e09137a43582860f9f14ad48433b761e.png",
+        "top": "https://cdn1.fleetviewer.link/raptor__top_l_0edbd5bdd17911553424f8c6751e653592c9bc397bd20c0f246e5f61739f4ab2.png",
+        "side": "https://cdn1.fleetviewer.link/raptor__profile_l_f5835601688c27996555b74fb67f8af7a586fa237493511c5cbaf562083645c1.png",
+        "front": "https://cdn1.fleetviewer.link/raptor__front_l_5cc28cdfca64e06b8c38f90a28737149307c4b2e68d092962549a1d86d7473f7.png"
+      },
+      "previews": {
+        "oblique": "https://cdn1.fleetviewer.link/raptor__iso_s_098796de8391bf9c5ffbbcf47ec990374ac72a8c783df990c141831aee14aa91.png",
+        "top": "https://cdn1.fleetviewer.link/raptor__top_xs_83afa2acda49088dd075a4eebe8f48fa17125765b19a12e367db44ffbdf3e6f7.png",
+        "side": "https://cdn1.fleetviewer.link/raptor__profile_xs_c2961d1cd98f7c458ec50288f18f00e8d15a03cf18c4c4b5accf39159ee30651.png",
+        "front": "https://cdn1.fleetviewer.link/raptor__front_xs_46268e95a9ceee3da6fbb48b919a657198f7bdab43261b649d0463ec6180fbf1.png"
+      },
+      "length": 3.5,
+      "width": 2.5,
+      "height": 2.2,
+      "mass": 23500,
+      "hangarSlug": "raptor",
+      "obliquePixels": [
+        2135,
+        2160
+      ],
+      "obliquePreviewPixels": [
+        988,
+        1000
+      ],
+      "isoToTop": 0.810185
     },
     {
       "id": 10002,

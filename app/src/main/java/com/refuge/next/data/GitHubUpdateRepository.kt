@@ -21,7 +21,7 @@ internal data class AppRelease(
 
 internal class GitHubUpdateRepository(context: Context) {
     private val appContext = context.applicationContext
-    private val client = OkHttpClient.Builder()
+    private val client = OkHttpClient.Builder().recordNetwork()
         .connectTimeout(15, TimeUnit.SECONDS)
         .readTimeout(60, TimeUnit.SECONDS)
         .build()

@@ -95,11 +95,12 @@ internal fun StoreProduct.paintIdentity(): PaintIdentity? {
 }
 
 internal fun storeProductCopy(item: StoreProduct, reference: ShipReference?, wiki: TerminalItem?,
-    translate: (String) -> String, chinese: Boolean, wikiPaint: PaintDescription? = null): ProductCopy {
+    translate: (String) -> String, chinese: Boolean, wikiPaint: PaintDescription? = null,
+    translatePassage: (String) -> String = translate): ProductCopy {
     val model = item.singleModel()
     val exactMatrix = reference?.takeIf { shipAlias(it.name) == model }
     val raw = item.sourceCopy().ifBlank { exactMatrix?.description.orEmpty() }
-    val localized = productDescription(raw, translate, chinese)
+    val localized = productDescription(raw, translatePassage, chinese)
     if (localized.isNotEmpty() && (!chinese || han.containsMatchIn(localized))) return ProductCopy(localized)
     val exactWiki = wiki?.takeIf { it.category == TerminalCategory.VEHICLES && shipAlias(it.name) == model }
     if (exactWiki != null) {
@@ -136,7 +137,7 @@ internal fun storeProductCopy(item: StoreProduct, reference: ShipReference?, wik
 /** The title anchors the SKU; the exact public excerpt protects variant terms when RSI changes an offer. */
 internal fun verifiedStoreTranslation(dictionary: JSONObject, item: StoreProduct): String? {
     val row = dictionary.optJSONObject(item.id) ?: return null
-    if (item.title != row.optString("title")) return null
+    if (item.title.trim() != row.optString("title").trim()) return null
     val current = item.sourceCopy()
     if (current.isBlank()) return null
     val normalized = Normalizer.normalize(current, Normalizer.Form.NFC)

@@ -16,7 +16,8 @@ import numpy as np
 from PIL import Image
 from scipy import sparse
 
-from bake_local_ship import OUTPUT
+from bake_local_ship import ROOT
+OUTPUT = ROOT / 'app/src/main/assets/ships'
 
 
 def read_attachments(file):

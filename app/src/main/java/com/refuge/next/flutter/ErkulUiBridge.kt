@@ -232,7 +232,7 @@ internal class ErkulUiBridge(private val data: RefugeData) {
         if (cat.referenceEquipment(detailed) == null) return result
         val wikiSections = detailed.componentWikiSections()
         return result + mapOf(
-            "sections" to (result["sections"] as List<*>) + wikiSections,
+            "sections" to unifiedEquipmentSections((result["sections"] as List<*>) + wikiSections),
             "shopSections" to equipmentPurchaseSections(finderPrices, ref, branch, cat.version, detailed.shops),
         )
     }
@@ -311,6 +311,27 @@ internal fun TerminalItem.componentWikiSections() = terminalSpecificationSection
         if (rows.isEmpty()) emptyList() else listOf(section("Wiki", rows))
     }
 
+internal fun unifiedEquipmentSections(groups: List<*>): List<Map<String,Any>> {
+    val seen=mutableSetOf<String>()
+    return groups.mapNotNull { value ->
+        val group=value as? Map<*,*> ?: return@mapNotNull null
+        val rows=(group["rows"] as? List<*>)?.filterIsInstance<Map<*,*>>().orEmpty()
+            .filter { row ->
+                val label=row["label"]?.toString()?.substringBefore(" (")?.trim().orEmpty()
+                val key=when(label) {
+                    "每发伤害" -> "单发伤害"
+                    "盾容","护盾" -> "护盾容量"
+                    "弹道射程","有效射程" -> "射程"
+                    "护盾恢复" -> "护盾回复"
+                    "制造商" -> "厂商"
+                    else -> label
+                }
+                key.isNotBlank() && seen.add(key)
+            }
+        if (rows.isEmpty()) null else mapOf("title" to group["title"].toString(),"rows" to rows)
+    }
+}
+
 private data class EquipmentQuote(
     val path: String, val shop: String, val location: String?, val price: Double, val attribution: String,
 ) {
@@ -343,15 +364,14 @@ internal fun equipmentPurchaseSections(prices: JSONObject?, ref: String, branch:
         }
     }
     if (branch == "LIVE") for (shop in wiki) {
-        if (!shop.version.contains("LIVE", true) || shop.price <= 0) continue
+        if (!sameEquipmentBuild(shop.version,version) || shop.price <= 0) continue
         val path = listOfNotNull(shop.location, shop.terminal).distinct().joinToString("  ")
         quotes += EquipmentQuote(path, shop.terminal, shop.location, shop.price, "UEX")
     }
-    return quotes.sortedBy { it.price }.groupBy(EquipmentQuote::identity).values
-        .groupBy { listings -> listings.map { it.attribution }.distinct().joinToString(" / ") }
-        .map { (attribution, offers) ->
-            section(attribution, offers.map { rows -> rows.first().let { it.path to it.price.display(" aUEC") } })
-        }
+    if (quotes.isEmpty()) return emptyList()
+    val rows = quotes.groupBy { it.identity().let { key -> key.first to key.second } }.values
+        .map { matches -> matches.first() }.sortedBy { it.price }
+    return listOf(section("购买地点",rows.map { it.path to it.price.display(" aUEC") }))
 }
 
 internal fun erkulComponentRows(item: JSONObject): List<Pair<String, String>> = buildList {

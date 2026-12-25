@@ -26,9 +26,13 @@ ANGLES = [(1.5708, -.05), (-1.5708, -.05), (.84, -.86),
 
 def sources(models, personal):
     if personal:
+        for path in sorted((ROOT/'model_data').glob('*.mesh.gz')):
+            code=path.name.split('.')[0]
+            model=next(m for m in models if m['id']==int(code))
+            yield code,[model],gzip.decompress(path.read_bytes()),None,(path.parent/(code+'.panes')).read_bytes()
         with ZipFile(APK) as apk:
             for name in sorted(apk.namelist()):
-                if not name.startswith('assets/ships/') or not name.endswith(('.mesh','.uvmesh')):
+                if not name.startswith('assets/ships/') or not name.endswith('.uvmesh'):
                     continue
                 model_id = int(Path(name).stem)
                 model = next(m for m in models if m['id'] == model_id)
@@ -51,7 +55,7 @@ def sources(models, personal):
 
 def packed_sources(models):
     """Check the same quantized vertices, normals, occlusion and triangles sent to GLES."""
-    directory = ROOT / 'app/src/main/assets/ships/fleet'
+    directory = ROOT / 'model_data/fleet'
     groups = {}
     for model in models:
         key = hashlib.sha256(model['url'].encode()).hexdigest()[:18]
@@ -69,7 +73,7 @@ def packed_sources(models):
         yield path.stem, groups[path.stem], struct.pack('<I',count) + out.tobytes() + buf[8+count*10:], None, None
 
 
-def render(ctx, prog, fb, size, raw, textures, faces):
+def render(ctx, prog, fb, size, raw, textures, faces, belly=None):
     uploaded = []
     fields = [('pos','<f4',3), ('norm','i1',4), ('color','u1',4)]
     glass = 0
@@ -88,7 +92,14 @@ def render(ctx, prog, fb, size, raw, textures, faces):
         count, = struct.unpack_from('<I',raw)
         start, end = 4, 4 + count*20
     prog['uvSkin'].value = float(bool(textures))
-    prog['layers'].value = (1.,1.,1.) if textures else (0.,0.,0.)
+    if belly and not textures:
+        with Image.open(belly) as image:
+            rgba = image.convert('RGBa')
+            view = ctx.texture(rgba.size,4,rgba.tobytes())
+            view.build_mipmaps()
+            view.use(2)
+            uploaded.append(view)
+    prog['layers'].value = (1.,1.,1.) if textures else (0.,0.,float(bool(belly)))
     assert 3 <= count <= 1580000 and end < len(raw) and (len(raw) - end) % 12 == 0
     verts = np.frombuffer(raw, dtype=fields, count=count, offset=start)
     pts = verts['pos']
@@ -138,8 +149,8 @@ def render(ctx, prog, fb, size, raw, textures, faces):
     ib.release()
     if textures:
         extra.release()
-        for layer in uploaded:
-            layer.release()
+    for layer in uploaded:
+        layer.release()
     vb.release()
     return sheet, dict(triangles=(len(raw) - end)//12,
                        shortNormals=int(np.sum(lengths < .8)))
@@ -175,7 +186,8 @@ def main():
             prog[keyName].value=i
             tex.use(i)
         prog["variant"].value = {"164": 2., "163": 1.}.get(key, 0.)
-        sheet, info = render(ctx, prog, fb, size, raw, textures, faces)
+        belly = ROOT/'app/src/main/assets/ships/underside'/f"{entries[0]['id']}.webp"
+        sheet, info = render(ctx, prog, fb, size, raw, textures, faces, belly if belly.exists() else None)
         file = output / (key + '.png')
         sheet.save(file)
         results.append(dict(key=key, models=[e['name'] for e in entries], **info))

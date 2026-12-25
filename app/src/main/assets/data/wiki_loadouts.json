@@ -56,10 +56,10 @@
       "uex_prices": {
         "purchase": [
           {
-            "terminal_name": "New Deal - Teasa Spaceport - Lorville",
+            "terminal_name": "New Deal Lorville",
             "game_version": "4.10.3-LIVE.13165946",
             "price_buy": 1508220,
-            "date_updated": "2026-11-12T21:56:27+00:00",
+            "date_updated": "2026-12-21T17:33:31+00:00",
             "starmap_location": {
               "uuid": "f1759f46-e3c0-4dc1-94bc-c94488b58913",
               "name": "Lorville",
@@ -273,10 +273,10 @@
       "uex_prices": {
         "purchase": [
           {
-            "terminal_name": "Teach's Ship Shop - Levski",
+            "terminal_name": "Teach's Levski",
             "game_version": "4.10.3-LIVE.13165946",
             "price_buy": 2381400,
-            "date_updated": "2026-12-07T05:30:48+00:00",
+            "date_updated": "2026-12-19T14:56:29+00:00",
             "starmap_location": {
               "uuid": "468d4102-a210-47b5-8bc3-084f791a173c",
               "name": "Levski",
@@ -289,10 +289,10 @@
             }
           },
           {
-            "terminal_name": "New Deal - Teasa Spaceport - Lorville",
+            "terminal_name": "New Deal Lorville",
             "game_version": "4.10.3-LIVE.13165946",
             "price_buy": 2262330,
-            "date_updated": "2026-11-12T21:56:27+00:00",
+            "date_updated": "2026-12-21T17:33:31+00:00",
             "starmap_location": {
               "uuid": "f1759f46-e3c0-4dc1-94bc-c94488b58913",
               "name": "Lorville",
@@ -487,10 +487,10 @@
       "uex_prices": {
         "purchase": [
           {
-            "terminal_name": "Teach's Ship Shop - Levski",
+            "terminal_name": "Teach's Levski",
             "game_version": "4.10.3-LIVE.13165946",
             "price_buy": 1984500,
-            "date_updated": "2026-12-07T05:30:48+00:00",
+            "date_updated": "2026-12-19T14:56:29+00:00",
             "starmap_location": {
               "uuid": "468d4102-a210-47b5-8bc3-084f791a173c",
               "name": "Levski",
@@ -503,10 +503,10 @@
             }
           },
           {
-            "terminal_name": "Astro Armada - Area 18",
+            "terminal_name": "Astro Armada",
             "game_version": "4.10.3-LIVE.13165946",
             "price_buy": 1984500,
-            "date_updated": "2026-11-12T22:22:25+00:00",
+            "date_updated": "2026-12-19T07:49:12+00:00",
             "starmap_location": {
               "uuid": "c6535844-c615-494e-9dc1-c2d0c6e7190a",
               "name": "Area18",
@@ -932,10 +932,10 @@
       "uex_prices": {
         "purchase": [
           {
-            "terminal_name": "Cousin Crow's - Providence Platform - Orison",
+            "terminal_name": "Cousin Crow's Orison",
             "game_version": "4.10.3-LIVE.13165946",
             "price_buy": 169400,
-            "date_updated": "2026-11-29T22:08:09+00:00",
+            "date_updated": "2026-12-22T02:09:15+00:00",
             "starmap_location": {
               "uuid": "567f92d7-d34c-42fa-b57b-f1939d4c5f5b",
               "name": "Orison",
@@ -948,10 +948,10 @@
             }
           },
           {
-            "terminal_name": "Platinum Bay - Baijini Point",
+            "terminal_name": "Platinum Baijini",
             "game_version": "4.10.3-LIVE.13165946",
             "price_buy": 169400,
-            "date_updated": "2026-11-19T05:22:26+00:00",
+            "date_updated": "2026-12-19T07:49:12+00:00",
             "starmap_location": {
               "uuid": "164ca676-83eb-448d-ab0b-1ddde8a9c0bd",
               "name": "Baijini Point",
@@ -964,10 +964,10 @@
             }
           },
           {
-            "terminal_name": "Dumper's Depot - Area 18",
+            "terminal_name": "Dumper's Area 18",
             "game_version": "4.10.3-LIVE.13165946",
             "price_buy": 181140,
-            "date_updated": "2026-08-29T15:47:58+00:00",
+            "date_updated": "2026-12-19T07:49:12+00:00",
             "starmap_location": {
               "uuid": "c6535844-c615-494e-9dc1-c2d0c6e7190a",
               "name": "Area18",
@@ -1108,7 +1108,7 @@
       "uex_prices": {
         "purchase": [
           {
-            "terminal_name": "Platinum Bay - Pyro Gateway (Nyx)",
+            "terminal_name": "Platinum Pyro Gateway (Nyx)",
             "game_version": "4.10.3-LIVE.13165946",
             "price_buy": 120000,
             "date_updated": "2026-12-02T02:08:37+00:00",
@@ -1124,7 +1124,7 @@
             }
           },
           {
-            "terminal_name": "Platinum Bay - Stanton Gateway (Nyx)",
+            "terminal_name": "Platinum Stanton Gateway (Nyx)",
             "game_version": "4.10.3-LIVE.13165946",
             "price_buy": 120000,
             "date_updated": "2026-11-28T01:07:32+00:00",
@@ -1140,10 +1140,10 @@
             }
           },
           {
-            "terminal_name": "Platinum Bay - Nyx Gateway (Pyro)",
+            "terminal_name": "Platinum Nyx Gateway (Pyro)",
             "game_version": "4.10.3-LIVE.13165946",
             "price_buy": 120000,
-            "date_updated": "2026-12-10T21:33:12+00:00",
+            "date_updated": "2026-12-24T18:38:35+00:00",
             "starmap_location": {
               "uuid": "2cc61d92-b7bc-4533-9b97-6a32482a28f1",
               "name": "Nyx Gateway",
@@ -1156,7 +1156,7 @@
             }
           },
           {
-            "terminal_name": "Platinum Bay - Stanton Gateway (Pyro)",
+            "terminal_name": "Platinum Stanton Gateway (Pyro)",
             "game_version": "4.10.3-LIVE.13165946",
             "price_buy": 120000,
             "date_updated": "2026-09-06T20:46:21+00:00",
@@ -1172,7 +1172,87 @@
             }
           },
           {
-            "terminal_name": "Platinum Bay - Port Tressler",
+            "terminal_name": "Platinum Pyro Gateway (Stanton)",
+            "game_version": "4.10.3-LIVE.13165946",
+            "price_buy": 120000,
+            "date_updated": "2026-12-23T00:46:26+00:00",
+            "starmap_location": {
+              "uuid": "59b22155-405f-4785-9f73-d2028b46f5c3",
+              "name": "Pyro Gateway",
+              "slug": "pyro-gateway",
+              "type_name": "Manmade",
+              "parent_name": "Stanton",
+              "star_system_name": "Stanton",
+              "link": "https://api.star-citizen.wiki/api/locations/59b22155-405f-4785-9f73-d2028b46f5c3",
+              "web_url": "https://api.star-citizen.wiki/locations/59b22155-405f-4785-9f73-d2028b46f5c3"
+            }
+          },
+          {
+            "terminal_name": "Platinum CRU-L4",
+            "game_version": "4.10.3-LIVE.13165946",
+            "price_buy": 120000,
+            "date_updated": "2026-12-22T23:36:24+00:00",
+            "starmap_location": {
+              "uuid": "8f23301d-0711-47ec-9efb-76a6d8d1c9e6",
+              "name": "CRU-L4 Shallow Fields Station",
+              "slug": "cru-l4-shallow-fields-station",
+              "type_name": "Manmade_VisibleOnInteraction",
+              "parent_name": "Stanton",
+              "star_system_name": "Stanton",
+              "link": "https://api.star-citizen.wiki/api/locations/8f23301d-0711-47ec-9efb-76a6d8d1c9e6",
+              "web_url": "https://api.star-citizen.wiki/locations/8f23301d-0711-47ec-9efb-76a6d8d1c9e6"
+            }
+          },
+          {
+            "terminal_name": "Platinum CRU-L1",
+            "game_version": "4.10.3-LIVE.13165946",
+            "price_buy": 120000,
+            "date_updated": "2026-12-22T22:46:40+00:00",
+            "starmap_location": {
+              "uuid": "75e777cf-a055-4bc3-8ca7-602eb38be4f3",
+              "name": "CRU-L1 Ambitious Dream Station",
+              "slug": "cru-l1-ambitious-dream-station",
+              "type_name": "Manmade_VisibleOnInteraction",
+              "parent_name": "Stanton",
+              "star_system_name": "Stanton",
+              "link": "https://api.star-citizen.wiki/api/locations/75e777cf-a055-4bc3-8ca7-602eb38be4f3",
+              "web_url": "https://api.star-citizen.wiki/locations/75e777cf-a055-4bc3-8ca7-602eb38be4f3"
+            }
+          },
+          {
+            "terminal_name": "Platinum Nyx Gateway (Stanton)",
+            "game_version": "4.10.3-LIVE.13165946",
+            "price_buy": 120000,
+            "date_updated": "2026-12-21T00:19:20+00:00",
+            "starmap_location": {
+              "uuid": "e1501a68-09e5-472e-93a4-01efcde8c8f8",
+              "name": "Nyx Gateway",
+              "slug": "nyx-gateway-2",
+              "type_name": "Manmade",
+              "parent_name": "Stanton",
+              "star_system_name": "Stanton",
+              "link": "https://api.star-citizen.wiki/api/locations/e1501a68-09e5-472e-93a4-01efcde8c8f8",
+              "web_url": "https://api.star-citizen.wiki/locations/e1501a68-09e5-472e-93a4-01efcde8c8f8"
+            }
+          },
+          {
+            "terminal_name": "Omega New Babbage",
+            "game_version": "4.10.3-LIVE.13165946",
+            "price_buy": 120000,
+            "date_updated": "2026-12-19T07:49:12+00:00",
+            "starmap_location": {
+              "uuid": "122e8057-831d-4517-a23b-0eb8382b90a2",
+              "name": "New Babbage",
+              "slug": "new-babbage",
+              "type_name": "LandingZone",
+              "parent_name": "microTech",
+              "star_system_name": "Stanton",
+              "link": "https://api.star-citizen.wiki/api/locations/122e8057-831d-4517-a23b-0eb8382b90a2",
+              "web_url": "https://api.star-citizen.wiki/locations/122e8057-831d-4517-a23b-0eb8382b90a2"
+            }
+          },
+          {
+            "terminal_name": "Platinum Tressler",
             "game_version": "4.10.3-LIVE.13165946",
             "price_buy": 120000,
             "date_updated": "2026-12-09T02:41:48+00:00",
@@ -1188,7 +1268,7 @@
             }
           },
           {
-            "terminal_name": "Platinum Bay - Terra Gateway (Stanton)",
+            "terminal_name": "Platinum Bay Terra (Stanton)",
             "game_version": "4.10.3-LIVE.13165946",
             "price_buy": 120000,
             "date_updated": "2026-12-04T00:42:14+00:00",
@@ -1204,55 +1284,7 @@
             }
           },
           {
-            "terminal_name": "Platinum Bay - Pyro Gateway (Stanton)",
-            "game_version": "4.10.3-LIVE.13165946",
-            "price_buy": 120000,
-            "date_updated": "2026-12-02T03:46:38+00:00",
-            "starmap_location": {
-              "uuid": "59b22155-405f-4785-9f73-d2028b46f5c3",
-              "name": "Pyro Gateway",
-              "slug": "pyro-gateway",
-              "type_name": "Manmade",
-              "parent_name": "Stanton",
-              "star_system_name": "Stanton",
-              "link": "https://api.star-citizen.wiki/api/locations/59b22155-405f-4785-9f73-d2028b46f5c3",
-              "web_url": "https://api.star-citizen.wiki/locations/59b22155-405f-4785-9f73-d2028b46f5c3"
-            }
-          },
-          {
-            "terminal_name": "Platinum Bay - CRU-L4",
-            "game_version": "4.10.3-LIVE.13165946",
-            "price_buy": 120000,
-            "date_updated": "2026-11-30T04:52:10+00:00",
-            "starmap_location": {
-              "uuid": "8f23301d-0711-47ec-9efb-76a6d8d1c9e6",
-              "name": "CRU-L4 Shallow Fields Station",
-              "slug": "cru-l4-shallow-fields-station",
-              "type_name": "Manmade_VisibleOnInteraction",
-              "parent_name": "Stanton",
-              "star_system_name": "Stanton",
-              "link": "https://api.star-citizen.wiki/api/locations/8f23301d-0711-47ec-9efb-76a6d8d1c9e6",
-              "web_url": "https://api.star-citizen.wiki/locations/8f23301d-0711-47ec-9efb-76a6d8d1c9e6"
-            }
-          },
-          {
-            "terminal_name": "Platinum Bay - CRU-L1",
-            "game_version": "4.10.3-LIVE.13165946",
-            "price_buy": 120000,
-            "date_updated": "2026-11-29T23:51:13+00:00",
-            "starmap_location": {
-              "uuid": "75e777cf-a055-4bc3-8ca7-602eb38be4f3",
-              "name": "CRU-L1 Ambitious Dream Station",
-              "slug": "cru-l1-ambitious-dream-station",
-              "type_name": "Manmade_VisibleOnInteraction",
-              "parent_name": "Stanton",
-              "star_system_name": "Stanton",
-              "link": "https://api.star-citizen.wiki/api/locations/75e777cf-a055-4bc3-8ca7-602eb38be4f3",
-              "web_url": "https://api.star-citizen.wiki/locations/75e777cf-a055-4bc3-8ca7-602eb38be4f3"
-            }
-          },
-          {
-            "terminal_name": "Platinum Bay - HUR-L2",
+            "terminal_name": "Platinum HUR-L2",
             "game_version": "4.10.3-LIVE.13165946",
             "price_buy": 120000,
             "date_updated": "2026-11-19T09:15:45+00:00",
@@ -1265,38 +1297,6 @@
               "star_system_name": "Stanton",
               "link": "https://api.star-citizen.wiki/api/locations/81e3150a-9c12-4715-85d4-afd6da69b8f0",
               "web_url": "https://api.star-citizen.wiki/locations/81e3150a-9c12-4715-85d4-afd6da69b8f0"
-            }
-          },
-          {
-            "terminal_name": "Platinum Bay - Nyx Gateway (Stanton)",
-            "game_version": "4.10.3-LIVE.13165946",
-            "price_buy": 120000,
-            "date_updated": "2026-11-18T16:27:23+00:00",
-            "starmap_location": {
-              "uuid": "e1501a68-09e5-472e-93a4-01efcde8c8f8",
-              "name": "Nyx Gateway",
-              "slug": "nyx-gateway-2",
-              "type_name": "Manmade",
-              "parent_name": "Stanton",
-              "star_system_name": "Stanton",
-              "link": "https://api.star-citizen.wiki/api/locations/e1501a68-09e5-472e-93a4-01efcde8c8f8",
-              "web_url": "https://api.star-citizen.wiki/locations/e1501a68-09e5-472e-93a4-01efcde8c8f8"
-            }
-          },
-          {
-            "terminal_name": "Omega Pro - New Babbage",
-            "game_version": "4.10.3-LIVE.13165946",
-            "price_buy": 120000,
-            "date_updated": "2026-11-18T08:53:40+00:00",
-            "starmap_location": {
-              "uuid": "122e8057-831d-4517-a23b-0eb8382b90a2",
-              "name": "New Babbage",
-              "slug": "new-babbage",
-              "type_name": "LandingZone",
-              "parent_name": "microTech",
-              "star_system_name": "Stanton",
-              "link": "https://api.star-citizen.wiki/api/locations/122e8057-831d-4517-a23b-0eb8382b90a2",
-              "web_url": "https://api.star-citizen.wiki/locations/122e8057-831d-4517-a23b-0eb8382b90a2"
             }
           }
         ]
@@ -1356,10 +1356,10 @@
       "uex_prices": {
         "purchase": [
           {
-            "terminal_name": "Platinum Bay - CRU-L4",
+            "terminal_name": "Platinum CRU-L4",
             "game_version": "4.10.3-LIVE.13165946",
             "price_buy": 88000,
-            "date_updated": "2026-11-30T04:51:15+00:00",
+            "date_updated": "2026-12-22T23:36:25+00:00",
             "starmap_location": {
               "uuid": "8f23301d-0711-47ec-9efb-76a6d8d1c9e6",
               "name": "CRU-L4 Shallow Fields Station",
@@ -1372,7 +1372,7 @@
             }
           },
           {
-            "terminal_name": "Dumper's Depot - GrimHEX",
+            "terminal_name": "Dumper's GrimHEX",
             "game_version": "4.10.3-LIVE.13165946",
             "price_buy": 88000,
             "date_updated": "2026-09-03T16:12:10+00:00",
@@ -1418,26 +1418,10 @@
       "uex_prices": {
         "purchase": [
           {
-            "terminal_name": "CenterMass - New Babbage",
+            "terminal_name": "CenterMass Area 18",
             "game_version": "4.10.3-LIVE.13165946",
             "price_buy": 183809,
-            "date_updated": "2026-11-08T23:46:23+00:00",
-            "starmap_location": {
-              "uuid": "122e8057-831d-4517-a23b-0eb8382b90a2",
-              "name": "New Babbage",
-              "slug": "new-babbage",
-              "type_name": "LandingZone",
-              "parent_name": "microTech",
-              "star_system_name": "Stanton",
-              "link": "https://api.star-citizen.wiki/api/locations/122e8057-831d-4517-a23b-0eb8382b90a2",
-              "web_url": "https://api.star-citizen.wiki/locations/122e8057-831d-4517-a23b-0eb8382b90a2"
-            }
-          },
-          {
-            "terminal_name": "CenterMass - IO North Tower - Area 18",
-            "game_version": "4.10.3-LIVE.13165946",
-            "price_buy": 183809,
-            "date_updated": "2026-08-29T19:30:06+00:00",
+            "date_updated": "2026-12-19T07:49:12+00:00",
             "starmap_location": {
               "uuid": "c6535844-c615-494e-9dc1-c2d0c6e7190a",
               "name": "Area18",
@@ -1447,6 +1431,22 @@
               "star_system_name": "Stanton",
               "link": "https://api.star-citizen.wiki/api/locations/c6535844-c615-494e-9dc1-c2d0c6e7190a",
               "web_url": "https://api.star-citizen.wiki/locations/c6535844-c615-494e-9dc1-c2d0c6e7190a"
+            }
+          },
+          {
+            "terminal_name": "CenterMass New Babbage",
+            "game_version": "4.10.3-LIVE.13165946",
+            "price_buy": 183809,
+            "date_updated": "2026-12-19T07:49:12+00:00",
+            "starmap_location": {
+              "uuid": "122e8057-831d-4517-a23b-0eb8382b90a2",
+              "name": "New Babbage",
+              "slug": "new-babbage",
+              "type_name": "LandingZone",
+              "parent_name": "microTech",
+              "star_system_name": "Stanton",
+              "link": "https://api.star-citizen.wiki/api/locations/122e8057-831d-4517-a23b-0eb8382b90a2",
+              "web_url": "https://api.star-citizen.wiki/locations/122e8057-831d-4517-a23b-0eb8382b90a2"
             }
           }
         ]
@@ -1508,10 +1508,10 @@
       "uex_prices": {
         "purchase": [
           {
-            "terminal_name": "Platinum Bay - HUR-L5",
+            "terminal_name": "Platinum HUR-L5",
             "game_version": "4.10.3-LIVE.13165946",
             "price_buy": 19998,
-            "date_updated": "2026-09-19T00:23:48+00:00",
+            "date_updated": "2026-12-20T10:53:33+00:00",
             "starmap_location": {
               "uuid": "8e83f4da-c85d-4f00-b98d-bc734a07c5d4",
               "name": "HUR-L5 High Course Station",
@@ -1524,7 +1524,23 @@
             }
           },
           {
-            "terminal_name": "Dumper's Depot - GrimHEX",
+            "terminal_name": "Dumper's Area 18",
+            "game_version": "4.10.3-LIVE.13165946",
+            "price_buy": 18701,
+            "date_updated": "2026-12-19T07:49:12+00:00",
+            "starmap_location": {
+              "uuid": "c6535844-c615-494e-9dc1-c2d0c6e7190a",
+              "name": "Area18",
+              "slug": "area18",
+              "type_name": "LandingZone",
+              "parent_name": "ArcCorp",
+              "star_system_name": "Stanton",
+              "link": "https://api.star-citizen.wiki/api/locations/c6535844-c615-494e-9dc1-c2d0c6e7190a",
+              "web_url": "https://api.star-citizen.wiki/locations/c6535844-c615-494e-9dc1-c2d0c6e7190a"
+            }
+          },
+          {
+            "terminal_name": "Dumper's GrimHEX",
             "game_version": "4.10.3-LIVE.13165946",
             "price_buy": 22051,
             "date_updated": "2026-09-03T16:12:10+00:00",
@@ -1537,22 +1553,6 @@
               "star_system_name": "Stanton",
               "link": "https://api.star-citizen.wiki/api/locations/8cda0b9b-22a8-43fe-ac33-df7a1ba9434d",
               "web_url": "https://api.star-citizen.wiki/locations/8cda0b9b-22a8-43fe-ac33-df7a1ba9434d"
-            }
-          },
-          {
-            "terminal_name": "Dumper's Depot - Area 18",
-            "game_version": "4.10.3-LIVE.13165946",
-            "price_buy": 18701,
-            "date_updated": "2026-08-29T15:47:58+00:00",
-            "starmap_location": {
-              "uuid": "c6535844-c615-494e-9dc1-c2d0c6e7190a",
-              "name": "Area18",
-              "slug": "area18",
-              "type_name": "LandingZone",
-              "parent_name": "ArcCorp",
-              "star_system_name": "Stanton",
-              "link": "https://api.star-citizen.wiki/api/locations/c6535844-c615-494e-9dc1-c2d0c6e7190a",
-              "web_url": "https://api.star-citizen.wiki/locations/c6535844-c615-494e-9dc1-c2d0c6e7190a"
             }
           }
         ]
@@ -1640,7 +1640,23 @@
       "uex_prices": {
         "purchase": [
           {
-            "terminal_name": "Platinum Bay - ARC-L1",
+            "terminal_name": "Dumper's Area 18",
+            "game_version": "4.10.3-LIVE.13165946",
+            "price_buy": 62489,
+            "date_updated": "2026-12-19T07:49:12+00:00",
+            "starmap_location": {
+              "uuid": "c6535844-c615-494e-9dc1-c2d0c6e7190a",
+              "name": "Area18",
+              "slug": "area18",
+              "type_name": "LandingZone",
+              "parent_name": "ArcCorp",
+              "star_system_name": "Stanton",
+              "link": "https://api.star-citizen.wiki/api/locations/c6535844-c615-494e-9dc1-c2d0c6e7190a",
+              "web_url": "https://api.star-citizen.wiki/locations/c6535844-c615-494e-9dc1-c2d0c6e7190a"
+            }
+          },
+          {
+            "terminal_name": "Platinum ARC-L1",
             "game_version": "4.10.3-LIVE.13165946",
             "price_buy": 62210,
             "date_updated": "2026-12-01T03:49:45+00:00",
@@ -1656,7 +1672,7 @@
             }
           },
           {
-            "terminal_name": "Dumper's Depot - GrimHEX",
+            "terminal_name": "Dumper's GrimHEX",
             "game_version": "4.10.3-LIVE.13165946",
             "price_buy": 60000,
             "date_updated": "2026-09-03T16:15:06+00:00",
@@ -1669,22 +1685,6 @@
               "star_system_name": "Stanton",
               "link": "https://api.star-citizen.wiki/api/locations/8cda0b9b-22a8-43fe-ac33-df7a1ba9434d",
               "web_url": "https://api.star-citizen.wiki/locations/8cda0b9b-22a8-43fe-ac33-df7a1ba9434d"
-            }
-          },
-          {
-            "terminal_name": "Dumper's Depot - Area 18",
-            "game_version": "4.10.3-LIVE.13165946",
-            "price_buy": 62489,
-            "date_updated": "2026-08-29T15:49:54+00:00",
-            "starmap_location": {
-              "uuid": "c6535844-c615-494e-9dc1-c2d0c6e7190a",
-              "name": "Area18",
-              "slug": "area18",
-              "type_name": "LandingZone",
-              "parent_name": "ArcCorp",
-              "star_system_name": "Stanton",
-              "link": "https://api.star-citizen.wiki/api/locations/c6535844-c615-494e-9dc1-c2d0c6e7190a",
-              "web_url": "https://api.star-citizen.wiki/locations/c6535844-c615-494e-9dc1-c2d0c6e7190a"
             }
           }
         ]
@@ -1789,26 +1789,10 @@
       "uex_prices": {
         "purchase": [
           {
-            "terminal_name": "Platinum Bay - ARC-L1",
+            "terminal_name": "Cousin Crow's Orison",
             "game_version": "4.10.3-LIVE.13165946",
             "price_buy": 30000,
-            "date_updated": "2026-12-01T03:49:45+00:00",
-            "starmap_location": {
-              "uuid": "59485d8c-7947-4e00-871c-d35f6451aab8",
-              "name": "ARC-L1 Wide Forest Station",
-              "slug": "arc-l1-wide-forest-station",
-              "type_name": "Manmade_VisibleOnInteraction",
-              "parent_name": "Stanton",
-              "star_system_name": "Stanton",
-              "link": "https://api.star-citizen.wiki/api/locations/59485d8c-7947-4e00-871c-d35f6451aab8",
-              "web_url": "https://api.star-citizen.wiki/locations/59485d8c-7947-4e00-871c-d35f6451aab8"
-            }
-          },
-          {
-            "terminal_name": "Cousin Crow's - Providence Platform - Orison",
-            "game_version": "4.10.3-LIVE.13165946",
-            "price_buy": 30000,
-            "date_updated": "2026-11-29T22:08:08+00:00",
+            "date_updated": "2026-12-22T02:09:15+00:00",
             "starmap_location": {
               "uuid": "567f92d7-d34c-42fa-b57b-f1939d4c5f5b",
               "name": "Orison",
@@ -1821,10 +1805,26 @@
             }
           },
           {
-            "terminal_name": "Platinum Bay - Baijini Point",
+            "terminal_name": "Dumper's Area 18",
             "game_version": "4.10.3-LIVE.13165946",
             "price_buy": 30000,
-            "date_updated": "2026-11-19T05:22:22+00:00",
+            "date_updated": "2026-12-19T07:49:12+00:00",
+            "starmap_location": {
+              "uuid": "c6535844-c615-494e-9dc1-c2d0c6e7190a",
+              "name": "Area18",
+              "slug": "area18",
+              "type_name": "LandingZone",
+              "parent_name": "ArcCorp",
+              "star_system_name": "Stanton",
+              "link": "https://api.star-citizen.wiki/api/locations/c6535844-c615-494e-9dc1-c2d0c6e7190a",
+              "web_url": "https://api.star-citizen.wiki/locations/c6535844-c615-494e-9dc1-c2d0c6e7190a"
+            }
+          },
+          {
+            "terminal_name": "Platinum Baijini",
+            "game_version": "4.10.3-LIVE.13165946",
+            "price_buy": 30000,
+            "date_updated": "2026-12-19T07:49:12+00:00",
             "starmap_location": {
               "uuid": "164ca676-83eb-448d-ab0b-1ddde8a9c0bd",
               "name": "Baijini Point",
@@ -1837,19 +1837,19 @@
             }
           },
           {
-            "terminal_name": "Dumper's Depot - Area 18",
+            "terminal_name": "Platinum ARC-L1",
             "game_version": "4.10.3-LIVE.13165946",
             "price_buy": 30000,
-            "date_updated": "2026-08-29T15:49:54+00:00",
+            "date_updated": "2026-12-01T03:49:45+00:00",
             "starmap_location": {
-              "uuid": "c6535844-c615-494e-9dc1-c2d0c6e7190a",
-              "name": "Area18",
-              "slug": "area18",
-              "type_name": "LandingZone",
-              "parent_name": "ArcCorp",
+              "uuid": "59485d8c-7947-4e00-871c-d35f6451aab8",
+              "name": "ARC-L1 Wide Forest Station",
+              "slug": "arc-l1-wide-forest-station",
+              "type_name": "Manmade_VisibleOnInteraction",
+              "parent_name": "Stanton",
               "star_system_name": "Stanton",
-              "link": "https://api.star-citizen.wiki/api/locations/c6535844-c615-494e-9dc1-c2d0c6e7190a",
-              "web_url": "https://api.star-citizen.wiki/locations/c6535844-c615-494e-9dc1-c2d0c6e7190a"
+              "link": "https://api.star-citizen.wiki/api/locations/59485d8c-7947-4e00-871c-d35f6451aab8",
+              "web_url": "https://api.star-citizen.wiki/locations/59485d8c-7947-4e00-871c-d35f6451aab8"
             }
           }
         ]
@@ -1909,10 +1909,10 @@
       "uex_prices": {
         "purchase": [
           {
-            "terminal_name": "Teach's Item Shop - Levski",
+            "terminal_name": "Teach's Levski",
             "game_version": "4.10.3-LIVE.13165946",
             "price_buy": 122805,
-            "date_updated": "2026-12-07T05:31:20+00:00",
+            "date_updated": "2026-12-19T15:04:24+00:00",
             "starmap_location": {
               "uuid": "468d4102-a210-47b5-8bc3-084f791a173c",
               "name": "Levski",
@@ -1925,26 +1925,10 @@
             }
           },
           {
-            "terminal_name": "Ship Parts - Checkmate",
+            "terminal_name": "Ship Parts Dudley",
             "game_version": "4.10.3-LIVE.13165946",
             "price_buy": 122805,
-            "date_updated": "2026-12-09T21:37:14+00:00",
-            "starmap_location": {
-              "uuid": "07463f54-4ecd-4323-8a28-fb65b8a4ebca",
-              "name": "Checkmate",
-              "slug": "checkmate",
-              "type_name": "Manmade_VisibleOnInteraction",
-              "parent_name": "Pyro",
-              "star_system_name": "Pyro",
-              "link": "https://api.star-citizen.wiki/api/locations/07463f54-4ecd-4323-8a28-fb65b8a4ebca",
-              "web_url": "https://api.star-citizen.wiki/locations/07463f54-4ecd-4323-8a28-fb65b8a4ebca"
-            }
-          },
-          {
-            "terminal_name": "Ship Parts - Dudley & Daughters",
-            "game_version": "4.10.3-LIVE.13165946",
-            "price_buy": 122805,
-            "date_updated": "2026-11-20T12:04:46+00:00",
+            "date_updated": "2026-12-24T15:35:19+00:00",
             "starmap_location": {
               "uuid": "a88ae72e-15e9-43da-8a20-c14cc851d2da",
               "name": "Dudley & Daughters",
@@ -1957,7 +1941,103 @@
             }
           },
           {
-            "terminal_name": "Ship Parts - Rod's Fuel 'N Supplies",
+            "terminal_name": "Ship Parts Rat's Nest",
+            "game_version": "4.10.3-LIVE.13165946",
+            "price_buy": 122805,
+            "date_updated": "2026-12-24T13:38:59+00:00",
+            "starmap_location": {
+              "uuid": "5e241629-e58f-4c15-b938-acc2cc287cd4",
+              "name": "Rat's Nest",
+              "slug": "rats-nest",
+              "type_name": "Manmade_VisibleOnInteraction",
+              "parent_name": "Pyro",
+              "star_system_name": "Pyro",
+              "link": "https://api.star-citizen.wiki/api/locations/5e241629-e58f-4c15-b938-acc2cc287cd4",
+              "web_url": "https://api.star-citizen.wiki/locations/5e241629-e58f-4c15-b938-acc2cc287cd4"
+            }
+          },
+          {
+            "terminal_name": "Ship Parts Orbituary",
+            "game_version": "4.10.3-LIVE.13165946",
+            "price_buy": 122805,
+            "date_updated": "2026-12-23T00:12:47+00:00",
+            "starmap_location": {
+              "uuid": "28e220ba-ba74-42eb-bae5-382475eba65d",
+              "name": "Orbituary",
+              "slug": "orbituary",
+              "type_name": "Manmade",
+              "parent_name": "Bloom",
+              "star_system_name": "Pyro",
+              "link": "https://api.star-citizen.wiki/api/locations/28e220ba-ba74-42eb-bae5-382475eba65d",
+              "web_url": "https://api.star-citizen.wiki/locations/28e220ba-ba74-42eb-bae5-382475eba65d"
+            }
+          },
+          {
+            "terminal_name": "Ship Parts Starlight",
+            "game_version": "4.10.3-LIVE.13165946",
+            "price_buy": 122805,
+            "date_updated": "2026-12-22T13:23:18+00:00",
+            "starmap_location": {
+              "uuid": "a8b1ec44-6287-4687-9a56-476663db591a",
+              "name": "Starlight Service Station",
+              "slug": "starlight-service-station",
+              "type_name": "Manmade_VisibleOnInteraction",
+              "parent_name": "Pyro",
+              "star_system_name": "Pyro",
+              "link": "https://api.star-citizen.wiki/api/locations/a8b1ec44-6287-4687-9a56-476663db591a",
+              "web_url": "https://api.star-citizen.wiki/locations/a8b1ec44-6287-4687-9a56-476663db591a"
+            }
+          },
+          {
+            "terminal_name": "Ship Parts Ruin",
+            "game_version": "4.10.3-LIVE.13165946",
+            "price_buy": 122805,
+            "date_updated": "2026-12-21T18:28:23+00:00",
+            "starmap_location": {
+              "uuid": "1c585a2e-73c4-4bc5-8922-e0b434b8c8ea",
+              "name": "Ruin Station",
+              "slug": "ruin-station",
+              "type_name": "Manmade",
+              "parent_name": "Terminus",
+              "star_system_name": "Pyro",
+              "link": "https://api.star-citizen.wiki/api/locations/1c585a2e-73c4-4bc5-8922-e0b434b8c8ea",
+              "web_url": "https://api.star-citizen.wiki/locations/1c585a2e-73c4-4bc5-8922-e0b434b8c8ea"
+            }
+          },
+          {
+            "terminal_name": "Ship Parts Gaslight",
+            "game_version": "4.10.3-LIVE.13165946",
+            "price_buy": 122805,
+            "date_updated": "2026-12-19T23:25:50+00:00",
+            "starmap_location": {
+              "uuid": "beaadc7f-9f3c-4a2d-8dd6-f56d57de1c60",
+              "name": "Gaslight",
+              "slug": "gaslight",
+              "type_name": "Manmade_VisibleOnInteraction",
+              "parent_name": "Pyro",
+              "star_system_name": "Pyro",
+              "link": "https://api.star-citizen.wiki/api/locations/beaadc7f-9f3c-4a2d-8dd6-f56d57de1c60",
+              "web_url": "https://api.star-citizen.wiki/locations/beaadc7f-9f3c-4a2d-8dd6-f56d57de1c60"
+            }
+          },
+          {
+            "terminal_name": "Ship Parts Checkmate",
+            "game_version": "4.10.3-LIVE.13165946",
+            "price_buy": 122805,
+            "date_updated": "2026-12-17T17:04:31+00:00",
+            "starmap_location": {
+              "uuid": "07463f54-4ecd-4323-8a28-fb65b8a4ebca",
+              "name": "Checkmate",
+              "slug": "checkmate",
+              "type_name": "Manmade_VisibleOnInteraction",
+              "parent_name": "Pyro",
+              "star_system_name": "Pyro",
+              "link": "https://api.star-citizen.wiki/api/locations/07463f54-4ecd-4323-8a28-fb65b8a4ebca",
+              "web_url": "https://api.star-citizen.wiki/locations/07463f54-4ecd-4323-8a28-fb65b8a4ebca"
+            }
+          },
+          {
+            "terminal_name": "Ship Parts Rod's Fuel",
             "game_version": "4.10.3-LIVE.13165946",
             "price_buy": 122805,
             "date_updated": "2026-10-15T21:17:39+00:00",
@@ -1973,39 +2053,7 @@
             }
           },
           {
-            "terminal_name": "Ship Parts - Ruin Station",
-            "game_version": "4.10.3-LIVE.13165946",
-            "price_buy": 122805,
-            "date_updated": "2026-10-13T06:20:38+00:00",
-            "starmap_location": {
-              "uuid": "1c585a2e-73c4-4bc5-8922-e0b434b8c8ea",
-              "name": "Ruin Station",
-              "slug": "ruin-station",
-              "type_name": "Manmade",
-              "parent_name": "Terminus",
-              "star_system_name": "Pyro",
-              "link": "https://api.star-citizen.wiki/api/locations/1c585a2e-73c4-4bc5-8922-e0b434b8c8ea",
-              "web_url": "https://api.star-citizen.wiki/locations/1c585a2e-73c4-4bc5-8922-e0b434b8c8ea"
-            }
-          },
-          {
-            "terminal_name": "Ship Parts - Rat's Nest",
-            "game_version": "4.10.3-LIVE.13165946",
-            "price_buy": 122805,
-            "date_updated": "2026-08-31T11:38:46+00:00",
-            "starmap_location": {
-              "uuid": "5e241629-e58f-4c15-b938-acc2cc287cd4",
-              "name": "Rat's Nest",
-              "slug": "rats-nest",
-              "type_name": "Manmade_VisibleOnInteraction",
-              "parent_name": "Pyro",
-              "star_system_name": "Pyro",
-              "link": "https://api.star-citizen.wiki/api/locations/5e241629-e58f-4c15-b938-acc2cc287cd4",
-              "web_url": "https://api.star-citizen.wiki/locations/5e241629-e58f-4c15-b938-acc2cc287cd4"
-            }
-          },
-          {
-            "terminal_name": "Ship Parts - Endgame",
+            "terminal_name": "Ship Parts Endgame",
             "game_version": "4.10.3-LIVE.13165946",
             "price_buy": 122805,
             "date_updated": "2026-08-31T02:30:54+00:00",
@@ -2021,7 +2069,7 @@
             }
           },
           {
-            "terminal_name": "Ship Parts - Megumi Refueling",
+            "terminal_name": "Ship Parts Megumi",
             "game_version": "4.10.3-LIVE.13165946",
             "price_buy": 122805,
             "date_updated": "2026-08-31T00:12:37+00:00",
@@ -2037,39 +2085,7 @@
             }
           },
           {
-            "terminal_name": "Ship Parts - Starlight Service",
-            "game_version": "4.10.3-LIVE.13165946",
-            "price_buy": 122805,
-            "date_updated": "2026-08-30T16:33:14+00:00",
-            "starmap_location": {
-              "uuid": "a8b1ec44-6287-4687-9a56-476663db591a",
-              "name": "Starlight Service Station",
-              "slug": "starlight-service-station",
-              "type_name": "Manmade_VisibleOnInteraction",
-              "parent_name": "Pyro",
-              "star_system_name": "Pyro",
-              "link": "https://api.star-citizen.wiki/api/locations/a8b1ec44-6287-4687-9a56-476663db591a",
-              "web_url": "https://api.star-citizen.wiki/locations/a8b1ec44-6287-4687-9a56-476663db591a"
-            }
-          },
-          {
-            "terminal_name": "Ship Parts - Gaslight",
-            "game_version": "4.10.3-LIVE.13165946",
-            "price_buy": 122805,
-            "date_updated": "2026-08-29T20:47:14+00:00",
-            "starmap_location": {
-              "uuid": "beaadc7f-9f3c-4a2d-8dd6-f56d57de1c60",
-              "name": "Gaslight",
-              "slug": "gaslight",
-              "type_name": "Manmade_VisibleOnInteraction",
-              "parent_name": "Pyro",
-              "star_system_name": "Pyro",
-              "link": "https://api.star-citizen.wiki/api/locations/beaadc7f-9f3c-4a2d-8dd6-f56d57de1c60",
-              "web_url": "https://api.star-citizen.wiki/locations/beaadc7f-9f3c-4a2d-8dd6-f56d57de1c60"
-            }
-          },
-          {
-            "terminal_name": "Ship Parts - Patch City",
+            "terminal_name": "Ship Parts Patch City",
             "game_version": "4.10.3-LIVE.13165946",
             "price_buy": 122805,
             "date_updated": "2026-08-28T14:37:15+00:00",
@@ -2085,23 +2101,7 @@
             }
           },
           {
-            "terminal_name": "Ship Parts - Orbituary",
-            "game_version": "4.10.3-LIVE.13165946",
-            "price_buy": 122805,
-            "date_updated": "2026-08-27T08:08:33+00:00",
-            "starmap_location": {
-              "uuid": "28e220ba-ba74-42eb-bae5-382475eba65d",
-              "name": "Orbituary",
-              "slug": "orbituary",
-              "type_name": "Manmade",
-              "parent_name": "Bloom",
-              "star_system_name": "Pyro",
-              "link": "https://api.star-citizen.wiki/api/locations/28e220ba-ba74-42eb-bae5-382475eba65d",
-              "web_url": "https://api.star-citizen.wiki/locations/28e220ba-ba74-42eb-bae5-382475eba65d"
-            }
-          },
-          {
-            "terminal_name": "Hurston Dynamics Showcase - Lorville",
+            "terminal_name": "Hurston Dynamics Showcase",
             "game_version": "4.10.3-LIVE.13165946",
             "price_buy": 116665,
             "date_updated": "2026-09-02T01:54:14+00:00",
@@ -2177,10 +2177,10 @@
       "uex_prices": {
         "purchase": [
           {
-            "terminal_name": "Platinum Bay - CRU-L4",
+            "terminal_name": "Platinum CRU-L4",
             "game_version": "4.10.3-LIVE.13165946",
             "price_buy": 4000,
-            "date_updated": "2026-11-30T04:50:45+00:00",
+            "date_updated": "2026-12-22T23:36:24+00:00",
             "starmap_location": {
               "uuid": "8f23301d-0711-47ec-9efb-76a6d8d1c9e6",
               "name": "CRU-L4 Shallow Fields Station",
@@ -2193,26 +2193,10 @@
             }
           },
           {
-            "terminal_name": "Platinum Bay - HUR-L3",
-            "game_version": "4.10.3-LIVE.13165946",
-            "price_buy": 3953,
-            "date_updated": "2026-09-30T16:27:32+00:00",
-            "starmap_location": {
-              "uuid": "de5f2d1d-78e5-4273-8028-c06690c03685",
-              "name": "HUR-L3 Thundering Express Station",
-              "slug": "hur-l3-thundering-express-station",
-              "type_name": "Manmade_VisibleOnInteraction",
-              "parent_name": "Stanton",
-              "star_system_name": "Stanton",
-              "link": "https://api.star-citizen.wiki/api/locations/de5f2d1d-78e5-4273-8028-c06690c03685",
-              "web_url": "https://api.star-citizen.wiki/locations/de5f2d1d-78e5-4273-8028-c06690c03685"
-            }
-          },
-          {
-            "terminal_name": "Platinum Bay - HUR-L5",
+            "terminal_name": "Platinum HUR-L5",
             "game_version": "4.10.3-LIVE.13165946",
             "price_buy": 4000,
-            "date_updated": "2026-09-19T00:23:13+00:00",
+            "date_updated": "2026-12-20T10:51:43+00:00",
             "starmap_location": {
               "uuid": "8e83f4da-c85d-4f00-b98d-bc734a07c5d4",
               "name": "HUR-L5 High Course Station",
@@ -2225,10 +2209,10 @@
             }
           },
           {
-            "terminal_name": "Dumper's Depot - Area 18",
+            "terminal_name": "Dumper's Area 18",
             "game_version": "4.10.3-LIVE.13165946",
             "price_buy": 3401,
-            "date_updated": "2026-08-29T15:46:35+00:00",
+            "date_updated": "2026-12-19T07:49:12+00:00",
             "starmap_location": {
               "uuid": "c6535844-c615-494e-9dc1-c2d0c6e7190a",
               "name": "Area18",
@@ -2238,6 +2222,22 @@
               "star_system_name": "Stanton",
               "link": "https://api.star-citizen.wiki/api/locations/c6535844-c615-494e-9dc1-c2d0c6e7190a",
               "web_url": "https://api.star-citizen.wiki/locations/c6535844-c615-494e-9dc1-c2d0c6e7190a"
+            }
+          },
+          {
+            "terminal_name": "Platinum HUR-L3",
+            "game_version": "4.10.3-LIVE.13165946",
+            "price_buy": 3953,
+            "date_updated": "2026-09-30T16:27:32+00:00",
+            "starmap_location": {
+              "uuid": "de5f2d1d-78e5-4273-8028-c06690c03685",
+              "name": "HUR-L3 Thundering Express Station",
+              "slug": "hur-l3-thundering-express-station",
+              "type_name": "Manmade_VisibleOnInteraction",
+              "parent_name": "Stanton",
+              "star_system_name": "Stanton",
+              "link": "https://api.star-citizen.wiki/api/locations/de5f2d1d-78e5-4273-8028-c06690c03685",
+              "web_url": "https://api.star-citizen.wiki/locations/de5f2d1d-78e5-4273-8028-c06690c03685"
             }
           }
         ]
@@ -2271,10 +2271,10 @@
       "uex_prices": {
         "purchase": [
           {
-            "terminal_name": "Teach's Item Shop - Levski",
+            "terminal_name": "Teach's Levski",
             "game_version": "4.10.3-LIVE.13165946",
             "price_buy": 75145,
-            "date_updated": "2026-12-07T05:31:20+00:00",
+            "date_updated": "2026-12-19T15:04:25+00:00",
             "starmap_location": {
               "uuid": "468d4102-a210-47b5-8bc3-084f791a173c",
               "name": "Levski",
@@ -2287,26 +2287,10 @@
             }
           },
           {
-            "terminal_name": "Ship Parts - Checkmate",
+            "terminal_name": "Ship Parts Dudley",
             "game_version": "4.10.3-LIVE.13165946",
             "price_buy": 75145,
-            "date_updated": "2026-12-09T21:37:14+00:00",
-            "starmap_location": {
-              "uuid": "07463f54-4ecd-4323-8a28-fb65b8a4ebca",
-              "name": "Checkmate",
-              "slug": "checkmate",
-              "type_name": "Manmade_VisibleOnInteraction",
-              "parent_name": "Pyro",
-              "star_system_name": "Pyro",
-              "link": "https://api.star-citizen.wiki/api/locations/07463f54-4ecd-4323-8a28-fb65b8a4ebca",
-              "web_url": "https://api.star-citizen.wiki/locations/07463f54-4ecd-4323-8a28-fb65b8a4ebca"
-            }
-          },
-          {
-            "terminal_name": "Ship Parts - Dudley & Daughters",
-            "game_version": "4.10.3-LIVE.13165946",
-            "price_buy": 75145,
-            "date_updated": "2026-11-20T12:07:00+00:00",
+            "date_updated": "2026-12-24T15:35:19+00:00",
             "starmap_location": {
               "uuid": "a88ae72e-15e9-43da-8a20-c14cc851d2da",
               "name": "Dudley & Daughters",
@@ -2319,7 +2303,103 @@
             }
           },
           {
-            "terminal_name": "Ship Parts - Rod's Fuel 'N Supplies",
+            "terminal_name": "Ship Parts Rat's Nest",
+            "game_version": "4.10.3-LIVE.13165946",
+            "price_buy": 75145,
+            "date_updated": "2026-12-24T13:38:59+00:00",
+            "starmap_location": {
+              "uuid": "5e241629-e58f-4c15-b938-acc2cc287cd4",
+              "name": "Rat's Nest",
+              "slug": "rats-nest",
+              "type_name": "Manmade_VisibleOnInteraction",
+              "parent_name": "Pyro",
+              "star_system_name": "Pyro",
+              "link": "https://api.star-citizen.wiki/api/locations/5e241629-e58f-4c15-b938-acc2cc287cd4",
+              "web_url": "https://api.star-citizen.wiki/locations/5e241629-e58f-4c15-b938-acc2cc287cd4"
+            }
+          },
+          {
+            "terminal_name": "Ship Parts Orbituary",
+            "game_version": "4.10.3-LIVE.13165946",
+            "price_buy": 75145,
+            "date_updated": "2026-12-23T00:12:47+00:00",
+            "starmap_location": {
+              "uuid": "28e220ba-ba74-42eb-bae5-382475eba65d",
+              "name": "Orbituary",
+              "slug": "orbituary",
+              "type_name": "Manmade",
+              "parent_name": "Bloom",
+              "star_system_name": "Pyro",
+              "link": "https://api.star-citizen.wiki/api/locations/28e220ba-ba74-42eb-bae5-382475eba65d",
+              "web_url": "https://api.star-citizen.wiki/locations/28e220ba-ba74-42eb-bae5-382475eba65d"
+            }
+          },
+          {
+            "terminal_name": "Ship Parts Starlight",
+            "game_version": "4.10.3-LIVE.13165946",
+            "price_buy": 75145,
+            "date_updated": "2026-12-22T13:23:18+00:00",
+            "starmap_location": {
+              "uuid": "a8b1ec44-6287-4687-9a56-476663db591a",
+              "name": "Starlight Service Station",
+              "slug": "starlight-service-station",
+              "type_name": "Manmade_VisibleOnInteraction",
+              "parent_name": "Pyro",
+              "star_system_name": "Pyro",
+              "link": "https://api.star-citizen.wiki/api/locations/a8b1ec44-6287-4687-9a56-476663db591a",
+              "web_url": "https://api.star-citizen.wiki/locations/a8b1ec44-6287-4687-9a56-476663db591a"
+            }
+          },
+          {
+            "terminal_name": "Ship Parts Ruin",
+            "game_version": "4.10.3-LIVE.13165946",
+            "price_buy": 75145,
+            "date_updated": "2026-12-21T18:28:23+00:00",
+            "starmap_location": {
+              "uuid": "1c585a2e-73c4-4bc5-8922-e0b434b8c8ea",
+              "name": "Ruin Station",
+              "slug": "ruin-station",
+              "type_name": "Manmade",
+              "parent_name": "Terminus",
+              "star_system_name": "Pyro",
+              "link": "https://api.star-citizen.wiki/api/locations/1c585a2e-73c4-4bc5-8922-e0b434b8c8ea",
+              "web_url": "https://api.star-citizen.wiki/locations/1c585a2e-73c4-4bc5-8922-e0b434b8c8ea"
+            }
+          },
+          {
+            "terminal_name": "Ship Parts Gaslight",
+            "game_version": "4.10.3-LIVE.13165946",
+            "price_buy": 75145,
+            "date_updated": "2026-12-19T23:25:50+00:00",
+            "starmap_location": {
+              "uuid": "beaadc7f-9f3c-4a2d-8dd6-f56d57de1c60",
+              "name": "Gaslight",
+              "slug": "gaslight",
+              "type_name": "Manmade_VisibleOnInteraction",
+              "parent_name": "Pyro",
+              "star_system_name": "Pyro",
+              "link": "https://api.star-citizen.wiki/api/locations/beaadc7f-9f3c-4a2d-8dd6-f56d57de1c60",
+              "web_url": "https://api.star-citizen.wiki/locations/beaadc7f-9f3c-4a2d-8dd6-f56d57de1c60"
+            }
+          },
+          {
+            "terminal_name": "Ship Parts Checkmate",
+            "game_version": "4.10.3-LIVE.13165946",
+            "price_buy": 75145,
+            "date_updated": "2026-12-17T17:04:31+00:00",
+            "starmap_location": {
+              "uuid": "07463f54-4ecd-4323-8a28-fb65b8a4ebca",
+              "name": "Checkmate",
+              "slug": "checkmate",
+              "type_name": "Manmade_VisibleOnInteraction",
+              "parent_name": "Pyro",
+              "star_system_name": "Pyro",
+              "link": "https://api.star-citizen.wiki/api/locations/07463f54-4ecd-4323-8a28-fb65b8a4ebca",
+              "web_url": "https://api.star-citizen.wiki/locations/07463f54-4ecd-4323-8a28-fb65b8a4ebca"
+            }
+          },
+          {
+            "terminal_name": "Ship Parts Rod's Fuel",
             "game_version": "4.10.3-LIVE.13165946",
             "price_buy": 75145,
             "date_updated": "2026-10-15T21:17:39+00:00",
@@ -2335,39 +2415,7 @@
             }
           },
           {
-            "terminal_name": "Ship Parts - Ruin Station",
-            "game_version": "4.10.3-LIVE.13165946",
-            "price_buy": 75145,
-            "date_updated": "2026-10-13T06:20:38+00:00",
-            "starmap_location": {
-              "uuid": "1c585a2e-73c4-4bc5-8922-e0b434b8c8ea",
-              "name": "Ruin Station",
-              "slug": "ruin-station",
-              "type_name": "Manmade",
-              "parent_name": "Terminus",
-              "star_system_name": "Pyro",
-              "link": "https://api.star-citizen.wiki/api/locations/1c585a2e-73c4-4bc5-8922-e0b434b8c8ea",
-              "web_url": "https://api.star-citizen.wiki/locations/1c585a2e-73c4-4bc5-8922-e0b434b8c8ea"
-            }
-          },
-          {
-            "terminal_name": "Ship Parts - Rat's Nest",
-            "game_version": "4.10.3-LIVE.13165946",
-            "price_buy": 75145,
-            "date_updated": "2026-08-31T11:38:46+00:00",
-            "starmap_location": {
-              "uuid": "5e241629-e58f-4c15-b938-acc2cc287cd4",
-              "name": "Rat's Nest",
-              "slug": "rats-nest",
-              "type_name": "Manmade_VisibleOnInteraction",
-              "parent_name": "Pyro",
-              "star_system_name": "Pyro",
-              "link": "https://api.star-citizen.wiki/api/locations/5e241629-e58f-4c15-b938-acc2cc287cd4",
-              "web_url": "https://api.star-citizen.wiki/locations/5e241629-e58f-4c15-b938-acc2cc287cd4"
-            }
-          },
-          {
-            "terminal_name": "Ship Parts - Endgame",
+            "terminal_name": "Ship Parts Endgame",
             "game_version": "4.10.3-LIVE.13165946",
             "price_buy": 75145,
             "date_updated": "2026-08-31T02:30:54+00:00",
@@ -2383,7 +2431,7 @@
             }
           },
           {
-            "terminal_name": "Ship Parts - Megumi Refueling",
+            "terminal_name": "Ship Parts Megumi",
             "game_version": "4.10.3-LIVE.13165946",
             "price_buy": 75145,
             "date_updated": "2026-08-31T00:12:37+00:00",
@@ -2399,39 +2447,7 @@
             }
           },
           {
-            "terminal_name": "Ship Parts - Starlight Service",
-            "game_version": "4.10.3-LIVE.13165946",
-            "price_buy": 75145,
-            "date_updated": "2026-08-30T16:33:14+00:00",
-            "starmap_location": {
-              "uuid": "a8b1ec44-6287-4687-9a56-476663db591a",
-              "name": "Starlight Service Station",
-              "slug": "starlight-service-station",
-              "type_name": "Manmade_VisibleOnInteraction",
-              "parent_name": "Pyro",
-              "star_system_name": "Pyro",
-              "link": "https://api.star-citizen.wiki/api/locations/a8b1ec44-6287-4687-9a56-476663db591a",
-              "web_url": "https://api.star-citizen.wiki/locations/a8b1ec44-6287-4687-9a56-476663db591a"
-            }
-          },
-          {
-            "terminal_name": "Ship Parts - Gaslight",
-            "game_version": "4.10.3-LIVE.13165946",
-            "price_buy": 75145,
-            "date_updated": "2026-08-29T20:47:14+00:00",
-            "starmap_location": {
-              "uuid": "beaadc7f-9f3c-4a2d-8dd6-f56d57de1c60",
-              "name": "Gaslight",
-              "slug": "gaslight",
-              "type_name": "Manmade_VisibleOnInteraction",
-              "parent_name": "Pyro",
-              "star_system_name": "Pyro",
-              "link": "https://api.star-citizen.wiki/api/locations/beaadc7f-9f3c-4a2d-8dd6-f56d57de1c60",
-              "web_url": "https://api.star-citizen.wiki/locations/beaadc7f-9f3c-4a2d-8dd6-f56d57de1c60"
-            }
-          },
-          {
-            "terminal_name": "Ship Parts - Patch City",
+            "terminal_name": "Ship Parts Patch City",
             "game_version": "4.10.3-LIVE.13165946",
             "price_buy": 75145,
             "date_updated": "2026-08-28T14:40:21+00:00",
@@ -2447,26 +2463,10 @@
             }
           },
           {
-            "terminal_name": "Ship Parts - Orbituary",
+            "terminal_name": "Ship Weapons CRU-L5",
             "game_version": "4.10.3-LIVE.13165946",
             "price_buy": 75145,
-            "date_updated": "2026-08-27T08:08:33+00:00",
-            "starmap_location": {
-              "uuid": "28e220ba-ba74-42eb-bae5-382475eba65d",
-              "name": "Orbituary",
-              "slug": "orbituary",
-              "type_name": "Manmade",
-              "parent_name": "Bloom",
-              "star_system_name": "Pyro",
-              "link": "https://api.star-citizen.wiki/api/locations/28e220ba-ba74-42eb-bae5-382475eba65d",
-              "web_url": "https://api.star-citizen.wiki/locations/28e220ba-ba74-42eb-bae5-382475eba65d"
-            }
-          },
-          {
-            "terminal_name": "Ship Weapons - CRU-L5",
-            "game_version": "4.10.3-LIVE.13165946",
-            "price_buy": 75145,
-            "date_updated": "2026-11-30T18:39:09+00:00",
+            "date_updated": "2026-12-22T23:12:12+00:00",
             "starmap_location": {
               "uuid": "5905eecd-258a-4046-ad08-90571c41b03c",
               "name": "CRU-L5 Beautiful Glen Station",
@@ -2479,10 +2479,10 @@
             }
           },
           {
-            "terminal_name": "Cousin Crow's - Providence Platform - Orison",
+            "terminal_name": "Ship Weapons Showroom Orison ",
             "game_version": "4.10.3-LIVE.13165946",
             "price_buy": 75145,
-            "date_updated": "2026-11-29T22:08:11+00:00",
+            "date_updated": "2026-12-22T02:30:35+00:00",
             "starmap_location": {
               "uuid": "567f92d7-d34c-42fa-b57b-f1939d4c5f5b",
               "name": "Orison",
@@ -2495,10 +2495,42 @@
             }
           },
           {
-            "terminal_name": "CenterMass - New Babbage",
+            "terminal_name": "Cousin Crow's Orison",
+            "game_version": "4.10.3-LIVE.13165946",
+            "price_buy": 75145,
+            "date_updated": "2026-12-22T02:09:17+00:00",
+            "starmap_location": {
+              "uuid": "567f92d7-d34c-42fa-b57b-f1939d4c5f5b",
+              "name": "Orison",
+              "slug": "orison",
+              "type_name": "LandingZone",
+              "parent_name": "Crusader",
+              "star_system_name": "Stanton",
+              "link": "https://api.star-citizen.wiki/api/locations/567f92d7-d34c-42fa-b57b-f1939d4c5f5b",
+              "web_url": "https://api.star-citizen.wiki/locations/567f92d7-d34c-42fa-b57b-f1939d4c5f5b"
+            }
+          },
+          {
+            "terminal_name": "CenterMass Area 18",
             "game_version": "4.10.3-LIVE.13165946",
             "price_buy": 78262,
-            "date_updated": "2026-11-08T23:46:23+00:00",
+            "date_updated": "2026-12-19T07:49:12+00:00",
+            "starmap_location": {
+              "uuid": "c6535844-c615-494e-9dc1-c2d0c6e7190a",
+              "name": "Area18",
+              "slug": "area18",
+              "type_name": "LandingZone",
+              "parent_name": "ArcCorp",
+              "star_system_name": "Stanton",
+              "link": "https://api.star-citizen.wiki/api/locations/c6535844-c615-494e-9dc1-c2d0c6e7190a",
+              "web_url": "https://api.star-citizen.wiki/locations/c6535844-c615-494e-9dc1-c2d0c6e7190a"
+            }
+          },
+          {
+            "terminal_name": "CenterMass New Babbage",
+            "game_version": "4.10.3-LIVE.13165946",
+            "price_buy": 78262,
+            "date_updated": "2026-12-19T07:49:12+00:00",
             "starmap_location": {
               "uuid": "122e8057-831d-4517-a23b-0eb8382b90a2",
               "name": "New Babbage",
@@ -2511,23 +2543,7 @@
             }
           },
           {
-            "terminal_name": "Ship Weapons - Crusader Showroom - Orison",
-            "game_version": "4.10.3-LIVE.13165946",
-            "price_buy": 75145,
-            "date_updated": "2026-10-26T12:52:14+00:00",
-            "starmap_location": {
-              "uuid": "567f92d7-d34c-42fa-b57b-f1939d4c5f5b",
-              "name": "Orison",
-              "slug": "orison",
-              "type_name": "LandingZone",
-              "parent_name": "Crusader",
-              "star_system_name": "Stanton",
-              "link": "https://api.star-citizen.wiki/api/locations/567f92d7-d34c-42fa-b57b-f1939d4c5f5b",
-              "web_url": "https://api.star-citizen.wiki/locations/567f92d7-d34c-42fa-b57b-f1939d4c5f5b"
-            }
-          },
-          {
-            "terminal_name": "Ship Weapons - HUR-L5",
+            "terminal_name": "Ship Weapons HUR-L5",
             "game_version": "4.10.3-LIVE.13165946",
             "price_buy": 75145,
             "date_updated": "2026-09-12T10:49:32+00:00",
@@ -2540,22 +2556,6 @@
               "star_system_name": "Stanton",
               "link": "https://api.star-citizen.wiki/api/locations/8e83f4da-c85d-4f00-b98d-bc734a07c5d4",
               "web_url": "https://api.star-citizen.wiki/locations/8e83f4da-c85d-4f00-b98d-bc734a07c5d4"
-            }
-          },
-          {
-            "terminal_name": "CenterMass - IO North Tower - Area 18",
-            "game_version": "4.10.3-LIVE.13165946",
-            "price_buy": 78262,
-            "date_updated": "2026-08-29T19:30:06+00:00",
-            "starmap_location": {
-              "uuid": "c6535844-c615-494e-9dc1-c2d0c6e7190a",
-              "name": "Area18",
-              "slug": "area18",
-              "type_name": "LandingZone",
-              "parent_name": "ArcCorp",
-              "star_system_name": "Stanton",
-              "link": "https://api.star-citizen.wiki/api/locations/c6535844-c615-494e-9dc1-c2d0c6e7190a",
-              "web_url": "https://api.star-citizen.wiki/locations/c6535844-c615-494e-9dc1-c2d0c6e7190a"
             }
           }
         ]
@@ -2591,26 +2591,10 @@
       "uex_prices": {
         "purchase": [
           {
-            "terminal_name": "Omega Pro - New Babbage",
+            "terminal_name": "Dumper's Area 18",
             "game_version": "4.10.3-LIVE.13165946",
             "price_buy": 345600,
-            "date_updated": "2026-11-18T08:57:15+00:00",
-            "starmap_location": {
-              "uuid": "122e8057-831d-4517-a23b-0eb8382b90a2",
-              "name": "New Babbage",
-              "slug": "new-babbage",
-              "type_name": "LandingZone",
-              "parent_name": "microTech",
-              "star_system_name": "Stanton",
-              "link": "https://api.star-citizen.wiki/api/locations/122e8057-831d-4517-a23b-0eb8382b90a2",
-              "web_url": "https://api.star-citizen.wiki/locations/122e8057-831d-4517-a23b-0eb8382b90a2"
-            }
-          },
-          {
-            "terminal_name": "Dumper's Depot - Area 18",
-            "game_version": "4.10.3-LIVE.13165946",
-            "price_buy": 345600,
-            "date_updated": "2026-08-29T15:46:35+00:00",
+            "date_updated": "2026-12-19T07:49:12+00:00",
             "starmap_location": {
               "uuid": "c6535844-c615-494e-9dc1-c2d0c6e7190a",
               "name": "Area18",
@@ -2620,6 +2604,22 @@
               "star_system_name": "Stanton",
               "link": "https://api.star-citizen.wiki/api/locations/c6535844-c615-494e-9dc1-c2d0c6e7190a",
               "web_url": "https://api.star-citizen.wiki/locations/c6535844-c615-494e-9dc1-c2d0c6e7190a"
+            }
+          },
+          {
+            "terminal_name": "Omega New Babbage",
+            "game_version": "4.10.3-LIVE.13165946",
+            "price_buy": 345600,
+            "date_updated": "2026-12-19T07:49:12+00:00",
+            "starmap_location": {
+              "uuid": "122e8057-831d-4517-a23b-0eb8382b90a2",
+              "name": "New Babbage",
+              "slug": "new-babbage",
+              "type_name": "LandingZone",
+              "parent_name": "microTech",
+              "star_system_name": "Stanton",
+              "link": "https://api.star-citizen.wiki/api/locations/122e8057-831d-4517-a23b-0eb8382b90a2",
+              "web_url": "https://api.star-citizen.wiki/locations/122e8057-831d-4517-a23b-0eb8382b90a2"
             }
           }
         ]
@@ -2651,26 +2651,10 @@
       "uex_prices": {
         "purchase": [
           {
-            "terminal_name": "Platinum Bay - ARC-L1",
+            "terminal_name": "Cousin Crow's Orison",
             "game_version": "4.10.3-LIVE.13165946",
             "price_buy": 240000,
-            "date_updated": "2026-12-01T03:49:45+00:00",
-            "starmap_location": {
-              "uuid": "59485d8c-7947-4e00-871c-d35f6451aab8",
-              "name": "ARC-L1 Wide Forest Station",
-              "slug": "arc-l1-wide-forest-station",
-              "type_name": "Manmade_VisibleOnInteraction",
-              "parent_name": "Stanton",
-              "star_system_name": "Stanton",
-              "link": "https://api.star-citizen.wiki/api/locations/59485d8c-7947-4e00-871c-d35f6451aab8",
-              "web_url": "https://api.star-citizen.wiki/locations/59485d8c-7947-4e00-871c-d35f6451aab8"
-            }
-          },
-          {
-            "terminal_name": "Cousin Crow's - Providence Platform - Orison",
-            "game_version": "4.10.3-LIVE.13165946",
-            "price_buy": 240000,
-            "date_updated": "2026-11-29T22:08:08+00:00",
+            "date_updated": "2026-12-22T02:09:15+00:00",
             "starmap_location": {
               "uuid": "567f92d7-d34c-42fa-b57b-f1939d4c5f5b",
               "name": "Orison",
@@ -2683,10 +2667,10 @@
             }
           },
           {
-            "terminal_name": "Platinum Bay - Baijini Point",
+            "terminal_name": "Platinum Baijini",
             "game_version": "4.10.3-LIVE.13165946",
             "price_buy": 240000,
-            "date_updated": "2026-11-19T05:22:22+00:00",
+            "date_updated": "2026-12-19T07:49:12+00:00",
             "starmap_location": {
               "uuid": "164ca676-83eb-448d-ab0b-1ddde8a9c0bd",
               "name": "Baijini Point",
@@ -2699,10 +2683,10 @@
             }
           },
           {
-            "terminal_name": "Omega Pro - New Babbage",
+            "terminal_name": "Omega New Babbage",
             "game_version": "4.10.3-LIVE.13165946",
             "price_buy": 240000,
-            "date_updated": "2026-11-18T08:59:00+00:00",
+            "date_updated": "2026-12-19T07:49:12+00:00",
             "starmap_location": {
               "uuid": "122e8057-831d-4517-a23b-0eb8382b90a2",
               "name": "New Babbage",
@@ -2712,6 +2696,22 @@
               "star_system_name": "Stanton",
               "link": "https://api.star-citizen.wiki/api/locations/122e8057-831d-4517-a23b-0eb8382b90a2",
               "web_url": "https://api.star-citizen.wiki/locations/122e8057-831d-4517-a23b-0eb8382b90a2"
+            }
+          },
+          {
+            "terminal_name": "Platinum ARC-L1",
+            "game_version": "4.10.3-LIVE.13165946",
+            "price_buy": 240000,
+            "date_updated": "2026-12-01T03:49:45+00:00",
+            "starmap_location": {
+              "uuid": "59485d8c-7947-4e00-871c-d35f6451aab8",
+              "name": "ARC-L1 Wide Forest Station",
+              "slug": "arc-l1-wide-forest-station",
+              "type_name": "Manmade_VisibleOnInteraction",
+              "parent_name": "Stanton",
+              "star_system_name": "Stanton",
+              "link": "https://api.star-citizen.wiki/api/locations/59485d8c-7947-4e00-871c-d35f6451aab8",
+              "web_url": "https://api.star-citizen.wiki/locations/59485d8c-7947-4e00-871c-d35f6451aab8"
             }
           }
         ]
@@ -2743,7 +2743,23 @@
       "uex_prices": {
         "purchase": [
           {
-            "terminal_name": "Platinum Bay - ARC-L1",
+            "terminal_name": "Dumper's Area 18",
+            "game_version": "4.10.3-LIVE.13165946",
+            "price_buy": 15623,
+            "date_updated": "2026-12-19T07:49:12+00:00",
+            "starmap_location": {
+              "uuid": "c6535844-c615-494e-9dc1-c2d0c6e7190a",
+              "name": "Area18",
+              "slug": "area18",
+              "type_name": "LandingZone",
+              "parent_name": "ArcCorp",
+              "star_system_name": "Stanton",
+              "link": "https://api.star-citizen.wiki/api/locations/c6535844-c615-494e-9dc1-c2d0c6e7190a",
+              "web_url": "https://api.star-citizen.wiki/locations/c6535844-c615-494e-9dc1-c2d0c6e7190a"
+            }
+          },
+          {
+            "terminal_name": "Platinum ARC-L1",
             "game_version": "4.10.3-LIVE.13165946",
             "price_buy": 15553,
             "date_updated": "2026-12-01T03:49:45+00:00",
@@ -2759,7 +2775,7 @@
             }
           },
           {
-            "terminal_name": "Platinum Bay - HUR-L3",
+            "terminal_name": "Platinum HUR-L3",
             "game_version": "4.10.3-LIVE.13165946",
             "price_buy": 15000,
             "date_updated": "2026-09-30T16:28:17+00:00",
@@ -2775,7 +2791,7 @@
             }
           },
           {
-            "terminal_name": "Dumper's Depot - GrimHEX",
+            "terminal_name": "Dumper's GrimHEX",
             "game_version": "4.10.3-LIVE.13165946",
             "price_buy": 15000,
             "date_updated": "2026-09-03T16:15:06+00:00",
@@ -2788,22 +2804,6 @@
               "star_system_name": "Stanton",
               "link": "https://api.star-citizen.wiki/api/locations/8cda0b9b-22a8-43fe-ac33-df7a1ba9434d",
               "web_url": "https://api.star-citizen.wiki/locations/8cda0b9b-22a8-43fe-ac33-df7a1ba9434d"
-            }
-          },
-          {
-            "terminal_name": "Dumper's Depot - Area 18",
-            "game_version": "4.10.3-LIVE.13165946",
-            "price_buy": 15623,
-            "date_updated": "2026-08-29T15:49:54+00:00",
-            "starmap_location": {
-              "uuid": "c6535844-c615-494e-9dc1-c2d0c6e7190a",
-              "name": "Area18",
-              "slug": "area18",
-              "type_name": "LandingZone",
-              "parent_name": "ArcCorp",
-              "star_system_name": "Stanton",
-              "link": "https://api.star-citizen.wiki/api/locations/c6535844-c615-494e-9dc1-c2d0c6e7190a",
-              "web_url": "https://api.star-citizen.wiki/locations/c6535844-c615-494e-9dc1-c2d0c6e7190a"
             }
           }
         ]
@@ -2835,10 +2835,10 @@
       "uex_prices": {
         "purchase": [
           {
-            "terminal_name": "Cousin Crow's - Providence Platform - Orison",
+            "terminal_name": "Cousin Crow's Orison",
             "game_version": "4.10.3-LIVE.13165946",
             "price_buy": 60000,
-            "date_updated": "2026-11-29T22:08:08+00:00",
+            "date_updated": "2026-12-22T02:09:15+00:00",
             "starmap_location": {
               "uuid": "567f92d7-d34c-42fa-b57b-f1939d4c5f5b",
               "name": "Orison",
@@ -2851,26 +2851,26 @@
             }
           },
           {
-            "terminal_name": "Platinum Bay - Baijini Point",
+            "terminal_name": "Platinum HUR-L5",
             "game_version": "4.10.3-LIVE.13165946",
             "price_buy": 60000,
-            "date_updated": "2026-11-19T05:22:22+00:00",
+            "date_updated": "2026-12-20T10:56:38+00:00",
             "starmap_location": {
-              "uuid": "164ca676-83eb-448d-ab0b-1ddde8a9c0bd",
-              "name": "Baijini Point",
-              "slug": "baijini-point",
-              "type_name": "Manmade",
-              "parent_name": "ArcCorp",
+              "uuid": "8e83f4da-c85d-4f00-b98d-bc734a07c5d4",
+              "name": "HUR-L5 High Course Station",
+              "slug": "hur-l5-high-course-station",
+              "type_name": "Manmade_VisibleOnInteraction",
+              "parent_name": "Stanton",
               "star_system_name": "Stanton",
-              "link": "https://api.star-citizen.wiki/api/locations/164ca676-83eb-448d-ab0b-1ddde8a9c0bd",
-              "web_url": "https://api.star-citizen.wiki/locations/164ca676-83eb-448d-ab0b-1ddde8a9c0bd"
+              "link": "https://api.star-citizen.wiki/api/locations/8e83f4da-c85d-4f00-b98d-bc734a07c5d4",
+              "web_url": "https://api.star-citizen.wiki/locations/8e83f4da-c85d-4f00-b98d-bc734a07c5d4"
             }
           },
           {
-            "terminal_name": "Omega Pro - New Babbage",
+            "terminal_name": "Omega New Babbage",
             "game_version": "4.10.3-LIVE.13165946",
             "price_buy": 60000,
-            "date_updated": "2026-11-18T08:59:00+00:00",
+            "date_updated": "2026-12-19T07:49:12+00:00",
             "starmap_location": {
               "uuid": "122e8057-831d-4517-a23b-0eb8382b90a2",
               "name": "New Babbage",
@@ -2883,7 +2883,23 @@
             }
           },
           {
-            "terminal_name": "Platinum Bay - HUR-L3",
+            "terminal_name": "Platinum Baijini",
+            "game_version": "4.10.3-LIVE.13165946",
+            "price_buy": 60000,
+            "date_updated": "2026-12-19T07:49:12+00:00",
+            "starmap_location": {
+              "uuid": "164ca676-83eb-448d-ab0b-1ddde8a9c0bd",
+              "name": "Baijini Point",
+              "slug": "baijini-point",
+              "type_name": "Manmade",
+              "parent_name": "ArcCorp",
+              "star_system_name": "Stanton",
+              "link": "https://api.star-citizen.wiki/api/locations/164ca676-83eb-448d-ab0b-1ddde8a9c0bd",
+              "web_url": "https://api.star-citizen.wiki/locations/164ca676-83eb-448d-ab0b-1ddde8a9c0bd"
+            }
+          },
+          {
+            "terminal_name": "Platinum HUR-L3",
             "game_version": "4.10.3-LIVE.13165946",
             "price_buy": 60000,
             "date_updated": "2026-09-30T16:28:17+00:00",
@@ -2896,22 +2912,6 @@
               "star_system_name": "Stanton",
               "link": "https://api.star-citizen.wiki/api/locations/de5f2d1d-78e5-4273-8028-c06690c03685",
               "web_url": "https://api.star-citizen.wiki/locations/de5f2d1d-78e5-4273-8028-c06690c03685"
-            }
-          },
-          {
-            "terminal_name": "Platinum Bay - HUR-L5",
-            "game_version": "4.10.3-LIVE.13165946",
-            "price_buy": 60000,
-            "date_updated": "2026-09-19T00:22:20+00:00",
-            "starmap_location": {
-              "uuid": "8e83f4da-c85d-4f00-b98d-bc734a07c5d4",
-              "name": "HUR-L5 High Course Station",
-              "slug": "hur-l5-high-course-station",
-              "type_name": "Manmade_VisibleOnInteraction",
-              "parent_name": "Stanton",
-              "star_system_name": "Stanton",
-              "link": "https://api.star-citizen.wiki/api/locations/8e83f4da-c85d-4f00-b98d-bc734a07c5d4",
-              "web_url": "https://api.star-citizen.wiki/locations/8e83f4da-c85d-4f00-b98d-bc734a07c5d4"
             }
           }
         ]
@@ -2945,10 +2945,10 @@
       "uex_prices": {
         "purchase": [
           {
-            "terminal_name": "Teach's Item Shop - Levski",
+            "terminal_name": "Teach's Levski",
             "game_version": "4.10.3-LIVE.13165946",
             "price_buy": 42715,
-            "date_updated": "2026-12-07T05:31:20+00:00",
+            "date_updated": "2026-12-19T15:04:24+00:00",
             "starmap_location": {
               "uuid": "468d4102-a210-47b5-8bc3-084f791a173c",
               "name": "Levski",
@@ -2961,7 +2961,7 @@
             }
           },
           {
-            "terminal_name": "Ship Weapons - Pyro Gateway (Nyx)",
+            "terminal_name": "Ship Weapons Pyro Gateway (Nyx)",
             "game_version": "4.10.3-LIVE.13165946",
             "price_buy": 42715,
             "date_updated": "2026-12-02T02:21:11+00:00",
@@ -2977,7 +2977,7 @@
             }
           },
           {
-            "terminal_name": "Ship Weapons - Stanton Gateway (Nyx)",
+            "terminal_name": "Ship Weapons Stanton Gateway (Nyx)",
             "game_version": "4.10.3-LIVE.13165946",
             "price_buy": 42715,
             "date_updated": "2026-11-28T01:09:46+00:00",
@@ -2993,10 +2993,10 @@
             }
           },
           {
-            "terminal_name": "Ship Weapons - Nyx Gateway (Pyro)",
+            "terminal_name": "Ship Weapons Nyx Gtwy (Pyro)",
             "game_version": "4.10.3-LIVE.13165946",
             "price_buy": 42715,
-            "date_updated": "2026-12-10T21:45:00+00:00",
+            "date_updated": "2026-12-24T20:29:06+00:00",
             "starmap_location": {
               "uuid": "2cc61d92-b7bc-4533-9b97-6a32482a28f1",
               "name": "Nyx Gateway",
@@ -3009,26 +3009,10 @@
             }
           },
           {
-            "terminal_name": "Ship Parts - Checkmate",
+            "terminal_name": "Ship Parts Dudley",
             "game_version": "4.10.3-LIVE.13165946",
             "price_buy": 42715,
-            "date_updated": "2026-12-09T21:37:14+00:00",
-            "starmap_location": {
-              "uuid": "07463f54-4ecd-4323-8a28-fb65b8a4ebca",
-              "name": "Checkmate",
-              "slug": "checkmate",
-              "type_name": "Manmade_VisibleOnInteraction",
-              "parent_name": "Pyro",
-              "star_system_name": "Pyro",
-              "link": "https://api.star-citizen.wiki/api/locations/07463f54-4ecd-4323-8a28-fb65b8a4ebca",
-              "web_url": "https://api.star-citizen.wiki/locations/07463f54-4ecd-4323-8a28-fb65b8a4ebca"
-            }
-          },
-          {
-            "terminal_name": "Ship Parts - Dudley & Daughters",
-            "game_version": "4.10.3-LIVE.13165946",
-            "price_buy": 42715,
-            "date_updated": "2026-11-20T12:06:03+00:00",
+            "date_updated": "2026-12-24T15:35:19+00:00",
             "starmap_location": {
               "uuid": "a88ae72e-15e9-43da-8a20-c14cc851d2da",
               "name": "Dudley & Daughters",
@@ -3041,7 +3025,103 @@
             }
           },
           {
-            "terminal_name": "Ship Parts - Rod's Fuel 'N Supplies",
+            "terminal_name": "Ship Parts Rat's Nest",
+            "game_version": "4.10.3-LIVE.13165946",
+            "price_buy": 42715,
+            "date_updated": "2026-12-24T13:38:59+00:00",
+            "starmap_location": {
+              "uuid": "5e241629-e58f-4c15-b938-acc2cc287cd4",
+              "name": "Rat's Nest",
+              "slug": "rats-nest",
+              "type_name": "Manmade_VisibleOnInteraction",
+              "parent_name": "Pyro",
+              "star_system_name": "Pyro",
+              "link": "https://api.star-citizen.wiki/api/locations/5e241629-e58f-4c15-b938-acc2cc287cd4",
+              "web_url": "https://api.star-citizen.wiki/locations/5e241629-e58f-4c15-b938-acc2cc287cd4"
+            }
+          },
+          {
+            "terminal_name": "Ship Parts Orbituary",
+            "game_version": "4.10.3-LIVE.13165946",
+            "price_buy": 42715,
+            "date_updated": "2026-12-23T00:12:47+00:00",
+            "starmap_location": {
+              "uuid": "28e220ba-ba74-42eb-bae5-382475eba65d",
+              "name": "Orbituary",
+              "slug": "orbituary",
+              "type_name": "Manmade",
+              "parent_name": "Bloom",
+              "star_system_name": "Pyro",
+              "link": "https://api.star-citizen.wiki/api/locations/28e220ba-ba74-42eb-bae5-382475eba65d",
+              "web_url": "https://api.star-citizen.wiki/locations/28e220ba-ba74-42eb-bae5-382475eba65d"
+            }
+          },
+          {
+            "terminal_name": "Ship Parts Starlight",
+            "game_version": "4.10.3-LIVE.13165946",
+            "price_buy": 42715,
+            "date_updated": "2026-12-22T13:23:18+00:00",
+            "starmap_location": {
+              "uuid": "a8b1ec44-6287-4687-9a56-476663db591a",
+              "name": "Starlight Service Station",
+              "slug": "starlight-service-station",
+              "type_name": "Manmade_VisibleOnInteraction",
+              "parent_name": "Pyro",
+              "star_system_name": "Pyro",
+              "link": "https://api.star-citizen.wiki/api/locations/a8b1ec44-6287-4687-9a56-476663db591a",
+              "web_url": "https://api.star-citizen.wiki/locations/a8b1ec44-6287-4687-9a56-476663db591a"
+            }
+          },
+          {
+            "terminal_name": "Ship Parts Ruin",
+            "game_version": "4.10.3-LIVE.13165946",
+            "price_buy": 42715,
+            "date_updated": "2026-12-21T18:28:23+00:00",
+            "starmap_location": {
+              "uuid": "1c585a2e-73c4-4bc5-8922-e0b434b8c8ea",
+              "name": "Ruin Station",
+              "slug": "ruin-station",
+              "type_name": "Manmade",
+              "parent_name": "Terminus",
+              "star_system_name": "Pyro",
+              "link": "https://api.star-citizen.wiki/api/locations/1c585a2e-73c4-4bc5-8922-e0b434b8c8ea",
+              "web_url": "https://api.star-citizen.wiki/locations/1c585a2e-73c4-4bc5-8922-e0b434b8c8ea"
+            }
+          },
+          {
+            "terminal_name": "Ship Parts Gaslight",
+            "game_version": "4.10.3-LIVE.13165946",
+            "price_buy": 42715,
+            "date_updated": "2026-12-19T23:25:50+00:00",
+            "starmap_location": {
+              "uuid": "beaadc7f-9f3c-4a2d-8dd6-f56d57de1c60",
+              "name": "Gaslight",
+              "slug": "gaslight",
+              "type_name": "Manmade_VisibleOnInteraction",
+              "parent_name": "Pyro",
+              "star_system_name": "Pyro",
+              "link": "https://api.star-citizen.wiki/api/locations/beaadc7f-9f3c-4a2d-8dd6-f56d57de1c60",
+              "web_url": "https://api.star-citizen.wiki/locations/beaadc7f-9f3c-4a2d-8dd6-f56d57de1c60"
+            }
+          },
+          {
+            "terminal_name": "Ship Parts Checkmate",
+            "game_version": "4.10.3-LIVE.13165946",
+            "price_buy": 42715,
+            "date_updated": "2026-12-17T17:04:31+00:00",
+            "starmap_location": {
+              "uuid": "07463f54-4ecd-4323-8a28-fb65b8a4ebca",
+              "name": "Checkmate",
+              "slug": "checkmate",
+              "type_name": "Manmade_VisibleOnInteraction",
+              "parent_name": "Pyro",
+              "star_system_name": "Pyro",
+              "link": "https://api.star-citizen.wiki/api/locations/07463f54-4ecd-4323-8a28-fb65b8a4ebca",
+              "web_url": "https://api.star-citizen.wiki/locations/07463f54-4ecd-4323-8a28-fb65b8a4ebca"
+            }
+          },
+          {
+            "terminal_name": "Ship Parts Rod's Fuel",
             "game_version": "4.10.3-LIVE.13165946",
             "price_buy": 42715,
             "date_updated": "2026-10-15T21:17:39+00:00",
@@ -3057,23 +3137,7 @@
             }
           },
           {
-            "terminal_name": "Ship Parts - Ruin Station",
-            "game_version": "4.10.3-LIVE.13165946",
-            "price_buy": 42715,
-            "date_updated": "2026-10-13T06:20:38+00:00",
-            "starmap_location": {
-              "uuid": "1c585a2e-73c4-4bc5-8922-e0b434b8c8ea",
-              "name": "Ruin Station",
-              "slug": "ruin-station",
-              "type_name": "Manmade",
-              "parent_name": "Terminus",
-              "star_system_name": "Pyro",
-              "link": "https://api.star-citizen.wiki/api/locations/1c585a2e-73c4-4bc5-8922-e0b434b8c8ea",
-              "web_url": "https://api.star-citizen.wiki/locations/1c585a2e-73c4-4bc5-8922-e0b434b8c8ea"
-            }
-          },
-          {
-            "terminal_name": "Ship Weapons - Stanton Gateway (Pyro)",
+            "terminal_name": "Ship Weapons Stanton Gateway (Pyro)",
             "game_version": "4.10.3-LIVE.13165946",
             "price_buy": 42715,
             "date_updated": "2026-09-06T20:42:30+00:00",
@@ -3089,23 +3153,7 @@
             }
           },
           {
-            "terminal_name": "Ship Parts - Rat's Nest",
-            "game_version": "4.10.3-LIVE.13165946",
-            "price_buy": 42715,
-            "date_updated": "2026-08-31T11:38:46+00:00",
-            "starmap_location": {
-              "uuid": "5e241629-e58f-4c15-b938-acc2cc287cd4",
-              "name": "Rat's Nest",
-              "slug": "rats-nest",
-              "type_name": "Manmade_VisibleOnInteraction",
-              "parent_name": "Pyro",
-              "star_system_name": "Pyro",
-              "link": "https://api.star-citizen.wiki/api/locations/5e241629-e58f-4c15-b938-acc2cc287cd4",
-              "web_url": "https://api.star-citizen.wiki/locations/5e241629-e58f-4c15-b938-acc2cc287cd4"
-            }
-          },
-          {
-            "terminal_name": "Ship Parts - Endgame",
+            "terminal_name": "Ship Parts Endgame",
             "game_version": "4.10.3-LIVE.13165946",
             "price_buy": 42715,
             "date_updated": "2026-08-31T02:30:54+00:00",
@@ -3121,7 +3169,7 @@
             }
           },
           {
-            "terminal_name": "Ship Parts - Megumi Refueling",
+            "terminal_name": "Ship Parts Megumi",
             "game_version": "4.10.3-LIVE.13165946",
             "price_buy": 42715,
             "date_updated": "2026-08-31T00:12:37+00:00",
@@ -3137,39 +3185,7 @@
             }
           },
           {
-            "terminal_name": "Ship Parts - Starlight Service",
-            "game_version": "4.10.3-LIVE.13165946",
-            "price_buy": 42715,
-            "date_updated": "2026-08-30T16:33:14+00:00",
-            "starmap_location": {
-              "uuid": "a8b1ec44-6287-4687-9a56-476663db591a",
-              "name": "Starlight Service Station",
-              "slug": "starlight-service-station",
-              "type_name": "Manmade_VisibleOnInteraction",
-              "parent_name": "Pyro",
-              "star_system_name": "Pyro",
-              "link": "https://api.star-citizen.wiki/api/locations/a8b1ec44-6287-4687-9a56-476663db591a",
-              "web_url": "https://api.star-citizen.wiki/locations/a8b1ec44-6287-4687-9a56-476663db591a"
-            }
-          },
-          {
-            "terminal_name": "Ship Parts - Gaslight",
-            "game_version": "4.10.3-LIVE.13165946",
-            "price_buy": 42715,
-            "date_updated": "2026-08-29T20:47:14+00:00",
-            "starmap_location": {
-              "uuid": "beaadc7f-9f3c-4a2d-8dd6-f56d57de1c60",
-              "name": "Gaslight",
-              "slug": "gaslight",
-              "type_name": "Manmade_VisibleOnInteraction",
-              "parent_name": "Pyro",
-              "star_system_name": "Pyro",
-              "link": "https://api.star-citizen.wiki/api/locations/beaadc7f-9f3c-4a2d-8dd6-f56d57de1c60",
-              "web_url": "https://api.star-citizen.wiki/locations/beaadc7f-9f3c-4a2d-8dd6-f56d57de1c60"
-            }
-          },
-          {
-            "terminal_name": "Ship Parts - Patch City",
+            "terminal_name": "Ship Parts Patch City",
             "game_version": "4.10.3-LIVE.13165946",
             "price_buy": 42715,
             "date_updated": "2026-08-28T14:37:15+00:00",
@@ -3185,23 +3201,103 @@
             }
           },
           {
-            "terminal_name": "Ship Parts - Orbituary",
+            "terminal_name": "Ship Weapons Pyro Gateway (Stanton)",
             "game_version": "4.10.3-LIVE.13165946",
-            "price_buy": 42715,
-            "date_updated": "2026-08-27T08:08:33+00:00",
+            "price_buy": 40580,
+            "date_updated": "2026-12-23T00:50:30+00:00",
             "starmap_location": {
-              "uuid": "28e220ba-ba74-42eb-bae5-382475eba65d",
-              "name": "Orbituary",
-              "slug": "orbituary",
+              "uuid": "59b22155-405f-4785-9f73-d2028b46f5c3",
+              "name": "Pyro Gateway",
+              "slug": "pyro-gateway",
               "type_name": "Manmade",
-              "parent_name": "Bloom",
-              "star_system_name": "Pyro",
-              "link": "https://api.star-citizen.wiki/api/locations/28e220ba-ba74-42eb-bae5-382475eba65d",
-              "web_url": "https://api.star-citizen.wiki/locations/28e220ba-ba74-42eb-bae5-382475eba65d"
+              "parent_name": "Stanton",
+              "star_system_name": "Stanton",
+              "link": "https://api.star-citizen.wiki/api/locations/59b22155-405f-4785-9f73-d2028b46f5c3",
+              "web_url": "https://api.star-citizen.wiki/locations/59b22155-405f-4785-9f73-d2028b46f5c3"
             }
           },
           {
-            "terminal_name": "Ship Weapons - Terra Gateway (Stanton)",
+            "terminal_name": "Ship Weapons Seraphim",
+            "game_version": "4.10.3-LIVE.13165946",
+            "price_buy": 42715,
+            "date_updated": "2026-12-22T04:44:39+00:00",
+            "starmap_location": {
+              "uuid": "45d2d370-9fab-4e6b-b84b-e9c913bc316a",
+              "name": "Seraphim Station",
+              "slug": "seraphim-station",
+              "type_name": "Manmade",
+              "parent_name": "Crusader",
+              "star_system_name": "Stanton",
+              "link": "https://api.star-citizen.wiki/api/locations/45d2d370-9fab-4e6b-b84b-e9c913bc316a",
+              "web_url": "https://api.star-citizen.wiki/locations/45d2d370-9fab-4e6b-b84b-e9c913bc316a"
+            }
+          },
+          {
+            "terminal_name": "Ship Weapons Nyx Gateway (Stanton)",
+            "game_version": "4.10.3-LIVE.13165946",
+            "price_buy": 42715,
+            "date_updated": "2026-12-21T00:41:17+00:00",
+            "starmap_location": {
+              "uuid": "e1501a68-09e5-472e-93a4-01efcde8c8f8",
+              "name": "Nyx Gateway",
+              "slug": "nyx-gateway-2",
+              "type_name": "Manmade",
+              "parent_name": "Stanton",
+              "star_system_name": "Stanton",
+              "link": "https://api.star-citizen.wiki/api/locations/e1501a68-09e5-472e-93a4-01efcde8c8f8",
+              "web_url": "https://api.star-citizen.wiki/locations/e1501a68-09e5-472e-93a4-01efcde8c8f8"
+            }
+          },
+          {
+            "terminal_name": "CenterMass Area 18",
+            "game_version": "4.10.3-LIVE.13165946",
+            "price_buy": 36308,
+            "date_updated": "2026-12-19T07:49:12+00:00",
+            "starmap_location": {
+              "uuid": "c6535844-c615-494e-9dc1-c2d0c6e7190a",
+              "name": "Area18",
+              "slug": "area18",
+              "type_name": "LandingZone",
+              "parent_name": "ArcCorp",
+              "star_system_name": "Stanton",
+              "link": "https://api.star-citizen.wiki/api/locations/c6535844-c615-494e-9dc1-c2d0c6e7190a",
+              "web_url": "https://api.star-citizen.wiki/locations/c6535844-c615-494e-9dc1-c2d0c6e7190a"
+            }
+          },
+          {
+            "terminal_name": "Ship Weapons Baijini",
+            "game_version": "4.10.3-LIVE.13165946",
+            "price_buy": 42715,
+            "date_updated": "2026-12-19T07:49:12+00:00",
+            "starmap_location": {
+              "uuid": "164ca676-83eb-448d-ab0b-1ddde8a9c0bd",
+              "name": "Baijini Point",
+              "slug": "baijini-point",
+              "type_name": "Manmade",
+              "parent_name": "ArcCorp",
+              "star_system_name": "Stanton",
+              "link": "https://api.star-citizen.wiki/api/locations/164ca676-83eb-448d-ab0b-1ddde8a9c0bd",
+              "web_url": "https://api.star-citizen.wiki/locations/164ca676-83eb-448d-ab0b-1ddde8a9c0bd"
+            }
+          },
+          {
+            "terminal_name": "CenterMass New Babbage",
+            "game_version": "4.10.3-LIVE.13165946",
+            "price_buy": 36308,
+            "date_updated": "2026-12-19T07:49:12+00:00",
+            "starmap_location": {
+              "uuid": "122e8057-831d-4517-a23b-0eb8382b90a2",
+              "name": "New Babbage",
+              "slug": "new-babbage",
+              "type_name": "LandingZone",
+              "parent_name": "microTech",
+              "star_system_name": "Stanton",
+              "link": "https://api.star-citizen.wiki/api/locations/122e8057-831d-4517-a23b-0eb8382b90a2",
+              "web_url": "https://api.star-citizen.wiki/locations/122e8057-831d-4517-a23b-0eb8382b90a2"
+            }
+          },
+          {
+            "terminal_name": "Ship Weapons Terra Gateway (Stanton)",
             "game_version": "4.10.3-LIVE.13165946",
             "price_buy": 42715,
             "date_updated": "2026-12-04T00:24:01+00:00",
@@ -3217,7 +3313,7 @@
             }
           },
           {
-            "terminal_name": "Ship Weapons - ARC-L3",
+            "terminal_name": "Ship Weapons ARC-L3",
             "game_version": "4.10.3-LIVE.13165946",
             "price_buy": 42715,
             "date_updated": "2026-12-03T17:49:55+00:00",
@@ -3233,7 +3329,7 @@
             }
           },
           {
-            "terminal_name": "Ship Weapons - ARC-L2",
+            "terminal_name": "Ship Weapons ARC-L2",
             "game_version": "4.10.3-LIVE.13165946",
             "price_buy": 42715,
             "date_updated": "2026-12-03T17:35:45+00:00",
@@ -3249,7 +3345,7 @@
             }
           },
           {
-            "terminal_name": "Ship Weapons - HUR-L4",
+            "terminal_name": "Ship Weapons HUR-L4",
             "game_version": "4.10.3-LIVE.13165946",
             "price_buy": 42715,
             "date_updated": "2026-12-03T16:58:44+00:00",
@@ -3265,39 +3361,7 @@
             }
           },
           {
-            "terminal_name": "Ship Weapons - Pyro Gateway (Stanton)",
-            "game_version": "4.10.3-LIVE.13165946",
-            "price_buy": 40580,
-            "date_updated": "2026-12-02T04:10:18+00:00",
-            "starmap_location": {
-              "uuid": "59b22155-405f-4785-9f73-d2028b46f5c3",
-              "name": "Pyro Gateway",
-              "slug": "pyro-gateway",
-              "type_name": "Manmade",
-              "parent_name": "Stanton",
-              "star_system_name": "Stanton",
-              "link": "https://api.star-citizen.wiki/api/locations/59b22155-405f-4785-9f73-d2028b46f5c3",
-              "web_url": "https://api.star-citizen.wiki/locations/59b22155-405f-4785-9f73-d2028b46f5c3"
-            }
-          },
-          {
-            "terminal_name": "Ship Weapons - Seraphim",
-            "game_version": "4.10.3-LIVE.13165946",
-            "price_buy": 42715,
-            "date_updated": "2026-11-30T00:40:56+00:00",
-            "starmap_location": {
-              "uuid": "45d2d370-9fab-4e6b-b84b-e9c913bc316a",
-              "name": "Seraphim Station",
-              "slug": "seraphim-station",
-              "type_name": "Manmade",
-              "parent_name": "Crusader",
-              "star_system_name": "Stanton",
-              "link": "https://api.star-citizen.wiki/api/locations/45d2d370-9fab-4e6b-b84b-e9c913bc316a",
-              "web_url": "https://api.star-citizen.wiki/locations/45d2d370-9fab-4e6b-b84b-e9c913bc316a"
-            }
-          },
-          {
-            "terminal_name": "Ship Weapons - HUR-L2",
+            "terminal_name": "Ship Weapons HUR-L2",
             "game_version": "4.10.3-LIVE.13165946",
             "price_buy": 42715,
             "date_updated": "2026-11-19T09:15:08+00:00",
@@ -3313,23 +3377,7 @@
             }
           },
           {
-            "terminal_name": "Ship Weapons - Baijini Point",
-            "game_version": "4.10.3-LIVE.13165946",
-            "price_buy": 42715,
-            "date_updated": "2026-11-19T05:22:42+00:00",
-            "starmap_location": {
-              "uuid": "164ca676-83eb-448d-ab0b-1ddde8a9c0bd",
-              "name": "Baijini Point",
-              "slug": "baijini-point",
-              "type_name": "Manmade",
-              "parent_name": "ArcCorp",
-              "star_system_name": "Stanton",
-              "link": "https://api.star-citizen.wiki/api/locations/164ca676-83eb-448d-ab0b-1ddde8a9c0bd",
-              "web_url": "https://api.star-citizen.wiki/locations/164ca676-83eb-448d-ab0b-1ddde8a9c0bd"
-            }
-          },
-          {
-            "terminal_name": "Ship Weapons - ARC-L5",
+            "terminal_name": "Ship Weapons ARC-L5",
             "game_version": "4.10.3-LIVE.13165946",
             "price_buy": 42715,
             "date_updated": "2026-11-19T04:51:07+00:00",
@@ -3345,7 +3393,7 @@
             }
           },
           {
-            "terminal_name": "Ship Weapons - MIC-L3",
+            "terminal_name": "Ship Weapons MIC-L3",
             "game_version": "4.10.3-LIVE.13165946",
             "price_buy": 42715,
             "date_updated": "2026-11-18T15:45:02+00:00",
@@ -3358,54 +3406,6 @@
               "star_system_name": "Stanton",
               "link": "https://api.star-citizen.wiki/api/locations/2800c56f-0123-4c31-95d6-bfcf73ba8485",
               "web_url": "https://api.star-citizen.wiki/locations/2800c56f-0123-4c31-95d6-bfcf73ba8485"
-            }
-          },
-          {
-            "terminal_name": "CenterMass - New Babbage",
-            "game_version": "4.10.3-LIVE.13165946",
-            "price_buy": 36308,
-            "date_updated": "2026-11-08T23:46:23+00:00",
-            "starmap_location": {
-              "uuid": "122e8057-831d-4517-a23b-0eb8382b90a2",
-              "name": "New Babbage",
-              "slug": "new-babbage",
-              "type_name": "LandingZone",
-              "parent_name": "microTech",
-              "star_system_name": "Stanton",
-              "link": "https://api.star-citizen.wiki/api/locations/122e8057-831d-4517-a23b-0eb8382b90a2",
-              "web_url": "https://api.star-citizen.wiki/locations/122e8057-831d-4517-a23b-0eb8382b90a2"
-            }
-          },
-          {
-            "terminal_name": "Ship Weapons - Nyx Gateway (Stanton)",
-            "game_version": "4.10.3-LIVE.13165946",
-            "price_buy": 42715,
-            "date_updated": "2026-09-09T19:27:50+00:00",
-            "starmap_location": {
-              "uuid": "e1501a68-09e5-472e-93a4-01efcde8c8f8",
-              "name": "Nyx Gateway",
-              "slug": "nyx-gateway-2",
-              "type_name": "Manmade",
-              "parent_name": "Stanton",
-              "star_system_name": "Stanton",
-              "link": "https://api.star-citizen.wiki/api/locations/e1501a68-09e5-472e-93a4-01efcde8c8f8",
-              "web_url": "https://api.star-citizen.wiki/locations/e1501a68-09e5-472e-93a4-01efcde8c8f8"
-            }
-          },
-          {
-            "terminal_name": "CenterMass - IO North Tower - Area 18",
-            "game_version": "4.10.3-LIVE.13165946",
-            "price_buy": 36308,
-            "date_updated": "2026-08-29T19:30:06+00:00",
-            "starmap_location": {
-              "uuid": "c6535844-c615-494e-9dc1-c2d0c6e7190a",
-              "name": "Area18",
-              "slug": "area18",
-              "type_name": "LandingZone",
-              "parent_name": "ArcCorp",
-              "star_system_name": "Stanton",
-              "link": "https://api.star-citizen.wiki/api/locations/c6535844-c615-494e-9dc1-c2d0c6e7190a",
-              "web_url": "https://api.star-citizen.wiki/locations/c6535844-c615-494e-9dc1-c2d0c6e7190a"
             }
           }
         ]
@@ -3441,7 +3441,23 @@
       "uex_prices": {
         "purchase": [
           {
-            "terminal_name": "Platinum Bay - Port Tressler",
+            "terminal_name": "Platinum CRU-L4",
+            "game_version": "4.10.3-LIVE.13165946",
+            "price_buy": 32000,
+            "date_updated": "2026-12-22T23:36:25+00:00",
+            "starmap_location": {
+              "uuid": "8f23301d-0711-47ec-9efb-76a6d8d1c9e6",
+              "name": "CRU-L4 Shallow Fields Station",
+              "slug": "cru-l4-shallow-fields-station",
+              "type_name": "Manmade_VisibleOnInteraction",
+              "parent_name": "Stanton",
+              "star_system_name": "Stanton",
+              "link": "https://api.star-citizen.wiki/api/locations/8f23301d-0711-47ec-9efb-76a6d8d1c9e6",
+              "web_url": "https://api.star-citizen.wiki/locations/8f23301d-0711-47ec-9efb-76a6d8d1c9e6"
+            }
+          },
+          {
+            "terminal_name": "Platinum Tressler",
             "game_version": "4.10.3-LIVE.13165946",
             "price_buy": 32000,
             "date_updated": "2026-12-09T02:39:01+00:00",
@@ -3454,22 +3470,6 @@
               "star_system_name": "Stanton",
               "link": "https://api.star-citizen.wiki/api/locations/233238ee-adeb-4405-8045-49fa07370f37",
               "web_url": "https://api.star-citizen.wiki/locations/233238ee-adeb-4405-8045-49fa07370f37"
-            }
-          },
-          {
-            "terminal_name": "Platinum Bay - CRU-L4",
-            "game_version": "4.10.3-LIVE.13165946",
-            "price_buy": 32000,
-            "date_updated": "2026-11-30T04:50:45+00:00",
-            "starmap_location": {
-              "uuid": "8f23301d-0711-47ec-9efb-76a6d8d1c9e6",
-              "name": "CRU-L4 Shallow Fields Station",
-              "slug": "cru-l4-shallow-fields-station",
-              "type_name": "Manmade_VisibleOnInteraction",
-              "parent_name": "Stanton",
-              "star_system_name": "Stanton",
-              "link": "https://api.star-citizen.wiki/api/locations/8f23301d-0711-47ec-9efb-76a6d8d1c9e6",
-              "web_url": "https://api.star-citizen.wiki/locations/8f23301d-0711-47ec-9efb-76a6d8d1c9e6"
             }
           }
         ]
@@ -3503,10 +3503,10 @@
       "uex_prices": {
         "purchase": [
           {
-            "terminal_name": "Teach's Item Shop - Levski",
+            "terminal_name": "Teach's Levski",
             "game_version": "4.10.3-LIVE.13165946",
             "price_buy": 54580,
-            "date_updated": "2026-12-07T05:31:20+00:00",
+            "date_updated": "2026-12-19T15:04:24+00:00",
             "starmap_location": {
               "uuid": "468d4102-a210-47b5-8bc3-084f791a173c",
               "name": "Levski",
@@ -3519,26 +3519,10 @@
             }
           },
           {
-            "terminal_name": "Ship Parts - Checkmate",
+            "terminal_name": "Ship Parts Dudley",
             "game_version": "4.10.3-LIVE.13165946",
             "price_buy": 54580,
-            "date_updated": "2026-12-09T21:37:14+00:00",
-            "starmap_location": {
-              "uuid": "07463f54-4ecd-4323-8a28-fb65b8a4ebca",
-              "name": "Checkmate",
-              "slug": "checkmate",
-              "type_name": "Manmade_VisibleOnInteraction",
-              "parent_name": "Pyro",
-              "star_system_name": "Pyro",
-              "link": "https://api.star-citizen.wiki/api/locations/07463f54-4ecd-4323-8a28-fb65b8a4ebca",
-              "web_url": "https://api.star-citizen.wiki/locations/07463f54-4ecd-4323-8a28-fb65b8a4ebca"
-            }
-          },
-          {
-            "terminal_name": "Ship Parts - Dudley & Daughters",
-            "game_version": "4.10.3-LIVE.13165946",
-            "price_buy": 54580,
-            "date_updated": "2026-11-20T12:04:46+00:00",
+            "date_updated": "2026-12-24T15:35:19+00:00",
             "starmap_location": {
               "uuid": "a88ae72e-15e9-43da-8a20-c14cc851d2da",
               "name": "Dudley & Daughters",
@@ -3551,7 +3535,103 @@
             }
           },
           {
-            "terminal_name": "Ship Parts - Rod's Fuel 'N Supplies",
+            "terminal_name": "Ship Parts Rat's Nest",
+            "game_version": "4.10.3-LIVE.13165946",
+            "price_buy": 54580,
+            "date_updated": "2026-12-24T13:38:59+00:00",
+            "starmap_location": {
+              "uuid": "5e241629-e58f-4c15-b938-acc2cc287cd4",
+              "name": "Rat's Nest",
+              "slug": "rats-nest",
+              "type_name": "Manmade_VisibleOnInteraction",
+              "parent_name": "Pyro",
+              "star_system_name": "Pyro",
+              "link": "https://api.star-citizen.wiki/api/locations/5e241629-e58f-4c15-b938-acc2cc287cd4",
+              "web_url": "https://api.star-citizen.wiki/locations/5e241629-e58f-4c15-b938-acc2cc287cd4"
+            }
+          },
+          {
+            "terminal_name": "Ship Parts Orbituary",
+            "game_version": "4.10.3-LIVE.13165946",
+            "price_buy": 54580,
+            "date_updated": "2026-12-23T00:12:47+00:00",
+            "starmap_location": {
+              "uuid": "28e220ba-ba74-42eb-bae5-382475eba65d",
+              "name": "Orbituary",
+              "slug": "orbituary",
+              "type_name": "Manmade",
+              "parent_name": "Bloom",
+              "star_system_name": "Pyro",
+              "link": "https://api.star-citizen.wiki/api/locations/28e220ba-ba74-42eb-bae5-382475eba65d",
+              "web_url": "https://api.star-citizen.wiki/locations/28e220ba-ba74-42eb-bae5-382475eba65d"
+            }
+          },
+          {
+            "terminal_name": "Ship Parts Starlight",
+            "game_version": "4.10.3-LIVE.13165946",
+            "price_buy": 54580,
+            "date_updated": "2026-12-22T13:23:18+00:00",
+            "starmap_location": {
+              "uuid": "a8b1ec44-6287-4687-9a56-476663db591a",
+              "name": "Starlight Service Station",
+              "slug": "starlight-service-station",
+              "type_name": "Manmade_VisibleOnInteraction",
+              "parent_name": "Pyro",
+              "star_system_name": "Pyro",
+              "link": "https://api.star-citizen.wiki/api/locations/a8b1ec44-6287-4687-9a56-476663db591a",
+              "web_url": "https://api.star-citizen.wiki/locations/a8b1ec44-6287-4687-9a56-476663db591a"
+            }
+          },
+          {
+            "terminal_name": "Ship Parts Ruin",
+            "game_version": "4.10.3-LIVE.13165946",
+            "price_buy": 54580,
+            "date_updated": "2026-12-21T18:28:23+00:00",
+            "starmap_location": {
+              "uuid": "1c585a2e-73c4-4bc5-8922-e0b434b8c8ea",
+              "name": "Ruin Station",
+              "slug": "ruin-station",
+              "type_name": "Manmade",
+              "parent_name": "Terminus",
+              "star_system_name": "Pyro",
+              "link": "https://api.star-citizen.wiki/api/locations/1c585a2e-73c4-4bc5-8922-e0b434b8c8ea",
+              "web_url": "https://api.star-citizen.wiki/locations/1c585a2e-73c4-4bc5-8922-e0b434b8c8ea"
+            }
+          },
+          {
+            "terminal_name": "Ship Parts Gaslight",
+            "game_version": "4.10.3-LIVE.13165946",
+            "price_buy": 54580,
+            "date_updated": "2026-12-19T23:25:50+00:00",
+            "starmap_location": {
+              "uuid": "beaadc7f-9f3c-4a2d-8dd6-f56d57de1c60",
+              "name": "Gaslight",
+              "slug": "gaslight",
+              "type_name": "Manmade_VisibleOnInteraction",
+              "parent_name": "Pyro",
+              "star_system_name": "Pyro",
+              "link": "https://api.star-citizen.wiki/api/locations/beaadc7f-9f3c-4a2d-8dd6-f56d57de1c60",
+              "web_url": "https://api.star-citizen.wiki/locations/beaadc7f-9f3c-4a2d-8dd6-f56d57de1c60"
+            }
+          },
+          {
+            "terminal_name": "Ship Parts Checkmate",
+            "game_version": "4.10.3-LIVE.13165946",
+            "price_buy": 54580,
+            "date_updated": "2026-12-17T17:04:31+00:00",
+            "starmap_location": {
+              "uuid": "07463f54-4ecd-4323-8a28-fb65b8a4ebca",
+              "name": "Checkmate",
+              "slug": "checkmate",
+              "type_name": "Manmade_VisibleOnInteraction",
+              "parent_name": "Pyro",
+              "star_system_name": "Pyro",
+              "link": "https://api.star-citizen.wiki/api/locations/07463f54-4ecd-4323-8a28-fb65b8a4ebca",
+              "web_url": "https://api.star-citizen.wiki/locations/07463f54-4ecd-4323-8a28-fb65b8a4ebca"
+            }
+          },
+          {
+            "terminal_name": "Ship Parts Rod's Fuel",
             "game_version": "4.10.3-LIVE.13165946",
             "price_buy": 54580,
             "date_updated": "2026-10-15T21:17:39+00:00",
@@ -3567,39 +3647,7 @@
             }
           },
           {
-            "terminal_name": "Ship Parts - Ruin Station",
-            "game_version": "4.10.3-LIVE.13165946",
-            "price_buy": 54580,
-            "date_updated": "2026-10-13T06:20:38+00:00",
-            "starmap_location": {
-              "uuid": "1c585a2e-73c4-4bc5-8922-e0b434b8c8ea",
-              "name": "Ruin Station",
-              "slug": "ruin-station",
-              "type_name": "Manmade",
-              "parent_name": "Terminus",
-              "star_system_name": "Pyro",
-              "link": "https://api.star-citizen.wiki/api/locations/1c585a2e-73c4-4bc5-8922-e0b434b8c8ea",
-              "web_url": "https://api.star-citizen.wiki/locations/1c585a2e-73c4-4bc5-8922-e0b434b8c8ea"
-            }
-          },
-          {
-            "terminal_name": "Ship Parts - Rat's Nest",
-            "game_version": "4.10.3-LIVE.13165946",
-            "price_buy": 54580,
-            "date_updated": "2026-08-31T11:38:46+00:00",
-            "starmap_location": {
-              "uuid": "5e241629-e58f-4c15-b938-acc2cc287cd4",
-              "name": "Rat's Nest",
-              "slug": "rats-nest",
-              "type_name": "Manmade_VisibleOnInteraction",
-              "parent_name": "Pyro",
-              "star_system_name": "Pyro",
-              "link": "https://api.star-citizen.wiki/api/locations/5e241629-e58f-4c15-b938-acc2cc287cd4",
-              "web_url": "https://api.star-citizen.wiki/locations/5e241629-e58f-4c15-b938-acc2cc287cd4"
-            }
-          },
-          {
-            "terminal_name": "Ship Parts - Endgame",
+            "terminal_name": "Ship Parts Endgame",
             "game_version": "4.10.3-LIVE.13165946",
             "price_buy": 54580,
             "date_updated": "2026-08-31T02:30:54+00:00",
@@ -3615,7 +3663,7 @@
             }
           },
           {
-            "terminal_name": "Ship Parts - Megumi Refueling",
+            "terminal_name": "Ship Parts Megumi",
             "game_version": "4.10.3-LIVE.13165946",
             "price_buy": 54580,
             "date_updated": "2026-08-31T00:12:37+00:00",
@@ -3631,39 +3679,7 @@
             }
           },
           {
-            "terminal_name": "Ship Parts - Starlight Service",
-            "game_version": "4.10.3-LIVE.13165946",
-            "price_buy": 54580,
-            "date_updated": "2026-08-30T16:33:14+00:00",
-            "starmap_location": {
-              "uuid": "a8b1ec44-6287-4687-9a56-476663db591a",
-              "name": "Starlight Service Station",
-              "slug": "starlight-service-station",
-              "type_name": "Manmade_VisibleOnInteraction",
-              "parent_name": "Pyro",
-              "star_system_name": "Pyro",
-              "link": "https://api.star-citizen.wiki/api/locations/a8b1ec44-6287-4687-9a56-476663db591a",
-              "web_url": "https://api.star-citizen.wiki/locations/a8b1ec44-6287-4687-9a56-476663db591a"
-            }
-          },
-          {
-            "terminal_name": "Ship Parts - Gaslight",
-            "game_version": "4.10.3-LIVE.13165946",
-            "price_buy": 54580,
-            "date_updated": "2026-08-29T20:47:14+00:00",
-            "starmap_location": {
-              "uuid": "beaadc7f-9f3c-4a2d-8dd6-f56d57de1c60",
-              "name": "Gaslight",
-              "slug": "gaslight",
-              "type_name": "Manmade_VisibleOnInteraction",
-              "parent_name": "Pyro",
-              "star_system_name": "Pyro",
-              "link": "https://api.star-citizen.wiki/api/locations/beaadc7f-9f3c-4a2d-8dd6-f56d57de1c60",
-              "web_url": "https://api.star-citizen.wiki/locations/beaadc7f-9f3c-4a2d-8dd6-f56d57de1c60"
-            }
-          },
-          {
-            "terminal_name": "Ship Parts - Patch City",
+            "terminal_name": "Ship Parts Patch City",
             "game_version": "4.10.3-LIVE.13165946",
             "price_buy": 54580,
             "date_updated": "2026-08-28T14:37:15+00:00",
@@ -3679,23 +3695,7 @@
             }
           },
           {
-            "terminal_name": "Ship Parts - Orbituary",
-            "game_version": "4.10.3-LIVE.13165946",
-            "price_buy": 54580,
-            "date_updated": "2026-08-27T08:08:33+00:00",
-            "starmap_location": {
-              "uuid": "28e220ba-ba74-42eb-bae5-382475eba65d",
-              "name": "Orbituary",
-              "slug": "orbituary",
-              "type_name": "Manmade",
-              "parent_name": "Bloom",
-              "star_system_name": "Pyro",
-              "link": "https://api.star-citizen.wiki/api/locations/28e220ba-ba74-42eb-bae5-382475eba65d",
-              "web_url": "https://api.star-citizen.wiki/locations/28e220ba-ba74-42eb-bae5-382475eba65d"
-            }
-          },
-          {
-            "terminal_name": "Hurston Dynamics Showcase - Lorville",
+            "terminal_name": "Hurston Dynamics Showcase",
             "game_version": "4.10.3-LIVE.13165946",
             "price_buy": 51851,
             "date_updated": "2026-09-02T01:54:14+00:00",
@@ -3743,10 +3743,10 @@
       "uex_prices": {
         "purchase": [
           {
-            "terminal_name": "Cousin Crow's - Providence Platform - Orison",
+            "terminal_name": "Cousin Crow's Orison",
             "game_version": "4.10.3-LIVE.13165946",
             "price_buy": 176000,
-            "date_updated": "2026-11-29T22:08:09+00:00",
+            "date_updated": "2026-12-22T02:09:15+00:00",
             "starmap_location": {
               "uuid": "567f92d7-d34c-42fa-b57b-f1939d4c5f5b",
               "name": "Orison",
@@ -3759,10 +3759,10 @@
             }
           },
           {
-            "terminal_name": "Platinum Bay - HUR-L5",
+            "terminal_name": "Platinum HUR-L5",
             "game_version": "4.10.3-LIVE.13165946",
             "price_buy": 176000,
-            "date_updated": "2026-09-19T00:23:48+00:00",
+            "date_updated": "2026-12-20T10:53:33+00:00",
             "starmap_location": {
               "uuid": "8e83f4da-c85d-4f00-b98d-bc734a07c5d4",
               "name": "HUR-L5 High Course Station",
@@ -3775,7 +3775,7 @@
             }
           },
           {
-            "terminal_name": "Dumper's Depot - GrimHEX",
+            "terminal_name": "Dumper's GrimHEX",
             "game_version": "4.10.3-LIVE.13165946",
             "price_buy": 176000,
             "date_updated": "2026-09-03T16:12:09+00:00",
@@ -3823,10 +3823,10 @@
       "uex_prices": {
         "purchase": [
           {
-            "terminal_name": "Teach's Item Shop - Levski",
+            "terminal_name": "Teach's Levski",
             "game_version": "4.10.3-LIVE.13165946",
             "price_buy": 8000,
-            "date_updated": "2026-12-07T05:31:20+00:00",
+            "date_updated": "2026-12-19T15:01:44+00:00",
             "starmap_location": {
               "uuid": "468d4102-a210-47b5-8bc3-084f791a173c",
               "name": "Levski",
@@ -3839,26 +3839,10 @@
             }
           },
           {
-            "terminal_name": "Ship Parts - Checkmate",
+            "terminal_name": "Ship Parts Dudley",
             "game_version": "4.10.3-LIVE.13165946",
             "price_buy": 8000,
-            "date_updated": "2026-12-09T21:37:14+00:00",
-            "starmap_location": {
-              "uuid": "07463f54-4ecd-4323-8a28-fb65b8a4ebca",
-              "name": "Checkmate",
-              "slug": "checkmate",
-              "type_name": "Manmade_VisibleOnInteraction",
-              "parent_name": "Pyro",
-              "star_system_name": "Pyro",
-              "link": "https://api.star-citizen.wiki/api/locations/07463f54-4ecd-4323-8a28-fb65b8a4ebca",
-              "web_url": "https://api.star-citizen.wiki/locations/07463f54-4ecd-4323-8a28-fb65b8a4ebca"
-            }
-          },
-          {
-            "terminal_name": "Ship Parts - Dudley & Daughters",
-            "game_version": "4.10.3-LIVE.13165946",
-            "price_buy": 8000,
-            "date_updated": "2026-11-20T11:47:19+00:00",
+            "date_updated": "2026-12-24T15:32:58+00:00",
             "starmap_location": {
               "uuid": "a88ae72e-15e9-43da-8a20-c14cc851d2da",
               "name": "Dudley & Daughters",
@@ -3871,7 +3855,103 @@
             }
           },
           {
-            "terminal_name": "Ship Parts - Rod's Fuel 'N Supplies",
+            "terminal_name": "Ship Parts Rat's Nest",
+            "game_version": "4.10.3-LIVE.13165946",
+            "price_buy": 8000,
+            "date_updated": "2026-12-24T13:35:59+00:00",
+            "starmap_location": {
+              "uuid": "5e241629-e58f-4c15-b938-acc2cc287cd4",
+              "name": "Rat's Nest",
+              "slug": "rats-nest",
+              "type_name": "Manmade_VisibleOnInteraction",
+              "parent_name": "Pyro",
+              "star_system_name": "Pyro",
+              "link": "https://api.star-citizen.wiki/api/locations/5e241629-e58f-4c15-b938-acc2cc287cd4",
+              "web_url": "https://api.star-citizen.wiki/locations/5e241629-e58f-4c15-b938-acc2cc287cd4"
+            }
+          },
+          {
+            "terminal_name": "Ship Parts Orbituary",
+            "game_version": "4.10.3-LIVE.13165946",
+            "price_buy": 8000,
+            "date_updated": "2026-12-23T00:10:06+00:00",
+            "starmap_location": {
+              "uuid": "28e220ba-ba74-42eb-bae5-382475eba65d",
+              "name": "Orbituary",
+              "slug": "orbituary",
+              "type_name": "Manmade",
+              "parent_name": "Bloom",
+              "star_system_name": "Pyro",
+              "link": "https://api.star-citizen.wiki/api/locations/28e220ba-ba74-42eb-bae5-382475eba65d",
+              "web_url": "https://api.star-citizen.wiki/locations/28e220ba-ba74-42eb-bae5-382475eba65d"
+            }
+          },
+          {
+            "terminal_name": "Ship Parts Starlight",
+            "game_version": "4.10.3-LIVE.13165946",
+            "price_buy": 8000,
+            "date_updated": "2026-12-22T13:20:43+00:00",
+            "starmap_location": {
+              "uuid": "a8b1ec44-6287-4687-9a56-476663db591a",
+              "name": "Starlight Service Station",
+              "slug": "starlight-service-station",
+              "type_name": "Manmade_VisibleOnInteraction",
+              "parent_name": "Pyro",
+              "star_system_name": "Pyro",
+              "link": "https://api.star-citizen.wiki/api/locations/a8b1ec44-6287-4687-9a56-476663db591a",
+              "web_url": "https://api.star-citizen.wiki/locations/a8b1ec44-6287-4687-9a56-476663db591a"
+            }
+          },
+          {
+            "terminal_name": "Ship Parts Ruin",
+            "game_version": "4.10.3-LIVE.13165946",
+            "price_buy": 8000,
+            "date_updated": "2026-12-21T18:25:24+00:00",
+            "starmap_location": {
+              "uuid": "1c585a2e-73c4-4bc5-8922-e0b434b8c8ea",
+              "name": "Ruin Station",
+              "slug": "ruin-station",
+              "type_name": "Manmade",
+              "parent_name": "Terminus",
+              "star_system_name": "Pyro",
+              "link": "https://api.star-citizen.wiki/api/locations/1c585a2e-73c4-4bc5-8922-e0b434b8c8ea",
+              "web_url": "https://api.star-citizen.wiki/locations/1c585a2e-73c4-4bc5-8922-e0b434b8c8ea"
+            }
+          },
+          {
+            "terminal_name": "Ship Parts Gaslight",
+            "game_version": "4.10.3-LIVE.13165946",
+            "price_buy": 8000,
+            "date_updated": "2026-12-19T23:21:59+00:00",
+            "starmap_location": {
+              "uuid": "beaadc7f-9f3c-4a2d-8dd6-f56d57de1c60",
+              "name": "Gaslight",
+              "slug": "gaslight",
+              "type_name": "Manmade_VisibleOnInteraction",
+              "parent_name": "Pyro",
+              "star_system_name": "Pyro",
+              "link": "https://api.star-citizen.wiki/api/locations/beaadc7f-9f3c-4a2d-8dd6-f56d57de1c60",
+              "web_url": "https://api.star-citizen.wiki/locations/beaadc7f-9f3c-4a2d-8dd6-f56d57de1c60"
+            }
+          },
+          {
+            "terminal_name": "Ship Parts Checkmate",
+            "game_version": "4.10.3-LIVE.13165946",
+            "price_buy": 8000,
+            "date_updated": "2026-12-17T17:04:31+00:00",
+            "starmap_location": {
+              "uuid": "07463f54-4ecd-4323-8a28-fb65b8a4ebca",
+              "name": "Checkmate",
+              "slug": "checkmate",
+              "type_name": "Manmade_VisibleOnInteraction",
+              "parent_name": "Pyro",
+              "star_system_name": "Pyro",
+              "link": "https://api.star-citizen.wiki/api/locations/07463f54-4ecd-4323-8a28-fb65b8a4ebca",
+              "web_url": "https://api.star-citizen.wiki/locations/07463f54-4ecd-4323-8a28-fb65b8a4ebca"
+            }
+          },
+          {
+            "terminal_name": "Ship Parts Rod's Fuel",
             "game_version": "4.10.3-LIVE.13165946",
             "price_buy": 8000,
             "date_updated": "2026-10-15T21:15:17+00:00",
@@ -3887,39 +3967,7 @@
             }
           },
           {
-            "terminal_name": "Ship Parts - Ruin Station",
-            "game_version": "4.10.3-LIVE.13165946",
-            "price_buy": 8000,
-            "date_updated": "2026-10-13T06:12:16+00:00",
-            "starmap_location": {
-              "uuid": "1c585a2e-73c4-4bc5-8922-e0b434b8c8ea",
-              "name": "Ruin Station",
-              "slug": "ruin-station",
-              "type_name": "Manmade",
-              "parent_name": "Terminus",
-              "star_system_name": "Pyro",
-              "link": "https://api.star-citizen.wiki/api/locations/1c585a2e-73c4-4bc5-8922-e0b434b8c8ea",
-              "web_url": "https://api.star-citizen.wiki/locations/1c585a2e-73c4-4bc5-8922-e0b434b8c8ea"
-            }
-          },
-          {
-            "terminal_name": "Ship Parts - Rat's Nest",
-            "game_version": "4.10.3-LIVE.13165946",
-            "price_buy": 8000,
-            "date_updated": "2026-08-31T11:35:42+00:00",
-            "starmap_location": {
-              "uuid": "5e241629-e58f-4c15-b938-acc2cc287cd4",
-              "name": "Rat's Nest",
-              "slug": "rats-nest",
-              "type_name": "Manmade_VisibleOnInteraction",
-              "parent_name": "Pyro",
-              "star_system_name": "Pyro",
-              "link": "https://api.star-citizen.wiki/api/locations/5e241629-e58f-4c15-b938-acc2cc287cd4",
-              "web_url": "https://api.star-citizen.wiki/locations/5e241629-e58f-4c15-b938-acc2cc287cd4"
-            }
-          },
-          {
-            "terminal_name": "Ship Parts - Endgame",
+            "terminal_name": "Ship Parts Endgame",
             "game_version": "4.10.3-LIVE.13165946",
             "price_buy": 8000,
             "date_updated": "2026-08-31T02:27:43+00:00",
@@ -3935,7 +3983,7 @@
             }
           },
           {
-            "terminal_name": "Ship Parts - Megumi Refueling",
+            "terminal_name": "Ship Parts Megumi",
             "game_version": "4.10.3-LIVE.13165946",
             "price_buy": 8000,
             "date_updated": "2026-08-31T00:09:09+00:00",
@@ -3951,39 +3999,7 @@
             }
           },
           {
-            "terminal_name": "Ship Parts - Starlight Service",
-            "game_version": "4.10.3-LIVE.13165946",
-            "price_buy": 8000,
-            "date_updated": "2026-08-30T16:29:18+00:00",
-            "starmap_location": {
-              "uuid": "a8b1ec44-6287-4687-9a56-476663db591a",
-              "name": "Starlight Service Station",
-              "slug": "starlight-service-station",
-              "type_name": "Manmade_VisibleOnInteraction",
-              "parent_name": "Pyro",
-              "star_system_name": "Pyro",
-              "link": "https://api.star-citizen.wiki/api/locations/a8b1ec44-6287-4687-9a56-476663db591a",
-              "web_url": "https://api.star-citizen.wiki/locations/a8b1ec44-6287-4687-9a56-476663db591a"
-            }
-          },
-          {
-            "terminal_name": "Ship Parts - Gaslight",
-            "game_version": "4.10.3-LIVE.13165946",
-            "price_buy": 8000,
-            "date_updated": "2026-08-29T20:39:35+00:00",
-            "starmap_location": {
-              "uuid": "beaadc7f-9f3c-4a2d-8dd6-f56d57de1c60",
-              "name": "Gaslight",
-              "slug": "gaslight",
-              "type_name": "Manmade_VisibleOnInteraction",
-              "parent_name": "Pyro",
-              "star_system_name": "Pyro",
-              "link": "https://api.star-citizen.wiki/api/locations/beaadc7f-9f3c-4a2d-8dd6-f56d57de1c60",
-              "web_url": "https://api.star-citizen.wiki/locations/beaadc7f-9f3c-4a2d-8dd6-f56d57de1c60"
-            }
-          },
-          {
-            "terminal_name": "Ship Parts - Patch City",
+            "terminal_name": "Ship Parts Patch City",
             "game_version": "4.10.3-LIVE.13165946",
             "price_buy": 8000,
             "date_updated": "2026-08-28T14:33:51+00:00",
@@ -3999,42 +4015,10 @@
             }
           },
           {
-            "terminal_name": "Ship Parts - Orbituary",
+            "terminal_name": "Platinum CRU-L4",
             "game_version": "4.10.3-LIVE.13165946",
             "price_buy": 8000,
-            "date_updated": "2026-08-27T08:03:44+00:00",
-            "starmap_location": {
-              "uuid": "28e220ba-ba74-42eb-bae5-382475eba65d",
-              "name": "Orbituary",
-              "slug": "orbituary",
-              "type_name": "Manmade",
-              "parent_name": "Bloom",
-              "star_system_name": "Pyro",
-              "link": "https://api.star-citizen.wiki/api/locations/28e220ba-ba74-42eb-bae5-382475eba65d",
-              "web_url": "https://api.star-citizen.wiki/locations/28e220ba-ba74-42eb-bae5-382475eba65d"
-            }
-          },
-          {
-            "terminal_name": "Platinum Bay - ARC-L1",
-            "game_version": "4.10.3-LIVE.13165946",
-            "price_buy": 6884,
-            "date_updated": "2026-12-01T03:50:01+00:00",
-            "starmap_location": {
-              "uuid": "59485d8c-7947-4e00-871c-d35f6451aab8",
-              "name": "ARC-L1 Wide Forest Station",
-              "slug": "arc-l1-wide-forest-station",
-              "type_name": "Manmade_VisibleOnInteraction",
-              "parent_name": "Stanton",
-              "star_system_name": "Stanton",
-              "link": "https://api.star-citizen.wiki/api/locations/59485d8c-7947-4e00-871c-d35f6451aab8",
-              "web_url": "https://api.star-citizen.wiki/locations/59485d8c-7947-4e00-871c-d35f6451aab8"
-            }
-          },
-          {
-            "terminal_name": "Platinum Bay - CRU-L4",
-            "game_version": "4.10.3-LIVE.13165946",
-            "price_buy": 8000,
-            "date_updated": "2026-11-30T04:50:45+00:00",
+            "date_updated": "2026-12-22T23:36:24+00:00",
             "starmap_location": {
               "uuid": "8f23301d-0711-47ec-9efb-76a6d8d1c9e6",
               "name": "CRU-L4 Shallow Fields Station",
@@ -4047,10 +4031,10 @@
             }
           },
           {
-            "terminal_name": "Platinum Bay - CRU-L1",
+            "terminal_name": "Platinum CRU-L1",
             "game_version": "4.10.3-LIVE.13165946",
             "price_buy": 8000,
-            "date_updated": "2026-11-29T23:51:13+00:00",
+            "date_updated": "2026-12-22T22:46:40+00:00",
             "starmap_location": {
               "uuid": "75e777cf-a055-4bc3-8ca7-602eb38be4f3",
               "name": "CRU-L1 Ambitious Dream Station",
@@ -4060,6 +4044,22 @@
               "star_system_name": "Stanton",
               "link": "https://api.star-citizen.wiki/api/locations/75e777cf-a055-4bc3-8ca7-602eb38be4f3",
               "web_url": "https://api.star-citizen.wiki/locations/75e777cf-a055-4bc3-8ca7-602eb38be4f3"
+            }
+          },
+          {
+            "terminal_name": "Platinum ARC-L1",
+            "game_version": "4.10.3-LIVE.13165946",
+            "price_buy": 6884,
+            "date_updated": "2026-12-01T03:50:01+00:00",
+            "starmap_location": {
+              "uuid": "59485d8c-7947-4e00-871c-d35f6451aab8",
+              "name": "ARC-L1 Wide Forest Station",
+              "slug": "arc-l1-wide-forest-station",
+              "type_name": "Manmade_VisibleOnInteraction",
+              "parent_name": "Stanton",
+              "star_system_name": "Stanton",
+              "link": "https://api.star-citizen.wiki/api/locations/59485d8c-7947-4e00-871c-d35f6451aab8",
+              "web_url": "https://api.star-citizen.wiki/locations/59485d8c-7947-4e00-871c-d35f6451aab8"
             }
           }
         ]
@@ -4093,7 +4093,55 @@
       "uex_prices": {
         "purchase": [
           {
-            "terminal_name": "Ship Weapons - HUR-L4",
+            "terminal_name": "Ship Weapons Seraphim",
+            "game_version": "4.10.3-LIVE.13165946",
+            "price_buy": 56955,
+            "date_updated": "2026-12-22T04:44:39+00:00",
+            "starmap_location": {
+              "uuid": "45d2d370-9fab-4e6b-b84b-e9c913bc316a",
+              "name": "Seraphim Station",
+              "slug": "seraphim-station",
+              "type_name": "Manmade",
+              "parent_name": "Crusader",
+              "star_system_name": "Stanton",
+              "link": "https://api.star-citizen.wiki/api/locations/45d2d370-9fab-4e6b-b84b-e9c913bc316a",
+              "web_url": "https://api.star-citizen.wiki/locations/45d2d370-9fab-4e6b-b84b-e9c913bc316a"
+            }
+          },
+          {
+            "terminal_name": "Ship Weapons Showroom Orison ",
+            "game_version": "4.10.3-LIVE.13165946",
+            "price_buy": 56955,
+            "date_updated": "2026-12-22T02:30:35+00:00",
+            "starmap_location": {
+              "uuid": "567f92d7-d34c-42fa-b57b-f1939d4c5f5b",
+              "name": "Orison",
+              "slug": "orison",
+              "type_name": "LandingZone",
+              "parent_name": "Crusader",
+              "star_system_name": "Stanton",
+              "link": "https://api.star-citizen.wiki/api/locations/567f92d7-d34c-42fa-b57b-f1939d4c5f5b",
+              "web_url": "https://api.star-citizen.wiki/locations/567f92d7-d34c-42fa-b57b-f1939d4c5f5b"
+            }
+          },
+          {
+            "terminal_name": "Ship Weapons Baijini",
+            "game_version": "4.10.3-LIVE.13165946",
+            "price_buy": 56955,
+            "date_updated": "2026-12-19T07:49:12+00:00",
+            "starmap_location": {
+              "uuid": "164ca676-83eb-448d-ab0b-1ddde8a9c0bd",
+              "name": "Baijini Point",
+              "slug": "baijini-point",
+              "type_name": "Manmade",
+              "parent_name": "ArcCorp",
+              "star_system_name": "Stanton",
+              "link": "https://api.star-citizen.wiki/api/locations/164ca676-83eb-448d-ab0b-1ddde8a9c0bd",
+              "web_url": "https://api.star-citizen.wiki/locations/164ca676-83eb-448d-ab0b-1ddde8a9c0bd"
+            }
+          },
+          {
+            "terminal_name": "Ship Weapons HUR-L4",
             "game_version": "4.10.3-LIVE.13165946",
             "price_buy": 56955,
             "date_updated": "2026-12-03T16:58:44+00:00",
@@ -4109,39 +4157,7 @@
             }
           },
           {
-            "terminal_name": "Ship Weapons - Seraphim",
-            "game_version": "4.10.3-LIVE.13165946",
-            "price_buy": 56955,
-            "date_updated": "2026-11-30T00:40:57+00:00",
-            "starmap_location": {
-              "uuid": "45d2d370-9fab-4e6b-b84b-e9c913bc316a",
-              "name": "Seraphim Station",
-              "slug": "seraphim-station",
-              "type_name": "Manmade",
-              "parent_name": "Crusader",
-              "star_system_name": "Stanton",
-              "link": "https://api.star-citizen.wiki/api/locations/45d2d370-9fab-4e6b-b84b-e9c913bc316a",
-              "web_url": "https://api.star-citizen.wiki/locations/45d2d370-9fab-4e6b-b84b-e9c913bc316a"
-            }
-          },
-          {
-            "terminal_name": "Ship Weapons - Baijini Point",
-            "game_version": "4.10.3-LIVE.13165946",
-            "price_buy": 56955,
-            "date_updated": "2026-11-19T05:22:52+00:00",
-            "starmap_location": {
-              "uuid": "164ca676-83eb-448d-ab0b-1ddde8a9c0bd",
-              "name": "Baijini Point",
-              "slug": "baijini-point",
-              "type_name": "Manmade",
-              "parent_name": "ArcCorp",
-              "star_system_name": "Stanton",
-              "link": "https://api.star-citizen.wiki/api/locations/164ca676-83eb-448d-ab0b-1ddde8a9c0bd",
-              "web_url": "https://api.star-citizen.wiki/locations/164ca676-83eb-448d-ab0b-1ddde8a9c0bd"
-            }
-          },
-          {
-            "terminal_name": "Ship Weapons - MIC-L2",
+            "terminal_name": "Ship Weapons MIC-L2",
             "game_version": "4.10.3-LIVE.13165946",
             "price_buy": 56955,
             "date_updated": "2026-11-18T15:10:16+00:00",
@@ -4157,23 +4173,7 @@
             }
           },
           {
-            "terminal_name": "Ship Weapons - Crusader Showroom - Orison",
-            "game_version": "4.10.3-LIVE.13165946",
-            "price_buy": 56955,
-            "date_updated": "2026-10-26T12:52:14+00:00",
-            "starmap_location": {
-              "uuid": "567f92d7-d34c-42fa-b57b-f1939d4c5f5b",
-              "name": "Orison",
-              "slug": "orison",
-              "type_name": "LandingZone",
-              "parent_name": "Crusader",
-              "star_system_name": "Stanton",
-              "link": "https://api.star-citizen.wiki/api/locations/567f92d7-d34c-42fa-b57b-f1939d4c5f5b",
-              "web_url": "https://api.star-citizen.wiki/locations/567f92d7-d34c-42fa-b57b-f1939d4c5f5b"
-            }
-          },
-          {
-            "terminal_name": "Ship Weapons - HUR-L3",
+            "terminal_name": "Ship Weapons HUR-L3",
             "game_version": "4.10.3-LIVE.13165946",
             "price_buy": 56955,
             "date_updated": "2026-09-30T19:51:02+00:00",
@@ -4219,10 +4219,10 @@
       "uex_prices": {
         "purchase": [
           {
-            "terminal_name": "Ship Weapons - Crusader Showroom - Orison",
+            "terminal_name": "Ship Weapons Showroom Orison ",
             "game_version": "4.10.3-LIVE.13165946",
             "price_buy": 54105,
-            "date_updated": "2026-11-29T22:56:53+00:00",
+            "date_updated": "2026-12-22T02:30:34+00:00",
             "starmap_location": {
               "uuid": "567f92d7-d34c-42fa-b57b-f1939d4c5f5b",
               "name": "Orison",
@@ -4235,7 +4235,23 @@
             }
           },
           {
-            "terminal_name": "Ship Weapons - HUR-L5",
+            "terminal_name": "CenterMass Area 18",
+            "game_version": "4.10.3-LIVE.13165946",
+            "price_buy": 54105,
+            "date_updated": "2026-12-19T07:49:12+00:00",
+            "starmap_location": {
+              "uuid": "c6535844-c615-494e-9dc1-c2d0c6e7190a",
+              "name": "Area18",
+              "slug": "area18",
+              "type_name": "LandingZone",
+              "parent_name": "ArcCorp",
+              "star_system_name": "Stanton",
+              "link": "https://api.star-citizen.wiki/api/locations/c6535844-c615-494e-9dc1-c2d0c6e7190a",
+              "web_url": "https://api.star-citizen.wiki/locations/c6535844-c615-494e-9dc1-c2d0c6e7190a"
+            }
+          },
+          {
+            "terminal_name": "Ship Weapons HUR-L5",
             "game_version": "4.10.3-LIVE.13165946",
             "price_buy": 54105,
             "date_updated": "2026-09-12T10:49:32+00:00",
@@ -4248,22 +4264,6 @@
               "star_system_name": "Stanton",
               "link": "https://api.star-citizen.wiki/api/locations/8e83f4da-c85d-4f00-b98d-bc734a07c5d4",
               "web_url": "https://api.star-citizen.wiki/locations/8e83f4da-c85d-4f00-b98d-bc734a07c5d4"
-            }
-          },
-          {
-            "terminal_name": "CenterMass - IO North Tower - Area 18",
-            "game_version": "4.10.3-LIVE.13165946",
-            "price_buy": 54105,
-            "date_updated": "2026-08-29T19:30:06+00:00",
-            "starmap_location": {
-              "uuid": "c6535844-c615-494e-9dc1-c2d0c6e7190a",
-              "name": "Area18",
-              "slug": "area18",
-              "type_name": "LandingZone",
-              "parent_name": "ArcCorp",
-              "star_system_name": "Stanton",
-              "link": "https://api.star-citizen.wiki/api/locations/c6535844-c615-494e-9dc1-c2d0c6e7190a",
-              "web_url": "https://api.star-citizen.wiki/locations/c6535844-c615-494e-9dc1-c2d0c6e7190a"
             }
           }
         ]
@@ -4299,26 +4299,10 @@
       "uex_prices": {
         "purchase": [
           {
-            "terminal_name": "Omega Pro - New Babbage",
+            "terminal_name": "Dumper's Area 18",
             "game_version": "4.10.3-LIVE.13165946",
             "price_buy": 237600,
-            "date_updated": "2026-11-18T08:55:05+00:00",
-            "starmap_location": {
-              "uuid": "122e8057-831d-4517-a23b-0eb8382b90a2",
-              "name": "New Babbage",
-              "slug": "new-babbage",
-              "type_name": "LandingZone",
-              "parent_name": "microTech",
-              "star_system_name": "Stanton",
-              "link": "https://api.star-citizen.wiki/api/locations/122e8057-831d-4517-a23b-0eb8382b90a2",
-              "web_url": "https://api.star-citizen.wiki/locations/122e8057-831d-4517-a23b-0eb8382b90a2"
-            }
-          },
-          {
-            "terminal_name": "Dumper's Depot - Area 18",
-            "game_version": "4.10.3-LIVE.13165946",
-            "price_buy": 237600,
-            "date_updated": "2026-08-29T15:47:58+00:00",
+            "date_updated": "2026-12-19T07:49:12+00:00",
             "starmap_location": {
               "uuid": "c6535844-c615-494e-9dc1-c2d0c6e7190a",
               "name": "Area18",
@@ -4328,6 +4312,22 @@
               "star_system_name": "Stanton",
               "link": "https://api.star-citizen.wiki/api/locations/c6535844-c615-494e-9dc1-c2d0c6e7190a",
               "web_url": "https://api.star-citizen.wiki/locations/c6535844-c615-494e-9dc1-c2d0c6e7190a"
+            }
+          },
+          {
+            "terminal_name": "Omega New Babbage",
+            "game_version": "4.10.3-LIVE.13165946",
+            "price_buy": 237600,
+            "date_updated": "2026-12-19T07:49:12+00:00",
+            "starmap_location": {
+              "uuid": "122e8057-831d-4517-a23b-0eb8382b90a2",
+              "name": "New Babbage",
+              "slug": "new-babbage",
+              "type_name": "LandingZone",
+              "parent_name": "microTech",
+              "star_system_name": "Stanton",
+              "link": "https://api.star-citizen.wiki/api/locations/122e8057-831d-4517-a23b-0eb8382b90a2",
+              "web_url": "https://api.star-citizen.wiki/locations/122e8057-831d-4517-a23b-0eb8382b90a2"
             }
           }
         ]
@@ -4359,10 +4359,10 @@
       "uex_prices": {
         "purchase": [
           {
-            "terminal_name": "Teach's Item Shop - Levski",
+            "terminal_name": "Teach's Levski",
             "game_version": "4.10.3-LIVE.13165946",
             "price_buy": 63000,
-            "date_updated": "2026-12-07T05:31:20+00:00",
+            "date_updated": "2026-12-19T15:02:52+00:00",
             "starmap_location": {
               "uuid": "468d4102-a210-47b5-8bc3-084f791a173c",
               "name": "Levski",
@@ -4375,26 +4375,10 @@
             }
           },
           {
-            "terminal_name": "Ship Parts - Checkmate",
+            "terminal_name": "Ship Parts Dudley",
             "game_version": "4.10.3-LIVE.13165946",
             "price_buy": 63000,
-            "date_updated": "2026-12-09T21:37:14+00:00",
-            "starmap_location": {
-              "uuid": "07463f54-4ecd-4323-8a28-fb65b8a4ebca",
-              "name": "Checkmate",
-              "slug": "checkmate",
-              "type_name": "Manmade_VisibleOnInteraction",
-              "parent_name": "Pyro",
-              "star_system_name": "Pyro",
-              "link": "https://api.star-citizen.wiki/api/locations/07463f54-4ecd-4323-8a28-fb65b8a4ebca",
-              "web_url": "https://api.star-citizen.wiki/locations/07463f54-4ecd-4323-8a28-fb65b8a4ebca"
-            }
-          },
-          {
-            "terminal_name": "Ship Parts - Dudley & Daughters",
-            "game_version": "4.10.3-LIVE.13165946",
-            "price_buy": 63000,
-            "date_updated": "2026-11-20T11:51:17+00:00",
+            "date_updated": "2026-12-24T15:33:36+00:00",
             "starmap_location": {
               "uuid": "a88ae72e-15e9-43da-8a20-c14cc851d2da",
               "name": "Dudley & Daughters",
@@ -4407,7 +4391,103 @@
             }
           },
           {
-            "terminal_name": "Ship Parts - Rod's Fuel 'N Supplies",
+            "terminal_name": "Ship Parts Rat's Nest",
+            "game_version": "4.10.3-LIVE.13165946",
+            "price_buy": 63000,
+            "date_updated": "2026-12-24T13:36:48+00:00",
+            "starmap_location": {
+              "uuid": "5e241629-e58f-4c15-b938-acc2cc287cd4",
+              "name": "Rat's Nest",
+              "slug": "rats-nest",
+              "type_name": "Manmade_VisibleOnInteraction",
+              "parent_name": "Pyro",
+              "star_system_name": "Pyro",
+              "link": "https://api.star-citizen.wiki/api/locations/5e241629-e58f-4c15-b938-acc2cc287cd4",
+              "web_url": "https://api.star-citizen.wiki/locations/5e241629-e58f-4c15-b938-acc2cc287cd4"
+            }
+          },
+          {
+            "terminal_name": "Ship Parts Orbituary",
+            "game_version": "4.10.3-LIVE.13165946",
+            "price_buy": 63000,
+            "date_updated": "2026-12-23T00:10:45+00:00",
+            "starmap_location": {
+              "uuid": "28e220ba-ba74-42eb-bae5-382475eba65d",
+              "name": "Orbituary",
+              "slug": "orbituary",
+              "type_name": "Manmade",
+              "parent_name": "Bloom",
+              "star_system_name": "Pyro",
+              "link": "https://api.star-citizen.wiki/api/locations/28e220ba-ba74-42eb-bae5-382475eba65d",
+              "web_url": "https://api.star-citizen.wiki/locations/28e220ba-ba74-42eb-bae5-382475eba65d"
+            }
+          },
+          {
+            "terminal_name": "Ship Parts Starlight",
+            "game_version": "4.10.3-LIVE.13165946",
+            "price_buy": 63000,
+            "date_updated": "2026-12-22T13:21:21+00:00",
+            "starmap_location": {
+              "uuid": "a8b1ec44-6287-4687-9a56-476663db591a",
+              "name": "Starlight Service Station",
+              "slug": "starlight-service-station",
+              "type_name": "Manmade_VisibleOnInteraction",
+              "parent_name": "Pyro",
+              "star_system_name": "Pyro",
+              "link": "https://api.star-citizen.wiki/api/locations/a8b1ec44-6287-4687-9a56-476663db591a",
+              "web_url": "https://api.star-citizen.wiki/locations/a8b1ec44-6287-4687-9a56-476663db591a"
+            }
+          },
+          {
+            "terminal_name": "Ship Parts Ruin",
+            "game_version": "4.10.3-LIVE.13165946",
+            "price_buy": 63000,
+            "date_updated": "2026-12-21T18:26:07+00:00",
+            "starmap_location": {
+              "uuid": "1c585a2e-73c4-4bc5-8922-e0b434b8c8ea",
+              "name": "Ruin Station",
+              "slug": "ruin-station",
+              "type_name": "Manmade",
+              "parent_name": "Terminus",
+              "star_system_name": "Pyro",
+              "link": "https://api.star-citizen.wiki/api/locations/1c585a2e-73c4-4bc5-8922-e0b434b8c8ea",
+              "web_url": "https://api.star-citizen.wiki/locations/1c585a2e-73c4-4bc5-8922-e0b434b8c8ea"
+            }
+          },
+          {
+            "terminal_name": "Ship Parts Gaslight",
+            "game_version": "4.10.3-LIVE.13165946",
+            "price_buy": 63000,
+            "date_updated": "2026-12-19T23:23:09+00:00",
+            "starmap_location": {
+              "uuid": "beaadc7f-9f3c-4a2d-8dd6-f56d57de1c60",
+              "name": "Gaslight",
+              "slug": "gaslight",
+              "type_name": "Manmade_VisibleOnInteraction",
+              "parent_name": "Pyro",
+              "star_system_name": "Pyro",
+              "link": "https://api.star-citizen.wiki/api/locations/beaadc7f-9f3c-4a2d-8dd6-f56d57de1c60",
+              "web_url": "https://api.star-citizen.wiki/locations/beaadc7f-9f3c-4a2d-8dd6-f56d57de1c60"
+            }
+          },
+          {
+            "terminal_name": "Ship Parts Checkmate",
+            "game_version": "4.10.3-LIVE.13165946",
+            "price_buy": 63000,
+            "date_updated": "2026-12-17T17:04:31+00:00",
+            "starmap_location": {
+              "uuid": "07463f54-4ecd-4323-8a28-fb65b8a4ebca",
+              "name": "Checkmate",
+              "slug": "checkmate",
+              "type_name": "Manmade_VisibleOnInteraction",
+              "parent_name": "Pyro",
+              "star_system_name": "Pyro",
+              "link": "https://api.star-citizen.wiki/api/locations/07463f54-4ecd-4323-8a28-fb65b8a4ebca",
+              "web_url": "https://api.star-citizen.wiki/locations/07463f54-4ecd-4323-8a28-fb65b8a4ebca"
+            }
+          },
+          {
+            "terminal_name": "Ship Parts Rod's Fuel",
             "game_version": "4.10.3-LIVE.13165946",
             "price_buy": 63000,
             "date_updated": "2026-10-15T21:16:34+00:00",
@@ -4423,39 +4503,7 @@
             }
           },
           {
-            "terminal_name": "Ship Parts - Ruin Station",
-            "game_version": "4.10.3-LIVE.13165946",
-            "price_buy": 63000,
-            "date_updated": "2026-10-13T06:16:38+00:00",
-            "starmap_location": {
-              "uuid": "1c585a2e-73c4-4bc5-8922-e0b434b8c8ea",
-              "name": "Ruin Station",
-              "slug": "ruin-station",
-              "type_name": "Manmade",
-              "parent_name": "Terminus",
-              "star_system_name": "Pyro",
-              "link": "https://api.star-citizen.wiki/api/locations/1c585a2e-73c4-4bc5-8922-e0b434b8c8ea",
-              "web_url": "https://api.star-citizen.wiki/locations/1c585a2e-73c4-4bc5-8922-e0b434b8c8ea"
-            }
-          },
-          {
-            "terminal_name": "Ship Parts - Rat's Nest",
-            "game_version": "4.10.3-LIVE.13165946",
-            "price_buy": 63000,
-            "date_updated": "2026-08-31T11:36:38+00:00",
-            "starmap_location": {
-              "uuid": "5e241629-e58f-4c15-b938-acc2cc287cd4",
-              "name": "Rat's Nest",
-              "slug": "rats-nest",
-              "type_name": "Manmade_VisibleOnInteraction",
-              "parent_name": "Pyro",
-              "star_system_name": "Pyro",
-              "link": "https://api.star-citizen.wiki/api/locations/5e241629-e58f-4c15-b938-acc2cc287cd4",
-              "web_url": "https://api.star-citizen.wiki/locations/5e241629-e58f-4c15-b938-acc2cc287cd4"
-            }
-          },
-          {
-            "terminal_name": "Ship Parts - Endgame",
+            "terminal_name": "Ship Parts Endgame",
             "game_version": "4.10.3-LIVE.13165946",
             "price_buy": 63000,
             "date_updated": "2026-08-31T02:28:34+00:00",
@@ -4471,7 +4519,7 @@
             }
           },
           {
-            "terminal_name": "Ship Parts - Megumi Refueling",
+            "terminal_name": "Ship Parts Megumi",
             "game_version": "4.10.3-LIVE.13165946",
             "price_buy": 63000,
             "date_updated": "2026-08-31T00:10:08+00:00",
@@ -4487,39 +4535,7 @@
             }
           },
           {
-            "terminal_name": "Ship Parts - Starlight Service",
-            "game_version": "4.10.3-LIVE.13165946",
-            "price_buy": 63000,
-            "date_updated": "2026-08-30T16:30:20+00:00",
-            "starmap_location": {
-              "uuid": "a8b1ec44-6287-4687-9a56-476663db591a",
-              "name": "Starlight Service Station",
-              "slug": "starlight-service-station",
-              "type_name": "Manmade_VisibleOnInteraction",
-              "parent_name": "Pyro",
-              "star_system_name": "Pyro",
-              "link": "https://api.star-citizen.wiki/api/locations/a8b1ec44-6287-4687-9a56-476663db591a",
-              "web_url": "https://api.star-citizen.wiki/locations/a8b1ec44-6287-4687-9a56-476663db591a"
-            }
-          },
-          {
-            "terminal_name": "Ship Parts - Gaslight",
-            "game_version": "4.10.3-LIVE.13165946",
-            "price_buy": 63000,
-            "date_updated": "2026-08-29T20:41:55+00:00",
-            "starmap_location": {
-              "uuid": "beaadc7f-9f3c-4a2d-8dd6-f56d57de1c60",
-              "name": "Gaslight",
-              "slug": "gaslight",
-              "type_name": "Manmade_VisibleOnInteraction",
-              "parent_name": "Pyro",
-              "star_system_name": "Pyro",
-              "link": "https://api.star-citizen.wiki/api/locations/beaadc7f-9f3c-4a2d-8dd6-f56d57de1c60",
-              "web_url": "https://api.star-citizen.wiki/locations/beaadc7f-9f3c-4a2d-8dd6-f56d57de1c60"
-            }
-          },
-          {
-            "terminal_name": "Ship Parts - Patch City",
+            "terminal_name": "Ship Parts Patch City",
             "game_version": "4.10.3-LIVE.13165946",
             "price_buy": 63000,
             "date_updated": "2026-08-28T14:34:51+00:00",
@@ -4532,22 +4548,6 @@
               "star_system_name": "Pyro",
               "link": "https://api.star-citizen.wiki/api/locations/430316d5-f330-4e6c-93b8-823a062689db",
               "web_url": "https://api.star-citizen.wiki/locations/430316d5-f330-4e6c-93b8-823a062689db"
-            }
-          },
-          {
-            "terminal_name": "Ship Parts - Orbituary",
-            "game_version": "4.10.3-LIVE.13165946",
-            "price_buy": 63000,
-            "date_updated": "2026-08-27T08:04:38+00:00",
-            "starmap_location": {
-              "uuid": "28e220ba-ba74-42eb-bae5-382475eba65d",
-              "name": "Orbituary",
-              "slug": "orbituary",
-              "type_name": "Manmade",
-              "parent_name": "Bloom",
-              "star_system_name": "Pyro",
-              "link": "https://api.star-citizen.wiki/api/locations/28e220ba-ba74-42eb-bae5-382475eba65d",
-              "web_url": "https://api.star-citizen.wiki/locations/28e220ba-ba74-42eb-bae5-382475eba65d"
             }
           }
         ]
@@ -4581,7 +4581,23 @@
       "uex_prices": {
         "purchase": [
           {
-            "terminal_name": "Shop Terminal - Fallow Field",
+            "terminal_name": "Shop Ashland",
+            "game_version": "4.10.3-LIVE.13165946",
+            "price_buy": 53790,
+            "date_updated": "2026-12-20T10:42:10+00:00",
+            "starmap_location": {
+              "uuid": "8d7e2b47-d27b-4e0d-9760-7bb502ae02e1",
+              "name": "Ashland",
+              "slug": "ashland",
+              "type_name": "Outpost",
+              "parent_name": "Ignis",
+              "star_system_name": "Pyro",
+              "link": "https://api.star-citizen.wiki/api/locations/8d7e2b47-d27b-4e0d-9760-7bb502ae02e1",
+              "web_url": "https://api.star-citizen.wiki/locations/8d7e2b47-d27b-4e0d-9760-7bb502ae02e1"
+            }
+          },
+          {
+            "terminal_name": "Shop Fallow Field",
             "game_version": "4.10.3-LIVE.13165946",
             "price_buy": 53790,
             "date_updated": "2026-09-02T09:47:25+00:00",
@@ -4597,42 +4613,10 @@
             }
           },
           {
-            "terminal_name": "Shop Terminal - Ashland",
-            "game_version": "4.10.3-LIVE.13165946",
-            "price_buy": 53790,
-            "date_updated": "2026-09-01T23:46:15+00:00",
-            "starmap_location": {
-              "uuid": "8d7e2b47-d27b-4e0d-9760-7bb502ae02e1",
-              "name": "Ashland",
-              "slug": "ashland",
-              "type_name": "Outpost",
-              "parent_name": "Ignis",
-              "star_system_name": "Pyro",
-              "link": "https://api.star-citizen.wiki/api/locations/8d7e2b47-d27b-4e0d-9760-7bb502ae02e1",
-              "web_url": "https://api.star-citizen.wiki/locations/8d7e2b47-d27b-4e0d-9760-7bb502ae02e1"
-            }
-          },
-          {
-            "terminal_name": "CenterMass - New Babbage",
+            "terminal_name": "CenterMass Area 18",
             "game_version": "4.10.3-LIVE.13165946",
             "price_buy": 61400,
-            "date_updated": "2026-11-08T23:46:23+00:00",
-            "starmap_location": {
-              "uuid": "122e8057-831d-4517-a23b-0eb8382b90a2",
-              "name": "New Babbage",
-              "slug": "new-babbage",
-              "type_name": "LandingZone",
-              "parent_name": "microTech",
-              "star_system_name": "Stanton",
-              "link": "https://api.star-citizen.wiki/api/locations/122e8057-831d-4517-a23b-0eb8382b90a2",
-              "web_url": "https://api.star-citizen.wiki/locations/122e8057-831d-4517-a23b-0eb8382b90a2"
-            }
-          },
-          {
-            "terminal_name": "CenterMass - IO North Tower - Area 18",
-            "game_version": "4.10.3-LIVE.13165946",
-            "price_buy": 61400,
-            "date_updated": "2026-08-29T19:30:06+00:00",
+            "date_updated": "2026-12-19T07:49:12+00:00",
             "starmap_location": {
               "uuid": "c6535844-c615-494e-9dc1-c2d0c6e7190a",
               "name": "Area18",
@@ -4642,6 +4626,22 @@
               "star_system_name": "Stanton",
               "link": "https://api.star-citizen.wiki/api/locations/c6535844-c615-494e-9dc1-c2d0c6e7190a",
               "web_url": "https://api.star-citizen.wiki/locations/c6535844-c615-494e-9dc1-c2d0c6e7190a"
+            }
+          },
+          {
+            "terminal_name": "CenterMass New Babbage",
+            "game_version": "4.10.3-LIVE.13165946",
+            "price_buy": 61400,
+            "date_updated": "2026-12-19T07:49:12+00:00",
+            "starmap_location": {
+              "uuid": "122e8057-831d-4517-a23b-0eb8382b90a2",
+              "name": "New Babbage",
+              "slug": "new-babbage",
+              "type_name": "LandingZone",
+              "parent_name": "microTech",
+              "star_system_name": "Stanton",
+              "link": "https://api.star-citizen.wiki/api/locations/122e8057-831d-4517-a23b-0eb8382b90a2",
+              "web_url": "https://api.star-citizen.wiki/locations/122e8057-831d-4517-a23b-0eb8382b90a2"
             }
           }
         ]
@@ -4675,10 +4675,10 @@
       "uex_prices": {
         "purchase": [
           {
-            "terminal_name": "Ship Weapons - Crusader Showroom - Orison",
+            "terminal_name": "Ship Weapons Showroom Orison ",
             "game_version": "4.10.3-LIVE.13165946",
             "price_buy": 121735,
-            "date_updated": "2026-10-26T12:52:13+00:00",
+            "date_updated": "2026-12-22T02:30:34+00:00",
             "starmap_location": {
               "uuid": "567f92d7-d34c-42fa-b57b-f1939d4c5f5b",
               "name": "Orison",
@@ -4691,10 +4691,10 @@
             }
           },
           {
-            "terminal_name": "CenterMass - IO North Tower - Area 18",
+            "terminal_name": "CenterMass Area 18",
             "game_version": "4.10.3-LIVE.13165946",
             "price_buy": 121735,
-            "date_updated": "2026-08-29T19:30:06+00:00",
+            "date_updated": "2026-12-19T07:49:12+00:00",
             "starmap_location": {
               "uuid": "c6535844-c615-494e-9dc1-c2d0c6e7190a",
               "name": "Area18",
@@ -4739,10 +4739,10 @@
       "uex_prices": {
         "purchase": [
           {
-            "terminal_name": "Platinum Bay - HUR-L5",
+            "terminal_name": "Platinum HUR-L5",
             "game_version": "4.10.3-LIVE.13165946",
             "price_buy": 9827,
-            "date_updated": "2026-09-19T00:23:13+00:00",
+            "date_updated": "2026-12-20T10:51:43+00:00",
             "starmap_location": {
               "uuid": "8e83f4da-c85d-4f00-b98d-bc734a07c5d4",
               "name": "HUR-L5 High Course Station",
@@ -4755,10 +4755,10 @@
             }
           },
           {
-            "terminal_name": "Dumper's Depot - Area 18",
+            "terminal_name": "Dumper's Area 18",
             "game_version": "4.10.3-LIVE.13165946",
             "price_buy": 8800,
-            "date_updated": "2026-08-29T15:46:35+00:00",
+            "date_updated": "2026-12-19T07:49:12+00:00",
             "starmap_location": {
               "uuid": "c6535844-c615-494e-9dc1-c2d0c6e7190a",
               "name": "Area18",

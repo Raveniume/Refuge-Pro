@@ -21,6 +21,7 @@ import '../refuge_preferences.dart';
 import '../root_tab_actions.dart';
 import 'store_page.dart' show openCatalogProduct;
 import 'secondary_components.dart';
+import 'game_dashboard.dart';
 import 'secondary_data.dart';
 import 'secondary_loadout.dart';
 
@@ -30,6 +31,8 @@ part 'ship_visuals.dart';
 part 'ship_measure.dart';
 part 'holo_view.dart';
 part 'wiki_overview.dart';
+part 'item_acquisition.dart';
+part 'weapon_view.dart';
 part 'ship_charts.dart';
 
 const _categories = {
@@ -244,6 +247,11 @@ class _TerminalPageState extends State<TerminalPage> {
                         const TerminalPage(kind: 'missions', root: false),
                       ),
                     ),
+                    (
+                      '手机互联',
+                      RefugeGlyphs.terminal,
+                      () => openPage(context, const GameDashboard()),
+                    ),
                   ];
                   return Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -260,17 +268,30 @@ class _TerminalPageState extends State<TerminalPage> {
                             child: Column(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                GlyphIcon(
-                                  box.$2,
-                                  color: prism.Theme.of(
-                                    context,
-                                  ).colorScheme.primary,
-                                ),
+                                if (box.$1 == '手机互联')
+                                  Icon(
+                                    CupertinoIcons
+                                        .antenna_radiowaves_left_right,
+                                    color: prism.Theme.of(
+                                      context,
+                                    ).colorScheme.primary,
+                                  )
+                                else
+                                  GlyphIcon(
+                                    box.$2,
+                                    color: prism.Theme.of(
+                                      context,
+                                    ).colorScheme.primary,
+                                  ),
                                 const SizedBox(height: 8),
-                                RefugeText(
-                                  box.$1,
-                                  textAlign: TextAlign.center,
-                                  style: const TextStyle(fontSize: 13),
+                                FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: RefugeText(
+                                    box.$1,
+                                    maxLines: 1,
+                                    textAlign: TextAlign.center,
+                                    style: const TextStyle(fontSize: 13),
+                                  ),
                                 ),
                               ],
                             ),
@@ -931,6 +952,7 @@ class _RecordDetailPageState extends State<RecordDetailPage> {
   bool busy = false;
   int generation = 0;
   bool buying = false;
+  String? selectedSkin;
   bool? chinese;
   int dictionaryVersion = 0;
   late bool? missionLanguage = widget.missionChinese;
@@ -957,7 +979,7 @@ class _RecordDetailPageState extends State<RecordDetailPage> {
       final value = await appMap(
         widget.kind == 'terminal' ? 'terminal.detail' : 'knowledge.detail',
         {
-          'id': widget.id,
+          'id': selectedSkin ?? widget.id,
           if (widget.kind == 'terminal' && revalidate) 'cacheOnly': true,
           if (widget.kind == 'terminal') 'category': data['category'],
           'kind': widget.kind,
@@ -986,6 +1008,14 @@ class _RecordDetailPageState extends State<RecordDetailPage> {
     final vehicle =
         widget.kind == 'terminal' &&
         (data['category'] == 'VEHICLES' || data['isVehicle'] == true);
+    final weapon = data['weaponView'] as RecordMap?;
+    final curve = (data['falloff'] as List?)
+        ?.whereType<num>()
+        .map((v) => v.toDouble())
+        .toList();
+    final hasCurve =
+        curve != null && curve.length == 4 && curve.first > 0 && curve.last > 0;
+    final combined = weapon != null || hasCurve;
     final visuals = data['visuals'] as RecordMap? ?? const <String, dynamic>{};
     final related = records(visuals['related']);
     final photos = [
@@ -1051,6 +1081,16 @@ class _RecordDetailPageState extends State<RecordDetailPage> {
               detail: true,
             ),
           )
+        else if (weapon != null || vehicle)
+          inset(
+            _CatalogHero(
+              title: title,
+              original: field(data, 'originalName'),
+              image: image,
+              weapon: weapon,
+              facts: data,
+            ),
+          )
         else if (widget.kind == 'terminal')
           inset(
             _RecordIdentity(
@@ -1083,7 +1123,7 @@ class _RecordDetailPageState extends State<RecordDetailPage> {
           inset(
             RefugeSegments(
               value: buying ? 1 : 0,
-              labels: const ['参数', '购买地点'],
+              labels: const ['基本数据', '获取方式'],
               onChanged: (value) => setState(() => buying = value == 1),
             ),
           ),
@@ -1098,8 +1138,20 @@ class _RecordDetailPageState extends State<RecordDetailPage> {
               data['sections'],
             ).where((s) => field(s, 'title') == '委托概况').toList(),
           }),
+        if (!buying && combined)
+          inset(_WeaponPerformance(data: data, curve: hasCurve ? curve : null)),
         if (!buying && widget.kind == 'terminal')
-          ..._wikiOverview(context, data),
+          ..._wikiOverview(context, data, hideStats: combined),
+        if (!buying && records(data['skins']).length > 1)
+          inset(
+            _PaintStrip(records(data['skins']), (skin) {
+              setState(() {
+                selectedSkin = field(skin, 'id');
+                buying = false;
+              });
+              load(revalidate: true);
+            }),
+          ),
         if (!buying && field(data, 'description').isNotEmpty)
           inset(
             Padding(
@@ -1134,21 +1186,20 @@ class _RecordDetailPageState extends State<RecordDetailPage> {
               ],
             ),
           ),
-        if (!buying &&
-            widget.kind == 'terminal' &&
-            data['category'] != 'VEHICLES' &&
-            field(data, 'originalName').isNotEmpty)
+        if (widget.kind == 'blueprints' && data['product'] is RecordMap)
           inset(
             DataGroup(
               children: [
                 DataRowItem(
-                  '查询制造蓝图',
+                  '查看成品',
+                  value: field(data['product'], 'name'),
                   onTap: () => openPage(
                     context,
-                    TerminalPage(
-                      kind: 'blueprints',
-                      root: false,
-                      initialQuery: field(data, 'originalName'),
+                    RecordDetailPage(
+                      kind: 'terminal',
+                      id: field(data['product'], 'id'),
+                      title: field(data['product'], 'name'),
+                      seed: data['product'] as RecordMap,
                     ),
                   ),
                 ),
@@ -1156,9 +1207,51 @@ class _RecordDetailPageState extends State<RecordDetailPage> {
             ),
           ),
         if (buying) ...[
-          ..._wikiFacts(records(data['shopSections']), outlets: true),
-          if (records(data['shopSections']).isEmpty)
-            inset(const SectionLabel('暂无商店报价')),
+          if (weapon != null &&
+              field(data, 'lowestPrice').isNotEmpty &&
+              records(data['shopSections']).isEmpty &&
+              records(
+                data['acquisition'],
+              ).every((r) => field(r, 'title') != '购买地点'))
+            inset(
+              DataGroup(
+                children: [
+                  DataRowItem('游戏内最低价', value: field(data, 'lowestPrice')),
+                ],
+              ),
+            ),
+          if (records(data['plans']).isNotEmpty) ...[
+            inset(const SectionLabel('制造蓝图')),
+            inset(
+              DataGroup(
+                children: [
+                  for (final plan in records(data['plans']))
+                    DataRowItem(
+                      field(plan, 'name'),
+                      leading: _partThumb(field(plan, 'imageUrl')),
+                      onTap: () => openPage(
+                        context,
+                        RecordDetailPage(
+                          kind: 'blueprints',
+                          id: field(plan, 'id'),
+                          title: field(plan, 'name'),
+                          seed: plan,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+              top: 2,
+            ),
+          ],
+          ..._acquisition(context, [
+            ...records(data['shopSections']),
+            ...records(data['acquisition']),
+          ]),
+          if (records(data['plans']).isEmpty &&
+              records(data['shopSections']).isEmpty &&
+              records(data['acquisition']).isEmpty)
+            inset(const SectionLabel('暂无获取记录')),
         ] else if (widget.kind == 'missions')
           ...detailSections({
             'sections': records(
@@ -1166,7 +1259,7 @@ class _RecordDetailPageState extends State<RecordDetailPage> {
             ).where((s) => field(s, 'title') != '委托概况').toList(),
           })
         else if (widget.kind == 'terminal')
-          ..._wikiFacts(_remainingFacts(data))
+          ..._wikiFacts(_catalogFacts(data, weapon))
         else if (widget.kind != 'blueprints')
           ...detailSections(data),
         if (records(data['materials']).isNotEmpty)
@@ -1192,6 +1285,11 @@ class _RecordDetailPageState extends State<RecordDetailPage> {
                 for (final link in records(data['links']))
                   DataRowItem(
                     field(link, 'title'),
+                    leading: field(link, 'imageUrl').startsWith('https://')
+                        ? _partThumb(field(link, 'imageUrl'))
+                        : null,
+                    subtitle: field(link, 'subtitle'),
+                    value: field(link, 'chance'),
                     onTap: () => openPage(
                       context,
                       RecordDetailPage(
@@ -1332,14 +1430,16 @@ class _WikiFactGroup extends StatelessWidget {
                                             child: Align(
                                               alignment: AlignmentDirectional
                                                   .centerStart,
-                                              child: FractionallySizedBox(
-                                                widthFactor:
-                                                    (speeds[start + col]! /
-                                                            largest)
-                                                        .clamp(0.0, 1.0),
-                                                heightFactor: 1,
-                                                child: ColoredBox(
-                                                  color: cs.primary,
+                                              child: MeterEntrance(
+                                                child: FractionallySizedBox(
+                                                  widthFactor:
+                                                      (speeds[start + col]! /
+                                                              largest)
+                                                          .clamp(0.0, 1.0),
+                                                  heightFactor: 1,
+                                                  child: ColoredBox(
+                                                    color: cs.primary,
+                                                  ),
                                                 ),
                                               ),
                                             ),
@@ -1699,6 +1799,10 @@ class _MaterialChoiceState extends State<MaterialChoice> {
 
     final heading = Row(
       children: [
+        if (field(selected, 'imageUrl').startsWith('https://')) ...[
+          _partThumb(field(selected, 'imageUrl'), size: 42),
+          const SizedBox(width: 10),
+        ],
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,

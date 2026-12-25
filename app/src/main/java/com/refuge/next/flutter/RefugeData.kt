@@ -16,6 +16,7 @@ import kotlinx.coroutines.withContext
 
 internal class RefugeData(val activity: FlutterFragmentActivity, onDictionaryUpdated: (Int) -> Unit, onPublicCatalog: (String) -> Unit) {
     val context = activity.applicationContext
+    val game = GameTelemetry()
     val auth = RsiAuthDataSource(context)
     val settings = PreferencesSettingsRepository(context)
     private val cache by lazy { ProductionCacheDataSource(context) }
@@ -103,6 +104,7 @@ internal class RefugeData(val activity: FlutterFragmentActivity, onDictionaryUpd
         return try {
             dispatch(method, a)
         } catch (expired: RsiWebSessionExpired) {
+            NetworkDiagnostics.session(true)
             generation?.let(store::requirePublicCatalog)
             throw expired
         }
@@ -111,6 +113,26 @@ internal class RefugeData(val activity: FlutterFragmentActivity, onDictionaryUpd
     private suspend fun dispatch(method: String, a: Map<String, Any?>): Any? = when (method) {
         "app.settings", "settings.update" -> updateSettings(a)
         "settings.info" -> mapOf("version" to BuildConfig.VERSION_NAME, "remember" to auth.remembersPassword())
+        "diagnostics.check" -> NetworkDiagnostics.check()
+        "diagnostics.lines" -> NetworkDiagnostics.report(context)
+        "diagnostics.clear" -> { NetworkDiagnostics.clear(); true }
+        "diagnostics.export" -> createDocument("text/plain","Refuge-network.txt")?.let { uri ->
+            checkNotNull(context.contentResolver.openOutputStream(uri,"wt")).bufferedWriter().use {
+                it.write(NetworkDiagnostics.report(context))
+            }
+            true
+        } ?: false
+        "game.saved" -> context.getSharedPreferences("instruments",0).getString("host","")
+        "game.connect" -> {
+            val host = a.string("host")
+            game.connect(host,a.string("phrase"))
+            context.getSharedPreferences("instruments",0).edit().putString("host",host).apply()
+            true
+        }
+        "game.read" -> game.snapshot()
+        "game.stop" -> { game.close(); true }
+        "game.controls" -> game.controls()
+        "game.trigger" -> game.trigger(a.string("name"))
         "app.recoverSession" -> auth.recoverForUi()
         "app.forgetPassword" -> { auth.forgetPassword(); true }
         "app.cancelChallenge" -> { auth.cancelChallenge(); true }
@@ -130,6 +152,7 @@ internal class RefugeData(val activity: FlutterFragmentActivity, onDictionaryUpd
                 auth.saveLoginEmailDraft(email)
                 auth.signIn(email, a["password"] as String, a["captcha"] as? String, a["remember"] == true)
             }
+            if (response.step == RsiLoginStep.FAILED) NetworkDiagnostics.session(false)
             mapOf("step" to response.step.name, "message" to response.message, "retryCaptcha" to response.retryCaptcha)
         }
         "app.captcha" -> auth.captcha()

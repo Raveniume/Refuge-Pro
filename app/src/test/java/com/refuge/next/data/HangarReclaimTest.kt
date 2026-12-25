@@ -42,6 +42,6 @@ class HangarReclaimTest {
         }, onConfirmed = {}, refresh = {})
         assertEquals(1, calls)
         assertEquals(9L, result.uncertainId)
-        assertTrue(result.message.contains("未确认"))
+        assertTrue(result.message.contains("机库日志") && result.message.contains("避免重复提交"))
     }
 }

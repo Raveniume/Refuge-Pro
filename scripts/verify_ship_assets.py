@@ -22,7 +22,45 @@ def digest(stream):
     return result.digest()
 
 
+def projection():
+    model_dir = ASSETS.parents[3] / "model_data"
+    index = json.loads((model_dir / "fleet/index.json").read_bytes())
+    result = {}
+    def sha(name):
+        with (model_dir / name).open("rb") as stream:
+            return digest(stream).hex()
+    for ship in json.loads((ASSETS / "data/holoviews.json").read_bytes())["models"]:
+        code = str(ship["id"])
+        if (model_dir / (code + ".mesh.gz")).exists():
+            name = code + ".mesh.gz"
+            result[code] = dict(file=name, digest=sha(name), glass=sha(code + ".panes"))
+        elif code in index and index[code] == hashlib.sha256(ship["url"].encode()).hexdigest()[:18]:
+            name = f"fleet/{index[code]}.pack"
+            result[code] = dict(file=name, digest=sha(name))
+    return result
+
+
+def verify_armory(apk):
+    folder = ASSETS / "armory"
+    index = apk.read("assets/armory/index.json")
+    require(index == (folder / "index.json").read_bytes(), "Incorrect weapon index")
+    items = json.loads(index)
+    require(len(items) >= 350, "Weapon list incomplete")
+    renders = {item["image"] for item in items.values()}
+    for key in renders:
+        raw = apk.read(f"assets/armory/{key}.webp")
+        require(raw[:4] == b"RIFF" and hashlib.sha256(raw).hexdigest()[:16] == key, f"Invalid render {key}")
+    for entry in items.values():
+        require(len(entry["cm"]) == 3 and min(entry["cm"]) > 0, entry["class"])
+        for port in entry["ports"].values():
+            require(len(port) in (1,3) and port[0] > 0 and all(0 <= p <= 1 for p in port[1:]), entry["class"])
+    for logo in folder.glob("*.png"):
+        require(apk.getinfo("assets/armory/" + logo.name).file_size > 0, logo.name)
+    print(f"Verified {len(items)} armory entries, {len(renders)} distinct renders")
+
+
 def verify_ships(apk):
+    verify_armory(apk)
     # Android packages .mesh.gz and .uvmesh.gz as unwrapped streams without .gz.
     root = ASSETS / "ships"
     sources = {file.relative_to(root).as_posix().removesuffix(".gz"): file
@@ -31,8 +69,11 @@ def verify_ships(apk):
                if name.startswith("assets/ships/") and not name.endswith("/")]
     require(sorted(bundled) == sorted(sources), "APK ship files differ from source")
     models = json.loads(apk.read("assets/data/holoviews.json"))["models"]
-    index = json.loads(apk.read("assets/ships/fleet/index.json"))
-    needed = {"fleet/index.json", "hercules_normals.webp", "hercules_paint.webp", "hercules_finish.webp"}
+    manifest = json.loads(apk.read("assets/data/ship_models.json"))
+    require(manifest == projection(), "Model map does not match source")
+    require(apk.filename is None or Path(apk.filename).stat().st_size < 170_000_000,
+            "Unexpected APK growth. Check for bulk fleet assets.")
+    needed = {"hercules_normals.webp", "hercules_paint.webp", "hercules_finish.webp"}
     variants = {"162": "C2 Hercules", "163": "M2 Hercules", "164": "A2 Hercules"}
     geometry = {}
     for model in models:
@@ -41,25 +82,19 @@ def verify_ships(apk):
         if code in variants:
             require(model["name"] == variants[code], f"Wrong Hercules ID {code}")
             name = f"{code}.uvmesh"
-        elif f"{code}.mesh" in sources:
-            name = f"{code}.mesh"
-            needed.add(f"{code}.panes")
+            needed.add(name)
         else:
-            key = hashlib.sha256(model["url"].encode()).hexdigest()[:18]
-            require(index.get(code) == key, f"Missing or mismatched fleet entry {code}")
-            name = f"fleet/{key}.pack"
+            name = manifest.get(code, {}).get("file",model["url"])
+            require(name and model["url"].endswith(".ctm"),f"Missing model {code}")
+            paint = f"underside/{code}.webp"
+            if paint in sources:
+                needed.add(paint)
         geometry[code] = name
-        needed.add(name)
     require(variants.keys() <= geometry.keys(), "Hercules model missing")
-    require(set(index) == {k for k, v in geometry.items() if v.endswith(".pack")}, "Stale fleet aliases")
+
     require(needed == set(sources), f"Unexpected or missing files: {needed ^ set(sources)}")
     hashes = set()
     for name, file in sources.items():
-        if name == "fleet/index.json":
-            # Git may check out the same text as CRLF on Windows and LF on the release runner.
-            require(file.read_text(encoding="utf-8") == apk.read("assets/ships/" + name).decode("utf-8").replace("\r\n", "\n"),
-                    "Stale ship index")
-            continue
         opener = gzip.open if file.suffix == ".gz" else open
         with opener(file, "rb") as src, apk.open("assets/ships/" + name) as packaged:
             expected = digest(src)
@@ -75,5 +110,8 @@ def verify_ships(apk):
 
 
 if __name__ == "__main__":
-    with ZipFile(sys.argv[1]) as archive:
-        verify_ships(archive)
+    if sys.argv[1] == "--index":
+        (ASSETS / "data/ship_models.json").write_text(json.dumps(projection(),sort_keys=True,separators=(",",":")),encoding="utf8")
+    else:
+        with ZipFile(sys.argv[1]) as archive:
+            verify_ships(archive)

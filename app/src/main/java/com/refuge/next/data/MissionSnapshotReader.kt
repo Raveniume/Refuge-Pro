@@ -11,6 +11,8 @@ import java.io.File
 private val contractFields = setOf(
     "id", "debugName", "contractDefinitionIds", "title", "description", "contractorName",
     "missionType", "availableSystems", "rewardUEC", "illegal", "canBeShared",
+    "maxStanding", "category", "onceOnly", "canReacceptAfterAbandoning", "canReacceptAfterFailing",
+    "hasPersonalCooldown", "personalCooldownTime", "abandonedCooldownTime", "pyroRegion", "buyIn",
     "timeToComplete", "minStanding", "prerequisites", "locations", "destinations", "blueprintRewards",
     "titleLocKey", "titleKey", "descriptionLocKey", "descriptionKey", "contractorNameLocKey",
     "contractorNameKey", "missionTypeKey", "missionTypeLocKey",

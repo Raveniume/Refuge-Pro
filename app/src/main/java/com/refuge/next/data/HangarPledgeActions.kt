@@ -29,11 +29,11 @@ internal suspend fun submitPledgeChange(
         if (observedPledgeState(previous, row)) {
             writeMarker(null)
             if (previous == request.action.name) return UpgradeActionResult(
-                UpgradeActionStatus.CONFIRMED, "最新机库已确认该物品的${verb}状态")
+                UpgradeActionStatus.CONFIRMED, "已${verb}")
         } else {
             val confirmed = marker.startsWith("confirmed:")
             return UpgradeActionResult(if (confirmed && previous == request.action.name) UpgradeActionStatus.CONFIRMED else UpgradeActionStatus.UNCERTAIN,
-                if (confirmed) "RSI 已确认上一次操作，机库状态尚未同步" else "上一次操作结果未确认，请核对 RSI 机库后再处理")
+                if (confirmed) "官网已处理，机库还在同步" else "请先到官网机库查看上次操作记录")
         }
     }
     require(row != null && (if (gift) row.isGiftable && !row.status.equals("Gifted", true)
@@ -63,6 +63,6 @@ internal suspend fun submitPledgeChange(
         writeMarker(null)
         return UpgradeActionResult(UpgradeActionStatus.CONFIRMED, "已$verb，机库状态已更新")
     }
-    return if (outcome.status == UpgradeActionStatus.CONFIRMED) outcome.copy(message = "RSI 已确认$verb，请刷新机库核对状态")
-        else outcome.copy(message = "本次${verb}结果未确认，请先核对 RSI 机库，勿重复提交")
+    return if (outcome.status == UpgradeActionStatus.CONFIRMED) outcome.copy(message = "已$verb，请刷新机库")
+        else outcome.copy(message = "请先到官网机库查看${verb}记录，避免重复操作")
 }

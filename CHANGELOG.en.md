@@ -1,5 +1,16 @@
 # Changelog
 
+## 5.0.0 (2026-12-26)
+
+- Added Simplified Chinese descriptions for 666 public offers. Ship roles, gear, paint compatibility, bundle contents and delivery terms follow the exact offer. Fixed a bug that treated English prose as an upgrade name.
+- Open Link game in Terminal and enter the PC address and telemetry passphrase to see position, speed, shields, fuel and vitals. Each optional game action requires confirmation. Use a trusted LAN because telemetry is unencrypted.
+- A2, M2 and C2 models and textures are included. Other models download on first use and stay in a bounded cache. Added 219 underside textures and corrected the Nox and Nox Kue dimensions.
+- Wide vehicle and weapon headers. Side renders for 52 base weapon models show measured dimensions and attachment sizes. Damage, rate and range share one chart traced from right to left. Some finishes share a base render.
+- Find shops, containers, NPCs, ships and crafting recipes in Acquisition. Blueprints link to products and mission requirements, including materials, rank, cooldowns and reward chances.
+- Updated loadouts, prices and missions. Matching builds share a single entry. Performance bars animate from zero and respect reduced motion.
+- Test connections and export the last 160 events from Network diagnostics on the login page or in Settings. RSI rate limits can affect the catalog and upgrade quotes. The store keeps its previous catalog until the next successful refresh.
+- Game telemetry was tested with a local simulator. A live game and the affected network remain untested. Some ships lack underside textures and some items lack location data. No purchases, claims or live game commands were made.
+
 ## 4.12.1 (2026-12-22)
 
 - The APK now includes 223 distinct meshes for all 248 ship entries and is about 1.1 GB. The viewer reads geometry directly from the installed app, even offline. Additional paint images for some ships still load on demand.

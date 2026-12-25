@@ -137,7 +137,7 @@ class _SessionNoticeHostState extends State<SessionNoticeHost> {
                         'wait' || 'retry' =>
                           english
                               ? 'Could not reconnect. Retry'
-                              : '自动登录暂未完成，轻点重试',
+                              : '自动登录失败，轻点重试',
                         _ =>
                           english ? 'Session expired. Sign in' : '登录已失效，请重新登录',
                       }),

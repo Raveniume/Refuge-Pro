@@ -5,7 +5,7 @@ enum class UpgradeActionStatus { CONFIRMED, REJECTED, UNCERTAIN }
 data class UpgradeActionResult(val status: UpgradeActionStatus, val message: String)
 
 internal fun upgradeAcknowledgement(value: Int): Boolean {
-    check(value == 0 || value == 1) { "RSI 未返回明确操作结果" }
+    check(value == 0 || value == 1) { "RSI 没有返回操作结果" }
     return value == 1
 }
 
@@ -37,15 +37,15 @@ internal suspend fun submitUpgradeOnce(
     return try {
         if (send()) {
             markConfirmed()
-            UpgradeActionResult(UpgradeActionStatus.CONFIRMED, "RSI 已确认操作成功")
+            UpgradeActionResult(UpgradeActionStatus.CONFIRMED, "操作成功")
         } else {
             clearRejected()
-            UpgradeActionResult(UpgradeActionStatus.REJECTED, "RSI 未接受操作，请检查密码、物品状态或购物车")
+            UpgradeActionResult(UpgradeActionStatus.REJECTED, "操作失败，请检查密码、物品状态或购物车")
         }
     } catch (cancelled: kotlinx.coroutines.CancellationException) {
         throw cancelled
     } catch (error: Exception) {
         // A response may have been lost after the server committed. Pending stays durable.
-        UpgradeActionResult(UpgradeActionStatus.UNCERTAIN, "结果未确认，请先核对机库或购物车，勿重复提交")
+        UpgradeActionResult(UpgradeActionStatus.UNCERTAIN, "请先查看机库或购物车，避免重复提交")
     }
 }

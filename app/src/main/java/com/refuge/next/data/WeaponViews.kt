@@ -1,0 +1,40 @@
+package com.refuge.next.data
+
+import android.content.Context
+import org.json.JSONObject
+
+/** The artwork follows the entity class, while the port list belongs to a specific item/build. */
+internal class WeaponViews(private val context: Context) {
+    private val index by lazy {
+        context.assets.open("armory/index.json").bufferedReader().use { JSONObject(it.readText()) }
+    }
+    private val logos by lazy { context.assets.list("armory").orEmpty().filter { it.endsWith(".png") }.toSet() }
+    private fun read(name: String) = context.assets.open("armory/$name").use { it.readBytes() }
+    private fun entry(item: TerminalItem): JSONObject? {
+        if (item.category != TerminalCategory.PERSONAL) return null
+        return index.optJSONObject(item.id)?.takeIf { it.optString("class").equals(item.className,true) }
+    }
+    fun family(item: TerminalItem): String? = entry(item)?.getString("family")
+    fun preview(id: String): ByteArray? = index.optJSONObject(id)?.let { read(it.getString("image")+".webp") }
+    fun view(item: TerminalItem): Map<String,Any?>? {
+        val row=entry(item) ?: return null
+        val brand=row.getString("brand")
+        val same=sameEquipmentBuild(item.sourceVersion,row.getString("version"))
+        val ports=row.getJSONObject("ports")
+        val cm=row.getJSONArray("cm")
+        return mapOf(
+            "image" to preview(item.id), "ratio" to row.getDouble("ratio"),
+            "brand" to brand,"logo" to ("$brand.png".takeIf(logos::contains)?.let(::read)),
+            "maker" to item.manufacturer, "baseView" to row.optBoolean("baseView"),
+            "kind" to row.optString("type"),
+            "dps" to row.optDouble("dps").takeIf { same && it.isFinite() && it>0 },
+            "cm" to (0..2).map(cm::getDouble),
+            "ports" to if(!same) emptyList() else ports.keys().asSequence().map { key ->
+                val values=ports.getJSONArray(key)
+                mapOf("slot" to key,"size" to values.getInt(0),
+                    "x" to values.optDouble(1).takeIf(Double::isFinite),
+                    "y" to values.optDouble(2).takeIf(Double::isFinite))
+            }.toList()
+        )
+    }
+}

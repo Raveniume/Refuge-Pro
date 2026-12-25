@@ -1,0 +1,238 @@
+"""Orthographic inventory pass for StarBreaker 0.4 entity exports. Requires moderngl, numpy, Pillow."""
+from pathlib import Path
+from io import BytesIO
+from PIL import Image
+import struct, json, sys
+import numpy as np
+import moderngl as gl
+
+base, dest = map(Path,sys.argv[1:3])
+dest.mkdir(exist_ok=True,parents=True)
+ctx=gl.create_standalone_context()
+ctx.enable(gl.DEPTH_TEST)
+program=ctx.program(vertex_shader="""#version 330
+in vec3 vertex, normal;
+in vec2 uv;
+out vec3 N;
+out vec2 st;
+void main(){gl_Position=vec4(vertex,1.);N=normal;st=uv;}
+""",fragment_shader="""#version 330
+in vec3 N;
+in vec2 st;
+uniform vec3 base;
+uniform vec2 scale;
+uniform sampler2D diffuse, bump;
+uniform float spec;
+uniform int decal;
+out vec4 rgba;
+void main(){
+ vec3 n=normalize(N+vec3(.00001));
+ if(n.z<0.)n=-n;
+ vec4 px=texture(diffuse,st*scale);
+ if(decal>0 && px.a<.42)discard;
+ vec3 grain=vec3(texture(bump,st).rg*2.-1.,0.);
+ n=normalize(n+grain*.23);
+ vec3 color=max(base,vec3(.034))*mix(vec3(1.),px.rgb,.46);
+ vec3 l=normalize(vec3(-.3,.95,.55));
+ vec3 r=reflect(vec3(0.,0.,-1.),n);
+ float edge=1.-clamp(n.z,0.,1.);
+ float highlight=exp(-pow(abs(r.y-.58)/.19,2.));
+ vec3 lit=color*(.49+.94*max(0.,dot(n,l))+.19*max(0.,n.x));
+ lit+=vec3(.65,.81,1.)*(.015+.15*highlight*(.5+spec)+.20*edge*edge);
+ lit+=vec3(.12,.08,.06)*max(0.,dot(n,normalize(vec3(.85,-.7,-.17))));
+ lit+=vec3(.34)*pow(max(0.,dot(n,normalize(vec3(-.45,.8,1.35)))),48.);
+ rgba=vec4(pow(lit,vec3(.45)),1.);
+}""")
+program['diffuse']=0
+program['bump']=1
+# Contact shading in view space. The coverage channel remains premultiplied
+# only inside the MSAA target. WebP stores straight alpha.
+finish=ctx.program(vertex_shader="""#version 330
+out vec2 uv;
+void main(){uv=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(uv*2.-1.,0,1);}
+""",fragment_shader="""#version 330
+uniform sampler2D frame,depth;
+in vec2 uv;
+out vec4 color;
+void main(){
+ vec4 sampleColor=texture(frame,uv);
+ if(sampleColor.a<.01)discard;
+ vec2 texel=1./vec2(textureSize(frame,0));
+ float z=texture(depth,uv).r;
+ float occ=0.;
+ for(int k=0;k<24;k++){
+   float u=float(k)+.5;
+   vec2 d=vec2(cos(2.4*u),sin(2.4*u));
+   float delta=z-texture(depth,uv+d*texel*(1.4+u*.63)).r;
+   occ+=smoothstep(.002,.026,delta)*(1.-smoothstep(.16,.39,delta));
+ }
+ vec3 rgb=sampleColor.rgb/sampleColor.a;
+ rgb=rgb*(1.-.028*occ);
+ color=vec4(clamp((rgb-.29)*1.10+.29,0.,1.),sampleColor.a);
+}""")
+finish['frame']=0
+finish['depth']=1
+quad=ctx.vertex_array(finish,[])
+view=np.array([[0.,0.,1.],[-.125,.992,0.],[-.992,-.125,0.]])
+def matrix(node):
+    return np.array(node.get('matrix',np.eye(4))).reshape(4,4).T
+
+def geometry(src):
+    raw=src.read_bytes()
+    length=struct.unpack_from('<I',raw,12)[0]
+    g=json.loads(raw[20:20+length])
+    buf=memoryview(raw)[28+length:]
+    def data(i):
+        v=g['bufferViews'][i];start=v.get('byteOffset',0)
+        return buf[start:start+v['byteLength']]
+    def attr(i):
+        a=g['accessors'][i];count=a['count']
+        size={'SCALAR':1,'VEC2':2,'VEC3':3,'VEC4':4,'MAT4':16}[a['type']]
+        return np.frombuffer(data(a['bufferView']),{5126:'<f4',5125:'<u4',5123:'<u2',5121:'u1'}[a['componentType']],
+            count=count*size,offset=a.get('byteOffset',0)).reshape(count,size)
+    transforms={}
+    def walk(i,parent):
+        n=g['nodes'][i];t=parent @ matrix(n);transforms[i]=t
+        for child in n.get('children',[]):walk(child,t)
+    for i in g['scenes'][0]['nodes']:walk(i,np.eye(4))
+    bones={};meshes=[]
+    for i,t in transforms.items():
+        n=g['nodes'][i]
+        label=n.get('name','').lower()
+        bones.setdefault(label,view @ t[:3,3])
+        if 'mesh' not in n:continue
+        joints=None
+        if 'skin' in n:
+            skin=g['skins'][n['skin']]
+            joints=np.array([transforms[k] for k in skin['joints']]) @ attr(skin['inverseBindMatrices']).reshape(-1,4,4).transpose(0,2,1)
+        for pr in g['meshes'][n['mesh']]['primitives']:
+            m=g['materials'][pr['material']] if 'material' in pr else {}
+            name=m.get('name','').lower()
+            if any(x in name for x in ('proxy','nodraw','_pom_','collider')):continue
+            a=pr['attributes'];idx=attr(pr['indices']).ravel()
+            indices,reverse=np.unique(idx,return_inverse=True)
+            v=attr(a['POSITION'])[indices];norm=attr(a['NORMAL'])[indices] if 'NORMAL' in a else np.zeros_like(v)
+            uv=attr(a['TEXCOORD_0'])[indices] if 'TEXCOORD_0' in a else np.zeros((len(v),2))
+            if joints is not None and 'JOINTS_0' in a:
+                j=attr(a['JOINTS_0'])[indices];w=attr(a['WEIGHTS_0'])[indices]
+                tr=np.einsum('ni,nijk->njk',w,joints[j])
+                tr[w.sum(1)<.001]=t
+                pos=(np.einsum('nij,nj->ni',tr[:,:3,:3],v)+tr[:,:3,3]) @ view.T
+                normal=np.einsum('nij,nj->ni',tr[:,:3,:3],norm) @ view.T
+            else:
+                pos=(v @ t[:3,:3].T+t[:3,3]) @ view.T
+                normal=norm @ t[:3,:3].T @ view.T
+            meshes.append((pos,normal,uv,reverse.astype('i4'),m))
+    def image(i):
+        img=g['images'][g['textures'][i]['source']]
+        return Image.open(BytesIO(data(img['bufferView']))).convert('RGBA')
+    return meshes,bones,image
+
+def render(src,variantColors):
+    chunks,bones,image=geometry(src)
+    world=np.concatenate([v for v,*rest in chunks])
+    lo=world.min(0);hi=world.max(0);span=hi-lo;center=(lo+hi)*.5
+    # Remove the view tilt before measuring model length, height and width.
+    measured=np.ptp(world @ np.linalg.inv(view.T),axis=0)
+    # Two exports have loose cosmetic objects outside the gun. Reject only
+    # triangles inside those reviewed isolated components, before measuring.
+    detached = {'klwe_pistol_energy_01':(.403,.458,.777,.916), 'gmni_rifle_ballistic_01':(0,.045,.46,.57)}
+    for family,(left,right,top,bottom) in detached.items():
+        if not src.stem.startswith(family):continue
+        trimmed=[]
+        for v,n,uv,idx,m in chunks:
+            x,y=(((v-center)/span*[.97,-.97,1])+.5)[:,:2].T
+            outside=(x>left)&(x<right)&(y>top)&(y<bottom)
+            triangles=idx.reshape(-1,3)
+            remaining=triangles[~outside[triangles].all(axis=1)]
+            if len(remaining):
+                ids,ii=np.unique(remaining.ravel(),return_inverse=True)
+                trimmed.append((v[ids],n[ids],uv[ids],ii.astype('i4'),m))
+        chunks=trimmed
+        world=np.concatenate([v for v,*rest in chunks])
+        lo=world.min(0);hi=world.max(0);span=hi-lo;center=(lo+hi)*.5
+        measured=np.ptp(world @ np.linalg.inv(view.T),axis=0)
+    width=1024;height=round(width*span[1]/span[0])
+    if height<40 or height>1550:raise ValueError('invalid bounds')
+    textures={};draws=[]
+    def tex(spec,unit):
+        key=spec.get('index',-unit-1)
+        if key not in textures:
+            if key<0:t=ctx.texture((1,1),3,bytes([128,128,255] if unit else [255]*3))
+            else:
+                px=image(key)
+                t=ctx.texture(px.size,4,px.tobytes())
+            t.build_mipmaps(); textures[key]=t
+        return textures[key]
+    for v,n,uv,idx,m in chunks:
+        positions=(v-center)/span*[1.94,1.94,-1.92]
+        vb=ctx.buffer(np.hstack([positions,n,uv]).astype('f4').tobytes());eb=ctx.buffer(idx.tobytes())
+        vao=ctx.vertex_array(program,[(vb,'3f 3f 2f','vertex','normal','uv')],eb)
+        pbr=m.get('pbrMetallicRoughness',{})
+        albedo=pbr.get('baseColorTexture',{})
+        scale=albedo.get('extensions',{}).get('KHR_texture_transform',{}).get('scale',[1,1])
+        draws.append((vao,vb,eb,m,tex(albedo,0),tex(m.get('normalTexture',{}),1),scale,pbr))
+    ms=ctx.simple_framebuffer((width,height),components=4,samples=4)
+    plane=ctx.texture((width,height),4)
+    depth=ctx.depth_texture((width,height))
+    depth.compare_func=''
+    flat=ctx.framebuffer([plane],depth)
+    out=ctx.simple_framebuffer((width,height),components=4)
+    ports={}
+    for i,k in enumerate(('sight_attachment','barrel_attachment','underbarrel_attachment')):
+        if k not in bones:continue
+        a=((bones[k]-center)/span*[.97,-.97,1]+.5)[:2]
+        if max(a)<1.09 and min(a)>-.09:ports[k]=a.clip(0,1).round(4).tolist()
+    for name,colors in variantColors.items():
+        ms.use();ms.clear()
+        for vao,vb,eb,m,d,b,scale,pbr in draws:
+            d.use(0);b.use(1)
+            key=m.get('extras',{}).get('palette_tint')
+            color=pbr.get('baseColorFactor',[.19,.21,.24])[:3]
+            if colors and key in (1,2,3):color=colors[key-1]
+            program['scale'].value=scale;program['base'].value=color
+            program['decal'].value=int('decal' in m.get('name','').lower())
+            program['spec'].value=float(pbr.get('metallicFactor',.2))
+            vao.render()
+        ctx.copy_framebuffer(flat,ms)
+        out.use();out.clear()
+        plane.use(0);depth.use(1)
+        quad.render(mode=gl.TRIANGLES,vertices=3)
+        pic=Image.frombytes('RGBA',(width,height),out.read(components=4),'raw','RGBA',0,-1)
+        pic.save(dest/(name+'.webp'),quality=91,method=4)
+        inventory[name]={'ratio':width/height,'ports':ports,'span':measured.round(4).tolist()}
+    for vao,vb,eb,*rest in draws:vao.release();vb.release();eb.release()
+    for tex in textures.values():tex.release()
+    ms.release();flat.release();plane.release();depth.release();out.release()
+
+inventory={}
+links=json.loads((base.parent/'index.json').read_text())
+colors={}
+for line in (base.parent/'palette.log').open(encoding='utf8'):
+    cls,_,record=line.partition('\t')
+    name=cls.split('.')[-1].lower()
+    if name not in links:continue
+    try:
+        palette=json.loads(record)['RootRecord']['root']
+        colors[name]=tuple(tuple(round((palette['entry'+k]['tintColor'][c]/255)**2.2,6) for c in 'rgb') for k in 'ABC')
+    except (KeyError,TypeError,ValueError):continue
+keys=sys.argv[3:] or sorted(p.stem for p in base.glob('*.glb'))
+for key in keys:
+    try:
+        mapped={colors.get(key):key}
+        replacements={key:None}
+        if len(sys.argv)==3:
+            for name,parent in links.items():
+                if parent!=key or name in keys or name not in colors:continue
+                if colors[name] not in mapped:
+                    mapped[colors[name]]=name
+                    replacements[name]=colors[name]
+        render(base/(key+'.glb'),replacements)
+        for name,parent in links.items():
+            if parent==key and name not in keys and name not in inventory:
+                alias=mapped.get(colors.get(name),key)
+                inventory[name]=dict(inventory[alias],alias=alias)
+        print(key,inventory[key]['span'],len(replacements),flush=True)
+    except Exception as e:
+        print('ERROR',key,repr(e),flush=True)
+(dest/'manifest.json').write_text(json.dumps(inventory),'utf8')

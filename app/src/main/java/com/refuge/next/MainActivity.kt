@@ -103,9 +103,10 @@ class MainActivity : FlutterFragmentActivity() {
         }
     }
 
-    override fun onStop() { scene?.trimIdle(); super.onStop() }
+    override fun onStop() { data.game.close(); scene?.trimIdle(); super.onStop() }
 
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
+        data.game.close()
         scene?.dispose()
         scene = null
         api?.setMethodCallHandler(null)

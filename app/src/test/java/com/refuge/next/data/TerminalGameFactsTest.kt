@@ -6,6 +6,18 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class TerminalGameFactsTest {
+    @Test fun weaponDescriptionSkipsBlankSeparatorsAndPrefersStructuredRate() {
+        val (facts, text) = com.refuge.next.flutter.terminalIntroduction(
+            "物品类型：突击步枪\n分类：实弹\n\n弹匣容量：40\n射速：550 rpm\n有效射程：50 米\n\n附件：瞄具\n\n步枪简介\n\n第二段")
+        assertEquals("步枪简介\n\n第二段",text)
+        assertTrue("弹匣容量" to "40" in facts)
+        val item = TerminalItem("id","P4-AR","Behring",TerminalCategory.PERSONAL,emptyList(),"—","—","")
+        val result = wikiReferenceSections(item,facts,listOf("射速" to "810 RPM")).toString()
+        assertTrue(result.contains("810 RPM"))
+        assertFalse(result.contains("550 rpm"))
+        assertTrue(result.contains("瞄具"))
+    }
+
     @Test fun perseusPreservesActualSourceUnitsAndZeroValues() {
         // Public Wiki /api/v2/vehicles/Perseus, selected keys from a single detail response.
         val game = JSONObject("""{"health":389204,"shield":{"hp":211200},"armor":{"health":48672},
