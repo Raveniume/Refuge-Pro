@@ -26,6 +26,8 @@ Flutter 静态分析通过，95 项测试通过。Android 单测通过 236 项�
 
 ## 发布核对
 
+[v5.0.1](https://github.com/Raveniume/Refuge-Pro/releases/tag/v5.0.1) 已为最新稳定版，标签指向 8d4e203781568edd33fc997bab387a74d9ae5389。[签名构建](https://github.com/Raveniume/Refuge-Pro/actions/runs/51867864193) 通过。核对中英文说明后，从公开下载地址取回 APK，共 109,929,148 字节，SHA-256 为 `2a0b689a7194c3bcd20967890b84ae0fe46b15546eebba7ef0895c2ab62dc7aa`。包名 com.refuge.next.compose，版本 5.0.1 (45)，与 5.0.0 的签名证书一致。校验三种 ABI、252 个舰船编号、227 个独立网格、363 条武器记录及 127 张渲染图，包内目录和译文与标签中的文件一致。
+
 上一稳定版 v5.0.0 标签与 main 均指向 c7ee61cb97371366afa829056dd1aa03c41daca3。下载的正式版为 109,896,380 字节，SHA-256 为 `c59d8b4ddaaa4beb48c195abbc0d8006ea21ac875dee74241315e670f2a78950`。证书 SHA-256 为 `2eb09059426de0c732838eaaff06988e8cfd8f5a0dc7af5d740839c00b37d70c`。共享模拟器签名不同，使用 adb install -r 覆盖同签名包保留应用数据，未在这台设备测试公开正式包覆盖。
 
 # 5.0.0 (44) 验收
