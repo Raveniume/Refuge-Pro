@@ -67,11 +67,12 @@ class _PaintStrip extends StatelessWidget {
         itemBuilder: (_, index) {
           final row = rows[index];
           final name = field(row, 'name');
+          final craft = records(row["plans"]).isNotEmpty;
           final paint =
               RegExp('[“"「]([^”"」]+)[”"」]').firstMatch(name)?.group(1) ?? name;
           return Semantics(
             button: true,
-            label: name,
+            label: craft ? "$name, ${interfaceLabel(context, '制造蓝图')}" : name,
             excludeSemantics: true,
             child: CupertinoButton(
               padding: EdgeInsets.zero,
@@ -82,6 +83,12 @@ class _PaintStrip extends StatelessWidget {
                 padding: const EdgeInsets.fromLTRB(7, 5, 7, 7),
                 decoration: BoxDecoration(
                   color: cs.surface,
+                  border: Border.all(
+                    color: craft
+                        ? CupertinoColors.systemGreen.resolveFrom(context)
+                        : const Color(0x00000000),
+                    width: 1.5,
+                  ),
                   borderRadius: BorderRadius.circular(16),
                 ),
                 child: Column(
@@ -161,6 +168,34 @@ class _FinishPreviewState extends State<_FinishPreview> {
               ),
             ),
           ),
+          for (final plan in records(rows[index]['plans']))
+            CupertinoButton(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              onPressed: () => openPage(
+                context,
+                RecordDetailPage(
+                  kind: 'blueprints',
+                  id: field(plan, 'id'),
+                  title: field(plan, 'name'),
+                  seed: plan,
+                ),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(CupertinoIcons.hammer, size: 17),
+                  const SizedBox(width: 7),
+                  Flexible(
+                    child: Text(
+                      records(rows[index]['plans']).length == 1
+                          ? interfaceLabel(context, '制造蓝图')
+                          : field(plan, 'name'),
+                    ),
+                  ),
+                  const Icon(CupertinoIcons.chevron_forward, size: 15),
+                ],
+              ),
+            ),
           Padding(
             padding: const EdgeInsets.only(bottom: 16),
             child: Text(
@@ -387,15 +422,17 @@ class _FalloffPainter extends CustomPainter {
     this.track,
     this.progress, {
     this.cursor,
+    this.endFraction = .86,
   });
   final double? cursor;
+  final double endFraction;
   final double progress;
   final List<double> points;
   final Color tint, track;
   @override
   void paint(Canvas canvas, Size size) {
     final bottom = size.height - 1, span = bottom - 8;
-    final x2 = size.width * .86, x1 = x2 * points[1] / points[3];
+    final x2 = size.width * endFraction, x1 = x2 * points[1] / points[3];
     final y2 = 6 + span * (1 - points[2] / points[0]);
     final grid = Paint()
       ..color = track
@@ -405,6 +442,20 @@ class _FalloffPainter extends CustomPainter {
     }
     for (final x in [x1, x2]) {
       canvas.drawLine(Offset(x, 6), Offset(x, bottom), grid);
+    }
+    // Mark the scale break on rifles whose constant tail is compressed.
+    if (endFraction == .80) {
+      final mark = Paint()
+        ..color = tint.withValues(alpha: .7)
+        ..strokeWidth = 1.3;
+      for (final dx in [-2.0, 2.0]) {
+        final x = size.width * .9 + dx;
+        canvas.drawLine(
+          Offset(x - 2, bottom + 3),
+          Offset(x + 2, bottom - 5),
+          mark,
+        );
+      }
     }
     if (progress <= 0 || size.isEmpty) return;
     // Reveal only the traced arc. Axes, grid and typography never move.
@@ -469,6 +520,7 @@ class _FalloffPainter extends CustomPainter {
   bool shouldRepaint(_FalloffPainter old) =>
       progress != old.progress ||
       cursor != old.cursor ||
+      endFraction != old.endFraction ||
       old.points != points ||
       old.tint != tint ||
       old.track != track;

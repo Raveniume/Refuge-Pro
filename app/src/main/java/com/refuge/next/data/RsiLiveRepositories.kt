@@ -2395,10 +2395,12 @@ class RsiLiveStoreRepository(
         .distinctBy { it.id }
         if (remote.isEmpty()) error("RSI 商店目录没有返回商品")
         check(login() == member) { "账户已变更，请刷新商店" }
-        writeStoreSnapshot(snapshots.file(key), remote)
-        snapshots.put(key, remote)
-        Log.i("RefugeStoreAudit", "repository=${remote.size}")
-        remote
+        val enriched = mergeStoreArtwork(snapshots.await(key).orEmpty(), remote)
+        check(login() == member) { "账户已变更，请刷新商店" }
+        writeStoreSnapshot(snapshots.file(key), enriched)
+        snapshots.put(key, enriched)
+        Log.i("RefugeStoreAudit", "repository=${enriched.size}")
+        enriched
     }.getOrElse { error ->
         Log.w("RefugeStoreAudit", "refresh failed; retaining last successful data", error)
         throw error

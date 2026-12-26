@@ -357,7 +357,15 @@ class _ArmamentArt extends StatelessWidget {
                             ? Image.memory(
                                 logo,
                                 fit: BoxFit.contain,
-                                color: colors.onSurface.withValues(alpha: .78),
+                                // Keep the interior marks of full-colour badges.
+                                color:
+                                    const {
+                                      'APAR',
+                                      'BEHR',
+                                      'KLWE',
+                                    }.contains(maker)
+                                    ? colors.onSurface.withValues(alpha: .78)
+                                    : null,
                                 filterQuality: FilterQuality.high,
                               )
                             : Center(

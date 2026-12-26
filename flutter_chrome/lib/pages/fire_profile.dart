@@ -1,7 +1,14 @@
 import 'dart:math' as math;
 
-/// Nominal hit points. First impact is at t=0. No travel, aim, resistances
-/// or downtime from a reload are folded into a claimed continuous-fire time.
+enum ArmorPreset {
+  light(.80),
+  medium(.70),
+  heavy(.60);
+
+  const ArmorPreset(this.multiplier);
+  final double multiplier;
+}
+
 class FireResult {
   const FireResult(
     this.damage,
@@ -17,7 +24,10 @@ class FireResult {
 
 class FireMode {
   FireMode(Map<dynamic, dynamic> row)
-    : kind = row['kind'] as String,
+    : alternate = row['alternate'] is Map
+          ? FireMode(row['alternate'] as Map)
+          : null,
+      kind = row['kind'] as String,
       damage = (row['damage'] as num).toDouble(),
       reach = (row['reach'] as num? ?? 0).toDouble(),
       rate = (row['rpm'] as num? ?? 0).toDouble(),
@@ -34,6 +44,7 @@ class FireMode {
       curve = (row['curve'] as List? ?? [])
           .map((e) => (e as num).toDouble())
           .toList();
+  final FireMode? alternate;
   final String kind;
   final double damage,
       reach,
@@ -51,6 +62,13 @@ class FireMode {
   double get interval => rate > 0 ? 60 / rate : 0;
   double get dps =>
       beam ? damage : damage / (interval + pause / count + charge);
+  double dpsAt(double meters) {
+    final other = alternate;
+    return other == null
+        ? dps * at(meters) / damage
+        : (at(meters) + other.at(meters)) / (2 * interval);
+  }
+
   double at(double meters) {
     if (reach > 0 && meters > reach) return 0;
     if (!falloff) return damage;
@@ -58,8 +76,15 @@ class FireMode {
     return curve[0] + (curve[2] - curve[0]) * f;
   }
 
-  FireResult estimate(int health, double meters, {FireMode? next}) {
-    final hit = at(meters);
+  // First impact is t=0. Apply torso resistance to each stage, including the beam.
+  FireResult estimate(
+    int health,
+    double meters, {
+    FireMode? next,
+    ArmorPreset? armor,
+  }) {
+    final factor = armor?.multiplier ?? 1;
+    final hit = at(meters) * factor;
     if (hit <= 0 || health <= 0) return FireResult(hit, null, null);
     if (beam) {
       final duration = health / hit;
@@ -67,6 +92,20 @@ class FireMode {
         hit,
         null,
         heat * duration <= 100 - threshold ? duration : null,
+      );
+    }
+    final other = alternate;
+    if (other != null) {
+      final pair = hit + other.at(meters) * factor;
+      final pairs = ((health - 1e-9) / pair).floor();
+      final total = pairs * 2 + (pairs * pair + hit >= health - 1e-9 ? 1 : 2);
+      final spent = ((total + 1) ~/ 2) * cost + (total ~/ 2) * other.cost;
+      return FireResult(
+        hit,
+        total,
+        rate <= 0 || capacity > 0 && spent > capacity
+            ? null
+            : (total - 1) * interval,
       );
     }
     final shots = math.max(1, (health / hit - 1e-9).ceil());
@@ -78,7 +117,8 @@ class FireMode {
     if (switchAt > 0 && shots > switchAt) {
       if (next == null || !next.beam || next.at(meters) <= 0)
         return FireResult(hit, null, null);
-      final beamSeconds = (health - switchAt * hit) / next.at(meters);
+      final beamSeconds =
+          (health - switchAt * hit) / (next.at(meters) * factor);
       final time = switchAt * interval + beamSeconds;
       return FireResult(
         hit,

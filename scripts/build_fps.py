@@ -115,11 +115,33 @@ def modes(name):
     found=[]
     def visit(act,threshold=None):
         if not act:return
+        if act.get('weaponActions') and act['_Type_']=='SWeaponActionParallelParams':
+            # Tripledown fires three identical barrels in the same frame.
+            shots=[shot(a,mag) for a in act['weaponActions']]
+            if shots[0] and all(a==shots[0] for a in shots):
+                unit=shots[0]
+                for field in ('damage','cost','pellets'):
+                    unit[field]*=len(shots)
+                if 'curve' in unit:
+                    unit['curve'][0]*=len(shots)
+                    unit['curve'][2]*=len(shots)
+                unit.update(capacity=mag.get('maxAmmoCount',0))
+                found.append(unit)
+            return
         if 'sequenceEntries' in act:
             entries=act['sequenceEntries']
             if not entries:return
             stages=[shot(e['weaponAction'],mag) for e in entries]
-            if all(s==stages[0] for s in stages):
+            # Killshot cycles between a ballistic and a laser round. Its
+            # sequence clock overrides both individual launcher fire rates.
+            if (len(entries)==2 and all(stages) and stages[0]!=stages[1]
+                    and act.get('mode')=='Looping' and all(e['unit']=='RPM'
+                    and e['delay']==entries[0]['delay'] and e['repetitions']==1 for e in entries)):
+                first,second=stages
+                first.update(kind='alternating',alternate=second,rpm=entries[0]['delay'],
+                             capacity=mag.get('maxAmmoCount',0))
+                found.append(first)
+            elif all(s==stages[0] for s in stages):
                 # Alternating muzzles can share one ballistic profile.
                 prev=len(found)
                 visit(entries[0]['weaponAction'],threshold)
@@ -173,7 +195,14 @@ if len(sys.argv)>4:
     target=root/'flutter_chrome/assets/inventory'
     target.mkdir(parents=True,exist_ok=True)
     photos={}
-    for item in wiki:
+    outputs=[]
+    for plan in read(d/'blueprints_live.json')['rows']:
+        # The image path is the crafted item's UUID, not the blueprint GUID.
+        uuid=Path((plan.get('thumbnailUrlHd') or '').split('?')[0]).stem.lower()
+        if re.fullmatch(r'[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}',uuid):
+            outputs.append(dict(uuid=uuid,class_name=plan['internalName']))
+    for item in wiki+outputs:
+        if item['uuid'] in photos:continue
         name=item['class_name'].lower()
         path=inv/(name+'.webp')
         if not path.is_file():continue

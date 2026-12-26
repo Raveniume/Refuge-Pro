@@ -309,9 +309,7 @@ class _PlannerState extends State<_Planner> {
                 : [
                     '现价 ${_usd(start!['price'])}',
                     if (start!['paid'] is int)
-                      '已省 ${_usd((start!['price'] as int) - (start!['paid'] as int))}'
-                    else
-                      '按舰船标价估算',
+                      '已省 ${_usd((start!['price'] as int) - (start!['paid'] as int))}',
                   ].join('  '),
             trailing: _selection(c, start),
             tap: calculating || starts.isEmpty ? null : () => _pick(true),

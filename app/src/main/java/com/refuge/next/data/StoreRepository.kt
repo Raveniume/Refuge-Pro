@@ -62,6 +62,22 @@ data class StoreProduct(
         }
 }
 
+// Membership, price and stock always belong to the latest response. Reuse
+// presentation fields only for the same SKU and the same audience.
+internal fun mergeStoreArtwork(previous: List<StoreProduct>, fresh: List<StoreProduct>): List<StoreProduct> {
+    val cached = previous.associateBy { it.id }
+    return fresh.map { product ->
+        val old = cached[product.id]?.takeIf { it.title == product.title && it.category == product.category }
+            ?: return@map product
+        product.copy(
+            imageUrl = product.imageUrl.ifBlank { old.imageUrl },
+            heroImageUrl = product.heroImageUrl?.takeIf(String::isNotBlank) ?: old.heroImageUrl,
+            metadata = product.metadata.ifBlank { old.metadata },
+            description = product.description.ifBlank { old.description },
+        )
+    }
+}
+
 interface StoreRepository {
     fun cachedProducts(): List<StoreProduct> = emptyList()
     suspend fun awaitCachedProducts(): List<StoreProduct> = cachedProducts()

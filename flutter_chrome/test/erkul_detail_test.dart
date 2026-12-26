@@ -218,23 +218,22 @@ void main() {
   );
 
   testWidgets(
-    'cold offline fallback retains the Wiki draft through a failed Erkul switch and reopens the same ship on recovery',
+    'a cache miss and a failed Erkul switch keep the same LIVE ship',
     (t) async {
-      var restored = false;
+      var restored = true;
       final calls = <MethodCall>[];
       final messenger =
           TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
       messenger.setMockMethodCallHandler(refugeApi, (call) async {
         calls.add(call);
         if (call.method != 'erkul.get') throw StateError(call.method);
-        final wiki = call.arguments['source'] == 'Wiki';
-        if (!wiki && !restored) {
+        if (call.arguments['cacheOnly'] == true || !restored) {
           throw PlatformException(
             code: 'request_failed',
             message: 'Connection timed out',
           );
         }
-        final id = wiki ? 'wiki-uuid' : 'AEGS_Gladius';
+        const id = 'AEGS_Gladius';
         return {
           'ship': id,
           'className': 'AEGS_Gladius',
@@ -270,7 +269,7 @@ void main() {
       expect(imageBox.height, cardBox.height);
       expect(imageBox.width, lessThan(cardBox.width / 2));
       expect(calls.first.arguments['cacheOnly'], true);
-      expect(find.text('Wiki'), findsOneWidget);
+      expect(find.text('Wiki'), findsNothing);
       expect(find.text('Gladius'), findsOneWidget);
       await t.tap(find.text('性能'));
       await t.pumpAndSettle();
@@ -286,10 +285,11 @@ void main() {
             .onPressed!();
       }
 
+      restored = false;
       selectLive();
       await t.pumpAndSettle();
-      expect(find.text('Wiki'), findsOneWidget);
       expect(find.text('Gladius'), findsOneWidget);
+      expect(calls.every((c) => !c.arguments.containsKey('source')), isTrue);
       restored = true;
       selectLive();
       await t.pumpAndSettle();

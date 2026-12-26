@@ -9,6 +9,18 @@ class StoreProductDetailsTest {
     private fun sku(id: String, title: String, category: StoreCategory, body: String = "") =
         StoreProduct(id, title, category, if (category == StoreCategory.PAINTS) "Paints" else "Standalone Ships", 0, "", body)
 
+    @Test fun missingArtworkPreservesOnlyTheSameSkuPresentation() {
+        val old = sku("22","100i",StoreCategory.SHIPS,"Intro").copy(
+            priceCents=8000, imageUrl="image", heroImageUrl="hero", available=true)
+        val current = sku("22","100i",StoreCategory.SHIPS).copy(priceCents=7900)
+        val fresh = listOf(current, current.copy(id="24"))
+        val rows = mergeStoreArtwork(listOf(old,old.copy(id="23")), fresh)
+        assertEquals(listOf("22","24"),rows.map{it.id})
+        assertEquals(current.copy(imageUrl="image",heroImageUrl="hero",description="Intro"),rows.first())
+        assertEquals(fresh.last(),rows.last())
+        assertEquals("100i",mergeStoreArtwork(listOf(old),listOf(current.copy(description="100i"))).single().description)
+    }
+
     @Test fun allTenLiveExcerptsKeepTheirOwnSkuVariantAndOfferRestrictions() {
         val source = JSONObject(java.io.File("src/main/assets/data/store_descriptions.json").readText())
         val paints = mapOf("19903" to "霄天", "19729" to "星等", "19754" to "海蓝", "19771" to "英灵殿",

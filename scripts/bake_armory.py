@@ -28,7 +28,7 @@ for item in json.loads(table.read_text('utf8')):
     gun=item.get('personal_weapon') or {}
     modes=gun.get('modes') or []
     rate=max((m.get('damage_per_second') or 0 for m in modes),default=0)
-    data={'class':name,'family':parents[key],'image':image,'brand':item['manufacturer']['code'],
+    data={'class':name,'family':'behr_rifle_ballistic_02_civilian' if name.startswith('behr_rifle_ballistic_02_civilian_') else parents[key],'image':image,'brand':item['manufacturer']['code'],
           'ratio':round(row['ratio'],5),'cm':[round(v*100,1) for v in (l,h,w)],
           'version':item['version'],'type':gun.get('type',''),'ports':labels,
           'baseView':source!=name,'dps':rate}

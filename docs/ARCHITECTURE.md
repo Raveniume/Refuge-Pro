@@ -64,7 +64,7 @@ CCU 购买页先选目标舰与 SKU，再按 RSI 返回的来源集合选起点�
 
 ### 配装数据来源（4.2）
 
-Flutter 的配置／性能分段共用同一份草稿。Kotlin 的 ErkulUiBridge 读取 Erkul 舰体、装备和能源矩阵，WikiLoadoutBridge 使用已有的 WikiTerminalRepository、TerminalPort 兼容性检查与性能计算。两个来源拥有独立的草稿命名空间。来源缺少的数值保留为空。武器百科按 UUID 或唯一 className 打开，蓝图检索保留武器原名，奖励任务通过 SCM 数据返回的任务 ID 打开。[Star Citizen Wiki API](https://github.com/StarCitizenWiki/API)
+Flutter 的配置／性能分段共用同一份草稿。ErkulUiBridge 统一读取 Erkul 舰体、装备、挂点和能源矩阵。离线优先使用相同分支的缓存或内置 LIVE 目录，Wiki 只补充图文。武器百科按 UUID 或唯一 className 打开，蓝图检索保留武器原名，奖励任务通过 SCM 数据返回的任务 ID 打开。[Star Citizen Wiki API](https://github.com/StarCitizenWiki/API)
 
 ## 4.7 的会话与资料
 

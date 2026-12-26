@@ -23,7 +23,7 @@ in vec2 st;
 uniform vec3 base;
 uniform vec2 scale;
 uniform sampler2D diffuse, bump;
-uniform float spec,roughness;
+uniform float spec,roughness,detail;
 uniform int decal;
 out vec4 rgba;
 void main(){
@@ -41,7 +41,7 @@ void main(){
  float norm=max(dot(T,T),dot(B,B));
  vec2 grain=texture(bump,uv).rg*2.-1.;
  if(norm>1.e-16)n=normalize(n+(T*grain.x+B*grain.y)*inversesqrt(norm)*.43);
- vec3 pigment=max(base,vec3(.009))*mix(vec3(1.),pow(px.rgb,vec3(1.65)),decal>0?.92:.60);
+ vec3 pigment=max(base,vec3(.009))*mix(vec3(1.),pow(px.rgb,vec3(1.65)),decal>0?.92:detail);
  vec3 l=normalize(vec3(-.35,.63,.75));
  vec3 r=reflect(vec3(0.,0.,-1.),n);
  float edge=pow(1.-clamp(n.z,0.,1.),3.);
@@ -52,6 +52,14 @@ void main(){
  lit+=metal*(.005+.119*beam*(.55+spec)+.145*edge+.16*sheen);
  lit+=vec3(.079,.046,.025)*max(0.,dot(n,normalize(vec3(.74,-.64,-.27))));
  lit+=vec3(.025,.051,.085)*max(0.,dot(n,normalize(vec3(-.35,.74,-.61))));
+ if(detail>.60){
+   float strip=exp(-pow(abs(r.y-.12)/.15,2.))+.55*exp(-pow(abs(r.y+.73)/.16,2.));
+   lit+=vec3(.84,.91,1.)*strip*spec*(.48-.40*roughness);
+   if(spec>.96 && roughness<.22){
+     float studio=smoothstep(.05,.10,r.y)*(1.-smoothstep(.46,.55,r.y));
+     lit+=vec3(.74,.79,.86)*(.9*studio+.13*max(0.,n.y));
+   }
+ }
  vec3 rgb=pow(lit,vec3(.46));
  float y=dot(rgb,vec3(.2126,.7152,.0722));
  rgba=vec4(mix(vec3(y),rgb,1.16),1.);
@@ -121,7 +129,7 @@ def geometry(src):
         for pr in g['meshes'][n['mesh']]['primitives']:
             m=g['materials'][pr['material']] if 'material' in pr else {}
             name=m.get('name','').lower()
-            if any(x in name for x in ('proxy','nodraw','_pom_','collider')):continue
+            if any(x in name for x in ('proxy','nodraw','_pom_','_poms_','collider')):continue
             a=pr['attributes'];idx=attr(pr['indices']).ravel()
             indices,reverse=np.unique(idx,return_inverse=True)
             v=attr(a['POSITION'])[indices];norm=attr(a['NORMAL'])[indices] if 'NORMAL' in a else np.zeros_like(v)
@@ -140,6 +148,49 @@ def geometry(src):
         img=g['images'][g['textures'][i]['source']]
         return Image.open(BytesIO(data(img['bufferView']))).convert('RGBA')
     return meshes,bones,image
+
+def finish_for_part(family, name, color, spec, rough, standard, slot):
+    # These exports bake the same tint slot into unrelated surfaces.
+    # Keep furniture, metal and rubber separate even with a custom livery.
+    part=name.lower().split('mtl_')[-1]
+    if standard and slot and family.endswith('_energy_01') and family.startswith('volt_'):
+        if slot==3:return (.52,.319,.058),.64,.38,.81
+        return ((.024,.113,.24) if slot==1 else (.022,.09,.19)),.18,.50,.80
+    if standard and family in ('lbco_sniper_energy_01','lbco_sniper_energy_imp01','lbco_rifle_energy_01','lbco_pistol_energy_01'):
+        imperial=family=='lbco_sniper_energy_imp01'
+        if slot==3 and 'wood' in part:
+            return ((.025,.021,.018) if imperial else (.185,.023,.012)),.26,.39,.84
+        if slot==1 and imperial:return (.62,.43,.16),.70,.29,.79
+        if slot==1:return (.049,.052,.060),.45,.44,.77
+    if standard and family in ('behr_rifle_ballistic_01','behr_rifle_ballistic_02_civilian',
+            'behr_smg_ballistic_01','behr_pistol_ballistic_01','behr_sniper_ballistic_01',
+            'behr_lmg_ballistic_01') and slot:
+        if slot==1 and not name.startswith('mgzn'):
+            silver=.19 if family in ('behr_rifle_ballistic_01','behr_lmg_ballistic_01') else .52
+            return (silver*.92,silver*.97,silver),.34,.41,.70
+        return (.017,.019,.022),.16,.63,.80
+    if family=='none_rifle_multi_01':
+        if part.startswith('trim_01'):return (.32,.16,.12),.19,.42,.99
+        if part.startswith('secondary_body'):return ((.37,.052,.041) if standard else color),.45,.46,.87
+        for key,material in [
+            ('metal_internal',(.27,.27,.27)),('metal_external',(.18,.18,.21)),
+            ('metal_lasercut',(.13,.13,.13)),('copper',(.86,.52,.12)),
+            ('blue_plastic',(.023,.052,.095)),('red_plastic',(.32,.022,.019)),
+            ('yellow_plastic',(.57,.36,.084)),('orange_plastic',(.53,.10,.045)),
+            ('black_',(.036,.039,.042)),('primary_body',(.057,.061,.068)),
+            ('trim_02',(.28,.041,.025))]:
+            if part.startswith(key):return material,.44 if 'metal' in part else .14,.53,.86
+    if family=='hdgw_rifle_ballistic_01':
+        if part.startswith('primary_body') and not name.startswith('mgzn'):
+            return ((.42,.078,.034) if standard else color),.18,.33,.90
+        if part.startswith(('secondary_01','tertiary_parts')):
+            return ((.18,.20,.23) if standard else color),1.,.19,.64
+    if family=='behr_rifle_ballistic_03':
+        if part.startswith('primary_body') and not name.startswith('mgzn'):
+            return ((.63,.66,.70) if standard else color),.30,.39,.62
+        if part.startswith(('secondary_body','tertiary_body','rubber_grip','plastic_grip')):
+            return ((.025,.028,.034) if standard else color),.18,.61,.89
+    return color,spec,rough,.60
 
 def render(src,variantColors):
     chunks,bones,image=geometry(src)
@@ -204,10 +255,14 @@ def render(src,variantColors):
             key=m.get('extras',{}).get('palette_tint')
             color=pbr.get('baseColorFactor',[.19,.21,.24])[:3]
             if colors and key in (1,2,3):color=colors[key-1]
-            program['scale'].value=scale;program['base'].value=color
+            program['scale'].value=scale
             program['decal'].value=int('decal' in m.get('name','').lower())
-            program['spec'].value=float(pbr.get('metallicFactor',.2))
-            program['roughness'].value=float(pbr.get('roughnessFactor',.58))
+            color,spec,rough,detail=finish_for_part(src.stem,m.get('name',''),color,
+                float(pbr.get('metallicFactor',.2)),float(pbr.get('roughnessFactor',.58)),name==src.stem,key)
+            program['base'].value=color
+            program['detail'].value=detail
+            program['spec'].value=spec
+            program['roughness'].value=rough
             vao.render()
         ctx.copy_framebuffer(flat,ms)
         out.use();out.clear()

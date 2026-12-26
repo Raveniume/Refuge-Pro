@@ -1,5 +1,12 @@
 # Changelog
 
+## 5.2.0 (2026-12-26)
+
+- Tap or drag the weapon chart to compare range, hits and time to kill against light, medium and heavy torso armor. Killshot alternates ballistic and laser rounds. Parallax includes the transition to its beam.
+- Updated 27 base weapon renders, including the Arlington, Killshot and CQ7, with corrected metal, wood and paint finishes. The P8-AR opens on its standard finish. Green borders mark finishes with blueprints available from the preview. All nine Model-K2 rifles and the battery have local blueprint images.
+- Loadouts use Erkul LIVE or PTU. The store retains artwork and specifications for matching offers while updating prices and availability. Corrected length and beam for the Origin X1, X1 Force and X1 Velocity.
+- Device checks use the shared Android emulator. The signed release has not been installed on the user's handset. The store retry passed after RSI rate limiting. Emulator scrolling showed long frames.
+
 ## 5.1.0 (2026-12-26)
 
 - 3D views now ship with top and side paint. HD textures can load on mobile data after you open a model. Flight silhouettes guide texture placement. Updated lighting, cockpit reflections and fin shadows. The 300i, 315p, 325a and 350r also include their meshes.

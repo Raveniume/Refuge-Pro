@@ -7,13 +7,11 @@ import org.json.JSONObject
 import java.util.Locale
 
 internal class ErkulUiBridge(private val data: RefugeData) {
-    private val wiki by lazy { WikiLoadoutBridge(data) }
     private val repo = ErkulLoadoutRepository.shared(data.context)
     private val references = ShipReferenceCatalog.shared(data.context)
     private val draftLock = Mutex()
 
     suspend fun call(method: String, a: Args): Any {
-        if (a["source"] == "Wiki") return wiki.call(method,a)
         val branch = a.string("branch").ifEmpty { "LIVE" }
         require(branch in listOf("LIVE","PTU"))
         val cat = if (method == "erkul.component") repo.equipmentCatalog(branch, a["refresh"] == true)
@@ -223,18 +221,7 @@ internal class ErkulUiBridge(private val data: RefugeData) {
                         "滚转 (°/s)" to metric(flightParams.obj("maxAngularVelocity").number("y") ?: flight.number("roll"))))
                 ) + defensiveSections(ship, active, power))
         }
-        if (method != "erkul.component" || branch != "LIVE") return result
-        val ref = result["id"] as? String ?: return result
-        val category = TerminalCategory.entries.find { it.name == result["category"] } ?: return result
-        val known = data.terminal.awaitCachedItems().singleOrNull { it.id.equals(ref, true) && it.category == category }
-        val item = known ?: TerminalItem(ref, result["originalName"].toString(), "", category, emptyList(), "—", "—", "", className = result["className"] as? String)
-        val detailed = if (a["refresh"] == true) data.terminal.detail(item) else item
-        if (cat.referenceEquipment(detailed) == null) return result
-        val wikiSections = detailed.componentWikiSections()
-        return result + mapOf(
-            "sections" to unifiedEquipmentSections((result["sections"] as List<*>) + wikiSections),
-            "shopSections" to equipmentPurchaseSections(finderPrices, ref, branch, cat.version, detailed.shops),
-        )
+        return result
     }
 }
 
@@ -298,38 +285,6 @@ private fun defensiveSections(ship: JSONObject, active: List<ErkulSlot>, power: 
 
 internal fun erkulFinderUrl(className: String?): String? = className?.takeIf { it.isNotBlank() }?.let {
     "https://erkul.games/finder?item=" + java.net.URLEncoder.encode(it, "UTF-8")
-}
-
-internal fun TerminalItem.componentWikiSections() = terminalSpecificationSections().map {
-    section(it.title, it.rows)
-}
-    .ifEmpty {
-        val p = performance ?: return@ifEmpty emptyList()
-        val rows = listOf("质量 (kg)" to p.massKg, "护盾 (HP)" to p.shieldHp, "护盾恢复" to p.shieldRegen,
-            "爆发 DPS" to p.burstDps, "持续 DPS" to p.sustainedDps, "供电" to p.powerGeneration, "散热" to p.coolingGeneration)
-            .filter { it.second != null }
-        if (rows.isEmpty()) emptyList() else listOf(section("Wiki", rows))
-    }
-
-internal fun unifiedEquipmentSections(groups: List<*>): List<Map<String,Any>> {
-    val seen=mutableSetOf<String>()
-    return groups.mapNotNull { value ->
-        val group=value as? Map<*,*> ?: return@mapNotNull null
-        val rows=(group["rows"] as? List<*>)?.filterIsInstance<Map<*,*>>().orEmpty()
-            .filter { row ->
-                val label=row["label"]?.toString()?.substringBefore(" (")?.trim().orEmpty()
-                val key=when(label) {
-                    "每发伤害" -> "单发伤害"
-                    "盾容","护盾" -> "护盾容量"
-                    "弹道射程","有效射程" -> "射程"
-                    "护盾恢复" -> "护盾回复"
-                    "制造商" -> "厂商"
-                    else -> label
-                }
-                key.isNotBlank() && seen.add(key)
-            }
-        if (rows.isEmpty()) null else mapOf("title" to group["title"].toString(),"rows" to rows)
-    }
 }
 
 private data class EquipmentQuote(

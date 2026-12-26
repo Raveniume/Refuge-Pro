@@ -530,6 +530,7 @@ class _TerminalPageState extends State<TerminalPage> {
                     child: _BlueprintCard(
                       title: name,
                       subtitle: metadata,
+                      photo: field(r, "photo"),
                       image: image,
                     ),
                   ),
@@ -1038,6 +1039,29 @@ class _RecordDetailPageState extends State<RecordDetailPage> {
     final hasCurve =
         curve != null && curve.length == 4 && curve.first > 0 && curve.last > 0;
     final combined = weapon != null || hasCurve;
+    final modes = [...records(weapon?['modes'])];
+    if (modes.isEmpty && hasCurve && data['category'] == 'PERSONAL') {
+      final stats = _keyStats(data);
+      double number(String key) {
+        final row = stats.where((r) => field(r, 'label') == key).firstOrNull;
+        return row == null
+            ? 0
+            : double.tryParse(
+                    field(row, 'value').replaceAll(',', '').split(' ').first,
+                  ) ??
+                  0;
+      }
+
+      final rpm = number('射速');
+      if (rpm > 0)
+        modes.add({
+          'kind': 'standard',
+          'damage': curve.first,
+          'curve': curve,
+          'rpm': rpm,
+          'reach': math.max(curve.last, number('射程')),
+        });
+    }
     final visuals = data['visuals'] as RecordMap? ?? const <String, dynamic>{};
     final related = records(visuals['related']);
     final photos = [
@@ -1096,6 +1120,7 @@ class _RecordDetailPageState extends State<RecordDetailPage> {
                 'originalName',
                 _blueprintCategory(field(widget.seed, 'subtitle')),
               ),
+              photo: field(data, 'photo', field(widget.seed, 'photo')),
               image: image.startsWith('https://')
                   ? image
                   : field(widget.seed, 'imageUrl'),
@@ -1157,11 +1182,8 @@ class _RecordDetailPageState extends State<RecordDetailPage> {
         if (widget.kind == 'missions') ..._missionTerms(data, overview: true),
         if (!buying && combined)
           inset(
-            records(weapon?['modes']).isNotEmpty
-                ? _Ballistics(
-                    key: ValueKey(data['id']),
-                    modes: records(weapon?['modes']),
-                  )
+            modes.isNotEmpty
+                ? _Ballistics(key: ValueKey(data['id']), modes: modes)
                 : _WeaponPerformance(
                     data: data,
                     curve: hasCurve ? curve : null,
@@ -1247,7 +1269,7 @@ class _RecordDetailPageState extends State<RecordDetailPage> {
                   for (final plan in records(data['plans']))
                     DataRowItem(
                       field(plan, 'name'),
-                      leading: _partThumb(field(plan, 'imageUrl')),
+                      leading: _planThumb(plan),
                       onTap: () => openPage(
                         context,
                         RecordDetailPage(
@@ -1300,8 +1322,10 @@ class _RecordDetailPageState extends State<RecordDetailPage> {
                 for (final link in records(data['links']))
                   DataRowItem(
                     field(link, 'title'),
-                    leading: field(link, 'imageUrl').startsWith('https://')
-                        ? _partThumb(field(link, 'imageUrl'))
+                    leading:
+                        field(link, 'photo').isNotEmpty ||
+                            field(link, 'imageUrl').startsWith('https://')
+                        ? _planThumb(link)
                         : null,
                     subtitle: field(link, 'subtitle'),
                     value: field(link, 'chance'),
@@ -1486,15 +1510,20 @@ String _blueprintCategory(String name) => switch (name) {
   _ => name,
 };
 
+Widget _planThumb(RecordMap plan) => field(plan, 'photo').isNotEmpty
+    ? SizedBox.square(dimension: 44, child: _InventoryPhoto(plan, pixels: 144))
+    : _partThumb(field(plan, 'imageUrl'));
+
 class _BlueprintCard extends StatelessWidget {
   const _BlueprintCard({
     required this.title,
     required this.subtitle,
     required this.image,
+    required this.photo,
     this.duration,
     this.detail = false,
   });
-  final String title, subtitle, image;
+  final String title, subtitle, image, photo;
   final bool detail;
   final int? duration;
   @override
@@ -1536,7 +1565,12 @@ class _BlueprintCard extends StatelessWidget {
                     borderRadius: BorderRadius.circular(detail ? 16 : 12),
                     child: SizedBox.square(
                       dimension: side,
-                      child: image.startsWith('https://')
+                      child: photo.isNotEmpty
+                          ? _InventoryPhoto({
+                              'photo': photo,
+                              'imageUrl': image,
+                            }, pixels: detail ? 440 : 240)
+                          : image.startsWith('https://')
                           ? networkPhoto(
                               image,
                               fit: BoxFit.contain,

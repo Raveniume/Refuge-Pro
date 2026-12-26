@@ -121,7 +121,11 @@ internal fun TerminalItem.terminalSpecificationSections(): List<TerminalSpecific
 internal fun TerminalItem.localizedNames(chinese: Boolean, repository: TranslationRepository): TerminalItem {
     if (!chinese) return this
     return copy(
-        name = filterAttributes["inventoryName"] ?: displayName(name, true, repository, gameItem = true, className = className),
+        name = when (className?.lowercase()) {
+            "hdgw_rifle_ballistic_01" -> "阿林顿步枪"
+            "behr_rifle_ballistic_03" -> "CQ7 步枪"
+            else -> filterAttributes["inventoryName"] ?: displayName(name, true, repository, gameItem = true, className = className)
+        },
         manufacturer = repository.translate(manufacturer),
         tags = tags.map { repository.translate(translatedWikiValue(it)) },
     )

@@ -15,12 +15,52 @@ class _ProductPageState extends State<_ProductPage> {
   (String, bool, int)? localeKey;
   bool unavailable = false;
   int revision = 0;
+  StoreRow visibleDetail = const {};
+  late StoreRow previousRow = widget.product;
+
   Future<StoreRow> details() async {
     final request = revision;
-    final result = await appMap('store.details', {'id': product['id']});
-    if (mounted && request == revision && result['unavailable'] == true)
-      dismissUnavailable();
-    return result;
+    final id = product['id'] as String;
+    final locale = localeKey!;
+    var detail = widget.catalog.cachedDetail(id, locale);
+    visibleDetail = detail;
+    bool active() =>
+        mounted &&
+        request == revision &&
+        audience == widget.catalog.audience &&
+        !widget.catalog.resolvingPublicAccess;
+    for (final cached in [true, false]) {
+      try {
+        final row = await appMap('store.details', {
+          'id': id,
+          if (cached) 'cacheOnly': true,
+        });
+        if (!active()) return const {};
+        if (row['unavailable'] == true) {
+          dismissUnavailable();
+          return const {};
+        }
+        detail = {
+          ...detail,
+          for (final e in row.entries)
+            if (e.key == 'upgradeTargetId' ||
+                e.key == 'originalOffer' ||
+                e.value != null &&
+                    e.value != '' &&
+                    !(e.value is List && (e.value as List).isEmpty) &&
+                    !(e.value is Map && (e.value as Map).isEmpty))
+              e.key: e.value,
+        };
+        if (!cached || visibleDetail.isEmpty) {
+          widget.catalog.rememberDetail(id, locale, detail);
+          if (active()) setState(() => visibleDetail = detail);
+        }
+      } on PlatformException {
+        if (!active()) return const {};
+        // Keep the last completed read while the same audience is active.
+      }
+    }
+    return visibleDetail;
   }
 
   void dismissUnavailable() {
@@ -39,7 +79,25 @@ class _ProductPageState extends State<_ProductPage> {
       if (mounted) setState(() {});
       return;
     }
-    if (widget.catalog.audience == audience) return;
+    if (widget.catalog.audience == audience) {
+      final current = widget.catalog.products
+          .where((r) => r['id'] == product['id'])
+          .firstOrNull;
+      if (current != null &&
+          current['name'] == product['name'] &&
+          current != previousRow) {
+        setState(() {
+          product = {
+            ...product,
+            ...current,
+            if (previousRow['price'] == current['price'])
+              'price': product['price'],
+          };
+          previousRow = current;
+        });
+      }
+      return;
+    }
     audience = widget.catalog.audience;
     final item = widget.catalog.products
         .where((row) => row['id'] == product['id'])
@@ -50,7 +108,7 @@ class _ProductPageState extends State<_ProductPage> {
     }
     ++revision;
     setState(() {
-      product = item;
+      product = previousRow = item;
       detail = details();
     });
   }
@@ -135,9 +193,12 @@ class _ProductPageState extends State<_ProductPage> {
             key: ValueKey(revision),
             future: detail,
             builder: (context, snapshot) {
-              final data = snapshot.data ?? const <String, dynamic>{};
+              final data = snapshot.data ?? visibleDetail;
               final description = _productText(
-                data['description'] ?? p['description'],
+                data['description'] ??
+                    (snapshot.connectionState == ConnectionState.done
+                        ? p['description']
+                        : null),
               );
               final manufacturer = _productText(
                 data['manufacturer'] ?? p['manufacturer'],
@@ -150,6 +211,22 @@ class _ProductPageState extends State<_ProductPage> {
               final art = _productText(p['hero']).isEmpty
                   ? _productText(p['image'])
                   : _productText(p['hero']);
+              final thumbnail = _productText(p['image']);
+              Widget preview({bool failed = false}) {
+                if (!thumbnail.startsWith('https://')) {
+                  return PhotoLoading(pending: !failed);
+                }
+                // Match the list's decoded image cache key while the full image loads.
+                return networkPhoto(
+                  thumbnail,
+                  fit: BoxFit.cover,
+                  cacheWidth: (92 * MediaQuery.devicePixelRatioOf(c))
+                      .ceil()
+                      .clamp(1, 480),
+                  errorBuilder: (_, _, _) => PhotoLoading(pending: !failed),
+                );
+              }
+
               return ListView(
                 padding: EdgeInsets.fromLTRB(
                   18,
@@ -173,17 +250,8 @@ class _ProductPageState extends State<_ProductPage> {
                                         MediaQuery.devicePixelRatioOf(c))
                                     .ceil()
                                     .clamp(1, 1600),
-                            placeholder: ColoredBox(
-                              color: colors.surfaceContainer,
-                            ),
-                            errorBuilder: (_, _, _) => ColoredBox(
-                              color: colors.surfaceContainer,
-                              child: Icon(
-                                CupertinoIcons.photo,
-                                color: colors.onSurfaceVariant,
-                                size: 32,
-                              ),
-                            ),
+                            placeholder: preview(),
+                            errorBuilder: (_, _, _) => preview(failed: true),
                           ),
                         ),
                       ),

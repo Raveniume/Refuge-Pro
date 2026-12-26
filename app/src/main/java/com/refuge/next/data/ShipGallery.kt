@@ -11,6 +11,7 @@ internal fun hullMeasurements(name: String): List<Double>? = when (
     // The Starlifter records transpose the length and beam axes. The 94 m
     // nose-to-tail axis is shared by the A2, C2 and M2, including paint editions.
     "a2hercules", "c2hercules", "m2hercules" -> listOf(94.0, 70.0, 23.0)
+    "x1", "x1force", "x1velocity", "originx1", "originx1force", "originx1velocity" -> listOf(5.19, 1.87, 1.55)
     "nox", "noxkue", "aopoanox", "aopoanoxkue" -> listOf(5.15, 1.45, 1.32)
     "apollotriage", "apollomedivac" -> listOf(64.75, 55.01, 14.25)
     else -> null

@@ -83,15 +83,20 @@ internal class StoreUiBridge(private val data: RefugeData) {
         return storeProductCopy(current, reference, match, data.translation::translate, chinese, translatePassage = data.translation::translatePassage)
     }
 
-    private suspend fun offerDetails(id: String): Map<String, Any?> {
+    private suspend fun offerDetails(id: String, local: Boolean): Map<String, Any?> {
         val audience = data.store.catalogAudience()
         val item = data.store.cachedProducts().firstOrNull { it.id == id } ?: return mapOf("unavailable" to true)
         val reference = if (item.category in setOf(StoreCategory.SHIPS, StoreCategory.VEHICLES)) {
-            ShipReferenceCatalog.shared(data.context).prepare().find(item.title)
+            val catalog = ShipReferenceCatalog.shared(data.context)
+            (if (local) catalog.cached() else catalog.prepare()).find(item.title)
         } else null
         val chinese = preferTranslated()
         val localize: (String) -> String = if (chinese) data.translation::translate else { value -> value }
-        val copy = storeCopy(item, reference, audience, chinese)
+        val copy = if (local) {
+            (if (chinese) verifiedStoreTranslation(storeTranslations, item)?.let { ProductCopy(it) } else null)
+                ?: storeProductCopy(item, reference, null, data.translation::translate, chinese,
+                    translatePassage = data.translation::translatePassage)
+        } else storeCopy(item, reference, audience, chinese)
         val model = reference?.name ?: item.title
         val target = if (audience != "public" && item.category in setOf(StoreCategory.SHIPS, StoreCategory.VEHICLES))
             productUpgradeTarget(model, data.purchases.awaitCachedCatalog()) else null
@@ -165,12 +170,12 @@ internal class StoreUiBridge(private val data: RefugeData) {
             val id = args["id"].toString()
             val generation = data.auth.session()?.generation
             try {
-                offerDetails(id)
+                offerDetails(id, args["cacheOnly"] == true)
             } catch (failed: Exception) {
                 if (generation == null || !failed.rejectsMemberCatalog()) throw failed
                 data.store.requirePublicCatalog(generation)
                 directoryForDisplay()
-                offerDetails(id)
+                offerDetails(id, args["cacheOnly"] == true)
             }
         }
         "store.cart" -> cart(args)

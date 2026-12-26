@@ -15,6 +15,22 @@ void main() {
     return (weapons[id] as List).map((v) => FireMode(v)).toList();
   }
 
+  test('Torso armor, switching and alternating rounds', () {
+    final parallax = modes('volt_rifle_energy_01');
+    FireResult fire(ArmorPreset armor) =>
+        parallax.first.estimate(100, 0, armor: armor, next: parallax.last);
+    expect(fire(ArmorPreset.light).shots, 10);
+    expect(fire(ArmorPreset.medium).seconds, closeTo(1, 1e-6));
+    expect(fire(ArmorPreset.heavy).seconds, closeTo(1.2 + 6.4 / 126, 1e-6));
+    final killshot = modes('none_rifle_multi_01').first;
+    expect(killshot.estimate(100, 0, armor: ArmorPreset.medium).shots, 7);
+    expect(killshot.estimate(100, 300, armor: ArmorPreset.medium).shots, 10);
+    expect(
+      killshot.estimate(100, 300, armor: ArmorPreset.medium).seconds,
+      closeTo(540 / 535, 1e-6),
+    );
+  });
+
   test('K2 class, photos, damage range and charged cost', () {
     final k2 = index.entries.where(
       (e) => e.value['family'] == 'asad_rifle_energy_01',

@@ -8,6 +8,9 @@ import java.util.Locale
 internal fun gunFamily(item: TerminalItem): String? {
     if (item.category != TerminalCategory.PERSONAL) return null
     return item.className?.lowercase()?.let {
+        // The civilian P8-AR is a model in its own right. Colours follow that suffix.
+        if (it.startsWith("behr_rifle_ballistic_02_civilian_")) return "behr_rifle_ballistic_02_civilian"
+        if (it == "behr_rifle_ballistic_02_civilian") return it
         Regex("""^([a-z0-9]+_[a-z0-9_]+?_\d{2})(?:_[a-z0-9]+)*$""").matchEntire(it)?.groupValues?.get(1)
     }
 }

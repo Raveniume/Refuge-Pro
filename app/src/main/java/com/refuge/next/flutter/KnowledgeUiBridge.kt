@@ -18,6 +18,7 @@ internal fun missionPlaces(available: List<String>, locations: List<String>, des
 }
 
 internal class KnowledgeUiBridge(private val data: RefugeData) {
+    private val armory = WeaponViews(data.context)
     private val repo = TerminalKnowledgeRepository.shared(data.context)
     suspend fun call(method: String, a: Args): Any {
         val zh = a["chinese"] as? Boolean ?: data.settings.load().let { it.translationEnabled && !it.english }
@@ -38,8 +39,8 @@ internal class KnowledgeUiBridge(private val data: RefugeData) {
                     val plan = repo.blueprintByGuid(b.optString("blueprintRecord"),cat.version)
                     val key = plan?.optLong("id")?.toString() ?: b.optString("name")
                     if(key.isBlank()) return@mapNotNull null
-                    mapOf("kind" to "blueprints", "id" to key, "title" to (plan?.blueprintTitle(zh) ?: b.optString("name")),
-                        "imageUrl" to plan?.optString("thumbnailUrl"), "chance" to chanceText(probability))
+                    mapOf("kind" to "blueprints", "id" to key, "title" to (plan?.let { armory.blueprintName(it,zh) } ?: b.optString("name")),
+                        "photo" to armory.blueprintPhoto(plan), "imageUrl" to plan?.optString("thumbnailUrl"), "chance" to chanceText(probability))
                 }.distinctBy { it["id"] }
                 fun flag(key: String)= if (!m.has(key) || m.isNull(key)) null else if (m.optBoolean(key)) "是" else "否"
                 fun duration(key: String) = m.number(key)?.takeIf { it>0 }?.let {
@@ -129,7 +130,8 @@ internal class KnowledgeUiBridge(private val data: RefugeData) {
             }
             val linked=b.obj("linkedItem")
             val item=data.terminal.awaitCachedItems().firstOrNull { it.id.equals(linked.optString("uuid"),true) }
-            return mapOf("title" to b.blueprintTitle(zh), "version" to version,
+            return mapOf("title" to armory.blueprintName(b,zh), "version" to version,
+                "photo" to (armory.blueprintPhoto(b) ?: armory.blueprintPhoto(summary)),
                 "imageUrl" to ((b.opt("thumbnailUrlHd") as? String) ?: summary?.optString("thumbnailUrl")),
                 "product" to item?.let { mapOf("id" to it.id,"name" to it.localizedNames(zh,data.translation).name,"category" to it.category.name) },
                 "craftSeconds" to craftSeconds, "originalName" to b.optString("blueprintName").takeUnless { it == "null" },
@@ -143,7 +145,7 @@ internal class KnowledgeUiBridge(private val data: RefugeData) {
             repo.cachedBlueprintPage(query,category,page,reward)
         val visible = result.rows.drop(offset % 40).take(a.int("limit",40).coerceIn(1,40))
         return mapOf("total" to result.total,"version" to result.version,"rows" to visible.map {
-            mapOf("id" to it.optString("id"), "name" to it.blueprintTitle(zh), "subtitle" to it.optString("categoryName"), "imageUrl" to it.optString("thumbnailUrlHd"))
+            mapOf("id" to it.optString("id"), "name" to armory.blueprintName(it,zh), "subtitle" to it.optString("categoryName"), "photo" to armory.blueprintPhoto(it), "imageUrl" to it.optString("thumbnailUrlHd"))
         },"facets" to listOf(facet("category","类别",result.rows.map { it.optString("categoryName") })))
     }
 }

@@ -24,6 +24,7 @@ class StoreController extends ChangeNotifier {
     if (closed || audience != owner) return;
     ++_namesRevision;
     // Hide the old rows immediately while the anonymous snapshot hydrates.
+    _details.clear();
     audience = 'public';
     resolvingPublicAccess = true;
     products = [];
@@ -54,6 +55,37 @@ class StoreController extends ChangeNotifier {
   final VoidCallback? onSessionExpired;
   bool throttled = false;
   String? audience;
+  // Keep the richer copy with the current catalogue, scoped by audience,
+  // language, dictionary and exact SKU. Never reuse purchase information.
+  final _details = <(String?, String, Object), StoreRow>{};
+  StoreRow cachedDetail(String id, Object language) =>
+      _details[(audience, id, language)] ?? const {};
+  void rememberDetail(String id, Object language, StoreRow detail) {
+    if (closed || resolvingPublicAccess || !products.any((p) => p['id'] == id))
+      return;
+    _details[(audience, id, language)] = {
+      for (final key in [
+        'manufacturer',
+        'details',
+        'description',
+        'descriptionHeading',
+        'originalOffer',
+        'images',
+        'wikiShips',
+      ])
+        if (detail.containsKey(key)) key: detail[key],
+    };
+    final maker = detail['manufacturer'];
+    if (maker is! String || maker.isEmpty) return;
+    final row = products.firstWhere((r) => r['id'] == id);
+    if (row['manufacturer'] == maker) return;
+    products = [
+      for (final p in products)
+        if (p['id'] == id) {...p, 'manufacturer': maker} else p,
+    ];
+    filter();
+  }
+
   List<StoreRow> products = [], visible = [];
   Map<String, int> visibleIndex = {};
   List<String> categories = ['舰船', '涂装', '装备', '游戏包', '载具', '组合包', '订阅'];
@@ -146,6 +178,7 @@ class StoreController extends ChangeNotifier {
       if (closed || token != _namesRevision) return;
       final scope = data['audience'] as String?;
       if (scope != audience) {
+        _details.clear();
         audience = scope;
         products = storeRows(data['products']);
         useItemNames(translated);
@@ -178,6 +211,7 @@ class StoreController extends ChangeNotifier {
     bool active() => !closed && revision == id;
     void accept(StoreRow data) {
       resolvingPublicAccess = false;
+      if (audience != data['audience']) _details.clear();
       audience = data['audience'] as String?;
       categories = (data['categories'] as List).cast<String>();
       products = storeRows(data['products']);

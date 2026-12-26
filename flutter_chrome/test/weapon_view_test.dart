@@ -42,7 +42,12 @@ void main() {
       final messenger =
           TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
       var reads = 0;
+      String? openedPlan;
       messenger.setMockMethodCallHandler(refugeApi, (call) async {
+        if (call.method == 'knowledge.detail') {
+          openedPlan = call.arguments['id'] as String;
+          return {'title': '测试蓝图', 'materials': []};
+        }
         if (call.method == 'terminal.detail') reads++;
         if (call.method != 'terminal.detail') return <String, dynamic>{};
         return {
@@ -111,7 +116,15 @@ void main() {
           'falloff': [12, 40, 10, 80],
           'hasShopTab': true,
           'skins': [
-            for (final id in ['A', 'B']) {'id': id, 'name': '外观$id'},
+            for (final id in ['A', 'B'])
+              {
+                'id': id,
+                'name': '外观$id',
+                if (id == 'B')
+                  'plans': [
+                    {'id': '1708', 'name': '测试蓝图'},
+                  ],
+              },
           ],
         };
       });
@@ -146,14 +159,22 @@ void main() {
         expect(find.text('Rapid'), findsNothing);
         expect(find.text('游戏伤害衰减'), findsNothing);
         expect(find.text('Battery Size'), findsNothing);
+        final plot = find.byKey(const ValueKey('range-plot'));
+        await t.ensureVisible(plot);
+        await t.pumpAndSettle();
+        await t.tap(plot);
+        await t.pumpAndSettle();
+        expect(find.text('50 m'), findsOneWidget);
+        expect(find.text('13 发'), findsOneWidget);
+        await t.ensureVisible(find.text('光束'));
         await t.tap(find.text("光束"));
         await t.pumpAndSettle();
         expect(find.text("210"), findsOneWidget);
-        await t.tap(find.text("理论 TTK"));
+        await t.ensureVisible(find.text("重甲"));
         await t.pumpAndSettle();
-        await t.tap(find.text("200 HP"));
+        await t.tap(find.text("重甲"));
         await t.pumpAndSettle();
-        expect(find.text("952 ms"), findsOneWidget);
+        expect(find.text("794 ms"), findsOneWidget);
       }
       final before = reads;
       await t.ensureVisible(find.text('外观B'));
@@ -161,11 +182,23 @@ void main() {
       await t.tap(find.text('外观B'));
       await t.pumpAndSettle();
       expect(find.text('2 / 2'), findsOneWidget);
+      await t.drag(find.byType(PageView).last, Offset(width * .82, 0));
+      await t.pumpAndSettle();
+      expect(find.text('1 / 2'), findsOneWidget);
+      expect(find.text('制造蓝图'), findsNothing);
+      await t.drag(find.byType(PageView).last, Offset(-width * .82, 0));
+      await t.pumpAndSettle();
+      await t.tap(find.text('制造蓝图'));
+      await t.pumpAndSettle();
+      expect(openedPlan, '1708');
+      await t.binding.handlePopRoute();
+      await t.pumpAndSettle();
+      expect(find.text('2 / 2'), findsOneWidget);
       await t.binding.handlePopRoute();
       await t.pumpAndSettle();
       expect(reads, before);
       expect(find.text('2 / 2'), findsNothing);
-      if (width == 320.0) expect(find.text("952 ms"), findsOneWidget);
+      if (width == 320.0) expect(find.text("794 ms"), findsOneWidget);
       expect(t.takeException(), isNull);
     });
   }

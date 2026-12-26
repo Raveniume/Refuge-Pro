@@ -202,6 +202,31 @@ Future<void> tap(WidgetTester t, Finder f) async {
 }
 
 void main() {
+  test(
+    'same audience and language reuse artwork without leaking checkout data',
+    () {
+      final catalog = StoreController();
+      addTearDown(catalog.dispose);
+      catalog.products = [...products];
+      catalog.audience = 'member';
+      const locale = ('zh', true, 1);
+      catalog.rememberDetail('101', locale, {
+        'manufacturer': 'Anvil',
+        'details': {'乘员': '1'},
+        'price': 1,
+        'upgradeTargetId': 'temp',
+      });
+      final row = catalog.cachedDetail('101', locale);
+      expect(row['details'], {'乘员': '1'});
+      expect(row.containsKey('upgradeTargetId'), isFalse);
+      expect(row.containsKey('price'), isFalse);
+      expect(catalog.products.first['manufacturer'], 'Anvil');
+      expect(catalog.cachedDetail('101', ('en', false, 1)), isEmpty);
+      catalog.audience = 'public';
+      expect(catalog.cachedDetail('101', locale), isEmpty);
+    },
+  );
+
   test('ship titles outrank prose in default order only', () {
     final catalog = StoreController();
     addTearDown(catalog.dispose);

@@ -10,8 +10,7 @@ class _Ballistics extends StatefulWidget {
 class _BallisticsState extends State<_Ballistics> {
   int current = 0;
   double distance = 0;
-  int health = 100;
-  bool tuning = false;
+  ArmorPreset armor = ArmorPreset.medium;
   String fmt(num v) => v.toStringAsFixed(
     v == v.round()
         ? 0
@@ -28,18 +27,23 @@ class _BallisticsState extends State<_Ballistics> {
     final selected = math.min(current, modes.length - 1);
     final mode = modes[selected];
     final next = selected + 1 < modes.length ? modes[selected + 1] : null;
-    final estimate = mode.estimate(health, distance, next: next);
-    final cap = mode.falloff
-        ? mode.curve.last / .86
-        : math.max(1.0, mode.reach);
+    final cap = mode.reach > 0
+        ? mode.reach
+        : mode.falloff
+        ? mode.curve.last
+        : 1.0;
+    final meters = math.min(distance, cap);
+    final estimate = mode.estimate(100, meters, next: next, armor: armor);
     final seconds = estimate.seconds;
     final shots = estimate.shots;
     String label(FireMode m) => switch (m.kind) {
+      'alternating' => tr('实弹 / 激光交替', 'Ballistic / laser'),
+      'standard' => tr('射击', 'Fire'),
       'beam' => tr('光束', 'Beam'),
       'charge' => tr('蓄力', 'Charged'),
       'discharge' => tr('热能射击', 'Discharge'),
       'burst' => tr('${m.count} 连发', '${m.count}-shot'),
-      'single' => tr('单发', 'Single'),
+      'single' => m.pellets > 1 ? tr('霰弹', 'Buckshot') : tr('单发', 'Single'),
       _ =>
         modes.where((v) => v.kind == 'rapid').length > 1
             ? '${fmt(m.rate)} RPM'
@@ -61,6 +65,7 @@ class _BallisticsState extends State<_Ballistics> {
             child: Text(
               value,
               style: TextStyle(
+                fontFeatures: const [ui.FontFeature.tabularFigures()],
                 fontSize: 19,
                 fontWeight: FontWeight.w600,
                 color: accent ? cs.primary : cs.onSurface,
@@ -70,334 +75,305 @@ class _BallisticsState extends State<_Ballistics> {
         ],
       ),
     );
-    Widget selector(int i) {
-      final m = modes[i];
-      final active = i == selected;
-      final ink = active ? cs.primary : cs.onSurfaceVariant;
-      return Semantics(
-        selected: active,
-        button: true,
-        child: CupertinoButton(
-          minimumSize: const Size(48, 44),
-          padding: const EdgeInsets.symmetric(vertical: 3),
-          onPressed: () => setState(() => current = i),
-          child: AnimatedContainer(
-            duration: MediaQuery.disableAnimationsOf(context)
-                ? Duration.zero
-                : const Duration(milliseconds: 180),
-            decoration: BoxDecoration(
-              color: active
-                  ? cs.primary.withValues(alpha: .12)
-                  : const Color(0x00000000),
-              borderRadius: BorderRadius.circular(11),
-            ),
-            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 9),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                CustomPaint(
-                  size: const Size(22, 16),
-                  painter: _FireGlyph(m.kind, m.count, ink),
-                ),
-                const SizedBox(width: 6),
-                Flexible(
-                  child: Text(
-                    label(m),
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                      color: ink,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      );
-    }
-
-    String? hint;
-    if (mode.switchAt > 0 && next != null) {
-      hint = tr(
-        '第 ${mode.switchAt} 发后切换为${label(next)}',
-        '${label(next)} after ${mode.switchAt} shots',
-      );
-    } else if (mode.heatCost > 0) {
-      hint = tr(
-        '每发消耗 ${fmt(mode.heatCost)}% 热量',
-        'Uses ${fmt(mode.heatCost)}% heat per shot',
-      );
-    } else if (mode.threshold > 0) {
-      hint = tr(
-        '热量达到 ${fmt(mode.threshold)}% 时启用',
-        'Activates at ${fmt(mode.threshold)}% heat',
-      );
-    } else if (mode.charge > 0) {
-      hint = tr(
-        '满蓄力 ${fmt(mode.charge)} 秒',
-        'Full charge in ${fmt(mode.charge)} s',
-      );
-    } else if (mode.pellets > 1) {
-      hint = tr(
-        '每发 ${mode.pellets} 枚弹丸，全命中',
-        'All ${mode.pellets} pellets hit',
-      );
-    } else if (mode.pause > 0) {
-      hint = tr(
-        '每组间隔 ${fmt(mode.pause)} 秒',
-        '${fmt(mode.pause)} s between bursts',
-      );
-    }
-    final fullTime = seconds == null ? '—' : '${(seconds * 1000).round()} ms';
-    final wide =
-        MediaQuery.textScalerOf(context).scale(14) > 17 ||
-        MediaQuery.sizeOf(context).width < 350;
+    final accent = cs.primary;
+    final alt = mode.alternate;
+    final description = mode.switchAt > 0 && next != null
+        ? tr(
+            '第 ${mode.switchAt} 发后切换为${label(next)}',
+            '${label(next)} after ${mode.switchAt} shots',
+          )
+        : mode.heatCost > 0
+        ? tr(
+            '每发消耗 ${fmt(mode.heatCost)}% 热量',
+            '${fmt(mode.heatCost)}% heat per shot',
+          )
+        : mode.threshold > 0
+        ? tr(
+            '启动热量 ${fmt(mode.threshold)}%',
+            'Starts at ${fmt(mode.threshold)}% heat',
+          )
+        : mode.pause > 0
+        ? tr('组间隔 ${fmt(mode.pause)} s', 'Burst delay ${fmt(mode.pause)} s')
+        : mode.pellets > 1
+        ? tr('每发 ${mode.pellets} 枚弹丸', '${mode.pellets} pellets')
+        : '';
+    final time = seconds != null
+        ? '${(seconds * 1000).round()} ms'
+        : estimate.damage <= 0
+        ? tr('超出射程', 'Out of range')
+        : mode.switchAt > 0 && next != null && meters > next.reach
+        ? tr('光束超距', 'Beyond beam')
+        : mode.heatCost > 0 || mode.heat > 0
+        ? tr('需散热', 'Heat limit')
+        : tr('需换弹', 'Reload');
+    final points = mode.falloff
+        ? mode.curve
+        : [mode.damage, 0.0, mode.damage, cap];
+    final damage = mode.at(meters);
+    final hitLabel = alt != null
+        ? '${fmt(damage)} / ${fmt(alt.at(meters))}'
+        : fmt(damage);
     return DataGroup(
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(14, 6, 14, 14),
+          padding: const EdgeInsets.fromLTRB(14, 10, 14, 14),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              if (modes.length == 1 || wide || modes.length > 3)
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: Wrap(
-                    spacing: 3,
-                    children: [
-                      for (int i = 0; i < modes.length; i++) selector(i),
-                    ],
-                  ),
+              if (modes.length > 1)
+                RefugeSegments(
+                  value: selected,
+                  labels: modes.map(label).toList(),
+                  onChanged: (i) => setState(() {
+                    current = i;
+                    distance = math.min(meters, modes[i].reach);
+                  }),
                 )
               else
                 Row(
                   children: [
-                    for (int i = 0; i < modes.length; i++)
-                      Expanded(child: selector(i)),
+                    CustomPaint(
+                      size: const Size(22, 16),
+                      painter: _FireGlyph(mode.kind, mode.count, accent),
+                    ),
+                    const SizedBox(width: 7),
+                    Expanded(
+                      child: Text(
+                        label(mode),
+                        style: TextStyle(
+                          color: cs.onSurface,
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                    if (description.isNotEmpty)
+                      Flexible(child: Text(description, style: caption)),
                   ],
                 ),
-              if (hint != null)
+              if (modes.length > 1 && description.isNotEmpty)
                 Padding(
-                  padding: const EdgeInsets.only(top: 3),
-                  child: Text(hint, style: caption),
+                  padding: const EdgeInsets.only(top: 6),
+                  child: Text(description, style: caption),
                 ),
+              const SizedBox(height: 14),
+              Row(
+                children: [
+                  metric(mode.beam ? 'DPS' : tr('单发伤害', 'Damage'), hitLabel),
+                  if (!mode.beam)
+                    metric(tr('射速', 'Rate'), '${fmt(mode.rate)} RPM'),
+                  if (!mode.beam && mode.rate > 0)
+                    metric('DPS', fmt(mode.dpsAt(meters))),
+                  if (mode.beam) metric(tr('射程', 'Range'), '${fmt(cap)} m'),
+                ],
+              ),
+              const SizedBox(height: 14),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      mode.falloff
+                          ? tr('伤害衰减', 'Falloff')
+                          : tr('恒定伤害', 'Flat damage'),
+                      style: caption,
+                    ),
+                  ),
+                  if (mode.falloff)
+                    Text(
+                      '${fmt(points[1])}–${fmt(points[3])} m    −${fmt((1 - points[2] / points[0]) * 100)}%',
+                      style: caption,
+                    ),
+                ],
+              ),
+              const SizedBox(height: 6),
+              _RangePlot(
+                key: ValueKey(selected),
+                points: points,
+                limit: cap,
+                distance: meters,
+                onChanged: (d) => setState(() => distance = d),
+              ),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text('0 m', style: caption),
+                  Text('${fmt(cap)} m', style: caption),
+                ],
+              ),
               const SizedBox(height: 12),
               Row(
                 children: [
-                  metric(
-                    mode.beam ? 'DPS' : tr('单发伤害', 'Damage'),
-                    fmt(estimate.damage),
-                  ),
-                  if (!mode.beam)
-                    metric(tr('射速', 'Rate'), '${fmt(mode.rate)} RPM'),
-                  if (!mode.beam)
-                    metric(
-                      'DPS',
-                      fmt(mode.dps * estimate.damage / mode.damage),
-                    ),
+                  metric(tr('距离', 'Distance'), '${fmt(meters)} m'),
                   if (mode.beam)
-                    metric(tr('射程', 'Range'), '${fmt(mode.reach)} m'),
+                    metric(tr('躯干 DPS', 'Torso DPS'), fmt(estimate.damage))
+                  else
+                    metric(
+                      tr('命中次数', 'Hits'),
+                      shots == null
+                          ? '—'
+                          : estimate.transition
+                          ? tr('$shots + 光束', '$shots + beam')
+                          : tr('$shots 发', '$shots'),
+                    ),
+                  metric(tr('理论 TTK', 'Ideal TTK'), time, accent: true),
                 ],
               ),
-              if (mode.falloff) ...[
-                const SizedBox(height: 14),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(tr('伤害衰减', 'Damage falloff'), style: caption),
-                    Text(
-                      '−${fmt((1 - mode.curve[2] / mode.curve[0]) * 100)}%',
-                      style: caption.copyWith(color: cs.primary),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 5),
-                LayoutBuilder(
-                  builder: (ctx, b) {
-                    void move(Offset p) => setState(
-                      () => distance = (p.dx / b.maxWidth * cap)
-                          .clamp(0.0, math.min(cap, mode.reach))
-                          .roundToDouble(),
-                    );
-                    return GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      onTapDown: (e) => move(e.localPosition),
-                      onHorizontalDragUpdate: (e) => move(e.localPosition),
-                      child: TweenAnimationBuilder<double>(
-                        key: ValueKey(selected),
-                        tween: Tween(begin: 0.0, end: 1.0),
-                        duration: MediaQuery.disableAnimationsOf(context)
-                            ? Duration.zero
-                            : const Duration(milliseconds: 800),
-                        curve: const Cubic(.25, .02, .20, 1),
-                        builder: (_, progress, _) => SizedBox(
-                          width: b.maxWidth,
-                          height: 64,
-                          child: CustomPaint(
-                            painter: _FalloffPainter(
-                              mode.curve,
-                              cs.primary,
-                              cs.outlineVariant,
-                              progress,
-                              cursor: distance > 0 && distance <= cap
-                                  ? distance / cap
-                                  : null,
-                            ),
-                          ),
-                        ),
-                      ),
-                    );
-                  },
-                ),
-                const SizedBox(height: 4),
-                Wrap(
-                  alignment: WrapAlignment.spaceBetween,
-                  spacing: 7,
-                  children: [
-                    Text(
-                      '${fmt(mode.curve.first)}  /  0–${fmt(mode.curve[1])} m',
-                      style: caption,
-                    ),
-                    Text(
-                      '${fmt(mode.curve[2])}  /  ${fmt(mode.curve.last)} m',
-                      style: caption,
-                    ),
-                  ],
-                ),
-              ],
-              if (mode.capacity > 0 || (!mode.beam && mode.reach > 0)) ...[
-                const SizedBox(height: 10),
-                Wrap(
-                  alignment: WrapAlignment.spaceBetween,
-                  spacing: 12,
-                  children: [
-                    if (mode.capacity > 0)
-                      Text(
-                        tr(
-                          '弹匣  ${mode.capacity} 发',
-                          'Capacity  ${mode.capacity}',
-                        ),
-                        style: caption,
-                      ),
-                    if (!mode.beam && mode.reach > 0)
-                      Text(
-                        tr(
-                          '射程  ${fmt(mode.reach)} m',
-                          'Range  ${fmt(mode.reach)} m',
-                        ),
-                        style: caption,
-                      ),
-                  ],
-                ),
-              ],
-            ],
-          ),
-        ),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-          child: Column(
-            children: [
-              CupertinoButton(
-                padding: const EdgeInsets.symmetric(vertical: 6),
-                onPressed: () => setState(() => tuning = !tuning),
-                child: Row(
-                  children: [
-                    metric(tr('理论 TTK', 'Ideal TTK'), fullTime, accent: true),
-                    if (!mode.beam)
-                      metric(
-                        tr('命中次数', 'Hits'),
-                        shots == null
-                            ? '—'
-                            : estimate.transition
-                            ? tr('$shots 发 + 光束', '$shots + beam')
-                            : '$shots',
-                      ),
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        Text('$health HP', style: caption),
-                        Text('${fmt(distance)} m', style: caption),
-                      ],
-                    ),
-                    const SizedBox(width: 6),
-                    Icon(
-                      tuning
-                          ? CupertinoIcons.chevron_up
-                          : CupertinoIcons.slider_horizontal_3,
-                      size: 17,
-                      color: cs.primary,
-                    ),
-                  ],
-                ),
+              const SizedBox(height: 12),
+              RefugeSegments(
+                labels: [
+                  tr('轻甲', 'Light'),
+                  tr('中甲', 'Medium'),
+                  tr('重甲', 'Heavy'),
+                ],
+                value: armor.index,
+                onChanged: (i) => setState(() => armor = ArmorPreset.values[i]),
               ),
-              if (tuning) ...[
-                const SizedBox(height: 6),
-                SizedBox(
-                  width: double.infinity,
-                  child: CupertinoSlidingSegmentedControl<int>(
-                    groupValue: health,
-                    children: {
-                      for (final hp in [100, 150, 200])
-                        hp: Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 5),
-                          child: Text(
-                            '$hp HP',
-                            style: TextStyle(fontSize: 13, color: cs.onSurface),
-                          ),
-                        ),
-                    },
-                    onValueChanged: (v) {
-                      if (v != null) setState(() => health = v);
-                    },
-                  ),
-                ),
-                Row(
-                  children: [
-                    Text('0 m', style: caption),
-                    Expanded(
-                      child: CupertinoSlider(
-                        value: distance.clamp(0.0, math.max(1.0, mode.reach)),
-                        max: math.max(1.0, mode.reach),
-                        onChanged: (v) =>
-                            setState(() => distance = v.roundToDouble()),
-                      ),
-                    ),
-                    Text('${fmt(mode.reach)} m', style: caption),
-                  ],
-                ),
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 9),
-                  child: Align(
-                    alignment: Alignment.centerLeft,
-                    child: Text(
-                      tr(
-                        '按标称伤害全命中计算，从首发命中计时。忽略护甲和换弹，热能射击按满热起算。',
-                        'Nominal damage, all hits from first impact. No armor or reloads. Discharge starts fully heated.',
-                      ),
-                      style: caption,
-                    ),
-                  ),
-                ),
-              ],
-              if (seconds == null)
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    estimate.damage <= 0
-                        ? tr('超出射程', 'Out of range')
-                        : tr(
-                            '需换弹、散热或重新蓄热',
-                            'Reload, cooling or more heat needed',
-                          ),
-                    style: caption,
-                  ),
-                ),
             ],
           ),
         ),
       ],
+    );
+  }
+}
+
+// Keep short-range breakpoints usable even on a rifle with a kilometre-long
+// constant tail. The cursor, drag rail and plotted points share this map.
+class _RangePlot extends StatefulWidget {
+  const _RangePlot({
+    super.key,
+    required this.points,
+    required this.limit,
+    required this.distance,
+    required this.onChanged,
+  });
+  final List<double> points;
+  final double limit, distance;
+  final ValueChanged<double> onChanged;
+  @override
+  State<_RangePlot> createState() => _RangePlotState();
+}
+
+class _RangePlotState extends State<_RangePlot> {
+  bool pressed = false;
+  bool interacted = false;
+  @override
+  Widget build(BuildContext context) {
+    final cs = prism.Theme.of(context).colorScheme;
+    final end = widget.points[3], limit = widget.limit, d = widget.distance;
+    final split = math.min(1.0, math.max(.80, end / limit));
+    final fraction = d <= end || end >= limit
+        ? d / end * split
+        : split + (d - end) / (limit - end) * (1 - split);
+    void step(int n) => widget.onChanged((d + n).clamp(0.0, limit));
+    return Semantics(
+      slider: true,
+      label: interfaceLabel(context, '距离'),
+      value: '${d.round()} m',
+      increasedValue: d < limit ? '${math.min(limit, d + 1).round()} m' : null,
+      decreasedValue: d > 0 ? '${math.max(0, d - 1).round()} m' : null,
+      onIncrease: d < limit ? () => step(1) : null,
+      onDecrease: d > 0 ? () => step(-1) : null,
+      child: LayoutBuilder(
+        builder: (c, b) {
+          const inset = 13.0;
+          final width = math.max(1.0, b.maxWidth - 2 * inset);
+          void scrub(Offset p) {
+            final x = ((p.dx - inset) / width).clamp(0.0, 1.0);
+            final meters = x <= split
+                ? end * x / split
+                : end + (limit - end) * (x - split) / (1 - split);
+            if (!interacted) setState(() => interacted = true);
+            widget.onChanged(meters.roundToDouble().clamp(0.0, limit));
+          }
+
+          return GestureDetector(
+            key: const ValueKey('range-plot'),
+            behavior: HitTestBehavior.opaque,
+            excludeFromSemantics: true,
+            onTapUp: (e) => scrub(e.localPosition),
+            onHorizontalDragStart: (e) {
+              setState(() => pressed = true);
+              scrub(e.localPosition);
+            },
+            onHorizontalDragUpdate: (e) => scrub(e.localPosition),
+            onHorizontalDragEnd: (_) => setState(() => pressed = false),
+            onHorizontalDragCancel: () => setState(() => pressed = false),
+            child: SizedBox(
+              height: 100,
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  Positioned(
+                    left: inset,
+                    right: inset,
+                    top: 4,
+                    bottom: 19,
+                    child: TweenAnimationBuilder<double>(
+                      tween: Tween(begin: 0, end: 1),
+                      duration: MediaQuery.disableAnimationsOf(context)
+                          ? Duration.zero
+                          : const Duration(milliseconds: 780),
+                      curve: const Cubic(.30, .04, .18, 1),
+                      builder: (context, progress, _) => CustomPaint(
+                        painter: _FalloffPainter(
+                          widget.points,
+                          cs.primary,
+                          cs.outlineVariant,
+                          interacted ? 1 : progress,
+                          cursor: fraction,
+                          endFraction: split,
+                        ),
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    left: inset,
+                    right: inset,
+                    bottom: 15,
+                    child: Container(
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: cs.outlineVariant,
+                        borderRadius: BorderRadius.circular(3),
+                      ),
+                      alignment: Alignment.centerLeft,
+                      child: FractionallySizedBox(
+                        widthFactor: fraction,
+                        child: ColoredBox(
+                          color: cs.primary,
+                          child: const SizedBox.expand(),
+                        ),
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    left: fraction * width,
+                    bottom: 4,
+                    width: 26,
+                    height: 26,
+                    child: Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        Positioned.fill(
+                          child: RefugeSegmentSurface.lens(
+                            radius: 13,
+                            pressed: pressed,
+                          ),
+                        ),
+                        Icon(
+                          CupertinoIcons.circle_fill,
+                          color: cs.primary,
+                          size: 10,
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
     );
   }
 }

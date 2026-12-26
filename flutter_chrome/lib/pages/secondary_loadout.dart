@@ -53,7 +53,6 @@ class LoadoutPage extends StatefulWidget {
 
 class _LoadoutPageState extends State<LoadoutPage> {
   String branch = 'LIVE';
-  bool wiki = false;
   late String? ship = widget.initialShip;
   int slot = 0, generation = 0;
   String partQuery = '';
@@ -66,7 +65,6 @@ class _LoadoutPageState extends State<LoadoutPage> {
   final mountVisibility = <String, bool>{};
   RecordMap get args => {
     'branch': branch,
-    if (wiki) 'source': 'Wiki',
     if (ship != null) 'ship': ship,
     'slot': slot,
   };
@@ -92,15 +90,10 @@ class _LoadoutPageState extends State<LoadoutPage> {
   }) async {
     if (refresh && mutating) return;
     final serial = ++generation;
-    final requested = source ?? (wiki ? 'Wiki' : branch);
+    final requested = source ?? branch;
     final switching = source != null;
     final firstRead = revalidate && data.isEmpty && !switching;
-    // Wiki uses UUIDs while Erkul uses class names.
-    final target =
-        nextShip ??
-        (switching && data.isNotEmpty
-            ? (wiki ? field(data, 'className') : ship)
-            : ship);
+    final target = nextShip ?? ship;
     setState(() {
       busy = switching || data.isEmpty || nextShip != null || nextSlot != null;
       error = null;
@@ -108,8 +101,7 @@ class _LoadoutPageState extends State<LoadoutPage> {
     });
     try {
       final result = await appMap('erkul.get', {
-        'branch': requested == 'Wiki' ? 'LIVE' : requested,
-        if (requested == 'Wiki') 'source': 'Wiki',
+        'branch': requested,
         if (target != null && target.isNotEmpty) 'ship': target,
         if (switching && field(data, 'originalName').isNotEmpty)
           'shipName': field(data, 'originalName'),
@@ -120,8 +112,7 @@ class _LoadoutPageState extends State<LoadoutPage> {
       });
       if (mounted && serial == generation)
         setState(() {
-          wiki = requested == 'Wiki';
-          branch = wiki ? 'LIVE' : requested;
+          branch = requested;
           data = result;
           if (nextSlot != null) slot = nextSlot;
           ship = field(data, 'ship').isNotEmpty ? field(data, 'ship') : ship;
@@ -129,20 +120,7 @@ class _LoadoutPageState extends State<LoadoutPage> {
     } catch (e) {
       if (mounted && serial == generation) {
         if (firstRead && requested == 'LIVE' && e is PlatformException) {
-          await load(source: 'Wiki', revalidate: true);
-          if (mounted && wiki) {
-            // Warm LIVE for the next visit without changing an active Wiki draft.
-            try {
-              await appMap('erkul.get', {
-                'branch': 'LIVE',
-                'refresh': true,
-                if (target != null) 'ship': target,
-                'allowDefaultShip': true,
-              });
-            } on PlatformException {
-              // The versioned Wiki snapshot stays available offline.
-            }
-          }
+          await load(nextShip: target);
         } else if (!quiet || data.isEmpty) {
           setState(() {
             error = errorText(e);
@@ -235,8 +213,7 @@ class _LoadoutPageState extends State<LoadoutPage> {
         if (row['item'] != null && row['mixed'] != true)
           {'id': 'component', 'name': '组件详情'},
         if (row['editable'] != false) {'id': 'equip', 'name': '更换组件'},
-        if (!wiki &&
-            row['item'] != null &&
+        if (row['item'] != null &&
             row['parentDisabled'] != true &&
             row['powerable'] != false)
           {'id': 'toggle', 'name': row['enabled'] == false ? '启用供电' : '关闭供电'},
@@ -318,10 +295,10 @@ class _LoadoutPageState extends State<LoadoutPage> {
           label: '配装设置',
           icon: 'settings',
           children: [
-            for (final b in ['LIVE', 'PTU', 'Wiki'])
+            for (final b in ['LIVE', 'PTU'])
               PageMenuItem(
-                label: b == 'Wiki' ? 'Star Citizen Wiki' : 'Erkul  $b',
-                checked: wiki ? b == 'Wiki' : b == branch,
+                label: 'Erkul  $b',
+                checked: b == branch,
                 onPressed: enabled ? () => load(source: b) : null,
               ),
           ],
@@ -368,11 +345,7 @@ class _LoadoutPageState extends State<LoadoutPage> {
             name: name,
             manufacturer: field(data, 'manufacturer'),
             photo: field(data, 'photo'),
-            channel: wiki
-                ? 'Wiki'
-                : data['offline'] == true
-                ? '离线配装'
-                : branch,
+            channel: data['offline'] == true ? '离线配装' : branch,
             onTap: enabled && ships.isNotEmpty ? pickShip : null,
           ),
         ),
@@ -393,19 +366,18 @@ class _LoadoutPageState extends State<LoadoutPage> {
             ),
           ),
           if (performance) ...[
-            if (!wiki)
-              inset(
-                _PowerBank(
-                  data: data,
-                  enabled: enabled,
-                  onMode: (v) => change('flightMode', {'value': v}),
-                  adjust: (path, value) => change(
-                    records(data['controls']).isEmpty ? 'consumer' : 'control',
-                    {'path': path, 'value': value},
-                  ),
-                  auto: () => change('autoPower'),
+            inset(
+              _PowerBank(
+                data: data,
+                enabled: enabled,
+                onMode: (v) => change('flightMode', {'value': v}),
+                adjust: (path, value) => change(
+                  records(data['controls']).isEmpty ? 'consumer' : 'control',
+                  {'path': path, 'value': value},
                 ),
+                auto: () => change('autoPower'),
               ),
+            ),
             ...performanceSections(context, data),
           ] else ...[
             inset(
@@ -414,7 +386,6 @@ class _LoadoutPageState extends State<LoadoutPage> {
                 onChanged: (text) => setState(() => partQuery = text),
               ),
             ),
-            if (wiki && parts.isEmpty) inset(const DataRowItem('Wiki 暂无可替换挂点')),
             if (groups.isEmpty && partQuery.isNotEmpty)
               inset(const DataRowItem('没有匹配的组件')),
             for (final group in {

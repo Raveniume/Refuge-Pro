@@ -197,20 +197,21 @@ internal class SecondaryUiBridge(private val data: RefugeData) {
             val weapon = armory.view(record)
             fun family(v: TerminalItem) = armory.family(v) ?: gunFamily(v)
             val group = family(record)
+            fun recipes(v: TerminalItem) =
+                TerminalKnowledgeRepository.shared(data.context).blueprintFor(v.className.orEmpty()).map {
+                    mapOf("id" to it.getLong("id").toString(), "name" to armory.blueprintName(it,chinese),
+                        "photo" to armory.blueprintPhoto(it), "imageUrl" to it.optString("thumbnailUrl"))
+                }
             val skins = if (group == null) emptyList() else directory.filter { family(it)==group && !it.className.orEmpty().endsWith("_test_inf_ammo") }
                 .sortedBy { it.className?.lowercase()!=group }.distinctBy {
                     armory.photo(it) ?: it.imageUrl ?: it.id
                 }.map { skin ->
                     val named = skin.localizedNames(chinese,data.translation)
                     mapOf("id" to skin.id,"name" to named.name,"selected" to (skin.id==record.id),
-                        "photo" to armory.photo(skin),
+                        "photo" to armory.photo(skin), "plans" to recipes(skin),
                         "imageUrl" to (skin.imageUrl ?: "https://cdn2.flowcld.com/uifimages/${skin.id}.png?size=preview"))
                 }
-            val plans = if (visuals != null) emptyList() else
-                TerminalKnowledgeRepository.shared(data.context).blueprintFor(item.className.orEmpty()).map {
-                    mapOf("id" to it.optLong("id").toString(),"name" to it.blueprintTitle(chinese),
-                        "imageUrl" to it.optString("thumbnailUrl"))
-                }
+            val plans = if (visuals == null) recipes(item) else emptyList()
             val places = if (loot == null) emptyList() else acquisition.groups(loot,chinese,data.translation::translate,quotes.isEmpty())
                 .map { group -> mapOf("title" to group.name,"rows" to group.rows.map {
                     mapOf("label" to it.first, "value" to it.second)

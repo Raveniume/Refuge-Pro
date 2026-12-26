@@ -17,6 +17,36 @@ internal class WeaponViews(private val context: Context) {
     fun photo(item: TerminalItem): String? = if (item.category == TerminalCategory.PERSONAL)
         photos.optString(item.id.lowercase()).takeIf { it.isNotBlank() } else null
 
+    // A blueprint has its own GUID. Only its output identifies a finish.
+    private val byClass by lazy {
+        index.keys().asSequence().associateBy { index.getJSONObject(it).getString("class").lowercase() }
+    }
+
+    private val localizedWeapons by lazy {
+        context.assets.open("armory/extra.json").bufferedReader().use { stream ->
+            org.json.JSONArray(stream.readText()).objects().associate {
+                it.getString("class_name").lowercase() to it.getString("cn")
+            }
+        }
+    }
+    fun blueprintName(row: JSONObject, chinese: Boolean): String {
+        val title = row.blueprintTitle(chinese)
+        if (!chinese || title.any { it in '㐀'..'鿿' }) return title
+        val cls = row.optString("internalName").lowercase()
+        if (cls == "asad_rifle_energy_01_mag") return "K2 型步枪电池"
+        return localizedWeapons[cls] ?: title
+    }
+
+    fun blueprintPhoto(row: JSONObject?): String? {
+        if (row == null) return null
+        val cls = row.optString("internalName").lowercase()
+        val id = byClass[cls] ?: row.obj("linkedItem").optString("uuid").ifBlank {
+            row.optString("thumbnailUrlHd").ifBlank { row.optString("thumbnailUrl") }
+                .substringBefore('?').substringAfterLast('/').substringBefore('.')
+        }.lowercase()
+        return photos.optString(id).takeIf { it.isNotBlank() }
+    }
+
     private val logos by lazy { context.assets.list("armory").orEmpty().filter { it.endsWith(".png") }.toSet() }
     private fun read(name: String) = context.assets.open("armory/$name").use { it.readBytes() }
     private fun entry(item: TerminalItem): JSONObject? {

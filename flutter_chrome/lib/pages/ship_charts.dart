@@ -110,14 +110,6 @@ List<Widget> _shipCharts(BuildContext c, RecordMap data) {
                   accent: accent,
                   boost: secondary,
                 ),
-              if (acceleration != null)
-                Padding(
-                  padding: const EdgeInsets.only(top: 10),
-                  child: RefugeText(
-                    '按原厂整备质量和喷口推力估算',
-                    style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant),
-                  ),
-                ),
             ],
           ],
         ),

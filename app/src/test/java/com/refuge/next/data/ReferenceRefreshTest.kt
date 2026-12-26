@@ -32,10 +32,20 @@ class ReferenceRefreshTest {
         assertEquals(setOf("162","163","164"),root.listFiles()!!.filter { it.name.endsWith(".uvmesh.gz") }.map { it.name.substringBefore(".") }.toSet())
         assertFalse(root.resolve("fleet").exists())
         assertTrue(root.resolve("underside/131.webp").isFile)
+        for (x in listOf("X1", "X1 Force", "X1 Velocity", "Origin X1")) {
+            assertEquals(listOf(5.19,1.87,1.55), hullMeasurements(x))
+        }
         assertEquals(listOf(5.15,1.45,1.32),hullMeasurements("Nox Kue"))
     }
     private fun item() = TerminalItem("uuid","P4-AR Rifle","Behring",TerminalCategory.PERSONAL,
         emptyList(),"—","—","",className="behr_rifle_ballistic_01",sourceVersion="5.0.0-LIVE.13486822")
+
+    @Test fun p8DefaultsToCivilianEvenWhenAkumaSortsFirst() {
+        val base = item().copy(className="behr_rifle_ballistic_02_civilian")
+        val skin = base.copy(id="akuma", className=base.className+"_store02")
+        assertEquals(listOf(base), displayWeaponRows(listOf(skin,base)))
+        assertEquals(listOf(skin), displayWeaponRows(listOf(skin)))
+    }
 
     @Test fun combinesOnlyMatchingBuildAndCollapsesSkinRows() {
         val a = item().copy(performance=TerminalPerformance(massKg=2.0),details=listOf("射程" to "500 m"))
