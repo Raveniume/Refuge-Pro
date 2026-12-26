@@ -142,10 +142,9 @@ class _SheetScrollEdgeState extends State<_SheetScrollEdge> {
           return false;
         // A picker can pin a search bar above its list. Fade the scrolling
         // viewport only, even as the sheet changes detents or the IME opens.
-        final visible =
-            event.metrics.extentBefore > 0 ||
-            event.metrics.pixels < event.metrics.minScrollExtent ||
-            (event is OverscrollNotification && event.overscroll < 0);
+        final visible = event.metrics.axisDirection == AxisDirection.up
+            ? event.metrics.extentAfter > 0
+            : event.metrics.extentBefore > 0;
         final box = event.context?.findRenderObject();
         final host = context.findRenderObject();
         final next =

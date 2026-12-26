@@ -240,7 +240,21 @@ void main() {
         'description': 'Meet the transport at [Facility].',
         'sections': [
           {'title':'委托概况','rows':[{'label':'报酬','value':'25000 UEC'}]},
-          {'title':'接取与执行','rows':[{'label':'共享','value':'可共享'}]},
+          {'title':'接取与执行','rows':[
+            {'label':'共享','value':'可共享'},
+            {'label':'合法性','value':'非法任务'},
+            {'label':'仅限一次','value':'否'},
+            {'label':'最低声望','value':'Lv.0  申请人  0 XP'},
+            {'label':'最高声望','value':'Lv.6  精英承包商  21,150 XP'},
+            {'label':'冷却时间','value':'15 min'},
+            {'label':'放弃后冷却','value':'1 min'},
+            {'label':'放弃后可重接','value':'否'},
+            {'label':'失败后可重接','value':'否'},
+          ]},
+        ],
+        'missionPlaces':[
+          {'roles':['接取地点','任务地点'],'names':['Last Landings','Rustville',"Seer’s Canyon"]},
+          {'roles':['目的地'],'names':['Outpost Warehouse','Outpost Storage Shed','Outpost Landing Area','Outpost Depot','Rustville']},
         ],
       };
     });
@@ -253,6 +267,12 @@ void main() {
     expect(find.text('任务语言'), findsOneWidget);
     expect(t.getTopLeft(find.text('25000 UEC')).dy, lessThan(t.getTopLeft(brief).dy));
     expect(t.getTopLeft(find.text('接取与执行')).dy, greaterThan(t.getTopLeft(brief).dy));
+    expect(t.getTopLeft(find.text('最低声望')).dy,t.getTopLeft(find.text('最高声望')).dy);
+    expect(t.getTopLeft(find.text('15 分钟')).dy,t.getTopLeft(find.text('1 分钟')).dy);
+    expect(find.text('放弃或失败后不可重接'),findsOneWidget);
+    expect(find.text('接取与任务地点'),findsOneWidget);
+    expect(find.text('Lv.6'),findsOneWidget);
+    expect(find.text('21,150 XP'),findsOneWidget);
     await t.tap(find.text('EN'));
     await settle(t);
     expect(requests.last, false);

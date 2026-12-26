@@ -4,7 +4,7 @@ import 'package:prism_ui/prism_ui.dart' as prism;
 
 void main() {
   testWidgets(
-    'a vertical viewport fades at the top while pulled and scrolled, without covering the header',
+    'a vertical viewport fades only when content is hidden above the header',
     (t) async {
       const viewport = Key('feed');
       await t.pumpWidget(
@@ -44,14 +44,28 @@ void main() {
       await gesture.moveBy(const Offset(0, 25));
       await gesture.moveBy(const Offset(0, 85));
       await t.pump();
-      expect(fade, findsOneWidget);
-      expect(t.getTopLeft(fade).dy, t.getBottomLeft(find.text('机库日志')).dy);
+      final position = t
+          .state<ScrollableState>(
+            find
+                .descendant(
+                  of: find.byKey(viewport),
+                  matching: find.byType(Scrollable),
+                )
+                .first,
+          )
+          .position;
+      expect(position.pixels, lessThan(position.minScrollExtent));
+      expect(fade, findsNothing);
       await gesture.up();
       await t.pumpAndSettle();
       expect(fade, findsNothing);
       await t.drag(find.byKey(viewport), const Offset(0, -230));
       await t.pumpAndSettle();
       expect(fade, findsOneWidget);
+      expect(t.getTopLeft(fade).dy, t.getBottomLeft(find.text('机库日志')).dy);
+      position.jumpTo(position.minScrollExtent);
+      await t.pumpAndSettle();
+      expect(fade, findsNothing);
     },
   );
 }

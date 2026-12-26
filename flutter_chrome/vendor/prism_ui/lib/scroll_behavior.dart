@@ -248,15 +248,14 @@ class _ViewportFadeState extends State<_ViewportFade> {
     super.dispose();
   }
 
-  bool update(ScrollMetrics metrics, int depth, [double pull = 0]) {
+  bool update(ScrollMetrics metrics, int depth) {
     if (depth == 0 && metrics.axis == Axis.vertical) {
-      final edge = metrics.axisDirection == AxisDirection.up
-          ? metrics.maxScrollExtent
-          : metrics.minScrollExtent;
-      amount.value = (max((metrics.pixels - edge).abs(), pull) / 12).clamp(
-        0.0,
-        1.0,
-      );
+      // Only fade content hidden above the viewport. Pulling into blank
+      // space, including a short list, must leave the top edge untouched.
+      final hidden = metrics.axisDirection == AxisDirection.up
+          ? metrics.extentAfter
+          : metrics.extentBefore;
+      amount.value = (hidden / 12).clamp(0.0, 1.0);
     }
     return false;
   }
@@ -268,16 +267,7 @@ class _ViewportFadeState extends State<_ViewportFade> {
       NotificationListener<ScrollMetricsNotification>(
         onNotification: (n) => update(n.metrics, n.depth),
         child: NotificationListener<ScrollNotification>(
-          onNotification: (n) => update(
-            n.metrics,
-            n.depth,
-            n is OverscrollNotification &&
-                    (n.metrics.axisDirection == AxisDirection.up
-                        ? n.overscroll > 0
-                        : n.overscroll < 0)
-                ? n.overscroll.abs()
-                : 0,
-          ),
+          onNotification: (n) => update(n.metrics, n.depth),
           child: widget.child,
         ),
       ),

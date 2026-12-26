@@ -402,6 +402,10 @@ class _StorePageState extends State<StorePage> {
         child: SafeArea(
           bottom: false,
           child: CustomScrollView(
+            // The pinned header already fades the content behind its controls.
+            scrollBehavior: ScrollConfiguration.of(
+              c,
+            ).copyWith(overscroll: false),
             key: const PageStorageKey('store-products'),
             physics: const BouncingScrollPhysics(
               parent: AlwaysScrollableScrollPhysics(),

@@ -483,6 +483,8 @@ class _HangarPageState extends State<HangarPage>
       child: SafeArea(
         bottom: false,
         child: CustomScrollView(
+          // The pinned header already fades the content behind its controls.
+          scrollBehavior: ScrollConfiguration.of(c).copyWith(overscroll: false),
           scrollCacheExtent: arrivalCacheExtent,
           physics: const BouncingScrollPhysics(
             parent: AlwaysScrollableScrollPhysics(),

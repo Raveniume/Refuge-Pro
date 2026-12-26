@@ -64,6 +64,10 @@ class SecondaryPage extends StatelessWidget {
       child: SafeArea(
         bottom: false,
         child: CustomScrollView(
+          // The pinned header already fades the content behind its controls.
+          scrollBehavior: ScrollConfiguration.of(
+            context,
+          ).copyWith(overscroll: false),
           physics: const BouncingScrollPhysics(
             parent: AlwaysScrollableScrollPhysics(),
           ),

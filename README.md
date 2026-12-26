@@ -73,7 +73,9 @@ Refuge Pro 是一款采用 Flutter 界面、Kotlin 账户与数据服务的《St
 
 ## 本地构建
 
-**5.0.0（44）** 直接覆盖安装 4.12.0 或 4.12.1。离线内置 A2、M2 和 C2，其他舰船打开时按需下载，近期使用的模型留在缓存里。219 个型号新增机腹投影材质，Nox 和 Nox Kue 的标尺为长 5.15、宽 1.45、高 1.32 米。光灯节会优先采用领取成功回执。
+**5.0.1（45）** 可直接覆盖安装。任务详情并排显示声望和冷却时间，合并重复地点，点击可搜索。下拉到顶时标题栏不再出现阴影。
+
+离线内置 A2、M2 和 C2，其他舰船打开时按需下载，近期使用的模型留在缓存里。219 个型号新增机腹投影材质，Nox 和 Nox Kue 的标尺为长 5.15、宽 1.45、高 1.32 米。光灯节会优先采用领取成功回执。
 
 在「终端 → 手机互联」输入电脑的局域网 IPv4 地址和游戏遥测口令。游戏中打开 Options → Comms, FOIP, VR & Head Tracking，将 Game Telemetry 设为 Yes，允许 Local Services Access 局域网访问。实时显示当前可用的飞行、生命体征、位置和性能数据。需要手动控制时另开 Game Telemetry Actions。仅在可信网络使用，游戏的 2942 端口使用明文传输。应用只记住地址，口令仅驻留当前页面。
 
@@ -201,7 +203,9 @@ Download the latest APK from [GitHub Releases](https://github.com/Raveniume/Refu
 
 ## Build from source
 
-**5.0.0 (44)** installs over 4.12.0 or 4.12.1. A2, M2 and C2 geometry ships with the APK. Other ships download on demand and recent models remain cached. Includes 219 underside projections, corrected Nox dimensions and the Luminalia receipt fix. The large 4.12.1 package has been withdrawn.
+**5.0.1 (45)** installs in place. Compact mission details group reputation, cooldowns and searchable locations. Pulling past the top no longer darkens pinned controls.
+
+A2, M2 and C2 geometry ships with the APK. Other ships download on demand and recent models remain cached. Includes 219 underside projections, corrected Nox dimensions and the Luminalia receipt fix. The large 4.12.1 package has been withdrawn.
 
 Open Terminal → Link game. In the game's Comms settings, enable Game Telemetry and permit LAN clients under Local Services Access. Enter the computer's private IPv4 address and the game passphrase on your phone. Optionally enable Game Telemetry Actions for confirmed manual controls. The game's port 2942 uses plaintext. Use a trusted network. Only the computer address is saved.
 

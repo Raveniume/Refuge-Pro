@@ -5,6 +5,18 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.util.Locale
 
+/** Group the same set even when the two feeds sort it differently. Names can contain commas. */
+internal fun missionPlaces(available: List<String>, locations: List<String>, destinations: List<String>): List<Map<String,Any>> {
+    val grouped = linkedMapOf<Set<String>, Pair<MutableList<String>,List<String>>>()
+    for ((kind,raw) in listOf("接取地点" to available, "任务地点" to locations, "目的地" to destinations)) {
+        val list = raw.map(String::trim).filter { it.isNotEmpty() && it!="—" }.distinctBy { it.lowercase(Locale.ROOT) }
+        if (list.isEmpty()) continue
+        val identity = list.mapTo(mutableSetOf()) { it.lowercase(Locale.ROOT) }
+        grouped.getOrPut(identity) { mutableListOf<String>() to list }.first.add(kind)
+    }
+    return grouped.values.map { (roles,names) -> mapOf("roles" to roles,"names" to names) }
+}
+
 internal class KnowledgeUiBridge(private val data: RefugeData) {
     private val repo = TerminalKnowledgeRepository.shared(data.context)
     suspend fun call(method: String, a: Args): Any {
@@ -30,10 +42,15 @@ internal class KnowledgeUiBridge(private val data: RefugeData) {
                         "imageUrl" to plan?.optString("thumbnailUrl"), "chance" to chanceText(probability))
                 }.distinctBy { it["id"] }
                 fun flag(key: String)= if (!m.has(key) || m.isNull(key)) null else if (m.optBoolean(key)) "是" else "否"
-                fun duration(key: String)=m.number(key)?.takeIf { it>0 }?.let { it.toInt().toString()+" min" }
+                fun duration(key: String) = m.number(key)?.takeIf { it>0 }?.let {
+                    java.math.BigDecimal.valueOf(it.toDouble()).stripTrailingZeros().toPlainString() + " min"
+                }
                 val requirements = m.obj("prerequisites")
                 return mapOf("title" to cat.text(m,"title",zh), "description" to cat.text(m,"description",zh),
                     "titleMarkup" to cat.markedText(m,"title",zh), "descriptionMarkup" to cat.markedText(m,"description",zh),
+                    "missionPlaces" to missionPlaces(
+                        requirements.objects("location").map { it.optString("name") },
+                        cat.locations(m,"locations"), cat.locations(m,"destinations")),
                     "version" to cat.version, "links" to links, "sections" to listOf(section("委托概况",listOf(
                         "委托方" to cat.text(m,"contractorName",zh), "类型" to cat.text(m,"missionType",zh),
                         "报酬" to m.number("rewardUEC")?.let { it.toLong().toString() + " UEC" },
@@ -49,8 +66,7 @@ internal class KnowledgeUiBridge(private val data: RefugeData) {
                         "失败后可重接" to flag("canReacceptAfterFailing"),
                         "冷却时间" to duration("personalCooldownTime"),
                         "放弃后冷却" to duration("abandonedCooldownTime"),
-                        "接取条件" to m.obj("prerequisites").objects("location").joinToString { it.optString("name") },
-                        "任务地点" to cat.locations(m, "locations").joinToString(" / "), "目的地" to cat.locations(m,"destinations").joinToString(" / ")))) )
+                    ))) )
             }
             val terms = BilingualQuery(query)
             val all = cat.missions

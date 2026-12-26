@@ -304,8 +304,11 @@ internal class MissionCatalog(val version: String, val source: JSONObject, val l
     fun rewardMissions(guid: String) = rewardsByRecord[guid.lowercase()].orEmpty().distinctBy { it.first.optString("id") }
     fun standing(row: JSONObject, field: String, zh: Boolean): String? {
         val rank = row.optJSONObject(field) ?: return null
-        val name = translated(rank.optString("nameKey"),rank.optString("name"),zh)
+        val translatedName = translated(rank.optString("nameKey"),rank.optString("name"),zh).trim()
+        val prefix = Regex("""^(?:lv|level)\.?\s*(-?\d+)\s*""", RegexOption.IGNORE_CASE)
         val level = Regex("Rank([0-9]+)",RegexOption.IGNORE_CASE).find(rank.optString("nameKey"))?.groupValues?.get(1)
+            ?: prefix.find(translatedName)?.groupValues?.get(1)
+        val name = translatedName.replaceFirst(prefix, "").trim()
         return listOfNotNull(level?.let { "Lv.$it" },name.takeIf { it.isNotBlank() },
             rank.number("minReputation")?.let { String.format(java.util.Locale.US,"%,.0f XP",it) }).joinToString("  ")
     }

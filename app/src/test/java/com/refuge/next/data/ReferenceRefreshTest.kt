@@ -13,6 +13,20 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class ReferenceRefreshTest {
+    @Test fun missionRankAndPlaceSetsAreDisplayedOnlyOnce() {
+        val data=JSONObject(File("src/main/assets/data/missions_live.json").readText())
+        val game=data.getJSONObject("game")
+        val cat=MissionCatalog(game.getString("version"),game,data.getJSONObject("language"))
+        val m=cat.find("b663a2f6-a889-47eb-821d-194da213a9ed")!!
+        assertEquals("Lv.0  申请人  0 XP",cat.standing(m,"minStanding",true))
+        assertEquals("Lv.6  Elite Contractor  21,150 XP",cat.standing(m,"maxStanding",false))
+        val names=cat.locations(m,"locations")
+        val grouped=com.refuge.next.flutter.missionPlaces(names.reversed(),names,cat.locations(m,"destinations"))
+        assertEquals(2,grouped.size)
+        assertEquals(listOf("接取地点","任务地点"),grouped.first()["roles"])
+        assertEquals(5,(grouped.last()["names"] as List<*>).size)
+    }
+
     @Test fun threeHerculesOnlyAndNoxUseCorrectAxes() {
         val root=File("src/main/assets/ships")
         assertEquals(setOf("162","163","164"),root.listFiles()!!.filter { it.name.endsWith(".uvmesh.gz") }.map { it.name.substringBefore(".") }.toSet())

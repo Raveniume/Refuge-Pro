@@ -1,5 +1,12 @@
 # Changelog
 
+## 5.0.1 (2026-12-26)
+
+- Compact mission details put legal status, sharing and repeat limits together. Reputation bounds sit side by side. Identical retry rules appear once.
+- Grouped matching location sets. Tap a group to search all locations. Fixed duplicated rank prefixes and fractional cooldowns.
+- Removed the dark edge over pinned controls when pulling down at the top of a page, including Settings.
+- Frequent requests can still trigger RSI limits on catalog updates and upgrade quotes. The previous catalog stays visible. A live game connection remains unverified.
+
 ## 5.0.0 (2026-12-26)
 
 - Added Simplified Chinese descriptions for 666 public offers. Ship roles, gear, paint compatibility, bundle contents and delivery terms follow the exact offer. Fixed a bug that treated English prose as an upgrade name.

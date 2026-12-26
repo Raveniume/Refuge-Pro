@@ -33,6 +33,7 @@ part 'holo_view.dart';
 part 'wiki_overview.dart';
 part 'item_acquisition.dart';
 part 'weapon_view.dart';
+part 'mission_summary.dart';
 part 'ship_charts.dart';
 
 const _categories = {
@@ -1132,12 +1133,7 @@ class _RecordDetailPageState extends State<RecordDetailPage> {
             _ShipViews(visuals: visuals, key: ValueKey(widget.id)),
             top: 14,
           ),
-        if (widget.kind == 'missions')
-          ...detailSections({
-            'sections': records(
-              data['sections'],
-            ).where((s) => field(s, 'title') == '委托概况').toList(),
-          }),
+        if (widget.kind == 'missions') ..._missionTerms(data, overview: true),
         if (!buying && combined)
           inset(_WeaponPerformance(data: data, curve: hasCurve ? curve : null)),
         if (!buying && widget.kind == 'terminal')
@@ -1253,11 +1249,7 @@ class _RecordDetailPageState extends State<RecordDetailPage> {
               records(data['acquisition']).isEmpty)
             inset(const SectionLabel('暂无获取记录')),
         ] else if (widget.kind == 'missions')
-          ...detailSections({
-            'sections': records(
-              data['sections'],
-            ).where((s) => field(s, 'title') != '委托概况').toList(),
-          })
+          ..._missionTerms(data, overview: false)
         else if (widget.kind == 'terminal')
           ..._wikiFacts(_catalogFacts(data, weapon))
         else if (widget.kind != 'blueprints')
