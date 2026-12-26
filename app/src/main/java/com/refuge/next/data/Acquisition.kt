@@ -103,3 +103,28 @@ internal class Acquisition(private val data: JSONObject) {
         return results
     }
 }
+
+/** Unversioned community entries contribute illustrations and mission locations,
+ * never prices, fitted components or combat stats. */
+internal class StarGuide(private val records: JSONObject) {
+    constructor(context: Context): this(context.assets.open("data/star_guide.json")
+        .bufferedReader().use { JSONObject(it.readText()) })
+
+    private fun lookup(item: TerminalItem) = records.optJSONObject(item.className?.lowercase() ?: "")
+    fun image(item: TerminalItem): String? = lookup(item)?.optString("icon")
+        ?.takeIf { it.startsWith("/uploads/") && ".." !in it }
+        ?.let { "https://star.lglrxg.com$it" }
+    fun chineseName(item: TerminalItem) = lookup(item)?.optString("cn")?.takeIf(String::isNotBlank)
+
+    fun supplement(item: TerminalItem, groups: List<AcquisitionGroup>, includeShop: Boolean): List<AcquisitionGroup> {
+        val row=lookup(item) ?: return groups
+        val known=groups.flatMap { it.rows }.mapTo(mutableSetOf()) { it.first.trim() }
+        return groups + buildList {
+            val missions = row.strings("missions").filter { it.isNotBlank() && known.add(it) }
+            if (missions.isNotEmpty()) add(AcquisitionGroup("相关任务",missions.map { it to "" }))
+            val shop = row.optString("shop")
+            if (includeShop && shop.isNotBlank() && groups.none { it.name=="购买地点" })
+                add(AcquisitionGroup("购买地点",listOf(shop to "")))
+        }
+    }
+}

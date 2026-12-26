@@ -40,6 +40,17 @@ class ReferenceRefreshTest {
     private fun item() = TerminalItem("uuid","P4-AR Rifle","Behring",TerminalCategory.PERSONAL,
         emptyList(),"—","—","",className="behr_rifle_ballistic_01",sourceVersion="5.0.0-LIVE.13486822")
 
+    @Test fun guideJoinsByExactGameClassWithoutDuplicatingLocations() {
+        val source=JSONObject(File("src/main/assets/data/star_guide.json").readText())
+        val guide=StarGuide(source)
+        val gun=item().copy(className="kbar_ballisticcannon_s2")
+        assertTrue(guide.image(gun)?.startsWith("https://star.lglrxg.com/uploads/")==true)
+        assertNull(guide.image(gun.copy(className=gun.className+"_unknown")))
+        val groups=guide.supplement(gun,emptyList(),true)
+        assertTrue(groups.any { it.name=="相关任务" && it.rows.isNotEmpty() })
+        assertEquals(groups,guide.supplement(gun,groups,true))
+    }
+
     @Test fun p8DefaultsToCivilianEvenWhenAkumaSortsFirst() {
         val base = item().copy(className="behr_rifle_ballistic_02_civilian")
         val skin = base.copy(id="akuma", className=base.className+"_store02")

@@ -416,23 +416,14 @@ class _WeaponPerformance extends StatelessWidget {
 }
 
 class _FalloffPainter extends CustomPainter {
-  const _FalloffPainter(
-    this.points,
-    this.tint,
-    this.track,
-    this.progress, {
-    this.cursor,
-    this.endFraction = .86,
-  });
-  final double? cursor;
-  final double endFraction;
+  const _FalloffPainter(this.points, this.tint, this.track, this.progress);
   final double progress;
   final List<double> points;
   final Color tint, track;
   @override
   void paint(Canvas canvas, Size size) {
     final bottom = size.height - 1, span = bottom - 8;
-    final x2 = size.width * endFraction, x1 = x2 * points[1] / points[3];
+    final x2 = size.width * .86, x1 = x2 * points[1] / points[3];
     final y2 = 6 + span * (1 - points[2] / points[0]);
     final grid = Paint()
       ..color = track
@@ -442,20 +433,6 @@ class _FalloffPainter extends CustomPainter {
     }
     for (final x in [x1, x2]) {
       canvas.drawLine(Offset(x, 6), Offset(x, bottom), grid);
-    }
-    // Mark the scale break on rifles whose constant tail is compressed.
-    if (endFraction == .80) {
-      final mark = Paint()
-        ..color = tint.withValues(alpha: .7)
-        ..strokeWidth = 1.3;
-      for (final dx in [-2.0, 2.0]) {
-        final x = size.width * .9 + dx;
-        canvas.drawLine(
-          Offset(x - 2, bottom + 3),
-          Offset(x + 2, bottom - 5),
-          mark,
-        );
-      }
     }
     if (progress <= 0 || size.isEmpty) return;
     // Reveal only the traced arc. Axes, grid and typography never move.
@@ -492,19 +469,6 @@ class _FalloffPainter extends CustomPainter {
     for (final dot in [Offset(x1, 6), Offset(x2, y2)]) {
       if (dot.dx <= head.dx) canvas.drawCircle(dot, 3.5, Paint()..color = tint);
     }
-    if (cursor != null && progress >= 1) {
-      final x = size.width * cursor!;
-      final y =
-          6 + (y2 - 6) * ((x - x1) / math.max(.0001, x2 - x1)).clamp(0, 1);
-      canvas.drawLine(
-        Offset(x, y),
-        Offset(x, bottom),
-        Paint()
-          ..color = tint.withValues(alpha: .65)
-          ..strokeWidth = 1,
-      );
-      canvas.drawCircle(Offset(x, y), 5, Paint()..color = tint);
-    }
     if (progress < 1) {
       final f = math.min(1.0, (1 - progress) * 12);
       canvas.drawCircle(
@@ -519,8 +483,6 @@ class _FalloffPainter extends CustomPainter {
   @override
   bool shouldRepaint(_FalloffPainter old) =>
       progress != old.progress ||
-      cursor != old.cursor ||
-      endFraction != old.endFraction ||
       old.points != points ||
       old.tint != tint ||
       old.track != track;

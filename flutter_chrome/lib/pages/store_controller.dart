@@ -205,6 +205,7 @@ class StoreController extends ChangeNotifier {
 
   Future<void> load({bool refresh = false}) async {
     final id = ++revision;
+    unawaited(loadDiscounts());
     loading = true;
     error = null;
     notifyListeners();
@@ -250,15 +251,23 @@ class StoreController extends ChangeNotifier {
     }
   }
 
-  Future<void> loadDiscounts() async {
-    try {
-      final data = await appMap('store.discountCount');
-      if (!closed) {
-        discounts = data['count'] as int;
-        notifyListeners();
+  int _discountRequest = 0;
+
+  Future<void> loadDiscounts({bool refresh = true}) async {
+    final ticket = ++_discountRequest;
+    for (final live in [false, if (refresh) true]) {
+      try {
+        final data = await appMap('store.discountCount', {'refresh': live});
+        if (closed || ticket != _discountRequest) return;
+        final count = data['count'];
+        if (count is int && count != discounts) {
+          discounts = count;
+          notifyListeners();
+        }
+      } on PlatformException {
+        // A catalog timeout does not mean that there are zero discounted ships.
+        if (closed || ticket != _discountRequest) return;
       }
-    } catch (_) {
-      /* The main catalog stays available independently. */
     }
   }
 

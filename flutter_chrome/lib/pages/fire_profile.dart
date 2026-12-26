@@ -9,6 +9,15 @@ enum ArmorPreset {
   final double multiplier;
 }
 
+enum HitRegion {
+  head(1.5),
+  torso(1),
+  limbs(.8);
+
+  const HitRegion(this.multiplier);
+  final double multiplier;
+}
+
 class FireResult {
   const FireResult(
     this.damage,
@@ -82,8 +91,9 @@ class FireMode {
     double meters, {
     FireMode? next,
     ArmorPreset? armor,
+    HitRegion region = HitRegion.torso,
   }) {
-    final factor = armor?.multiplier ?? 1;
+    final factor = (armor?.multiplier ?? 1) * region.multiplier;
     final hit = at(meters) * factor;
     if (hit <= 0 || health <= 0) return FireResult(hit, null, null);
     if (beam) {

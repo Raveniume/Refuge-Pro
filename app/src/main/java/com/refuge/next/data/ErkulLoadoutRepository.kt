@@ -434,6 +434,25 @@ internal fun loadoutTargets(slots: List<ErkulSlot>, selected: ErkulSlot): List<E
     return slots.filter { missileRackKey(it) == key }
 }
 
+/** Apply a swap only to peers at the same station type and size. Parent
+ * replacements stay local: changing their subtree could discard a gun setup. */
+internal fun matchingSockets(slots: List<ErkulSlot>, selected: ErkulSlot, part: JSONObject): List<ErkulSlot> {
+    val local = loadoutTargets(slots, selected)
+    val kind = part.optString("type")
+    if (kind !in setOf("WeaponGun","Missile","Shield","Cooler","Radar","PowerPlant","QuantumDrive")) return local
+    val candidates = slots.filter { slot ->
+        slot.port.optInt("maxSize") == selected.port.optInt("maxSize") &&
+            slot.port.optInt("minSize") == selected.port.optInt("minSize") &&
+            (kind != "WeaponGun" || erkulWeaponLocation(slot) == erkulWeaponLocation(selected)) &&
+            (slot.item ?: slot.original)?.optString("type")?.equals(kind, true) != false &&
+            erkulSlotAccepts(slot, part)
+    }
+    val valid = candidates.mapTo(mutableSetOf()) { it.path }
+    return candidates.filter { slot ->
+        missileRackKey(slot) == null || loadoutTargets(slots, slot).all { it.path in valid }
+    }.takeIf { group -> group.containsAll(local) } ?: local
+}
+
 /** Validate all sockets before changing any of them. A rack is written in one draft save. */
 internal fun changeLoadoutAssembly(
     draft: JSONObject, targets: List<ErkulSlot>, operation: String, part: JSONObject?,

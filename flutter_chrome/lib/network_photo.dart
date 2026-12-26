@@ -45,6 +45,7 @@ class PhotoLoading extends StatelessWidget {
 Widget networkPhoto(
   String url, {
   String? avatarOwner,
+  String? fallbackUrl,
   required ImageErrorWidgetBuilder errorBuilder,
   Widget? placeholder,
   ImageFrameBuilder? frameBuilder,
@@ -81,7 +82,18 @@ Widget networkPhoto(
                 height: height,
                 child: placeholder ?? const PhotoLoading(),
               ),
-    errorBuilder: errorBuilder,
+    errorBuilder:
+        fallbackUrl != null && fallbackUrl.isNotEmpty && fallbackUrl != url
+        ? (_, _, _) => networkPhoto(
+            fallbackUrl,
+            fit: fit,
+            width: width,
+            height: height,
+            cacheWidth: cacheWidth,
+            placeholder: placeholder,
+            errorBuilder: errorBuilder,
+          )
+        : errorBuilder,
   );
 }
 

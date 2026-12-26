@@ -73,7 +73,7 @@ Refuge Pro 是一款采用 Flutter 界面、Kotlin 账户与数据服务的《St
 
 ## 本地构建
 
-**5.2.0（47）** 拖动枪械伤害曲线，可直接查看轻甲、中甲、重甲对应的命中次数和理论 TTK。绿框外观可以在大图中打开制造蓝图。改船统一使用 Erkul，商店优先显示本地图片和规格。
+**5.3.0（48）** 武器页可选头部、躯干或四肢，切换轻中重甲，按距离查看伤害和击倒时间。改船时可比较组件差值，按分类查看挂点，选择单独或批量安装。商店自动刷新升级折扣数。
 
 **5.0.1（45）** 可直接覆盖安装。任务详情并排显示声望和冷却时间，合并重复地点，点击可搜索。下拉到顶时标题栏不再出现阴影。
 
@@ -205,7 +205,7 @@ Download the latest APK from [GitHub Releases](https://github.com/Raveniume/Refu
 
 ## Build from source
 
-**5.2.0 (47)** Drag the damage curve to see hits and time to kill against light, medium or heavy torso armor. Open any green-bordered finish to view its blueprint. Loadouts use Erkul, and store details start with saved artwork and specifications.
+**5.3.0 (48)** Compare head, torso and limb damage across armor classes and ranges. Filter hardpoints and compare parts before fitting one or all compatible slots. The store refreshes the discounted upgrade count automatically.
 
 **5.0.1 (45)** installs in place. Compact mission details group reputation, cooldowns and searchable locations. Pulling past the top no longer darkens pinned controls.
 

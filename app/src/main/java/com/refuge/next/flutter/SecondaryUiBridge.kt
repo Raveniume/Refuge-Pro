@@ -48,6 +48,7 @@ internal fun terminalIntroduction(description: String): Pair<List<Pair<String, S
 
 internal class SecondaryUiBridge(private val data: RefugeData) {
     private val illustrations by lazy { ShipGallery.read(data.context) }
+    private val guide by lazy { StarGuide(data.context) }
     private val acquisition by lazy { Acquisition(data.context) }
     private val armory by lazy { WeaponViews(data.context) }
     private val charts by lazy { ShipCharts(data.context) }
@@ -209,16 +210,18 @@ internal class SecondaryUiBridge(private val data: RefugeData) {
                     val named = skin.localizedNames(chinese,data.translation)
                     mapOf("id" to skin.id,"name" to named.name,"selected" to (skin.id==record.id),
                         "photo" to armory.photo(skin), "plans" to recipes(skin),
-                        "imageUrl" to (skin.imageUrl ?: "https://cdn2.flowcld.com/uifimages/${skin.id}.png?size=preview"))
+                        "imageUrl" to (guide.image(skin) ?: skin.imageUrl ?: "https://cdn2.flowcld.com/uifimages/${skin.id}.png?size=preview"))
                 }
             val plans = if (visuals == null) recipes(item) else emptyList()
-            val places = if (loot == null) emptyList() else acquisition.groups(loot,chinese,data.translation::translate,quotes.isEmpty())
+            val baseGroups = if (loot == null) emptyList() else acquisition.groups(loot,chinese,data.translation::translate,quotes.isEmpty())
+            val places = (if (chinese && visuals == null) guide.supplement(record,baseGroups,quotes.isEmpty()) else baseGroups)
                 .map { group -> mapOf("title" to group.name,"rows" to group.rows.map {
                     mapOf("label" to it.first, "value" to it.second)
                 }) }
             return mapOf("id" to item.id, "originalName" to source.wikiName(false), "title" to item.wikiName(chinese), "description" to prose,
                 "rating" to rating?.label(data.settings.load().english), "size" to (item.size ?: part?.number("size")?.toInt()),
-                "imageUrl" to if (record.category == TerminalCategory.VEHICLES) illustrations.hero(record) else item.imageUrl,
+                "imageUrl" to if (record.category == TerminalCategory.VEHICLES) illustrations.hero(record) else guide.image(record) ?: item.imageUrl,
+                "fallbackImage" to item.imageUrl,
                 "category" to item.category.name, "photo" to armory.photo(item), "images" to item.imageUrls,
                 "visuals" to visuals, "weaponView" to weapon,
                 "lowestPrice" to overview.firstOrNull { it.first == "游戏内最低价" || it.first == "游戏内价格" }?.second,
@@ -282,7 +285,7 @@ internal class SecondaryUiBridge(private val data: RefugeData) {
             (constraint?.rating == null || constraint.rating == ratings[item.id]) &&
             keys.all { k -> filters?.get(k).let { it == null || it == "" || facet(item,k) == it } } &&
                 (query.empty || item.localizedNames(true, data.translation).let { translated ->
-                    query.matches(listOf(item.wikiName(false), item.wikiName(true), item.name, item.className, item.filterAttributes["inventoryName"], item.manufacturer, translated.name, translated.manufacturer, ratings[item.id]?.terms, item.size?.let { "S$it" }) + item.tags + translated.tags)
+                    query.matches(listOf(item.wikiName(false), item.wikiName(true), item.name, item.className, guide.chineseName(item), item.filterAttributes["inventoryName"], item.manufacturer, translated.name, translated.manufacturer, ratings[item.id]?.terms, item.size?.let { "S$it" }) + item.tags + translated.tags)
                 })
         }.sortedWith(if (a["descending"] == true) compareByDescending { it.name } else compareBy { it.name })
         val visible = if (cat == TerminalCategory.PERSONAL) displayWeaponRows(matches) else matches
@@ -293,7 +296,7 @@ internal class SecondaryUiBridge(private val data: RefugeData) {
             "metrics" to if (equipment) catalog?.referenceEquipment(original)?.let { part ->
                 moduleMetrics(part,english)
             } else null,
-            "gun" to armory.summary(original), "photo" to armory.photo(original), "imageUrl" to if (original.category == TerminalCategory.VEHICLES) illustrations.hero(original, preview = true) else it.imageUrl, "className" to it.className, "tags" to it.tags, "value" to it.value, "usd" to it.usd) }, "total" to visible.size,
+            "gun" to armory.summary(original), "photo" to armory.photo(original), "imageUrl" to if (original.category == TerminalCategory.VEHICLES) illustrations.hero(original, preview = true) else guide.image(original) ?: it.imageUrl, "fallbackImage" to it.imageUrl, "className" to it.className, "tags" to it.tags, "value" to it.value, "usd" to it.usd) }, "total" to visible.size,
             "version" to subset.firstOrNull()?.sourceVersion, "facets" to keys.map { key ->
                 val values = subset.mapNotNull { facet(it,key) }.filter(String::isNotBlank).distinct().sorted()
                 mapOf("id" to key, "label" to key, "values" to values.map { value ->

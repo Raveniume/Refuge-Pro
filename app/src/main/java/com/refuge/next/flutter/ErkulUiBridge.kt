@@ -64,11 +64,12 @@ internal class ErkulUiBridge(private val data: RefugeData) {
             if (method == "erkul.options") {
                 requireNotNull(target) { "挂点已变更" }
                 val targets = loadoutTargets(slots,target)
-                return@withLock mapOf("rows" to cat.components.values.filter { part ->
+                return@withLock mapOf("localCount" to targets.size, "rows" to cat.components.values.filter { part ->
                     targets.all { erkulSlotAccepts(it,part) }
                 }.sortedBy { it.itemName() }.map {
                     val rating = EquipmentRating.read(it)
                     (selection(it) - "subtitle") + mapOf(
+                        "compatible" to matchingSockets(slots,target,it).size,
                         "component" to true, "type" to it.optString("type"), "size" to it.number("size")?.toInt(),
                         "rating" to rating?.label(settings.english), "ratingTerms" to rating?.terms,
                         "metrics" to moduleMetrics(it, settings.english))
@@ -81,7 +82,12 @@ internal class ErkulUiBridge(private val data: RefugeData) {
                         val part = if (a.string("op") == "equip") {
                             cat.components[a.string("item").lowercase()] ?: error("未找到部件")
                         } else null
-                        draft = changeLoadoutAssembly(draft,loadoutTargets(slots,target),a.string("op"),part)
+                        val targets = if (part != null && a["all"] == true) {
+                            val peers = matchingSockets(slots,target,part)
+                            check(peers.size == a.int("count")) { "挂点已变更，请重新选择" }
+                            peers.filterNot { it.item?.optString("className").equals(part.optString("className"), true) }
+                        } else loadoutTargets(slots,target)
+                        if (targets.isNotEmpty()) draft = changeLoadoutAssembly(draft,targets,a.string("op"),part)
                     }
                     "reset" -> draft = JSONObject()
                     "save" -> { val name = a.string("name").trim(); require(name.isNotEmpty()); repo.savePlan(branch,cat.version,id,name,draft) }
@@ -147,6 +153,7 @@ internal class ErkulUiBridge(private val data: RefugeData) {
                         else -> value
                     }
                 },
+                "burstDps" to metric(m.burst), "sustainedDps" to metric(m.sustained),
                 "capacity" to power.capacity, "used" to power.used,
                 "coolingRatio" to if (m.cooling > 0) m.coolingUsed / m.cooling else null,
                 "shieldActive" to metric(m.shield), "regenActive" to metric(m.shieldRegen),

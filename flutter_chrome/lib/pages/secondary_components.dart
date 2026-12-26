@@ -1,4 +1,5 @@
 import '../catalog_query.dart';
+import '../catalog_controls.dart';
 import '../interface_language.dart';
 // The Android module uses the Cupertino widgets shipped by the pinned SDK.
 // ignore: deprecated_member_use
@@ -340,12 +341,20 @@ Future<String?> chooseItem(
   BuildContext context,
   String title,
   List<RecordMap> items,
-  String? current,
-) {
+  String? current, {
+  ValueChanged<bool>? onScope,
+  String? currentLabel,
+}) {
   return refugeOptionsSheet<String>(
     context,
-    (_) => _Picker(title: title, items: items, current: current),
-    height: items.length > 8 ? .78 : .52,
+    (_) => _Picker(
+      title: title,
+      items: items,
+      current: current,
+      onScope: onScope,
+      currentLabel: currentLabel,
+    ),
+    height: items.length > 8 || onScope != null ? .83 : .58,
   );
 }
 
@@ -427,7 +436,8 @@ class EquipmentNumbers extends StatelessWidget {
 /// Column definitions come from the complete candidate list. Filtering does
 /// not move a spec into a different column when one item lacks a value.
 class _PartComparison extends StatefulWidget {
-  const _PartComparison(this.all, this.rows, this.current);
+  const _PartComparison(this.all, this.rows, this.current, this.bulk);
+  final bool bulk;
   final List<RecordMap> all, rows;
   final String? current;
   @override
@@ -451,6 +461,9 @@ class _PartComparisonState extends State<_PartComparison> {
         for (final m in records(row['metrics'])) field(m, 'key'): m,
     };
     final keys = specs.keys.take(2).toList();
+    final baseline = widget.all
+        .where((r) => r['id'] == widget.current)
+        .firstOrNull;
     final rows = [...widget.rows];
     if (sort != null) {
       double? value(RecordMap row) => double.tryParse(
@@ -483,6 +496,42 @@ class _PartComparisonState extends State<_PartComparison> {
         MediaQuery.sizeOf(c).width < 345 ||
         MediaQuery.textScalerOf(c).scale(14) > 16;
     final markerWidth = graded ? (english ? 64.0 : 48.0) : 0.0;
+    Widget? difference(String k, RecordMap? row) {
+      if (row == null || baseline == null || row['id'] == widget.current)
+        return null;
+      final a = metric(baseline, k), b = metric(row, k);
+      if (a == null || b == null || a['unit'] != b['unit']) return null;
+      final was = double.tryParse(field(a, 'value').replaceAll(',', ''));
+      final now = double.tryParse(field(b, 'value').replaceAll(',', ''));
+      if (was == null ||
+          now == null ||
+          was == now ||
+          !now.isFinite ||
+          !was.isFinite)
+        return null;
+      final delta = now - was;
+      final up = k == '量子燃耗' ? delta < 0 : delta > 0;
+      final magnitude = delta.abs();
+      final digits = magnitude == magnitude.round()
+          ? 0
+          : magnitude < .01
+          ? 4
+          : 2;
+      return Text(
+        '${delta > 0 ? "+" : "−"}${magnitude.toStringAsFixed(digits)}',
+        style: TextStyle(
+          fontSize: 11,
+          fontWeight: FontWeight.w600,
+          fontFeatures: const [FontFeature.tabularFigures()],
+          color: up
+              ? (theme.brightness == Brightness.dark
+                    ? const Color(0xff5add94)
+                    : const Color(0xff197442))
+              : CupertinoColors.systemRed.resolveFrom(c),
+        ),
+      );
+    }
+
     Widget column(String k, RecordMap? row) {
       final def = specs[k]!;
       final number = row == null ? null : metric(row, k);
@@ -543,14 +592,23 @@ class _PartComparisonState extends State<_PartComparison> {
                 )
               : FittedBox(
                   fit: BoxFit.scaleDown,
-                  child: RefugeText(
-                    field(number ?? {}, 'value', '—'),
-                    style: TextStyle(
-                      color: selected ? cs.primary : cs.onSurface,
-                      fontSize: 14,
-                      fontFeatures: const [FontFeature.tabularFigures()],
-                      fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
-                    ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      RefugeText(
+                        field(number ?? {}, 'value', '—'),
+                        style: TextStyle(
+                          color: selected ? cs.primary : cs.onSurface,
+                          fontSize: 14,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                          fontWeight: selected
+                              ? FontWeight.w600
+                              : FontWeight.w400,
+                        ),
+                      ),
+                      if (difference(k, row) case final Widget delta) delta,
+                    ],
                   ),
                 ),
         ),
@@ -578,6 +636,11 @@ class _PartComparisonState extends State<_PartComparison> {
                     ),
             ),
           ),
+          if (widget.bulk && row != null && row['compatible'] != null)
+            Text(
+              " ×${row['compatible']}",
+              style: hint.copyWith(color: cs.primary),
+            ),
           if (row != null && sizes.length > 1 && row['size'] != null)
             Padding(
               padding: const EdgeInsets.only(left: 4),
@@ -628,7 +691,17 @@ class _PartComparisonState extends State<_PartComparison> {
                               runSpacing: 4,
                               children: [
                                 for (final m in records(row['metrics']))
-                                  RefugeText(metricValue(m), style: hint),
+                                  Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      RefugeText(metricValue(m), style: hint),
+                                      if (difference(field(m, 'key'), row)
+                                          case final Widget delta) ...[
+                                        const SizedBox(width: 4),
+                                        delta,
+                                      ],
+                                    ],
+                                  ),
                               ],
                             ),
                           ),
@@ -704,15 +777,19 @@ class _Picker extends StatefulWidget {
     required this.title,
     required this.items,
     required this.current,
+    required this.onScope,
+    required this.currentLabel,
   });
   final String title;
   final List<RecordMap> items;
-  final String? current;
+  final String? current, currentLabel;
+  final ValueChanged<bool>? onScope;
   @override
   State<_Picker> createState() => _PickerState();
 }
 
 class _PickerState extends State<_Picker> {
+  bool bulk = false;
   String query = '';
   @override
   Widget build(BuildContext context) {
@@ -733,6 +810,48 @@ class _PickerState extends State<_Picker> {
       title: widget.title,
       body: Column(
         children: [
+          if (widget.onScope != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 9),
+              child: RefugeSegments(
+                value: bulk ? 1 : 0,
+                labels: const ['当前挂点', '同规格全部'],
+                onChanged: (v) {
+                  setState(() => bulk = v == 1);
+                  widget.onScope!(bulk);
+                },
+              ),
+            ),
+          if ((widget.currentLabel ?? '').isNotEmpty &&
+              widget.current != null &&
+              widget.items.firstOrNull?['component'] == true)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(18, 0, 18, 8),
+              child: Row(
+                children: [
+                  RefugeText(
+                    '当前装备',
+                    style: TextStyle(
+                      color: colors.onSurfaceVariant,
+                      fontSize: 13,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      widget.currentLabel!,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: colors.primary,
+                        fontWeight: FontWeight.w600,
+                        fontSize: 14,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
           if (widget.items.length > 8 ||
               widget.items.any((row) => field(row, 'ratingTerms').isNotEmpty))
             Padding(
@@ -746,7 +865,7 @@ class _PickerState extends State<_Picker> {
             child: rows.isEmpty
                 ? const Center(child: RefugeText('没有符合条件的结果'))
                 : widget.items.first['component'] == true
-                ? _PartComparison(widget.items, rows, widget.current)
+                ? _PartComparison(widget.items, rows, widget.current, bulk)
                 : ListView.builder(
                     padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
                     itemCount: rows.length,

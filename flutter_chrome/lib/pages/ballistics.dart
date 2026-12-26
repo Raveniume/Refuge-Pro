@@ -10,14 +10,10 @@ class _Ballistics extends StatefulWidget {
 class _BallisticsState extends State<_Ballistics> {
   int current = 0;
   double distance = 0;
+  HitRegion region = HitRegion.torso;
+  bool fullRange = false;
   ArmorPreset armor = ArmorPreset.medium;
-  String fmt(num v) => v.toStringAsFixed(
-    v == v.round()
-        ? 0
-        : v * 10 == (v * 10).round()
-        ? 1
-        : 2,
-  );
+  String fmt(num v) => v.toStringAsFixed(2).replaceFirst(RegExp(r'\.?0+$'), '');
   @override
   Widget build(BuildContext context) {
     final cs = prism.Theme.of(context).colorScheme;
@@ -32,8 +28,19 @@ class _BallisticsState extends State<_Ballistics> {
         : mode.falloff
         ? mode.curve.last
         : 1.0;
-    final meters = math.min(distance, cap);
-    final estimate = mode.estimate(100, meters, next: next, armor: armor);
+    final focus = mode.falloff
+        ? math.min(cap, (mode.curve.last * 1.2).ceilToDouble())
+        : cap;
+    final extent = fullRange ? cap : focus;
+    final meters = math.min(distance, extent);
+    final estimate = mode.estimate(
+      100,
+      meters,
+      next: next,
+      armor: armor,
+      region: region,
+    );
+    final factor = armor.multiplier * region.multiplier;
     final seconds = estimate.seconds;
     final shots = estimate.shots;
     String label(FireMode m) => switch (m.kind) {
@@ -109,9 +116,9 @@ class _BallisticsState extends State<_Ballistics> {
     final points = mode.falloff
         ? mode.curve
         : [mode.damage, 0.0, mode.damage, cap];
-    final damage = mode.at(meters);
+    final damage = estimate.damage;
     final hitLabel = alt != null
-        ? '${fmt(damage)} / ${fmt(alt.at(meters))}'
+        ? '${fmt(damage)} / ${fmt(alt.at(meters) * factor)}'
         : fmt(damage);
     return DataGroup(
       children: [
@@ -127,6 +134,11 @@ class _BallisticsState extends State<_Ballistics> {
                   onChanged: (i) => setState(() {
                     current = i;
                     distance = math.min(meters, modes[i].reach);
+                    fullRange =
+                        distance >
+                        (modes[i].falloff
+                            ? modes[i].curve.last * 1.2
+                            : modes[i].reach);
                   }),
                 )
               else
@@ -163,33 +175,48 @@ class _BallisticsState extends State<_Ballistics> {
                   if (!mode.beam)
                     metric(tr('射速', 'Rate'), '${fmt(mode.rate)} RPM'),
                   if (!mode.beam && mode.rate > 0)
-                    metric('DPS', fmt(mode.dpsAt(meters))),
+                    metric('DPS', fmt(mode.dpsAt(meters) * factor)),
                   if (mode.beam) metric(tr('射程', 'Range'), '${fmt(cap)} m'),
                 ],
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 9),
               Row(
                 children: [
                   Expanded(
                     child: Text(
                       mode.falloff
-                          ? tr('伤害衰减', 'Falloff')
+                          ? "${tr('伤害衰减', 'Falloff')}   ${fmt(points[1])}–${fmt(points[3])} m"
                           : tr('恒定伤害', 'Flat damage'),
                       style: caption,
                     ),
                   ),
-                  if (mode.falloff)
-                    Text(
-                      '${fmt(points[1])}–${fmt(points[3])} m    −${fmt((1 - points[2] / points[0]) * 100)}%',
-                      style: caption,
+                  if (focus < cap)
+                    CupertinoButton(
+                      padding: const EdgeInsets.only(left: 5),
+                      onPressed: () => setState(() {
+                        fullRange = !fullRange;
+                        distance = math.min(distance, fullRange ? cap : focus);
+                      }),
+                      child: Text(
+                        fullRange
+                            ? tr('放大衰减段', 'Zoom in')
+                            : tr('全射程', 'Full range'),
+                        style: TextStyle(
+                          color: cs.primary,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
                     ),
                 ],
               ),
-              const SizedBox(height: 6),
               _RangePlot(
                 key: ValueKey(selected),
                 points: points,
-                limit: cap,
+                limit: extent,
+                armor: armor,
+                region: region,
+                onRegion: (v) => setState(() => region = v),
                 distance: meters,
                 onChanged: (d) => setState(() => distance = d),
               ),
@@ -197,7 +224,7 @@ class _BallisticsState extends State<_Ballistics> {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text('0 m', style: caption),
-                  Text('${fmt(cap)} m', style: caption),
+                  Text('${fmt(extent)} m', style: caption),
                 ],
               ),
               const SizedBox(height: 12),
@@ -205,7 +232,7 @@ class _BallisticsState extends State<_Ballistics> {
                 children: [
                   metric(tr('距离', 'Distance'), '${fmt(meters)} m'),
                   if (mode.beam)
-                    metric(tr('躯干 DPS', 'Torso DPS'), fmt(estimate.damage))
+                    metric(tr('基础 DPS', 'Base DPS'), fmt(mode.damage))
                   else
                     metric(
                       tr('命中次数', 'Hits'),
@@ -236,146 +263,278 @@ class _BallisticsState extends State<_Ballistics> {
   }
 }
 
-// Keep short-range breakpoints usable even on a rifle with a kilometre-long
-// constant tail. The cursor, drag rail and plotted points share this map.
 class _RangePlot extends StatefulWidget {
   const _RangePlot({
     super.key,
     required this.points,
     required this.limit,
     required this.distance,
+    required this.armor,
+    required this.region,
+    required this.onRegion,
     required this.onChanged,
   });
   final List<double> points;
   final double limit, distance;
+  final ArmorPreset armor;
+  final HitRegion region;
+  final ValueChanged<HitRegion> onRegion;
   final ValueChanged<double> onChanged;
   @override
   State<_RangePlot> createState() => _RangePlotState();
 }
 
 class _RangePlotState extends State<_RangePlot> {
-  bool pressed = false;
-  bool interacted = false;
+  bool touched = false;
+  void move(double meters) {
+    if (!touched) setState(() => touched = true);
+    widget.onChanged(meters.roundToDouble().clamp(0, widget.limit));
+  }
+
   @override
   Widget build(BuildContext context) {
     final cs = prism.Theme.of(context).colorScheme;
-    final end = widget.points[3], limit = widget.limit, d = widget.distance;
-    final split = math.min(1.0, math.max(.80, end / limit));
-    final fraction = d <= end || end >= limit
-        ? d / end * split
-        : split + (d - end) / (limit - end) * (1 - split);
-    void step(int n) => widget.onChanged((d + n).clamp(0.0, limit));
-    return Semantics(
-      slider: true,
-      label: interfaceLabel(context, '距离'),
-      value: '${d.round()} m',
-      increasedValue: d < limit ? '${math.min(limit, d + 1).round()} m' : null,
-      decreasedValue: d > 0 ? '${math.max(0, d - 1).round()} m' : null,
-      onIncrease: d < limit ? () => step(1) : null,
-      onDecrease: d > 0 ? () => step(-1) : null,
-      child: LayoutBuilder(
-        builder: (c, b) {
-          const inset = 13.0;
-          final width = math.max(1.0, b.maxWidth - 2 * inset);
-          void scrub(Offset p) {
-            final x = ((p.dx - inset) / width).clamp(0.0, 1.0);
-            final meters = x <= split
-                ? end * x / split
-                : end + (limit - end) * (x - split) / (1 - split);
-            if (!interacted) setState(() => interacted = true);
-            widget.onChanged(meters.roundToDouble().clamp(0.0, limit));
-          }
-
-          return GestureDetector(
-            key: const ValueKey('range-plot'),
-            behavior: HitTestBehavior.opaque,
-            excludeFromSemantics: true,
-            onTapUp: (e) => scrub(e.localPosition),
-            onHorizontalDragStart: (e) {
-              setState(() => pressed = true);
-              scrub(e.localPosition);
-            },
-            onHorizontalDragUpdate: (e) => scrub(e.localPosition),
-            onHorizontalDragEnd: (_) => setState(() => pressed = false),
-            onHorizontalDragCancel: () => setState(() => pressed = false),
-            child: SizedBox(
-              height: 100,
-              child: Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  Positioned(
-                    left: inset,
-                    right: inset,
-                    top: 4,
-                    bottom: 19,
-                    child: TweenAnimationBuilder<double>(
-                      tween: Tween(begin: 0, end: 1),
-                      duration: MediaQuery.disableAnimationsOf(context)
-                          ? Duration.zero
-                          : const Duration(milliseconds: 780),
-                      curve: const Cubic(.30, .04, .18, 1),
-                      builder: (context, progress, _) => CustomPaint(
-                        painter: _FalloffPainter(
-                          widget.points,
-                          cs.primary,
-                          cs.outlineVariant,
-                          interacted ? 1 : progress,
-                          cursor: fraction,
-                          endFraction: split,
-                        ),
-                      ),
-                    ),
-                  ),
-                  Positioned(
-                    left: inset,
-                    right: inset,
-                    bottom: 15,
-                    child: Container(
-                      height: 4,
-                      decoration: BoxDecoration(
-                        color: cs.outlineVariant,
-                        borderRadius: BorderRadius.circular(3),
-                      ),
-                      alignment: Alignment.centerLeft,
-                      child: FractionallySizedBox(
-                        widthFactor: fraction,
-                        child: ColoredBox(
-                          color: cs.primary,
-                          child: const SizedBox.expand(),
-                        ),
-                      ),
-                    ),
-                  ),
-                  Positioned(
-                    left: fraction * width,
-                    bottom: 4,
-                    width: 26,
-                    height: 26,
-                    child: Stack(
-                      alignment: Alignment.center,
-                      children: [
-                        Positioned.fill(
-                          child: RefugeSegmentSurface.lens(
-                            radius: 13,
-                            pressed: pressed,
+    final en = Localizations.localeOf(context).languageCode == 'en';
+    final colors = [
+      CupertinoColors.systemOrange.resolveFrom(context),
+      cs.primary,
+      CupertinoColors.systemTeal.resolveFrom(context),
+    ];
+    final d = widget.distance, limit = widget.limit;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            for (final region in HitRegion.values)
+              Expanded(
+                child: Semantics(
+                  selected: widget.region == region,
+                  child: CupertinoButton(
+                    key: ValueKey('region-${region.name}'),
+                    padding: const EdgeInsets.symmetric(horizontal: 3),
+                    onPressed: () => widget.onRegion(region),
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            widget.region == region
+                                ? CupertinoIcons.checkmark_circle_fill
+                                : CupertinoIcons.circle_fill,
+                            size: widget.region == region ? 15 : 8,
+                            color: colors[region.index],
                           ),
-                        ),
-                        Icon(
-                          CupertinoIcons.circle_fill,
-                          color: cs.primary,
-                          size: 10,
-                        ),
-                      ],
+                          const SizedBox(width: 4),
+                          Text(
+                            (en
+                                ? ['Head', 'Torso', 'Limbs']
+                                : ['头部', '躯干', '四肢'])[region.index],
+                            style: TextStyle(
+                              fontSize: 13,
+                              color: widget.region == region
+                                  ? cs.onSurface
+                                  : cs.onSurfaceVariant,
+                              fontWeight: widget.region == region
+                                  ? FontWeight.w600
+                                  : FontWeight.w400,
+                            ),
+                          ),
+                          const SizedBox(width: 3),
+                          Text(
+                            '×${region.multiplier == 1 ? '1' : region.multiplier}',
+                            style: TextStyle(
+                              color: cs.onSurfaceVariant,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
-                ],
+                ),
               ),
+          ],
+        ),
+        // Match the optical thumb centre of the shared prism slider.
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          child: LayoutBuilder(
+            builder: (c, box) {
+              void select(Offset offset) =>
+                  move(limit * offset.dx / box.maxWidth);
+              return GestureDetector(
+                key: const ValueKey('range-plot'),
+                behavior: HitTestBehavior.opaque,
+                excludeFromSemantics: true,
+                onTapUp: (e) => select(e.localPosition),
+                onHorizontalDragStart: (e) => select(e.localPosition),
+                onHorizontalDragUpdate: (e) => select(e.localPosition),
+                child: TweenAnimationBuilder<double>(
+                  tween: Tween(begin: 0, end: 1),
+                  curve: const Cubic(.30, .04, .18, 1),
+                  duration: MediaQuery.disableAnimationsOf(c)
+                      ? Duration.zero
+                      : const Duration(milliseconds: 780),
+                  builder: (_, t, _) => SizedBox(
+                    height: 80,
+                    width: box.maxWidth,
+                    child: CustomPaint(
+                      painter: _DamageChart(
+                        widget.points,
+                        limit,
+                        d,
+                        widget.armor,
+                        widget.region,
+                        colors,
+                        cs.outlineVariant,
+                        touched ? 1 : t,
+                      ),
+                    ),
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+        Semantics(
+          slider: true,
+          label: en ? 'Distance' : '距离',
+          value: '${d.round()} m',
+          onIncrease: d < limit ? () => move(d + 1) : null,
+          onDecrease: d > 0 ? () => move(d - 1) : null,
+          increasedValue: d < limit
+              ? '${math.min(limit, d + 1).round()} m'
+              : null,
+          decreasedValue: d > 0 ? '${math.max(0, d - 1).round()} m' : null,
+          child: ExcludeSemantics(
+            child: prism.Slider(
+              key: const ValueKey('range-slider'),
+              liquid: true,
+              min: 0,
+              max: limit,
+              divisions: math.max(1, limit.round()),
+              value: d,
+              onChanged: move,
             ),
-          );
-        },
-      ),
+          ),
+        ),
+      ],
     );
   }
+}
+
+class _DamageChart extends CustomPainter {
+  const _DamageChart(
+    this.values,
+    this.limit,
+    this.meters,
+    this.armor,
+    this.region,
+    this.colors,
+    this.grid,
+    this.progress,
+  );
+  final List<double> values;
+  final double limit, meters, progress;
+  final ArmorPreset armor;
+  final HitRegion region;
+  final List<Color> colors;
+  final Color grid;
+
+  @override
+  void paint(Canvas c, Size size) {
+    if (size.isEmpty) return;
+    final height = size.height - 7;
+    final x = size.width * meters / limit;
+    final a = size.width * values[1] / limit;
+    final b = size.width * values[3] / limit;
+    final axis = Paint()
+      ..color = grid
+      ..strokeWidth = .7;
+    for (final f in [0.0, .5, 1.0]) {
+      c.drawLine(
+        Offset(0, 6 + height * f),
+        Offset(size.width, 6 + height * f),
+        axis,
+      );
+    }
+    for (final dx in [a, b]) {
+      if (dx > 0 && dx < size.width)
+        c.drawLine(Offset(dx, 6), Offset(dx, size.height), axis);
+    }
+    if (progress <= 0) return;
+    // Same vertical scale for every armor class, so resistance moves the curves.
+    final maxDamage =
+        values[0] * ArmorPreset.light.multiplier * HitRegion.head.multiplier;
+    for (final part in [
+      ...HitRegion.values.where((e) => e != region),
+      region,
+    ]) {
+      final active = part == region;
+      final ink = colors[part.index];
+      double y(double damage) =>
+          6 +
+          height *
+              (1 - damage * armor.multiplier * part.multiplier / maxDamage);
+      final y1 = y(values[0]), y2 = y(values[2]);
+      double at(double pos) =>
+          y1 + (y2 - y1) * ((pos - a) / math.max(.0001, b - a)).clamp(0, 1);
+      final edge = size.width * progress;
+      final line = Path()..moveTo(0, y1);
+      if (edge > a) line.lineTo(a, y1);
+      if (edge > b) line.lineTo(b, y2);
+      line.lineTo(edge, at(edge));
+      if (active) {
+        final fill = Path.from(line)
+          ..lineTo(edge, size.height)
+          ..lineTo(0, size.height)
+          ..close();
+        c.drawPath(
+          fill,
+          Paint()
+            ..shader = ui.Gradient.linear(
+              Offset(0, y1),
+              Offset(0, size.height),
+              [ink.withValues(alpha: .16), ink.withValues(alpha: .01)],
+            ),
+        );
+      }
+      c.drawPath(
+        line,
+        Paint()
+          ..color = ink.withValues(alpha: active ? 1 : .67)
+          ..strokeWidth = active ? 2.5 : 1.4
+          ..style = PaintingStyle.stroke
+          ..strokeJoin = StrokeJoin.round
+          ..strokeCap = StrokeCap.round,
+      );
+      final cursor = progress < 1 ? edge : x;
+      if (active && progress >= 1)
+        c.drawLine(
+          Offset(x, at(x)),
+          Offset(x, size.height),
+          Paint()..color = ink.withValues(alpha: .6),
+        );
+      c.drawCircle(
+        Offset(cursor, at(cursor)),
+        active ? 4.4 : 2.6,
+        Paint()..color = ink,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_DamageChart old) =>
+      old.meters != meters ||
+      old.progress != progress ||
+      old.limit != limit ||
+      old.armor != armor ||
+      old.region != region ||
+      old.grid != grid ||
+      old.colors[1] != colors[1] ||
+      old.values != values;
 }
 
 class _FireGlyph extends CustomPainter {

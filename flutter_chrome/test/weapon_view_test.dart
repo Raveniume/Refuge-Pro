@@ -148,7 +148,18 @@ void main() {
           );
       await t.pumpAndSettle();
       expect(find.text('810 RPM'), findsOneWidget);
-      expect(find.text('12'), findsOneWidget);
+      expect(find.text('8.4'), findsOneWidget);
+      expect(find.byType(prism.Slider), findsOneWidget);
+      expect(t.widget<prism.Slider>(find.byType(prism.Slider)).liquid, isTrue);
+      await t.tap(find.text('轻甲'));
+      await t.pumpAndSettle();
+      expect(find.text('9.6'), findsOneWidget);
+      await t.tap(find.text('头部'));
+      await t.pumpAndSettle();
+      expect(find.text('14.4'), findsOneWidget);
+      await t.tap(find.text('躯干'));
+      await t.tap(find.text('中甲'));
+      await t.pumpAndSettle();
       expect(find.text('资料'), findsNothing);
       expect(
         t.getTopLeft(find.text('外观A')).dy,
@@ -164,7 +175,7 @@ void main() {
         await t.pumpAndSettle();
         await t.tap(plot);
         await t.pumpAndSettle();
-        expect(find.text('50 m'), findsOneWidget);
+        expect(find.text('48 m'), findsOneWidget);
         expect(find.text('13 发'), findsOneWidget);
         await t.ensureVisible(find.text('光束'));
         await t.tap(find.text("光束"));

@@ -643,7 +643,8 @@ class _TerminalCatalogRow extends StatelessWidget {
                         ? code()
                         : networkPhoto(
                             image,
-                            fit: BoxFit.cover,
+                            fallbackUrl: field(record, 'fallbackImage'),
+                            fit: BoxFit.contain,
                             cacheWidth: 192,
                             placeholder: code(),
                             errorBuilder: (_, _, _) => code(),
@@ -777,7 +778,8 @@ class _TerminalCatalogRow extends StatelessWidget {
                             ? fallback
                             : networkPhoto(
                                 image,
-                                fit: BoxFit.cover,
+                                fallbackUrl: field(record, 'fallbackImage'),
+                                fit: BoxFit.contain,
                                 placeholder: const PhotoLoading(),
                                 cacheWidth:
                                     (92 *
@@ -1144,6 +1146,7 @@ class _RecordDetailPageState extends State<RecordDetailPage> {
               title: title,
               original: field(data, 'originalName'),
               rating: field(data, 'rating', field(widget.seed, 'rating')),
+              fallbackImage: field(data, 'fallbackImage'),
               size: data['size'] as int?,
               image: image,
               vehicle: vehicle,
@@ -1679,10 +1682,12 @@ class _RecordIdentity extends StatelessWidget {
     required this.image,
     required this.vehicle,
     required this.rating,
+    this.fallbackImage,
     this.size,
   });
   final int? size;
   final String title, original, image, rating;
+  final String? fallbackImage;
   final bool vehicle;
 
   @override
@@ -1760,9 +1765,10 @@ class _RecordIdentity extends StatelessWidget {
               }),
               child: networkPhoto(
                 image,
+                fallbackUrl: fallbackImage,
                 width: width,
                 height: height,
-                fit: BoxFit.cover,
+                fit: vehicle ? BoxFit.cover : BoxFit.contain,
                 cacheWidth: (width * MediaQuery.devicePixelRatioOf(c)).ceil(),
                 placeholder: SizedBox(
                   width: width,

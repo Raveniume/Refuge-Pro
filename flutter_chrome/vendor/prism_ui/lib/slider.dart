@@ -190,8 +190,16 @@ class _SliderState extends State<Slider> with SingleTickerProviderStateMixin {
                     : null,
                 onHorizontalDragEnd: _enabled ? (_) => _end() : null,
                 onHorizontalDragCancel: _enabled ? _end : null,
-                onTapDown: !widget.liquid && _enabled
-                    ? (details) => _start(details.localPosition, size, inset)
+                // Expose the same lens on a stationary hold as on a drag.
+                // Let a vertical parent claim a scroll without changing the value.
+                onTapDown: _enabled
+                    ? (details) {
+                        if (widget.liquid) {
+                          _activation.forward();
+                        } else {
+                          _start(details.localPosition, size, inset);
+                        }
+                      }
                     : null,
                 onTapUp: _enabled
                     ? (details) {
@@ -233,7 +241,7 @@ class _SliderState extends State<Slider> with SingleTickerProviderStateMixin {
                                   width: 40,
                                   height: 24,
                                   child: Transform.scale(
-                                    scale: 1 + .22 * lift,
+                                    scale: glass && !MediaQuery.disableAnimationsOf(c) ? 1 + .5 * lift : 1,
                                     child: glass && lift > 0
                                         ? LiquidGlass(
                                             style:

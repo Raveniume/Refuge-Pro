@@ -6,6 +6,25 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class LoadoutRackTest {
+    @Test fun batchTargetsRespectPortSizeControlAndLocks() {
+        val old = JSONObject("""{"className":"old","type":"WeaponGun","size":2}""")
+        val gun = JSONObject("""{"className":"new","type":"WeaponGun","size":2}""")
+        val port = JSONObject("""{"flags":{"editable":true},"minSize":2,"maxSize":2}""")
+        val left = ErkulSlot("left",port,old,old,true,0)
+        val right = left.copy(path="right")
+        val fixed = left.copy(path="fixed",fixed=true)
+        val large = left.copy(path="large",port=JSONObject(port.toString()).put("maxSize",3))
+        val restricted = left.copy(path="restricted",port=JSONObject(port.toString()).put("requiredTags",org.json.JSONArray().put("alien")))
+        val turret = left.copy(path="turret/gun",pilot=false,rootItem=JSONObject("""{"type":"Turret","subType":"MannedTurret"}"""))
+        val slots=listOf(left,right,fixed,large,restricted,turret)
+        assertEquals(listOf(left),loadoutTargets(slots,left))
+        val peers=matchingSockets(slots,left,gun)
+        assertEquals(listOf("left","right"), peers.map { it.path })
+        val changed=changeLoadoutAssembly(JSONObject(),peers,"equip",gun).getJSONObject("overrides")
+        assertEquals(2,changed.length())
+        assertEquals("new",changed.getString("right"))
+    }
+
     @Test fun sameSizedRacksStayIndependentAndTheDraftIsAtomic() {
         val ship = ZipFile("src/main/assets/data/stock_fittings.zip").use {
             JSONObject(it.getInputStream(it.getEntry("v/orig_400i.json")).bufferedReader().readText())

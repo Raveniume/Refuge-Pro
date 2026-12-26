@@ -179,7 +179,11 @@ internal class StoreUiBridge(private val data: RefugeData) {
             }
         }
         "store.cart" -> cart(args)
-        "store.discountCount" -> mapOf("count" to (data.purchases.awaitCachedCatalog()?.let(::countCurrentCcuDiscountShips) ?: 0))
+        "store.discountCount" -> accountScopedRead {
+            val live = args["refresh"] == true && data.auth.session()?.isAuthenticated == true
+            val source = if (live) data.purchases.catalog() else data.purchases.awaitCachedCatalog()
+            mapOf("count" to source?.let(::countCurrentCcuDiscountShips), "online" to (live && source != null))
+        }
         "store.offer" -> {
             val offer = data.auth.catalogCartOffer(account(), args["id"].toString()).copy(creditWave = args["creditWave"] == true)
             if (args["creditWave"] == true) check(offer.stockLimited && !offer.isWarbond) { "该版本不属于普通版限量舰船" }

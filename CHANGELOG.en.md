@@ -1,5 +1,13 @@
 # Changelog
 
+## 5.3.0 (2026-12-27)
+
+- The weapon chart uses the shared glass slider. Compare head, torso and limb damage by range. Armor changes the curves, damage per shot, DPS and ideal TTK. Switch between the falloff window and full range.
+- Filter hardpoints by system, see live loadout stats and compare candidate parts against the installed component. Choose a single slot or all compatible peers. Switch from NAV back to SCM directly in the loadout.
+- Fixed underside banding on affected vehicles, moved the hull stats below factory equipment and blended weapon artwork into the title.
+- The store updates its discounted upgrade badge automatically. The encyclopedia adds 829 image links and mission leads for 541 items. New images need a connection on first use.
+- The store reconnect check on the shared Android emulator encountered a timeout and RSI rate limiting during full runs. It passed in isolation. The signed build has not been installed on the user's phone.
+
 ## 5.2.0 (2026-12-26)
 
 - Tap or drag the weapon chart to compare range, hits and time to kill against light, medium and heavy torso armor. Killshot alternates ballistic and laser rounds. Parallax includes the transition to its beam.

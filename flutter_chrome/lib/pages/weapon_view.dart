@@ -346,6 +346,23 @@ class _ArmamentArt extends StatelessWidget {
                       ),
                     ),
                   ),
+                  // Blend the grid and the studio backdrop into the title card.
+                  // Dimension rules, labels and the weapon stay above this layer.
+                  Positioned.fill(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [
+                            colors.surfaceContainer.withValues(alpha: 0),
+                            colors.surfaceContainer,
+                          ],
+                          stops: const [.62, 1],
+                        ),
+                      ),
+                    ),
+                  ),
                   if (maker != 'UNKN')
                     Positioned(
                       top: 5,

@@ -280,7 +280,6 @@ class _StorePageState extends State<StorePage> {
   void initState() {
     super.initState();
     unawaited(vm.load());
-    unawaited(vm.loadDiscounts());
   }
 
   @override
@@ -424,7 +423,7 @@ class _StorePageState extends State<StorePage> {
                           badge: vm.discounts,
                           onPressed: () async {
                             await _open<void>(c, const _UpgradeStorePage());
-                            if (mounted) await vm.loadDiscounts();
+                            if (mounted) await vm.loadDiscounts(refresh: false);
                           },
                         ),
                         PageAction(

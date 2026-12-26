@@ -540,26 +540,26 @@ void main() {
     float coverage=planWeight*a.a+sideWeight*b.a;
     // GLUtils supplies premultiplied bitmaps. Use available views only.
     vec3 photo=(a.rgb*planWeight+b.rgb*sideWeight)/max(.001,coverage);
-    // Interpolate actual lower-surface colours where available. For concepts
-    // use the lower side paint, never the canopy or a fixed blue fallback.
-    float underside=(1.-smoothstep(-.67,.06,localNormal.y))*(1.-smoothstep(.51,.89,uvw.y));
-    vec4 bottom=panel(finish,vec2(uvw.z,1.-uvw.x));
-    vec4 skirt=panel(profile,vec2(uvw.z,1.-clamp(uvw.y,.18,.43)));
-    vec4 midline=texture(profile,vec2(uvw.z,.52),1.8);
-    vec4 sampled=mix(midline,skirt,smoothstep(.32,.96,skirt.a));
-    vec3 neutral=mix(vec3(.42,.42,.415),base,.14);
-    vec3 shell=mix(neutral,sampled.rgb/max(.01,sampled.a),smoothstep(.2,.9,sampled.a)*.80);
+    // Never stretch one row of the profile across the belly. Sample both
+    // hull coordinates even in gaps, using only low-frequency paint there.
+    vec2 lowerUV=vec2(uvw.z,1.-uvw.x);
+    vec4 bottom=panel(finish,lowerUV);
+    vec4 broad=texture(plan,lowerUV,4.5);
+    vec3 neutral=mix(vec3(.38,.39,.40),base,.18);
+    vec3 shell=mix(neutral,broad.rgb/max(.01,broad.a),smoothstep(.35,.96,broad.a)*.56);
+    float underside=(1.-smoothstep(-.72,.03,localNormal.y))*(1.-smoothstep(.55,.90,uvw.y));
+    float lowerCoverage=smoothstep(.18,.83,bottom.a)*layers.z*underside;
     float visibility=mix(albedo.r,1.,baked);
     vec3 pigment=mix(shell,albedo,baked);
     // Keep dark cut-outs and cockpits in the local mesh. Avoid projecting
     // stripes across a thin tail or transparent border into a recessed panel.
     float inset=mix(1.,smoothstep(.08,.30,max(albedo.r,max(albedo.g,albedo.b))),baked);
-    float weight=smoothstep(.07,.78,coverage)*mix(.98,.85,baked)*mix(.34,1.,inset);
+    float weight=(1.-lowerCoverage)*smoothstep(.07,.78,coverage)*mix(.98,.85,baked)*mix(.34,1.,inset);
     pigment=mix(pigment,photo,weight);
     vec3 lowerPaint=bottom.rgb/max(.01,bottom.a);
-    float matchWeight=smoothstep(.26,.93,bottom.a)*layers.z*underside;
+
     // Retain the baked ambient occlusion under the lower projection.
-    float lowerMix=mix(.87,.51,baked)*matchWeight;
+    float lowerMix=mix(1.,.51,baked)*lowerCoverage;
     pigment=mix(pigment,lowerPaint,lowerMix);
     float relief=clamp(length(fwidth(localNormal))*.35,0.,.19);
     pigment*=mix(.56,1.,smoothstep(.52,1.,visibility))*(1.-relief*.65);
@@ -580,12 +580,11 @@ void main() {
     float dark=1.-smoothstep(.16,.47,lum);
     col+=.29*pigment*dark*max(0.,N.z);
     col+=vec3(.044,.051,.062)*dark*(.44+.56*max(N.y,0.))*shade;
-    float horizon=smoothstep(.24,.86,reflectDir.y)-smoothstep(.87,.99,reflectDir.y);
-    col+=vec3(.053,.049,.045)*horizon*underside;
+    col+=vec3(.031,.030,.028)*underside*(.6+.4*max(0.,N.z));
     float polished=smoothstep(.045,.34,lum)*(1.-smoothstep(.60,.91,lum));
-    col+=vec3(.79,.89,1.)*(.106*rim+.16*spec+.084*strip*(.20+gloss))*(.41+.78*polished);
+    col+=vec3(.79,.89,1.)*(.106*rim+.16*spec+.084*strip*(.20+gloss)*(1.-.86*underside))*(.41+.78*polished);
     // Studio bounce is neutral on enamel, cooler only at grazing angles.
-    col+=vec3(.062,.057,.051)*smoothstep(.26,.89,reflectDir.y)*polished;
+    col+=vec3(.062,.057,.051)*smoothstep(.26,.89,reflectDir.y)*polished*(1.-.65*underside);
     col*=1.-.058*smoothstep(.20,.95,-reflectDir.y);
     col+=vec3(.076,.098,.133)*fill;
     col+=vec3(.065,.038,.018)*max(0.,dot(N,normalize(vec3(-.85,-.45,-.22))));

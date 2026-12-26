@@ -35,6 +35,100 @@ void main() {
     );
   }
 
+  testWidgets('NAV shows offline systems and lets the pilot return to SCM', (
+    t,
+  ) async {
+    final api =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    var mode = 'NAV';
+    api.setMockMethodCallHandler(refugeApi, (call) async {
+      if (call.method == 'erkul.change') {
+        expect(call.arguments['op'], 'flightMode');
+        mode = call.arguments['value'] as String;
+      }
+      return {
+        'ship': 'ship',
+        'ships': [
+          {'name': 'Ship', 'id': 'ship'},
+        ],
+        'flightMode': mode,
+        'burstDps': mode == 'SCM' ? '127.0' : '0.0',
+        'capacity': 14,
+        'used': 12,
+      };
+    });
+    addTearDown(() => api.setMockMethodCallHandler(refugeApi, null));
+    await openLoadout(t);
+    await t.pumpAndSettle();
+    expect(find.text('武器与护盾已关闭'), findsOneWidget);
+    expect(find.text('0.0'), findsNothing);
+    await t.tap(find.text('切换 SCM'));
+    await t.pumpAndSettle();
+    expect(find.text('127.0'), findsOneWidget);
+    expect(find.text('武器与护盾已关闭'), findsNothing);
+  });
+
+  testWidgets(
+    'Compare equipped part and deliberately install in all matching ports',
+    (t) async {
+      final api =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      final calls = <MethodCall>[];
+      const slot = {
+        'id': 'left',
+        'item': 'old',
+        'group': 'shields',
+        'type': 'Shield',
+        'editable': true,
+        'value': 'Current',
+        'size': 2,
+      };
+      Map<String, dynamic> option(String id, String name, String number) => {
+        'id': id,
+        'name': name,
+        'compatible': 2,
+        'component': true,
+        'size': 2,
+        'metrics': [
+          {'key': '护盾容量', 'name': '盾容', 'value': number, 'unit': 'HP'},
+        ],
+      };
+      api.setMockMethodCallHandler(refugeApi, (call) async {
+        calls.add(call);
+        if (call.method == 'erkul.options')
+          return {
+            'localCount': 1,
+            'rows': [
+              option('old', 'Current', '1,500'),
+              option('new', 'Better', '1,700'),
+            ],
+          };
+        return {
+          'ship': 'ship',
+          'ships': [
+            {'name': 'Ship', 'id': 'ship'},
+          ],
+          'slots': [slot],
+        };
+      });
+      addTearDown(() => api.setMockMethodCallHandler(refugeApi, null));
+      await openLoadout(t);
+      await t.pumpAndSettle();
+      await t.tap(find.text('Current').first);
+      await t.pumpAndSettle();
+      expect(find.text('+200'), findsOneWidget);
+      expect(calls.where((c) => c.method == 'erkul.change'), isEmpty);
+      await t.tap(find.text('同规格全部'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('Better'));
+      await t.pumpAndSettle();
+      final args = calls.lastWhere((c) => c.method == 'erkul.change').arguments;
+      expect(args['all'], true);
+      expect(args['count'], 2);
+      expect(args['item'], 'new');
+    },
+  );
+
   testWidgets(
     'friend lookup never sends before confirmation and consumes the selected ticket once',
     (t) async {

@@ -15,6 +15,26 @@ void main() {
     return (weapons[id] as List).map((v) => FireMode(v)).toList();
   }
 
+  test('Region damage, armor and distance feed the same TTK', () {
+    final p = modes('volt_rifle_energy_01').first;
+    for (final region in HitRegion.values) {
+      final mid = p.estimate(100, 0, armor: ArmorPreset.medium, region: region);
+      expect(mid.damage, closeTo([13.65, 9.1, 7.28][region.index], .001));
+      expect(
+        mid.damage,
+        greaterThan(
+          p.estimate(100, 0, armor: ArmorPreset.heavy, region: region).damage,
+        ),
+      );
+    }
+    expect(
+      p
+          .estimate(100, 0, armor: ArmorPreset.light, region: HitRegion.head)
+          .shots,
+      7,
+    );
+  });
+
   test('Torso armor, switching and alternating rounds', () {
     final parallax = modes('volt_rifle_energy_01');
     FireResult fire(ArmorPreset armor) =>

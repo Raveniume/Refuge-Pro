@@ -1,4 +1,5 @@
 import '../catalog_query.dart';
+import '../category_strip.dart';
 import '../refuge_preferences.dart';
 import '../interface_language.dart';
 // The Android module uses the Cupertino widgets shipped by the pinned SDK.
@@ -56,6 +57,7 @@ class _LoadoutPageState extends State<LoadoutPage> {
   late String? ship = widget.initialShip;
   int slot = 0, generation = 0;
   String partQuery = '';
+  String filterGroup = '';
   bool performance = false;
   bool busy = false, mutating = false;
   RecordMap data = {};
@@ -113,6 +115,7 @@ class _LoadoutPageState extends State<LoadoutPage> {
       if (mounted && serial == generation)
         setState(() {
           branch = requested;
+          if (nextShip != null || switching) filterGroup = "";
           data = result;
           if (nextSlot != null) slot = nextSlot;
           ship = field(data, 'ship').isNotEmpty ? field(data, 'ship') : ship;
@@ -176,18 +179,31 @@ class _LoadoutPageState extends State<LoadoutPage> {
         await notice(context, field(row, 'label'), '无兼容组件');
         return;
       }
+      final local = options['localCount'] as int? ?? 1;
+      var all = false;
       final item = await chooseItem(
         context,
         '更换组件',
         choices,
         row['mixed'] == true ? null : field(row, 'item'),
+        onScope: choices.any((v) => (v['compatible'] as int? ?? 1) > local)
+            ? (v) => all = v
+            : null,
+        currentLabel: field(row, 'value'),
       );
       if (!mounted ||
           item == null ||
-          row['mixed'] != true && item == row['item'])
+          !all && row['mixed'] != true && item == row['item'])
         return;
       setState(() => mutating = false);
-      await change('equip', {'path': path, 'item': item});
+      await change('equip', {
+        'path': path,
+        'item': item,
+        if (all) ...{
+          'all': true,
+          'count': choices.firstWhere((r) => r['id'] == item)['compatible'],
+        },
+      });
     } catch (e) {
       if (mounted) setState(() => error = errorText(e));
     } finally {
@@ -286,6 +302,38 @@ class _LoadoutPageState extends State<LoadoutPage> {
       final mount = path.split('/').first;
       ((groups[group] ??= {})[mount] ??= []).add(part);
     }
+    final filters = <String, String>{
+      '': '全部',
+      for (final key in _groups.keys)
+        if (groups.containsKey(key)) key: _groups[key]!.$1,
+    };
+    final activeGroup = query.isEmpty && filters.containsKey(filterGroup)
+        ? filterGroup
+        : '';
+    final cs = prism.Theme.of(context).colorScheme;
+    Widget summary(String name, String value) => Expanded(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          RefugeText(
+            name,
+            style: TextStyle(color: cs.onSurfaceVariant, fontSize: 12),
+          ),
+          const SizedBox(height: 3),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              value,
+              style: TextStyle(
+                color: cs.onSurface,
+                fontWeight: FontWeight.w600,
+                fontSize: 17,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
     return SecondaryPage(
       title: '改船',
       back: true,
@@ -380,6 +428,91 @@ class _LoadoutPageState extends State<LoadoutPage> {
             ),
             ...performanceSections(context, data),
           ] else ...[
+            if (data['burstDps'] != null)
+              inset(
+                DataGroup(
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 11,
+                      ),
+                      child: Row(
+                        children: [
+                          if (data['flightMode'] == 'NAV') ...[
+                            Expanded(
+                              flex: 2,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'NAV',
+                                    style: TextStyle(
+                                      color: cs.onSurface,
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                  RefugeText(
+                                    '武器与护盾已关闭',
+                                    style: TextStyle(
+                                      color: cs.onSurfaceVariant,
+                                      fontSize: 12,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            Expanded(
+                              child: CupertinoButton(
+                                padding: const EdgeInsetsDirectional.only(
+                                  end: 8,
+                                ),
+                                onPressed: enabled
+                                    ? () =>
+                                          change('flightMode', {'value': 'SCM'})
+                                    : null,
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: RefugeText(
+                                    '切换 SCM',
+                                    style: TextStyle(
+                                      color: cs.primary,
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ] else ...[
+                            summary('爆发 DPS', field(data, 'burstDps')),
+                            summary('持续 DPS', field(data, 'sustainedDps')),
+                            summary('护盾', field(data, 'shieldActive')),
+                          ],
+                          summary(
+                            '供电',
+                            '${data['used']} / ${data['capacity']}',
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            if (filters.length > 3 && query.isEmpty)
+              inset(
+                RefugeCategoryStrip(
+                  items: filters.values.toList(),
+                  selected: filters[activeGroup]!,
+                  onSelect: (name) => setState(() {
+                    filterGroup = filters.keys.firstWhere(
+                      (key) => filters[key] == name,
+                    );
+                    collapsed.remove(filterGroup);
+                  }),
+                ),
+              ),
             inset(
               CupertinoSearchTextField(
                 placeholder: interfaceLabel(context, '搜索组件或挂点'),
@@ -388,10 +521,11 @@ class _LoadoutPageState extends State<LoadoutPage> {
             ),
             if (groups.isEmpty && partQuery.isNotEmpty)
               inset(const DataRowItem('没有匹配的组件')),
-            for (final group in {
-              ..._groups.keys,
-              ...groups.keys,
-            }.where(groups.containsKey)) ...[
+            for (final group in {..._groups.keys, ...groups.keys}.where(
+              (key) =>
+                  groups.containsKey(key) &&
+                  (activeGroup.isEmpty || key == activeGroup),
+            )) ...[
               inset(
                 Semantics(
                   expanded: query.isNotEmpty || !collapsed.contains(group),

@@ -212,6 +212,15 @@ List<Widget> _wikiOverview(
       ? 1
       : 2;
   return [
+    if (variants.isNotEmpty) ...[
+      inset(const SectionLabel('舰船版本')),
+      inset(_RelatedRows(rows: variants, kind: 'variant'), top: 2),
+    ],
+    if (data['charts'] case final RecordMap info) ..._shipCharts(c, info),
+    if (equipment.isNotEmpty) ...[
+      inset(const SectionLabel('原厂配置')),
+      inset(_RelatedRows(rows: equipment, kind: 'equipment'), top: 2),
+    ],
     if (!hideStats && stats.isNotEmpty)
       inset(
         DataGroup(
@@ -228,15 +237,6 @@ List<Widget> _wikiOverview(
         ),
         top: 14,
       ),
-    if (variants.isNotEmpty) ...[
-      inset(const SectionLabel('舰船版本')),
-      inset(_RelatedRows(rows: variants, kind: 'variant'), top: 2),
-    ],
-    if (data['charts'] case final RecordMap info) ..._shipCharts(c, info),
-    if (equipment.isNotEmpty) ...[
-      inset(const SectionLabel('原厂配置')),
-      inset(_RelatedRows(rows: equipment, kind: 'equipment'), top: 2),
-    ],
     if (stock.isNotEmpty) ...[
       inset(const SectionLabel('原厂搭载舰船')),
       inset(_RelatedRows(rows: stock, kind: 'ships'), top: 2),

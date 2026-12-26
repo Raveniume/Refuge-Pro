@@ -227,6 +227,33 @@ void main() {
     },
   );
 
+  test(
+    'Store populates discount badge before opening upgrades and retains the count on failure',
+    () async {
+      final binding =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      var fail = false;
+      final reads = <bool>[];
+      binding.setMockMethodCallHandler(refugeApi, (m) async {
+        if (m.method != 'store.discountCount') return fixture(m);
+        final online = m.arguments['refresh'] == true;
+        reads.add(online);
+        if (fail && online) throw PlatformException(code: 'offline');
+        return {'count': online || fail ? 6 : 2};
+      });
+      final controller = StoreController();
+      addTearDown(controller.dispose);
+      await controller.load();
+      await Future<void>.delayed(Duration.zero);
+      expect(reads, [false, true]);
+      expect(controller.discounts, 6);
+      fail = true;
+      await controller.load(refresh: true);
+      await Future<void>.delayed(Duration.zero);
+      expect(controller.discounts, 6);
+    },
+  );
+
   test('ship titles outrank prose in default order only', () {
     final catalog = StoreController();
     addTearDown(catalog.dispose);
