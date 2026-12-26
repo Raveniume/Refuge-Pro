@@ -82,3 +82,12 @@ python scripts/store_frames.py compare inventory-final inventory-tuned
 重新烘焙时可在打包通用舰队前执行 `python scripts/bake_hercules.py "<FBX 及贴图目录>" "<A2 含座舱的 GLB>"`。使用独立的 Python 进程，需要 bpy、NumPy、Pillow、SciPy。输入为 hercules.fbx、hercules_BaseColor.png、hercules_Normal.png、hercules_MaskMap.png。同一份 FBX 仅作为大力神三型的共同外壳。A2 的源场景可由 StarBreaker 的 `entity export CRUS_Starlifter_A2 herculesCab.glb --no-lights --materials colors --lod 1` 生成，保留驾驶舱。RUV1 按 28 字节存储顶点，包含位置、法线、底色、UV 与含方向符号的切线。风挡索引排在最后，在实体物件后单独绘制。贴图复用同一份资源。
 
 旧版烘焙模型可重跑 `bake_local_ship.py` 生成同编号的 .panes 表，使用该脚本保留的玻璃颜色识别透明三角形。构建后执行 `python scripts/review_ship_models.py --personal` 检查自备模型的六视角和法线。仅提交运行时网格、玻璃索引和处理后的材质。
+
+
+## 5.1 舰船材质和武器数据
+
+使用与 ship_views.json 中编号一致的顶视和侧视原图，以 <编号>-top.image 和 <编号>-side.image 放在构建临时目录。运行 `python scripts/bake_ship_paint.py <原图目录> app/src/main/assets/ships/paint` 生成按飞行网格轮廓校正的贴图和 crop.json。327 无对应视图，使用 StarBreaker 导出的 argo_atls_ikti.glb 运行 bake_underbody.py 的 --angle top 和 --angle side，目标表的键分别为 327-top 和 327-side。300 系列直接引用 model_data 中已提交的网格，Gradle 通过 stageCabinAssets 打包。运行 review_ship_models.py --personal 或 --fleet 检查桌面渲染，--ids 可指定少量编号。
+
+用 StarBreaker 的 dcb query 导出 AmmoParams 为 ammo.log，EntityClassDefinition 分别以 *_rifle_*、*_pistol_*、*_smg_*、*_lmg_*、*_shotgun_*、*_hmg_*、*_sniper_*、*_special_*、*_crossbow_*、*_medgun_* 和 *_glauncher_* 过滤成 dcb-类型.txt。工作目录和原始游戏文件不提交。用 export_armory.py 建立渲染目录 arms，补充导出 asad_rifle_energy_01、ksar_lmg_energy_01 和 ksar_pistol_energy_01 到 arms/fixed。将各物品的库存预览按小写 class_name 保存为 WebP，使用 [Loot Verse](https://loot-verse.com/) 的同款预览图。运行 `python scripts/build_fps.py <工作目录> <武器 JSON> <arms> <库存图目录>` 生成资料及 enhanced.json，再运行 render_armory.py 及 bake_armory.py，后者使用 enhanced.json。渲染输出和 arms 应放在同一父目录。核验新索引和关联图片后替换生成文件。
+
+光束只计持续直接伤害，不合并眩晕和畸变。射击参数优先取同一 DataCore 构建中的武器、弹匣、弹药和发射器记录。以 [Star Citizen Wiki](https://starcitizen.tools/Parallax_Energy_Assault_Rifle) 核对装备和配件，以 [StoppingPower](https://stoppingpower.io/w/parallax-energy-assault-rifle/) 核对视差的热量切换。游戏版本变更后重新核对这些记录和构建号。

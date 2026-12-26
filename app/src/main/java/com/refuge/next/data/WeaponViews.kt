@@ -8,21 +8,42 @@ internal class WeaponViews(private val context: Context) {
     private val index by lazy {
         context.assets.open("armory/index.json").bufferedReader().use { JSONObject(it.readText()) }
     }
+    private val photos by lazy {
+        context.assets.open("armory/photos.json").bufferedReader().use { JSONObject(it.readText()) }
+    }
+    private val profiles by lazy {
+        context.assets.open("armory/modes.json").bufferedReader().use { JSONObject(it.readText()) }
+    }
+    fun photo(item: TerminalItem): String? = if (item.category == TerminalCategory.PERSONAL)
+        photos.optString(item.id.lowercase()).takeIf { it.isNotBlank() } else null
+
     private val logos by lazy { context.assets.list("armory").orEmpty().filter { it.endsWith(".png") }.toSet() }
     private fun read(name: String) = context.assets.open("armory/$name").use { it.readBytes() }
     private fun entry(item: TerminalItem): JSONObject? {
         if (item.category != TerminalCategory.PERSONAL) return null
         return index.optJSONObject(item.id)?.takeIf { it.optString("class").equals(item.className,true) }
     }
+    private fun modes(item: TerminalItem) = if (buildNumber(item.sourceVersion) <= buildNumber(profiles.getString("build")))
+        profiles.getJSONObject("weapons").objects(item.id.lowercase()) else emptyList()
+
+    fun summary(item: TerminalItem): Map<String,Any?>? {
+        val record = entry(item) ?: return null
+        val first = modes(item).firstOrNull()
+        return mapOf("kind" to record.optString("type"), "brand" to record.optString("brand"),
+            "rpm" to first?.optInt("rpm")?.takeIf { it > 0 },
+            "beam" to first?.takeIf { it.optString("kind")=="beam" }?.optDouble("damage"))
+    }
     fun family(item: TerminalItem): String? = entry(item)?.getString("family")
-    fun preview(id: String): ByteArray? = index.optJSONObject(id)?.let { read(it.getString("image")+".webp") }
+    private fun preview(id: String): ByteArray? = index.optJSONObject(id)?.let { read(it.getString("image")+".webp") }
     fun view(item: TerminalItem): Map<String,Any?>? {
         val row=entry(item) ?: return null
         val brand=row.getString("brand")
         val same=sameEquipmentBuild(item.sourceVersion,row.getString("version"))
         val ports=row.getJSONObject("ports")
         val cm=row.getJSONArray("cm")
+        val modes = modes(item).map { it.terminalMap() }
         return mapOf(
+            "modes" to modes,
             "image" to preview(item.id), "ratio" to row.getDouble("ratio"),
             "brand" to brand,"logo" to ("$brand.png".takeIf(logos::contains)?.let(::read)),
             "maker" to item.manufacturer, "baseView" to row.optBoolean("baseView"),

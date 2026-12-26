@@ -73,13 +73,15 @@ Refuge Pro 是一款采用 Flutter 界面、Kotlin 账户与数据服务的《St
 
 ## 本地构建
 
+**5.1.0（46）** 舰船的基础贴图随包安装。武器页加入 K2 型步枪、Verdict 和 Hellion。点按曲线可查不同距离的伤害，展开理论 TTK 可以切换 100、150 和 200 HP。按每发全命中和标称伤害计算，从第一发命中起算，不计护甲、飞行时间及换弹。热能射击按满热起算，光束按持续伤害计算。
+
 **5.0.1（45）** 可直接覆盖安装。任务详情并排显示声望和冷却时间，合并重复地点，点击可搜索。下拉到顶时标题栏不再出现阴影。
 
-离线内置 A2、M2 和 C2，其他舰船打开时按需下载，近期使用的模型留在缓存里。219 个型号新增机腹投影材质，Nox 和 Nox Kue 的标尺为长 5.15、宽 1.45、高 1.32 米。光灯节会优先采用领取成功回执。
+离线内置 A2、M2、C2 和 300 系列，其他舰船的网格打开时按需下载，近期使用的模型留在缓存里。219 个型号新增机腹投影材质，Nox 和 Nox Kue 的标尺为长 5.15、宽 1.45、高 1.32 米。光灯节会优先采用领取成功回执。
 
 在「终端 → 手机互联」输入电脑的局域网 IPv4 地址和游戏遥测口令。游戏中打开 Options → Comms, FOIP, VR & Head Tracking，将 Game Telemetry 设为 Yes，允许 Local Services Access 局域网访问。实时显示当前可用的飞行、生命体征、位置和性能数据。需要手动控制时另开 Game Telemetry Actions。仅在可信网络使用，游戏的 2942 端口使用明文传输。应用只记住地址，口令仅驻留当前页面。
 
-武器侧视图标出模型的长、宽、高和配件尺寸。伤害曲线下方可切换外观。
+武器侧视图标出模型的长、宽、高和配件尺寸。点按伤害曲线下方的外观图，可放大、横屏或左右翻看。
 
 商店已整理 666 件公开商品的中文介绍，可查看套装内容、涂装适用型号和交付条件。
 
@@ -203,13 +205,15 @@ Download the latest APK from [GitHub Releases](https://github.com/Raveniume/Refu
 
 ## Build from source
 
+**5.1.0 (46)** adds onboard hull paint and Model-K2, Verdict and Hellion profiles. Drag the damage chart or expand Ideal TTK to select range and health. Time starts at the first hit. All pellets hit, with nominal damage and no armor, flight time or reloads. Discharge assumes full heat. Beams use continuous damage.
+
 **5.0.1 (45)** installs in place. Compact mission details group reputation, cooldowns and searchable locations. Pulling past the top no longer darkens pinned controls.
 
-A2, M2 and C2 geometry ships with the APK. Other ships download on demand and recent models remain cached. Includes 219 underside projections, corrected Nox dimensions and the Luminalia receipt fix. The large 4.12.1 package has been withdrawn.
+The A2, M2, C2 and 300 series have onboard geometry. Other ships download on demand and recent models remain cached. Includes 219 underside projections, corrected Nox dimensions and the Luminalia receipt fix. The large 4.12.1 package has been withdrawn.
 
 Open Terminal → Link game. In the game's Comms settings, enable Game Telemetry and permit LAN clients under Local Services Access. Enter the computer's private IPv4 address and the game passphrase on your phone. Optionally enable Game Telemetry Actions for confirmed manual controls. The game's port 2942 uses plaintext. Use a trusted network. Only the computer address is saved.
 
-Weapon side views show model dimensions and attachment sizes. Switch finishes below the damage chart.
+Weapon side views show model dimensions and attachment sizes. Tap a finish below the damage chart to zoom, rotate or swipe through other photos.
 
 Chinese descriptions for 666 public offers include compatible models, bundle contents and delivery terms.
 

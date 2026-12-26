@@ -31,7 +31,20 @@ val hasReleaseSigning = listOf(
     releaseKeyPassword,
 ).all { !it.isNullOrBlank() }
 
+// Reuse the checked-in hulls without duplicating them in the source tree.
+val cabinAssets = tasks.register<Sync>("stageCabinAssets") {
+    from(rootProject.file("model_data")) {
+        for (id in 7..10) include("$id.mesh.gz", "$id.panes")
+        rename { it.removeSuffix(".gz") }
+        into("ships")
+    }
+    into(layout.buildDirectory.dir("generated/cabinAssets"))
+}
+
+tasks.matching { it.name == "preBuild" }.configureEach { dependsOn(cabinAssets) }
+
 android {
+    sourceSets.getByName("main").assets.directories.add(layout.buildDirectory.dir("generated/cabinAssets").get().asFile.path)
     namespace = "com.refuge.next"
     compileSdk = 37
 

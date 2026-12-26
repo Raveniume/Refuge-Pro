@@ -18,12 +18,12 @@ class RefugeOnlineRefreshTest {
     @Test fun refreshSignedInHangar() = runBlocking {
         assumeTrue("This device needs an RSI session", auth.session() != null)
         val fallback = ProductionHangarRepository(
-            fallbackImage = R.drawable.ship_placeholder,
+            fallbackImage = 0,
             m80Image = R.drawable.m80_hero,
             source = cache,
         )
         val repository = RsiLiveHangarRepository(context, auth, fallback,
-            R.drawable.ship_placeholder, R.drawable.m80_hero, translations)
+            0, R.drawable.m80_hero, translations)
         val items = try {
             repository.refreshInventory()
         } catch (failure: Exception) {

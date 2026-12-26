@@ -22,101 +22,84 @@ Widget _partThumb(
   );
 }
 
-class _SideThumbnail extends StatefulWidget {
-  const _SideThumbnail({super.key, required this.row});
+class _InventoryPhoto extends StatelessWidget {
+  const _InventoryPhoto(this.row, {required this.pixels});
   final RecordMap row;
+  final int pixels;
   @override
-  State<_SideThumbnail> createState() => _SideThumbnailState();
-}
-
-class _SideThumbnailState extends State<_SideThumbnail> {
-  late final Future<Uint8List?> view = appCall<Uint8List?>(
-    'terminal.weaponPreview',
-    {'id': widget.row['id']},
-  );
-  @override
-  Widget build(BuildContext context) => FutureBuilder<Uint8List?>(
-    future: view,
-    builder: (context, snap) {
-      if (snap.data != null)
-        return Image.memory(snap.data!, fit: BoxFit.contain, cacheWidth: 270);
-      if (snap.connectionState != ConnectionState.done)
-        return const SizedBox.shrink();
-      return _partThumb(field(widget.row, 'imageUrl'));
-    },
-  );
+  Widget build(BuildContext context) {
+    final key = field(row, 'photo');
+    Widget remote() => networkPhoto(
+      field(row, 'imageUrl'),
+      fit: BoxFit.contain,
+      cacheWidth: pixels,
+      placeholder: const PhotoLoading(),
+      errorBuilder: (_, _, _) => const Icon(
+        CupertinoIcons.photo,
+        color: CupertinoColors.secondaryLabel,
+      ),
+    );
+    if (key.isEmpty) return remote();
+    return Image.asset(
+      'assets/inventory/$key.webp',
+      fit: BoxFit.contain,
+      cacheWidth: math.min(512, pixels),
+      filterQuality: FilterQuality.high,
+      frameBuilder: (_, child, frame, sync) =>
+          sync || frame != null ? child : const PhotoLoading(),
+      errorBuilder: (_, _, _) => remote(),
+    );
+  }
 }
 
 class _PaintStrip extends StatelessWidget {
-  const _PaintStrip(this.rows, this.select);
+  const _PaintStrip(this.rows);
   final List<RecordMap> rows;
-  final ValueChanged<RecordMap> select;
   @override
   Widget build(BuildContext context) {
     final cs = prism.Theme.of(context).colorScheme;
     return SizedBox(
-      height: 82,
+      height: 108,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         itemCount: rows.length,
         separatorBuilder: (_, index) => const SizedBox(width: 8),
         itemBuilder: (_, index) {
-          final row = rows[index], active = row['selected'] == true;
+          final row = rows[index];
           final name = field(row, 'name');
           final paint =
               RegExp('[“"「]([^”"」]+)[”"」]').firstMatch(name)?.group(1) ?? name;
           return Semantics(
-            selected: active,
             button: true,
             label: name,
+            excludeSemantics: true,
             child: CupertinoButton(
               padding: EdgeInsets.zero,
-              onPressed: active ? null : () => select(row),
+              onPressed: () =>
+                  _fullScreen(context, _FinishPreview(rows, index)),
               child: Container(
-                width: 99,
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
+                width: 110,
+                padding: const EdgeInsets.fromLTRB(7, 5, 7, 7),
                 decoration: BoxDecoration(
-                  color: active
-                      ? cs.primary.withValues(alpha: .12)
-                      : cs.surface,
-                  border: Border.all(
-                    width: 1.2,
-                    color: active ? cs.primary : cs.outlineVariant,
-                  ),
-                  borderRadius: BorderRadius.circular(13),
+                  color: cs.surface,
+                  borderRadius: BorderRadius.circular(16),
                 ),
                 child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    SizedBox(
-                      width: 88,
-                      height: 44,
-                      child: row['rendered'] == true
-                          ? _SideThumbnail(key: ValueKey(row['id']), row: row)
-                          : networkPhoto(
-                              field(row, 'imageUrl'),
-                              fit: BoxFit.contain,
-                              cacheWidth: 260,
-                              errorBuilder: (_, e, s) => Icon(
-                                CupertinoIcons.paintbrush,
-                                color: cs.onSurfaceVariant,
-                                size: 19,
-                              ),
-                            ),
+                    Expanded(
+                      child: SizedBox.expand(
+                        child: _InventoryPhoto(row, pixels: 260),
+                      ),
                     ),
                     const SizedBox(height: 4),
-                    Flexible(
-                      child: Text(
-                        paint,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: active
-                              ? FontWeight.w600
-                              : FontWeight.w400,
-                          color: active ? cs.primary : cs.onSurface,
-                        ),
+                    Text(
+                      paint,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w500,
+                        color: cs.onSurface,
                       ),
                     ),
                   ],
@@ -128,6 +111,112 @@ class _PaintStrip extends StatelessWidget {
       ),
     );
   }
+}
+
+class _FinishPreview extends StatefulWidget {
+  const _FinishPreview(this.rows, this.start);
+  final List<RecordMap> rows;
+  final int start;
+  @override
+  State<_FinishPreview> createState() => _FinishPreviewState();
+}
+
+class _FinishPreviewState extends State<_FinishPreview> {
+  late int index = widget.start;
+  late final pages = PageController(initialPage: index);
+  bool zoomed = false;
+  @override
+  void dispose() {
+    pages.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final rows = widget.rows;
+    return SafeArea(
+      child: Column(
+        children: [
+          Expanded(
+            child: PageView.builder(
+              controller: pages,
+              physics: zoomed ? const NeverScrollableScrollPhysics() : null,
+              itemCount: rows.length,
+              onPageChanged: (i) => setState(() => index = i),
+              itemBuilder: (c, i) => _ZoomPhoto(rows[i], (value) {
+                if (i == index && value != zoomed)
+                  setState(() => zoomed = value);
+              }),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 5, 20, 9),
+            child: Text(
+              field(rows[index], 'name'),
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontSize: 17,
+                fontWeight: FontWeight.w600,
+                color: CupertinoColors.white,
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.only(bottom: 16),
+            child: Text(
+              '${index + 1} / ${rows.length}',
+              style: const TextStyle(fontSize: 13, color: Color(0xffb9bec5)),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ZoomPhoto extends StatefulWidget {
+  const _ZoomPhoto(this.row, this.onZoom);
+  final RecordMap row;
+  final ValueChanged<bool> onZoom;
+  @override
+  State<_ZoomPhoto> createState() => _ZoomPhotoState();
+}
+
+class _ZoomPhotoState extends State<_ZoomPhoto> {
+  final transform = TransformationController();
+  bool zoomed = false;
+  @override
+  void dispose() {
+    transform.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: const BoxDecoration(
+      gradient: RadialGradient(
+        radius: .94,
+        colors: [Color(0xff28323f), Color(0xff0e131a), Color(0xff000000)],
+      ),
+    ),
+    child: InteractiveViewer(
+      transformationController: transform,
+      minScale: 1,
+      maxScale: 4,
+      panEnabled: zoomed,
+      onInteractionEnd: (_) {
+        final enlarged = transform.value.getMaxScaleOnAxis() > 1.01;
+        if (enlarged != zoomed) {
+          setState(() => zoomed = enlarged);
+          widget.onZoom(enlarged);
+        }
+      },
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: _InventoryPhoto(widget.row, pixels: 1120),
+      ),
+    ),
+  );
 }
 
 class _WeaponPerformance extends StatelessWidget {
@@ -292,7 +381,14 @@ class _WeaponPerformance extends StatelessWidget {
 }
 
 class _FalloffPainter extends CustomPainter {
-  const _FalloffPainter(this.points, this.tint, this.track, this.progress);
+  const _FalloffPainter(
+    this.points,
+    this.tint,
+    this.track,
+    this.progress, {
+    this.cursor,
+  });
+  final double? cursor;
   final double progress;
   final List<double> points;
   final Color tint, track;
@@ -313,10 +409,10 @@ class _FalloffPainter extends CustomPainter {
     if (progress <= 0 || size.isEmpty) return;
     // Reveal only the traced arc. Axes, grid and typography never move.
     final path = Path()
-      ..moveTo(size.width, y2)
-      ..lineTo(x2, y2)
+      ..moveTo(0, 6)
       ..lineTo(x1, 6)
-      ..lineTo(0, 6);
+      ..lineTo(x2, y2)
+      ..lineTo(size.width, y2);
     final metric = path.computeMetrics().first;
     final distance = metric.length * progress;
     final head =
@@ -324,7 +420,7 @@ class _FalloffPainter extends CustomPainter {
     final line = metric.extractPath(0, distance);
     final fill = Path.from(line)
       ..lineTo(head.dx, bottom)
-      ..lineTo(size.width, bottom)
+      ..lineTo(0, bottom)
       ..close();
     canvas.drawPath(
       fill,
@@ -343,7 +439,20 @@ class _FalloffPainter extends CustomPainter {
         ..strokeJoin = StrokeJoin.round,
     );
     for (final dot in [Offset(x1, 6), Offset(x2, y2)]) {
-      if (dot.dx >= head.dx) canvas.drawCircle(dot, 3.5, Paint()..color = tint);
+      if (dot.dx <= head.dx) canvas.drawCircle(dot, 3.5, Paint()..color = tint);
+    }
+    if (cursor != null && progress >= 1) {
+      final x = size.width * cursor!;
+      final y =
+          6 + (y2 - 6) * ((x - x1) / math.max(.0001, x2 - x1)).clamp(0, 1);
+      canvas.drawLine(
+        Offset(x, y),
+        Offset(x, bottom),
+        Paint()
+          ..color = tint.withValues(alpha: .65)
+          ..strokeWidth = 1,
+      );
+      canvas.drawCircle(Offset(x, y), 5, Paint()..color = tint);
     }
     if (progress < 1) {
       final f = math.min(1.0, (1 - progress) * 12);
@@ -359,6 +468,7 @@ class _FalloffPainter extends CustomPainter {
   @override
   bool shouldRepaint(_FalloffPainter old) =>
       progress != old.progress ||
+      cursor != old.cursor ||
       old.points != points ||
       old.tint != tint ||
       old.track != track;

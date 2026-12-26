@@ -79,12 +79,14 @@ Widget _image(
   bool m80 = false,
 }) {
   final px = (side * MediaQuery.devicePixelRatioOf(c)).ceil();
-  final fallback = Image.asset(
-    m80 ? 'assets/hangar/m80_hero.jpg' : 'assets/hangar/ship_placeholder.png',
-    fit: BoxFit.cover,
-    cacheWidth: px,
-    excludeFromSemantics: true,
-  );
+  final fallback = m80
+      ? Image.asset(
+          'assets/hangar/m80_hero.jpg',
+          fit: BoxFit.cover,
+          cacheWidth: px,
+          excludeFromSemantics: true,
+        )
+      : const PhotoLoading(pending: false);
   return ClipRSuperellipse(
     borderRadius: BorderRadius.circular(12),
     child: SizedBox(
@@ -95,7 +97,7 @@ Widget _image(
               url,
               fit: BoxFit.cover,
               cacheWidth: px,
-              placeholder: fallback,
+              placeholder: const PhotoLoading(),
               errorBuilder: (_, _, _) => fallback,
             )
           : fallback,

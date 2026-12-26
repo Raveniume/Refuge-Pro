@@ -54,6 +54,21 @@ def verify_armory(apk):
         require(len(entry["cm"]) == 3 and min(entry["cm"]) > 0, entry["class"])
         for port in entry["ports"].values():
             require(len(port) in (1,3) and port[0] > 0 and all(0 <= p <= 1 for p in port[1:]), entry["class"])
+    for component in ("photos","modes","extra"):
+        require(apk.read(f"assets/armory/{component}.json") == (folder/f"{component}.json").read_bytes(),
+                f"Wrong {component} data")
+    photos=json.loads(apk.read("assets/armory/photos.json"))
+    modes=json.loads(apk.read("assets/armory/modes.json"))["weapons"]
+    require(set(modes)<=set(items), "Orphan weapon profile")
+    for family in ("asad_rifle_energy_01","volt_rifle_energy_01","ksar_lmg_energy_01","ksar_pistol_energy_01"):
+        ids=[uuid for uuid,row in items.items() if row["family"]==family]
+        require(ids and all(i in modes and i in photos for i in ids), f"Incomplete {family}")
+        require(len({photos[i] for i in ids})==len(ids), f"Repeated skin artwork for {family}")
+    for key in set(photos.values()):
+        image=f"assets/flutter_assets/assets/inventory/{key}.webp"
+        source=folder.parents[4]/"flutter_chrome"/"assets"/"inventory"/(key+".webp")
+        require(apk.read(image)==source.read_bytes(),f"Stale inventory photo {key}")
+    require(not any("ship_placeholder" in entry for entry in apk.namelist()),"Retired placeholder present")
     for logo in folder.glob("*.png"):
         require(apk.getinfo("assets/armory/" + logo.name).file_size > 0, logo.name)
     print(f"Verified {len(items)} armory entries, {len(renders)} distinct renders")
@@ -67,13 +82,19 @@ def verify_ships(apk):
                for file in root.rglob("*") if file.is_file()}
     bundled = [name.removeprefix("assets/ships/") for name in apk.namelist()
                if name.startswith("assets/ships/") and not name.endswith("/")]
+    for code in range(7,11):
+        for suffix in ("mesh","panes"):
+            key=f"{code}.{suffix}"
+            expected=(ASSETS.parents[3]/"model_data"/(key+".gz" if suffix=="mesh" else key)).read_bytes()
+            require(apk.read("assets/ships/"+key)==expected,key)
+            bundled.remove(key)
     require(sorted(bundled) == sorted(sources), "APK ship files differ from source")
     models = json.loads(apk.read("assets/data/holoviews.json"))["models"]
     manifest = json.loads(apk.read("assets/data/ship_models.json"))
     require(manifest == projection(), "Model map does not match source")
     require(apk.filename is None or Path(apk.filename).stat().st_size < 170_000_000,
             "Unexpected APK growth. Check for bulk fleet assets.")
-    needed = {"hercules_normals.webp", "hercules_paint.webp", "hercules_finish.webp"}
+    needed = {"paint/crop.json", "hercules_normals.webp", "hercules_paint.webp", "hercules_finish.webp"}
     variants = {"162": "C2 Hercules", "163": "M2 Hercules", "164": "A2 Hercules"}
     geometry = {}
     for model in models:
@@ -86,6 +107,10 @@ def verify_ships(apk):
         else:
             name = manifest.get(code, {}).get("file",model["url"])
             require(name and model["url"].endswith(".ctm"),f"Missing model {code}")
+            for angle in ("top","side"):
+                layer=f"paint/{code}-{angle}.webp"
+                require(layer in sources and sources[layer].stat().st_size>100, f"Missing paint {layer}")
+                needed.add(layer)
             paint = f"underside/{code}.webp"
             if paint in sources:
                 needed.add(paint)

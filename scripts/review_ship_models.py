@@ -129,6 +129,24 @@ def render(ctx, prog, fb, size, raw, textures, faces, belly=None):
     prog['lower'].value = tuple(pts.min(0))
     prog['span'].value = tuple(np.maximum(.001, np.ptp(pts, axis=0)))
     fit = min(1, .52 / np.linalg.norm(pts, axis=1).max())
+    depth=ctx.depth_texture((1536,2304))
+    depth.compare_func=''
+    depth.filter=(gl.NEAREST,gl.NEAREST)
+    blocker=ctx.framebuffer(depth_attachment=depth)
+    blocker.use();blocker.clear(depth=1)
+    ctx.viewport=(0,0,1536,1536)
+    prog['depthPass'].value=1.
+    va.render(vertices=len(indices)-glass)
+    if not textures:
+        for tile in range(2):
+            ctx.viewport=(tile*768,1536,768,768)
+            prog['depthPass'].value=2.+tile
+            va.render(vertices=len(indices)-glass)
+    prog['depthPass'].value=0.
+    depth.use(3)
+    prog['sunMap'].value=3
+    prog['shadowPixel'].value=1/1536
+    fb.use()
     sheet = Image.new('RGB', (size * 3, size * 2))
     for j, (yaw, pitch) in enumerate(ANGLES):
         prog['turn'].value = (yaw, pitch, float(fit))
@@ -145,6 +163,7 @@ def render(ctx, prog, fb, size, raw, textures, faces, belly=None):
         assert frame.getchannel('A').getbbox()
         sheet.paste(frame.transpose(Image.Transpose.FLIP_TOP_BOTTOM),
                     (j % 3 * size, j // 3 * size))
+    blocker.release();depth.release()
     va.release()
     ib.release()
     if textures:
@@ -158,6 +177,7 @@ def render(ctx, prog, fb, size, raw, textures, faces, belly=None):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--ids", nargs="+", type=int)
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument('--personal', action='store_true')
     mode.add_argument('--fleet', action='store_true')
@@ -173,7 +193,7 @@ def main():
     size = 864 if args.personal else 360
     fb = ctx.simple_framebuffer((size, size), components=4)
     fb.use()
-    # No color projection here. This makes geometry gaps visible.
+    # Start with a transparent texel for channels that have no projection.
     tex = ctx.texture((1, 1), 4, bytes(4))
     tex.use()
     prog['aspect'].value = 1.0
@@ -182,16 +202,30 @@ def main():
     results = []
     stream = packed_sources(models) if args.fleet else sources(models, args.personal)
     for key, entries, raw, textures, faces in stream:
+        if args.ids and entries[0]["id"] not in args.ids:continue
         for i,keyName in enumerate(('plan','profile','finish')):
             prog[keyName].value=i
             tex.use(i)
+        projected=[]
+        if not textures:
+            for unit,angle in enumerate(('top','side')):
+                path=ROOT/'app/src/main/assets/ships/paint'/f"{entries[0]['id']}-{angle}.webp"
+                if not path.exists():continue
+                img=Image.open(path).convert("RGBa")
+                layer=ctx.texture(img.size,4,img.tobytes())
+                layer.repeat_x=layer.repeat_y=False
+                layer.build_mipmaps()
+                layer.use(unit)
+                projected.append(layer)
         prog["variant"].value = {"164": 2., "163": 1.}.get(key, 0.)
         belly = ROOT/'app/src/main/assets/ships/underside'/f"{entries[0]['id']}.webp"
         sheet, info = render(ctx, prog, fb, size, raw, textures, faces, belly if belly.exists() else None)
+        for layer in projected:layer.release()
         file = output / (key + '.png')
         sheet.save(file)
         results.append(dict(key=key, models=[e['name'] for e in entries], **info))
     assert results
+    if args.ids:return
     (output/'review.json').write_text(json.dumps(results, indent=2), encoding='utf8')
     for offset in range(0, len(results), 24):
         page = Image.new('RGB', (1440, 6*264), '#0e1624')

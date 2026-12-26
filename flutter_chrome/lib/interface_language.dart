@@ -2,6 +2,9 @@ import 'package:flutter/widgets.dart';
 import 'local_typefaces.dart';
 
 const englishInterface = <String, String>{
+  "等离子": "Plasma",
+  "激光": "Laser",
+  "电子": "Electron",
   "舰船版本": "Variants",
   "组件性能": "Performance",
   "原厂火力": "Stock firepower",

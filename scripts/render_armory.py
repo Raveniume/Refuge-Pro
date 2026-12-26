@@ -15,14 +15,15 @@ in vec3 vertex, normal;
 in vec2 uv;
 out vec3 N;
 out vec2 st;
-void main(){gl_Position=vec4(vertex,1.);N=normal;st=uv;}
+out vec3 surfacePos;
+void main(){gl_Position=vec4(vertex,1.);surfacePos=vertex;N=normal;st=uv;}
 """,fragment_shader="""#version 330
-in vec3 N;
+in vec3 N,surfacePos;
 in vec2 st;
 uniform vec3 base;
 uniform vec2 scale;
 uniform sampler2D diffuse, bump;
-uniform float spec;
+uniform float spec,roughness;
 uniform int decal;
 out vec4 rgba;
 void main(){
@@ -30,18 +31,30 @@ void main(){
  if(n.z<0.)n=-n;
  vec4 px=texture(diffuse,st*scale);
  if(decal>0 && px.a<.42)discard;
- vec3 grain=vec3(texture(bump,st).rg*2.-1.,0.);
- n=normalize(n+grain*.23);
- vec3 color=max(base,vec3(.034))*mix(vec3(1.),px.rgb,.46);
- vec3 l=normalize(vec3(-.3,.95,.55));
+ vec2 uv=st*scale;
+ // Derive a cotangent frame from the actual UV chart instead of adding
+ // tangent-space red/green directly to the screen-space normal.
+ vec3 du=dFdx(surfacePos),dv=dFdy(surfacePos);
+ vec2 u=dFdx(uv),v=dFdy(uv);
+ vec3 T=cross(dv,n)*u.x+cross(n,du)*v.x;
+ vec3 B=cross(dv,n)*u.y+cross(n,du)*v.y;
+ float norm=max(dot(T,T),dot(B,B));
+ vec2 grain=texture(bump,uv).rg*2.-1.;
+ if(norm>1.e-16)n=normalize(n+(T*grain.x+B*grain.y)*inversesqrt(norm)*.43);
+ vec3 pigment=max(base,vec3(.009))*mix(vec3(1.),pow(px.rgb,vec3(1.65)),decal>0?.92:.60);
+ vec3 l=normalize(vec3(-.35,.63,.75));
  vec3 r=reflect(vec3(0.,0.,-1.),n);
- float edge=1.-clamp(n.z,0.,1.);
- float highlight=exp(-pow(abs(r.y-.58)/.19,2.));
- vec3 lit=color*(.49+.94*max(0.,dot(n,l))+.19*max(0.,n.x));
- lit+=vec3(.65,.81,1.)*(.015+.15*highlight*(.5+spec)+.20*edge*edge);
- lit+=vec3(.12,.08,.06)*max(0.,dot(n,normalize(vec3(.85,-.7,-.17))));
- lit+=vec3(.34)*pow(max(0.,dot(n,normalize(vec3(-.45,.8,1.35)))),48.);
- rgba=vec4(pow(lit,vec3(.45)),1.);
+ float edge=pow(1.-clamp(n.z,0.,1.),3.);
+ float beam=exp(-pow(abs(r.y-.58)/(.095+.16*roughness),2.));
+ float sheen=pow(max(0.,dot(n,normalize(vec3(-.33,.58,1.4)))),mix(96.,18.,roughness));
+ vec3 metal=mix(vec3(.86,.94,1.),sqrt(pigment),spec*.62);
+ vec3 lit=pigment*(.42+1.03*max(0.,dot(n,l))+.24*max(0.,n.x));
+ lit+=metal*(.005+.119*beam*(.55+spec)+.145*edge+.16*sheen);
+ lit+=vec3(.079,.046,.025)*max(0.,dot(n,normalize(vec3(.74,-.64,-.27))));
+ lit+=vec3(.025,.051,.085)*max(0.,dot(n,normalize(vec3(-.35,.74,-.61))));
+ vec3 rgb=pow(lit,vec3(.46));
+ float y=dot(rgb,vec3(.2126,.7152,.0722));
+ rgba=vec4(mix(vec3(y),rgb,1.16),1.);
 }""")
 program['diffuse']=0
 program['bump']=1
@@ -152,8 +165,8 @@ def render(src,variantColors):
         world=np.concatenate([v for v,*rest in chunks])
         lo=world.min(0);hi=world.max(0);span=hi-lo;center=(lo+hi)*.5
         measured=np.ptp(world @ np.linalg.inv(view.T),axis=0)
-    width=1024;height=round(width*span[1]/span[0])
-    if height<40 or height>1550:raise ValueError('invalid bounds')
+    width=1440;height=round(width*span[1]/span[0])
+    if height<40 or height>2180:raise ValueError('invalid bounds')
     textures={};draws=[]
     def tex(spec,unit):
         key=spec.get('index',-unit-1)
@@ -165,6 +178,7 @@ def render(src,variantColors):
             t.build_mipmaps(); textures[key]=t
         return textures[key]
     for v,n,uv,idx,m in chunks:
+        if 'stencil_decal' in m.get('name','').lower():continue  # runtime serial-number surface
         positions=(v-center)/span*[1.94,1.94,-1.92]
         vb=ctx.buffer(np.hstack([positions,n,uv]).astype('f4').tobytes());eb=ctx.buffer(idx.tobytes())
         vao=ctx.vertex_array(program,[(vb,'3f 3f 2f','vertex','normal','uv')],eb)
@@ -193,13 +207,14 @@ def render(src,variantColors):
             program['scale'].value=scale;program['base'].value=color
             program['decal'].value=int('decal' in m.get('name','').lower())
             program['spec'].value=float(pbr.get('metallicFactor',.2))
+            program['roughness'].value=float(pbr.get('roughnessFactor',.58))
             vao.render()
         ctx.copy_framebuffer(flat,ms)
         out.use();out.clear()
         plane.use(0);depth.use(1)
         quad.render(mode=gl.TRIANGLES,vertices=3)
         pic=Image.frombytes('RGBA',(width,height),out.read(components=4),'raw','RGBA',0,-1)
-        pic.save(dest/(name+'.webp'),quality=91,method=4)
+        pic.save(dest/(name+'.webp'),quality=88,method=4)
         inventory[name]={'ratio':width/height,'ports':ports,'span':measured.round(4).tolist()}
     for vao,vb,eb,*rest in draws:vao.release();vb.release();eb.release()
     for tex in textures.values():tex.release()

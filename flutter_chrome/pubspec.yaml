@@ -24,6 +24,7 @@ flutter:
   assets:
     - assets/erkul_power/
     - assets/hangar/
+    - assets/inventory/
     - LICENSE
     - NOTICE.md
     - vendor/prism_ui/NOTICE

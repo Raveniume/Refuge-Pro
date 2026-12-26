@@ -55,11 +55,15 @@ internal class ShipSurface(private val context: Context, private val registry: T
         deliver()
     }
 
+    private var requestDetail: (() -> Unit)? = null
+
     private fun deliver() {
         val entry = texture ?: return
         if (!ready || !active) return
         opening?.success(entry.id())
         opening = null
+        requestDetail?.invoke()
+        requestDetail = null
     }
 
     private fun idleTimeout() {
@@ -88,9 +92,7 @@ internal class ShipSurface(private val context: Context, private val registry: T
         entry.surfaceTexture().setDefaultBufferSize(width,height)
         val model = HoloMesh.load(context,id)
         model.thenCompose { data ->
-            if (data.geometry.uv) java.util.concurrent.CompletableFuture.allOf(*data.paint.toTypedArray())
-                .thenApply { data }
-            else java.util.concurrent.CompletableFuture.completedFuture(data)
+            java.util.concurrent.CompletableFuture.allOf(*data.paint.toTypedArray()).thenApply { data }
         }.whenComplete { data, failure ->
             main.post launch@{
                 if (ticket != generation) return@launch
@@ -104,25 +106,35 @@ internal class ShipSurface(private val context: Context, private val registry: T
                             renderer = scene
                             scene.init(surface,width,height,data,color,id)
                             data.paint.forEachIndexed { index, future ->
-                                if (future.isDone && !future.isCompletedExceptionally) {
-                                    future.getNow(null)?.let { scene.replacePaint(index,it) }
-                                } else future.thenAccept { bitmap ->
-                                    if (bitmap != null && ticket == generation) worker.post {
-                                        if (ticket == generation && scene === renderer) {
-                                            scene.replacePaint(index,bitmap)
-                                            if (active) scene.flushPaint()
-                                        }
-                                    }
-                                }
+                                future.getNow(null)?.let { scene.replacePaint(index,it) }
                             }
                             if (ticket == generation) {
                                 scene.home(currentAspect)
-                                main.post { if (ticket == generation) { ready = true; deliver() } }
+                                main.post {
+                                    if (ticket == generation) {
+                                        requestDetail = { upgradePaint(ticket,data,scene) }
+                                        ready = true
+                                        deliver()
+                                    }
+                                }
                             }
                         }
                     } catch (_: Exception) {
                         main.post { if (ticket == generation) clear() }
                     } finally { surface.release() }
+                }
+            }
+        }
+    }
+
+    private fun upgradePaint(ticket: Int, data: HoloMesh.Model, scene: Scene) {
+        data.upgrades.forEachIndexed { index, future ->
+            future.thenAccept { bitmap ->
+                if (bitmap != null && ticket == generation) worker.post {
+                    if (ticket == generation && scene === renderer) {
+                        scene.replacePaint(index, bitmap)
+                        if (active) scene.flushPaint()
+                    }
                 }
             }
         }
@@ -148,6 +160,7 @@ internal class ShipSurface(private val context: Context, private val registry: T
     private fun clear() {
         main.removeCallbacks(expire)
         generation++
+        requestDetail = null
         opening?.error("preview","暂时无法载入模型",null)
         opening = null
         ready = false
@@ -271,6 +284,54 @@ private class Scene {
             glUniform1i(loc(listOf("plan","profile","finish")[index]),index)
         }
         check(glGetError()==GL_NO_ERROR)
+        bakeShadows(width,height)
+    }
+
+    // The sun stays in hull space as the camera orbits. Only the opaque
+    // geometry casts. Build once, never allocate or read back on a gesture.
+    private fun bakeShadows(width: Int, height: Int) {
+        val shadow = IntArray(1)
+        val fbo = IntArray(1)
+        val res = if (width < 1100) 1024 else 1536
+        glGenTextures(1,shadow,0)
+        glActiveTexture(GL_TEXTURE3)
+        glBindTexture(GL_TEXTURE_2D,shadow[0])
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST)
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST)
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE)
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE)
+        glTexImage2D(GL_TEXTURE_2D,0,GL_DEPTH_COMPONENT24,res,res+res/2,0,GL_DEPTH_COMPONENT,GL_UNSIGNED_INT,null)
+        glBindTexture(GL_TEXTURE_2D,0)
+        glGenFramebuffers(1,fbo,0)
+        glBindFramebuffer(GL_FRAMEBUFFER,fbo[0])
+        glFramebufferTexture2D(GL_FRAMEBUFFER,GL_DEPTH_ATTACHMENT,GL_TEXTURE_2D,shadow[0],0)
+        glDrawBuffers(1,intArrayOf(GL_NONE),0)
+        glReadBuffer(GL_NONE)
+        val ready = fbo[0]!=0 && glCheckFramebufferStatus(GL_FRAMEBUFFER)==GL_FRAMEBUFFER_COMPLETE
+        if (ready) {
+            glViewport(0,0,res,res)
+            glClear(GL_DEPTH_BUFFER_BIT)
+            glUniform1f(loc("depthPass"),1f)
+            glDrawElements(GL_TRIANGLES,count-glassIndices,GL_UNSIGNED_INT,0)
+            // Two small depth tiles prevent an outer fin's stripes from
+            // projecting straight through onto the cabin behind it.
+            if (!uv) {
+                for (tile in 0..1) {
+                    glViewport(tile*res/2,res,res/2,res/2)
+                    glUniform1f(loc("depthPass"),2f+tile)
+                    glDrawElements(GL_TRIANGLES,count-glassIndices,GL_UNSIGNED_INT,0)
+                }
+            }
+            glUniform1f(loc("depthPass"),0f)
+        }
+        glBindFramebuffer(GL_FRAMEBUFFER,0)
+        glDeleteFramebuffers(1,fbo,0)
+        glViewport(0,0,width,height)
+        if (ready && glGetError()==GL_NO_ERROR) {
+            glBindTexture(GL_TEXTURE_2D,shadow[0])
+            glUniform1i(loc("sunMap"),3)
+            glUniform1f(loc("shadowPixel"),1f/res)
+        } else glDeleteTextures(1,shadow,0)
     }
     private fun loc(name: String) = glGetUniformLocation(program,name)
     fun replacePaint(index: Int, bitmap: Bitmap) {
@@ -331,7 +392,8 @@ out vec4 frame;
 uniform vec3 lower,span,turn;
 uniform float packedMesh,aspect;
 uniform vec2 offsetNdc;
-out vec3 uvw,albedo,n,vn;
+out vec3 uvw,albedo,n,vn,sunPosition;
+uniform float depthPass;
 vec3 orbit(vec3 p) {
     vec2 c=cos(turn.xy),s=sin(turn.xy);
     float d=p.z*c.x-p.x*s.x;
@@ -339,6 +401,18 @@ vec3 orbit(vec3 p) {
 }
 void main() {
     vec3 point=position*mix(1.,32767./64000.,packedMesh);
+    vec3 light=normalize(vec3(-.44,.89,-.37));
+    vec3 across=normalize(cross(vec3(0.,0.,1.),light));
+    vec3 up=cross(light,across);
+    vec3 sun=vec3(dot(point,across),dot(point,up),-dot(point,light))*1.32;
+    sunPosition=sun*.5+.5;
+    if(depthPass>1.5){
+        vec3 q=(point-lower)/span;
+        vec3 projected=depthPass<2.5 ? vec3(q.z,1.-q.y,1.-2.*abs(q.x-.5)) : vec3(q.z,1.-q.x,1.-q.y);
+        gl_Position=vec4(projected*2.-1.,1.);
+        return;
+    }
+    if(depthPass>.5){ gl_Position=vec4(sun,1.); return; }
     vec3 p=orbit(point);
     vec2 pointOnScreen=p.xy*vec2(1.,aspect)*1.84*turn.z+offsetNdc;
     if(aspect>1.) pointOnScreen=vec2(-pointOnScreen.y,pointOnScreen.x);
@@ -353,7 +427,21 @@ void main() {
 """
         private const val FRAG = """#version 300 es
 precision highp float;
-in vec3 uvw,albedo,n,vn;
+in vec3 uvw,albedo,n,vn,sunPosition;
+uniform float depthPass,shadowPixel;
+uniform highp sampler2D sunMap;
+float contact(vec3 localNormal) {
+    if(shadowPixel<=0.) return 1.;
+    vec3 light=normalize(vec3(-.44,.89,-.37));
+    float cosine=abs(dot(localNormal,light));
+    float bias=shadowPixel*mix(3.8,.7,smoothstep(.06,.90,cosine));
+    float blocked=0.;
+    for(int i=-1;i<=1;i++) for(int j=-1;j<=1;j++){
+        float depth=texture(sunMap,(sunPosition.xy+vec2(float(i),float(j))*shadowPixel)*vec2(1.,2./3.)).r;
+        blocked+=smoothstep(bias,bias+shadowPixel*1.8,sunPosition.z-depth);
+    }
+    return 1.-blocked*(.26/9.)*smoothstep(.05,.36,cosine);
+}
 uniform vec3 base;
 uniform float baked;
 uniform sampler2D plan,profile,finish;
@@ -371,6 +459,7 @@ vec4 panel(sampler2D photo,vec2 uv) {
     return detail;
 }
 void main() {
+    if(depthPass>.5){frag=vec4(1.);return;}
     vec3 N=normalize(vn+vec3(0.,0.,.000001));
     // CTM winding varies across models. Face forward in both coordinate spaces.
     vec3 localNormal=normalize(n+vec3(0.,0.,.000001));
@@ -390,11 +479,16 @@ void main() {
             min(.97,film+(.97-film)*fresnel+.21*streak+.32*sun));
         return;
     }
+    float shade=contact(localNormal);
+    vec3 bounce=normalize(vec3(.72,.41,-.55));
+    float fill=max(0.,dot(N,bounce));
     if (uvSkin>.5) {
         vec3 tint=albedo;
         vec3 material=vec3(.26,.88,.38);
         if(abs(frame.w)>.5) {
             if(layers.x>.5) tint=panel(plan,st).rgb;
+            float lightness=dot(tint,vec3(.2126,.7152,.0722));
+            tint=max(vec3(.012),mix(vec3(lightness),tint,1.18));
             if(layers.z>.5) material=texture(finish,st).rgb;
             // The three transports share one UV atlas. Refinish pale painted
             // armour only, leaving red markings, labels, weapons and glass intact.
@@ -418,8 +512,10 @@ void main() {
         vec3 r=reflect(vec3(0.,0.,-1.),N);
         float band=1.-smoothstep(.04,.25,abs(dot(r,normalize(vec3(.24,.93,.3)))-.65));
         vec3 metal=mix(vec3(.77,.89,1.),tint,material.r);
-        vec3 body=tint*lit*ao+metal*(.03+.19*material.b+.11*material.r)*(.88*spec+.44*band);
-        body+=vec3(.05,.09,.14)*pow(1.-clamp(N.z,0.,1.),3.);
+        float paintLift=1.-smoothstep(.14,.53,dot(tint,vec3(.2126,.7152,.0722)));
+        vec3 body=tint*((lit+.22*paintLift)*shade+.14*fill)*ao+metal*(.03+.19*material.b+.11*material.r)*(.88*spec+.44*band);
+        body+=vec3(.037,.043,.052)*paintLift*(.6+.4*max(0.,N.y))*ao;
+        body+=vec3(.09,.14,.19)*pow(1.-clamp(N.z,0.,1.),3.);
         vec3 excess=max(body-.88,vec3(0.));
         frag=vec4(min(body,vec3(.88))+.12*(1.-exp(-excess/.12)),1.);
         return;
@@ -430,6 +526,17 @@ void main() {
     float f=smoothstep(.22,.78,abs(localNormal.y));
     float planWeight=f*smoothstep(.12,.62,localNormal.y)*smoothstep(.08,.32,uvw.y);
     float sideWeight=(1.-f)*smoothstep(.03,.45,abs(localNormal.x));
+    if(shadowPixel>0.) {
+        vec2 sideUV=vec2(uvw.z,1.-uvw.y);
+        vec2 topUV=vec2(uvw.z,1.-uvw.x);
+        vec2 slot=vec2(.5,1./3.);
+        float sx=texture(sunMap,clamp(sideUV,.003,.997)*slot+vec2(0.,2./3.)).r;
+        float sy=texture(sunMap,clamp(topUV,.003,.997)*slot+vec2(.5,2./3.)).r;
+        float sideHidden=smoothstep(.025,.105,1.-abs(uvw.x-.5)*2.-sx);
+        float topHidden=smoothstep(.035,.16,1.-uvw.y-sy);
+        sideWeight*=1.-sideHidden;
+        planWeight*=1.-topHidden;
+    }
     float coverage=planWeight*a.a+sideWeight*b.a;
     // GLUtils supplies premultiplied bitmaps. Use available views only.
     vec3 photo=(a.rgb*planWeight+b.rgb*sideWeight)/max(.001,coverage);
@@ -444,40 +551,51 @@ void main() {
     vec3 shell=mix(neutral,sampled.rgb/max(.01,sampled.a),smoothstep(.2,.9,sampled.a)*.80);
     float visibility=mix(albedo.r,1.,baked);
     vec3 pigment=mix(shell,albedo,baked);
-    float weight=smoothstep(.10,.95,coverage)*mix(.96,.79,baked);
+    // Keep dark cut-outs and cockpits in the local mesh. Avoid projecting
+    // stripes across a thin tail or transparent border into a recessed panel.
+    float inset=mix(1.,smoothstep(.08,.30,max(albedo.r,max(albedo.g,albedo.b))),baked);
+    float weight=smoothstep(.07,.78,coverage)*mix(.98,.85,baked)*mix(.34,1.,inset);
     pigment=mix(pigment,photo,weight);
     vec3 lowerPaint=bottom.rgb/max(.01,bottom.a);
     float matchWeight=smoothstep(.26,.93,bottom.a)*layers.z*underside;
-    pigment=mix(pigment,lowerPaint,mix(.90,.64,baked)*matchWeight);
+    // Retain the baked ambient occlusion under the lower projection.
+    float lowerMix=mix(.87,.51,baked)*matchWeight;
+    pigment=mix(pigment,lowerPaint,lowerMix);
     float relief=clamp(length(fwidth(localNormal))*.35,0.,.19);
     pigment*=mix(.56,1.,smoothstep(.52,1.,visibility))*(1.-relief*.65);
     float lum=dot(pigment,vec3(.2126,.7152,.0722));
     float chroma=max(max(pigment.r,pigment.g),pigment.b)-min(min(pigment.r,pigment.g),pigment.b);
     // Lift saturated lacquer separately from bare metal and neutral whites.
-    pigment=vec3(lum)+(pigment-vec3(lum))*(1.36-.28*smoothstep(.2,.85,chroma));
+    pigment=vec3(lum)+(pigment-vec3(lum))*(1.49-.36*smoothstep(.20,.80,chroma));
     pigment=max(vec3(0.),(pigment-.26)*1.105+.26);
     vec3 L=normalize(vec3(-.42,.72,.66));
-    float key=.71+.37*max(dot(N,L),0.)+.064*max(N.y,0.);
+    float key=.64+.40*max(dot(N,L),0.)+.086*max(N.y,0.);
     float rim=pow(1.-clamp(N.z,0.,1.),3.);
     float spec=pow(max(0.,dot(N,normalize(L+vec3(0.,0.,1.)))),66.);
     vec3 reflectDir=reflect(vec3(0.,0.,-1.),N);
     float strip=1.-smoothstep(.01,.16,abs(dot(reflectDir,normalize(vec3(.18,.94,.28)))-.72));
     float gloss=1.-smoothstep(.22,.9,lum);
     // A broad fill reveals etched details on dark hulls without bleaching white paint.
-    vec3 col=pigment*key;
-    col+=.20*pigment*(1.-smoothstep(.14,.40,lum))*max(0.,N.z);
+    vec3 col=pigment*(key*shade+.095*fill);
+    float dark=1.-smoothstep(.16,.47,lum);
+    col+=.29*pigment*dark*max(0.,N.z);
+    col+=vec3(.044,.051,.062)*dark*(.44+.56*max(N.y,0.))*shade;
     float horizon=smoothstep(.24,.86,reflectDir.y)-smoothstep(.87,.99,reflectDir.y);
     col+=vec3(.053,.049,.045)*horizon*underside;
-    col+=vec3(.72,.86,1.)*(.109*rim+.14*spec+.070*strip*(.20+gloss));
-    col+=vec3(.085,.096,.11)*max(0.,dot(N,normalize(vec3(1.,.3,-.35))));
+    float polished=smoothstep(.045,.34,lum)*(1.-smoothstep(.60,.91,lum));
+    col+=vec3(.79,.89,1.)*(.106*rim+.16*spec+.084*strip*(.20+gloss))*(.41+.78*polished);
+    // Studio bounce is neutral on enamel, cooler only at grazing angles.
+    col+=vec3(.062,.057,.051)*smoothstep(.26,.89,reflectDir.y)*polished;
+    col*=1.-.058*smoothstep(.20,.95,-reflectDir.y);
+    col+=vec3(.076,.098,.133)*fill;
     col+=vec3(.065,.038,.018)*max(0.,dot(N,normalize(vec3(-.85,-.45,-.22))));
     // Sealed public meshes have no interior. Reflect light on blue-tinted
     // glazing only, preserving opacity where there is nothing behind it.
     float film=smoothstep(.045,.14,pigment.b-pigment.r)*(1.-smoothstep(.21,.42,lum));
     col+=film*vec3(.19,.28,.36)*(.65*strip+.54*rim+.31*spec);
     // Roll off highlights instead of clipping the seams in white paint.
-    vec3 high=max(col-.87,vec3(0.));
-    col=min(col,vec3(.87))+.13*(1.-exp(-high/.13));
+    vec3 high=max(col-.78,vec3(0.));
+    col=min(col,vec3(.78))+.22*(1.-exp(-high/.22));
     frag=vec4(col,1.);
 }
 """

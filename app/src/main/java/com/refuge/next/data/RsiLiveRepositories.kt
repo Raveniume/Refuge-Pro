@@ -1497,6 +1497,24 @@ class WikiTerminalRepository(
     private val client = OkHttpClient.Builder().recordNetwork().build()
     @Volatile private var lastSuccessful: List<TerminalItem> = emptyList()
     private val snapshotFile = File(context.filesDir, "terminal_items.json")
+    private val supplements by lazy {
+        context.assets.open("armory/extra.json").bufferedReader().use { reader ->
+            org.json.JSONArray(reader.readText()).objects().map { row ->
+                TerminalItem(row.getString("uuid"), row.getString("name"),
+                    row.getJSONObject("manufacturer").getString("name"), TerminalCategory.PERSONAL,
+                    listOf(row.getJSONObject("personal_weapon").getString("type"), "S" + row.getInt("size")),
+                    "—", "—", "", size=row.getInt("size"), sourceType=row.getString("type"),
+                    sourceSubType=row.getString("sub_type"), sourceVersion=row.getString("version"),
+                    className=row.getString("class_name"),filterAttributes=mapOf("inventoryName" to row.getString("cn")))
+            }
+        }
+    }
+
+    private fun supplemented(rows: List<TerminalItem>): List<TerminalItem> {
+        if (rows.isEmpty()) return rows
+        val existing = rows.mapTo(hashSetOf()) { it.id.lowercase() }
+        return rows + supplements.filterNot { it.id.lowercase() in existing }
+    }
     private val wikiDetailDirectory = File(context.filesDir, "wiki-details").apply { mkdirs() }
     private val refresh = RepositoryRefresh<List<TerminalItem>>(minimumIntervalMillis = 1_000L)
 
@@ -1523,7 +1541,7 @@ class WikiTerminalRepository(
             datasets.flatMap { dataset ->
                 root.objects(dataset.type ?: dataset.endpoint).mapNotNull { terminalItem(it,dataset.category) }
             }
-        }.also { if (it.isNotEmpty()) lastSuccessful = it }
+        }.let(::supplemented).also { if (it.isNotEmpty()) lastSuccessful = it }
     }
 
     // The terminal is opened infrequently and its public datasets are large.
@@ -1852,14 +1870,15 @@ class WikiTerminalRepository(
                 rows.reduce { a,b -> if (buildNumber(b.sourceVersion)>buildNumber(a.sourceVersion)) b else a.combineReference(b) }
             }
             check(remote.isNotEmpty()) { "Wiki 数据为空" }
-            lastSuccessful = remote
+            val merged = supplemented(remote)
+            lastSuccessful = merged
             writeTerminalSnapshot(remote)
             val audit = TerminalCategory.entries.joinToString { category ->
                 val rows = remote.filter { it.category == category }
                 "${category.name}=${rows.size}/images=${rows.count { !it.imageUrl.isNullOrBlank() }}"
             }
             Log.i("RefugeTerminalAudit", "repository=${remote.size} $audit")
-            remote
+            merged
         }.onFailure { Log.w("RefugeTerminal", "Wiki terminal refresh failed", it) }
             .getOrElse { throw it }
     }

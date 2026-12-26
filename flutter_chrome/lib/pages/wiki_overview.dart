@@ -13,18 +13,11 @@ Color _modelPaint(RecordMap visuals) {
 }
 
 Widget _modelButton(BuildContext c, RecordMap visuals) {
-  final preview = records(
-    visuals['views'],
-  ).where((v) => v['angle'] == 'oblique').firstOrNull;
   return CupertinoButton(
     padding: const EdgeInsets.symmetric(horizontal: 8),
     onPressed: () => _fullScreen(
       c,
-      _HoloView(
-        visuals['modelId'] as int,
-        _modelPaint(visuals),
-        preview?['preview'] as String?,
-      ),
+      _HoloView(visuals['modelId'] as int, _modelPaint(visuals)),
     ),
     child: Row(
       mainAxisSize: MainAxisSize.min,

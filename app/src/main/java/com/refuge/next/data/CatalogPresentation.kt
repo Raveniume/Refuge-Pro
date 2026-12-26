@@ -121,7 +121,7 @@ internal fun TerminalItem.terminalSpecificationSections(): List<TerminalSpecific
 internal fun TerminalItem.localizedNames(chinese: Boolean, repository: TranslationRepository): TerminalItem {
     if (!chinese) return this
     return copy(
-        name = displayName(name, true, repository, gameItem = true, className = className),
+        name = filterAttributes["inventoryName"] ?: displayName(name, true, repository, gameItem = true, className = className),
         manufacturer = repository.translate(manufacturer),
         tags = tags.map { repository.translate(translatedWikiValue(it)) },
     )

@@ -16,7 +16,7 @@ import java.nio.ByteOrder
 import java.util.concurrent.TimeUnit
 import kotlin.math.*
 
-/** The three Hercules hulls are self-contained. Other models use a bounded, content-addressed cache. */
+/** Every ship has onboard paint. Only the larger mesh library and optional HD maps use the cache. */
 internal object HoloMesh {
     private const val LIMIT = 16 * 1024 * 1024
     private val client by lazy {
@@ -25,7 +25,29 @@ internal object HoloMesh {
 
     class Geometry(val vertices: ByteBuffer, val indices: ByteBuffer, val baked: Boolean, val packed: Boolean = false,
         val uv: Boolean = false, val glassIndices: Int = 0)
-    class Model(val geometry: Geometry, val paint: List<CompletableFuture<Bitmap?>>)
+    class Model(val geometry: Geometry, val paint: List<CompletableFuture<Bitmap?>>,
+        requestDetail: () -> List<CompletableFuture<Bitmap?>> = { emptyList() }) {
+        val upgrades by lazy(requestDetail)
+    }
+
+    @Volatile private var cropTable: org.json.JSONObject? = null
+
+    private fun cropPaint(context: Context, key: String, source: Bitmap): Bitmap {
+        val table = cropTable ?: context.assets.open("ships/paint/crop.json").bufferedReader().use {
+            org.json.JSONObject(it.readText())
+        }.also { cropTable = it }
+        val crop = table.optJSONArray(key) ?: return source
+        // Same registration as the packaged paint, including transparent overscan.
+        val width = source.width
+        val height = source.height
+        val left = (width*crop.getDouble(0)).roundToInt()
+        val top = (height*crop.getDouble(1)).roundToInt()
+        val w = (width*crop.getDouble(2)).roundToInt()
+        val h = (height*crop.getDouble(3)).roundToInt()
+        val result = Bitmap.createBitmap(w,h,Bitmap.Config.ARGB_8888)
+        android.graphics.Canvas(result).drawBitmap(source, -left.toFloat(), -top.toFloat(), null)
+        return result
+    }
 
     private fun download(url: String, limit: Int, seconds: Long): ByteArray {
         val call = client.newCall(Request.Builder().url(url).build())
@@ -139,6 +161,7 @@ internal object HoloMesh {
     }
 
     private val paintPool = Executors.newFixedThreadPool(2)
+    private val upgradesPool = Executors.newFixedThreadPool(2)
     private var recent: SoftReference<Pair<Int,Model>>? = null
 
     // Prepare the packaged model off the GL queue.
@@ -167,7 +190,7 @@ internal object HoloMesh {
 
     fun warm(context: Context, id: Int): Boolean {
         val metered = context.getSystemService(android.net.ConnectivityManager::class.java).isActiveNetworkMetered
-        if (id !in 162..164 && metered && !File(context.cacheDir,"ship-mesh").listFiles().orEmpty().any {
+        if (id !in 162..164 && id !in 7..10 && metered && !File(context.cacheDir,"ship-mesh").listFiles().orEmpty().any {
                 it.name.startsWith("v5-$id-mesh-") || it.name.startsWith("v4-$id-model-") }) return false
         load(context,id)
         return true
@@ -192,6 +215,7 @@ internal object HoloMesh {
             return bytes
         }
         fun verified(name: String, digest: String, key: String): ByteArray {
+            if (id in 7..10) return context.assets.open("ships/" + name.removeSuffix(".gz")).use { it.readBytes() }
             val file = File(directory,"v5-$id-$key-$digest")
             fun valid(raw: ByteArray) = java.security.MessageDigest.getInstance("SHA-256")
                 .digest(raw).joinToString("") { "%02x".format(it) } == digest
@@ -206,22 +230,37 @@ internal object HoloMesh {
             try { tmp.writeBytes(bytes); tmp.renameTo(file) } finally { tmp.delete() }
             return bytes
         }
-        val sources = listOf("top","side").map { angle ->
-            CompletableFuture.supplyAsync({
-                fun fetch(small: Boolean): Bitmap? {
-                    val link = gallery.modelPaint(id,angle,small) ?: return null
-                    if (context.getSystemService(android.net.ConnectivityManager::class.java)
-                            .isActiveNetworkMetered && !File(directory,"v4-$id-$angle-" + link.hashCode()).isFile) return null
-                    val bytes = cached(angle,link,6*1024*1024,if (small) 4 else 6)
-                    val opts = BitmapFactory.Options().apply { inJustDecodeBounds=true }
-                    BitmapFactory.decodeByteArray(bytes,0,bytes.size,opts)
-                    opts.inSampleSize = 1
-                    while (max(opts.outWidth,opts.outHeight)/opts.inSampleSize > 2048) opts.inSampleSize *= 2
-                    opts.inJustDecodeBounds=false
-                    return BitmapFactory.decodeByteArray(bytes,0,bytes.size,opts)
-                }
-                runCatching { fetch(false) }.getOrNull() ?: runCatching { fetch(true) }.getOrNull()
+        // A data-saving connection must never leave a blue/grey unpainted hull.
+        // Decode the local maps on a separate queue so a stalled CDN can't block them.
+        val views = listOf("top","side")
+        val sources = views.map { angle ->
+            CompletableFuture.supplyAsync<Bitmap?>({
+                context.assets.open("ships/paint/$id-$angle.webp").use { BitmapFactory.decodeStream(it) }
             },paintPool)
+        }
+        // Only an explicit 3D open starts the optional high resolution transfer.
+        // A metered connection can still use both views; first paint never waits on it.
+        fun upgrades(): List<CompletableFuture<Bitmap?>> = if (id in 7..10 || id in setOf(140,141,217,223,315,327)) emptyList() else views.map { angle ->
+            CompletableFuture.supplyAsync<Bitmap?>({
+                val link = gallery.modelPaint(id,angle) ?: return@supplyAsync null
+                val cache = File(directory,"v4-$id-$angle-" + link.hashCode())
+                runCatching {
+                    val bytes = cached(angle,link,6*1024*1024,8)
+                    val opts = BitmapFactory.Options().apply { inJustDecodeBounds = true; inSampleSize = 1 }
+                    BitmapFactory.decodeByteArray(bytes,0,bytes.size,opts)
+                    if (opts.outWidth <= 0 || opts.outHeight <= 0) {
+                        cache.delete()
+                        return@runCatching null
+                    }
+                    while (max(opts.outWidth,opts.outHeight)/opts.inSampleSize > 2560)
+                        opts.inSampleSize *= 2
+                    opts.inJustDecodeBounds = false
+                    val bitmap = BitmapFactory.decodeByteArray(bytes,0,bytes.size,opts)
+                    if (bitmap == null) { cache.delete(); null }
+                    else if (max(bitmap.width,bitmap.height) <= 768) null
+                    else cropPaint(context,"$id-$angle",bitmap)
+                }.getOrNull()
+            },upgradesPool)
         }
         val underside = try {
             context.assets.open("ships/underside/$id.webp").use { BitmapFactory.decodeStream(it) }
@@ -246,7 +285,7 @@ internal object HoloMesh {
             space += it.length()
             if (!it.name.endsWith(".tmp") && (space > 160L*1024*1024 || !it.name.startsWith("v4-") && !it.name.startsWith("v5-"))) it.delete()
         }
-        return Model(geometry,sources + CompletableFuture.completedFuture(underside))
+        return Model(geometry,sources + CompletableFuture.completedFuture(underside), ::upgrades)
     }
 
     internal fun decode(bytes: ByteArray): Geometry {

@@ -16,6 +16,7 @@ import '../category_strip.dart';
 import '../catalog_controls.dart';
 import '../refuge_glyphs.dart';
 import '../network_photo.dart';
+import 'fire_profile.dart';
 import '../page_header.dart';
 import '../refuge_preferences.dart';
 import '../root_tab_actions.dart';
@@ -32,6 +33,7 @@ part 'ship_measure.dart';
 part 'holo_view.dart';
 part 'wiki_overview.dart';
 part 'item_acquisition.dart';
+part 'ballistics.dart';
 part 'weapon_view.dart';
 part 'mission_summary.dart';
 part 'ship_charts.dart';
@@ -600,11 +602,12 @@ class _TerminalCatalogRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = prism.Theme.of(context).colorScheme;
     final image = field(record, 'imageUrl');
-    final fallback = Image.asset(
-      'assets/hangar/ship_placeholder.png',
-      fit: BoxFit.cover,
-    );
-    final manufacturer = field(record, 'manufacturer');
+    const fallback = PhotoLoading(pending: false);
+    final gun = record['gun'] as RecordMap?;
+    final maker = field(record, 'manufacturer');
+    final manufacturer = gun != null && (maker.length > 23 || maker == '—')
+        ? field(gun, 'brand', maker)
+        : maker;
     final rating = field(record, 'rating');
     final metrics = records(record['metrics']);
     if (rating.isNotEmpty || metrics.isNotEmpty) {
@@ -713,19 +716,36 @@ class _TerminalCatalogRow extends StatelessWidget {
         ),
       );
     }
-    final tags =
-        (record['tags'] as List?)
-            ?.whereType<String>()
-            .where(
-              (tag) =>
-                  tag.isNotEmpty &&
-                  tag != manufacturer &&
-                  tag != field(record, 'name'),
-            )
-            .toSet()
-            .take(3)
-            .join(' / ') ??
-        '';
+    final kind = gun == null ? '' : field(gun, 'kind');
+    final en = Localizations.maybeLocaleOf(context)?.languageCode == 'en';
+    final tags = kind.isNotEmpty
+        ? [
+            en ? kind : _gunKind(kind),
+            if (record['size'] != null) 'S${record['size']}',
+          ].join(' / ')
+        : (record['tags'] as List?)
+                  ?.whereType<String>()
+                  .where(
+                    (tag) =>
+                        tag.isNotEmpty &&
+                        tag != manufacturer &&
+                        tag != field(record, 'name'),
+                  )
+                  .toSet()
+                  .take(3)
+                  .join(' / ') ??
+              '';
+    final primaryValue = field(record, 'value');
+    final secondaryValue = field(record, 'usd');
+    final cadence = gun?['rpm'] != null
+        ? '${gun!['rpm']} RPM'
+        : gun?['beam'] != null
+        ? '${gun!['beam']} DPS'
+        : '';
+    final leading = primaryValue == '—' ? cadence : primaryValue;
+    final trailing = secondaryValue == '—'
+        ? (primaryValue == '—' ? '' : cadence)
+        : secondaryValue;
     return ClipRSuperellipse(
       borderRadius: BorderRadius.vertical(
         top: Radius.circular(first ? 16 : 0),
@@ -750,12 +770,14 @@ class _TerminalCatalogRow extends StatelessWidget {
                       borderRadius: BorderRadius.circular(12),
                       child: SizedBox.square(
                         dimension: 92,
-                        child: image.isEmpty
+                        child: field(record, "photo").isNotEmpty
+                            ? _InventoryPhoto(record, pixels: 320)
+                            : image.isEmpty
                             ? fallback
                             : networkPhoto(
                                 image,
                                 fit: BoxFit.cover,
-                                placeholder: fallback,
+                                placeholder: const PhotoLoading(),
                                 cacheWidth:
                                     (92 *
                                             MediaQuery.devicePixelRatioOf(
@@ -808,7 +830,7 @@ class _TerminalCatalogRow extends StatelessWidget {
                               children: [
                                 Expanded(
                                   child: RefugeText(
-                                    field(record, 'value'),
+                                    leading,
                                     style: TextStyle(
                                       fontSize: 14,
                                       color: colors.onSurfaceVariant,
@@ -816,7 +838,7 @@ class _TerminalCatalogRow extends StatelessWidget {
                                   ),
                                 ),
                                 RefugeText(
-                                  field(record, 'usd'),
+                                  trailing,
                                   style: TextStyle(
                                     fontSize: 15,
                                     fontWeight: FontWeight.w700,
@@ -953,7 +975,6 @@ class _RecordDetailPageState extends State<RecordDetailPage> {
   bool busy = false;
   int generation = 0;
   bool buying = false;
-  String? selectedSkin;
   bool? chinese;
   int dictionaryVersion = 0;
   late bool? missionLanguage = widget.missionChinese;
@@ -980,7 +1001,7 @@ class _RecordDetailPageState extends State<RecordDetailPage> {
       final value = await appMap(
         widget.kind == 'terminal' ? 'terminal.detail' : 'knowledge.detail',
         {
-          'id': selectedSkin ?? widget.id,
+          'id': widget.id,
           if (widget.kind == 'terminal' && revalidate) 'cacheOnly': true,
           if (widget.kind == 'terminal') 'category': data['category'],
           'kind': widget.kind,
@@ -1135,19 +1156,21 @@ class _RecordDetailPageState extends State<RecordDetailPage> {
           ),
         if (widget.kind == 'missions') ..._missionTerms(data, overview: true),
         if (!buying && combined)
-          inset(_WeaponPerformance(data: data, curve: hasCurve ? curve : null)),
+          inset(
+            records(weapon?['modes']).isNotEmpty
+                ? _Ballistics(
+                    key: ValueKey(data['id']),
+                    modes: records(weapon?['modes']),
+                  )
+                : _WeaponPerformance(
+                    data: data,
+                    curve: hasCurve ? curve : null,
+                  ),
+          ),
         if (!buying && widget.kind == 'terminal')
           ..._wikiOverview(context, data, hideStats: combined),
         if (!buying && records(data['skins']).length > 1)
-          inset(
-            _PaintStrip(records(data['skins']), (skin) {
-              setState(() {
-                selectedSkin = field(skin, 'id');
-                buying = false;
-              });
-              load(revalidate: true);
-            }),
-          ),
+          inset(_PaintStrip(records(data['skins']))),
         if (!buying && field(data, 'description').isNotEmpty)
           inset(
             Padding(
@@ -1251,7 +1274,7 @@ class _RecordDetailPageState extends State<RecordDetailPage> {
         ] else if (widget.kind == 'missions')
           ..._missionTerms(data, overview: false)
         else if (widget.kind == 'terminal')
-          ..._wikiFacts(_catalogFacts(data, weapon))
+          ..._wikiFacts(_catalogFacts(context, data, weapon))
         else if (widget.kind != 'blueprints')
           ...detailSections(data),
         if (records(data['materials']).isNotEmpty)

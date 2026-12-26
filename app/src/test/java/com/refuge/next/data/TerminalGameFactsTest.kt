@@ -6,6 +6,13 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class TerminalGameFactsTest {
+    @Test fun parallaxLegacyBatteryStatsDoNotReappearInProse() {
+        val (facts, text) = com.refuge.next.flutter.terminalIntroduction(
+            "电池尺寸：80\n射速：200 rpm –光束\n有效范围：30 米\n\n长按扳机进入光束阶段。")
+        assertEquals(3,facts.size)
+        assertEquals("长按扳机进入光束阶段。",text)
+    }
+
     @Test fun weaponDescriptionSkipsBlankSeparatorsAndPrefersStructuredRate() {
         val (facts, text) = com.refuge.next.flutter.terminalIntroduction(
             "物品类型：突击步枪\n分类：实弹\n\n弹匣容量：40\n射速：550 rpm\n有效射程：50 米\n\n附件：瞄具\n\n步枪简介\n\n第二段")

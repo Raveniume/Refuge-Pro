@@ -2,8 +2,7 @@ part of 'secondary_pages.dart';
 
 /// Flutter handles the camera and displays the depth-tested GL surface.
 class _HoloView extends StatefulWidget {
-  const _HoloView(this.id, this.paint, this.preview);
-  final String? preview;
+  const _HoloView(this.id, this.paint);
   final int id;
   final Color paint;
   @override
@@ -99,25 +98,10 @@ class _HoloViewState extends State<_HoloView> {
             child: const RefugeText('重试'),
           ),
         );
-      if (!s.hasData) {
-        return Stack(
-          alignment: Alignment.center,
-          children: [
-            if (widget.preview case final String url)
-              Padding(
-                padding: const EdgeInsets.all(20),
-                child: networkPhoto(
-                  url,
-                  fit: BoxFit.contain,
-                  cacheWidth: 1000,
-                  errorBuilder: (_, _, _) => const SizedBox.shrink(),
-                ),
-              ),
-            if (widget.preview == null)
-              const CupertinoActivityIndicator(color: CupertinoColors.white),
-          ],
+      if (!s.hasData)
+        return const Center(
+          child: CupertinoActivityIndicator(color: CupertinoColors.white),
         );
-      }
       final id = s.requireData;
       return Stack(
         fit: StackFit.expand,

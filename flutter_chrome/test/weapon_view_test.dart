@@ -41,8 +41,9 @@ void main() {
       final data = File('${root.path}/${row['image']}.webp').readAsBytesSync();
       final messenger =
           TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      var reads = 0;
       messenger.setMockMethodCallHandler(refugeApi, (call) async {
-        if (call.method == 'terminal.weaponPreview') return data;
+        if (call.method == 'terminal.detail') reads++;
         if (call.method != 'terminal.detail') return <String, dynamic>{};
         return {
           'category': 'PERSONAL',
@@ -52,6 +53,24 @@ void main() {
           'weaponView': {
             ...row,
             'image': data,
+            if (width == 320.0)
+              'modes': [
+                {
+                  'kind': 'rapid',
+                  'damage': 12,
+                  'rpm': 810,
+                  'curve': [12, 40, 10, 80],
+                  'reach': 1100,
+                  'capacity': 40,
+                },
+                {
+                  'kind': 'beam',
+                  'damage': 210,
+                  'reach': 65,
+                  'heat': 17,
+                  'threshold': 40,
+                },
+              ],
             'ports': [
               for (final port in row['ports'].entries)
                 {
@@ -67,7 +86,17 @@ void main() {
               'title': '资料',
               'rows': [
                 {'label': '厂商', 'value': 'BEHR'},
+                if (width == 320.0) ...[
+                  {'label': '射击模式', 'value': 'Rapid'},
+                  {'label': 'Battery Size', 'value': '40'},
+                ],
                 {'label': '附件', 'value': '瞄具（S2）'},
+              ],
+            },
+            {
+              'title': '游戏伤害衰减',
+              'rows': [
+                {'label': '能量衰减起点', 'value': '200 m'},
               ],
             },
             {
@@ -82,8 +111,7 @@ void main() {
           'falloff': [12, 40, 10, 80],
           'hasShopTab': true,
           'skins': [
-            for (final id in ['A', 'B'])
-              {'id': id, 'name': '外观$id', 'rendered': true},
+            for (final id in ['A', 'B']) {'id': id, 'name': '外观$id'},
           ],
         };
       });
@@ -113,6 +141,31 @@ void main() {
         t.getTopLeft(find.text('外观A')).dy,
         greaterThan(t.getTopLeft(find.text('810 RPM')).dy),
       );
+      if (width == 320.0) {
+        expect(find.text("理论 TTK"), findsOneWidget);
+        expect(find.text('Rapid'), findsNothing);
+        expect(find.text('游戏伤害衰减'), findsNothing);
+        expect(find.text('Battery Size'), findsNothing);
+        await t.tap(find.text("光束"));
+        await t.pumpAndSettle();
+        expect(find.text("210"), findsOneWidget);
+        await t.tap(find.text("理论 TTK"));
+        await t.pumpAndSettle();
+        await t.tap(find.text("200 HP"));
+        await t.pumpAndSettle();
+        expect(find.text("952 ms"), findsOneWidget);
+      }
+      final before = reads;
+      await t.ensureVisible(find.text('外观B'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('外观B'));
+      await t.pumpAndSettle();
+      expect(find.text('2 / 2'), findsOneWidget);
+      await t.binding.handlePopRoute();
+      await t.pumpAndSettle();
+      expect(reads, before);
+      expect(find.text('2 / 2'), findsNothing);
+      if (width == 320.0) expect(find.text("952 ms"), findsOneWidget);
       expect(t.takeException(), isNull);
     });
   }

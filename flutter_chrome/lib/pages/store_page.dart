@@ -198,12 +198,7 @@ Widget _photo(
               MediaQuery.devicePixelRatioOf(c))
           .ceil()
           .clamp(1, hero ? 1600 : 480);
-  final fallback = Image.asset(
-    'assets/hangar/ship_placeholder.png',
-    fit: BoxFit.cover,
-    cacheWidth: pixels,
-    excludeFromSemantics: true,
-  );
+  const fallback = PhotoLoading(pending: false);
   return ClipRSuperellipse(
     borderRadius: BorderRadius.circular(hero ? 0 : 12),
     child: SizedBox(
@@ -214,7 +209,7 @@ Widget _photo(
               url,
               fit: BoxFit.cover,
               cacheWidth: pixels,
-              placeholder: fallback,
+              placeholder: const PhotoLoading(),
               errorBuilder: (_, _, _) => fallback,
             )
           : fallback,

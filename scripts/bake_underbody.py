@@ -82,22 +82,25 @@ def surface(file):
     return packed,ix,size
 
 
-def bake(folder,targets,out):
+def bake(folder,targets,out,angle="bottom"):
     out.mkdir(exist_ok=True,parents=True)
     ctx = moderngl.create_standalone_context()
     ctx.enable(moderngl.DEPTH_TEST)
+    view={"bottom":"pos.z*2.-1.,1.-pos.x*2.,pos.y*1.98-.99",
+          "top":"pos.z*2.-1.,1.-pos.x*2.,.99-pos.y*1.98",
+          "side":"pos.z*2.-1.,1.-pos.y*2.,pos.x*1.98-.99"}[angle]
     prog=ctx.program(vertex_shader="""#version 330
 in vec3 pos, rgb;
 out vec3 color;
 out vec3 p;
 uniform vec3 span;
-void main(){p=pos*span;color=rgb;gl_Position=vec4(pos.z*2.-1.,1.-pos.x*2.,pos.y*1.98-.99,1.);}
+void main(){p=pos*span;color=rgb;gl_Position=vec4("""+view+""",1.);}
 """,fragment_shader="""#version 330
 in vec3 color,p;
 out vec4 frag;
 void main(){
     vec3 n=normalize(cross(dFdx(p),dFdy(p)));
-    float edge=abs(n.y);
+    float edge=abs(n."""+("x" if angle=="side" else "y")+""");
     frag=vec4(color*(.60+.40*sqrt(edge)),1.);
 }""")
     import gc
@@ -113,7 +116,8 @@ void main(){
                 print("skip mismatch",cls,chosen[1]);continue
         try:
             vertices,ix,span=surface(file)
-            w,h=[max(144,round(v*640/max(span[0],span[2]))) for v in (span[2],span[0])]
+            height=span[1 if angle=="side" else 0]
+            w,h=[max(144,round(v*640/max(height,span[2]))) for v in (span[2],height)]
             fb=ctx.simple_framebuffer((w*2,h*2),components=4)
             vb=ctx.buffer(vertices.tobytes());ib=ctx.buffer(ix.tobytes())
             vao=ctx.vertex_array(prog,[(vb,"3f 3f","pos","rgb")],ib)
@@ -138,5 +142,6 @@ if __name__ == "__main__":
     parser.add_argument("folder",type=Path)
     parser.add_argument("targets",type=Path)
     parser.add_argument("--out",type=Path,default=OUT)
+    parser.add_argument("--angle",choices=["bottom","top","side"],default="bottom")
     args=parser.parse_args()
-    bake(args.folder,json.loads(args.targets.read_bytes()),args.out)
+    bake(args.folder,json.loads(args.targets.read_bytes()),args.out,args.angle)

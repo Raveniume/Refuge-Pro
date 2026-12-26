@@ -21,7 +21,7 @@ internal class RefugeData(val activity: FlutterFragmentActivity, onDictionaryUpd
     val settings = PreferencesSettingsRepository(context)
     private val cache by lazy { ProductionCacheDataSource(context) }
     val translation by lazy { ProductionTranslationRepository(context, onDictionaryUpdated).also { it.checkForUpdates() } }
-    private val placeholder = R.drawable.ship_placeholder
+    private val placeholder = 0
     private val hero = R.drawable.m80_hero
     val hangar by lazy { RsiLiveHangarRepository(context, auth, ProductionHangarRepository(placeholder, hero, cache), placeholder, hero, translation) }
     val buyback by lazy { RsiLiveBuybackRepository(context, auth, ProductionBuybackRepository(hero, placeholder, cache), placeholder, translation) }

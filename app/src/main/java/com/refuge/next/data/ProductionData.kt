@@ -200,7 +200,7 @@ interface CcuRepository {
 class ProductionCcuRepository(
     private val source: ProductionCacheDataSource? = null,
     private val m80Image: Int = com.refuge.next.R.drawable.m80_hero,
-    private val fallbackImage: Int = com.refuge.next.R.drawable.ship_placeholder,
+    private val fallbackImage: Int = 0,
 ) : CcuRepository {
     override fun cachedShips(): List<CcuShip> = source?.peekCcuShips(m80Image, fallbackImage)
         ?.takeIf { it.isNotEmpty() }

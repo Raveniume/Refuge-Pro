@@ -22,6 +22,8 @@ internal fun section(title: String, rows: List<Pair<String, Any?>>) = mapOf("tit
 internal fun <T> List<T>.page(a: Args) = drop(a.int("offset").coerceAtLeast(0)).take(a.int("limit", 40).coerceIn(1, 120))
 
 private val embeddedStats = mapOf(
+    "电池尺寸" to "弹匣容量", "电池容量" to "弹匣容量", "Battery Size" to "弹匣容量",
+    "Battery Capacity" to "弹匣容量", "有效范围" to "有效射程", "开火速率" to "射速",
     "射速" to "射速", "Rate of Fire" to "射速", "Rate of fire" to "射速",
     "有效射程" to "有效射程", "Effective Range" to "有效射程", "Effective range" to "有效射程",
     "弹匣容量" to "弹匣容量", "弹夹容量" to "弹匣容量", "Magazine Size" to "弹匣容量", "Magazine Capacity" to "弹匣容量",
@@ -62,7 +64,6 @@ internal class SecondaryUiBridge(private val data: RefugeData) {
             if (route?.type() == java.net.Proxy.Type.HTTP && address != null)
                 "PROXY ${address.hostString}:${address.port}" else null
         }
-        "terminal.weaponPreview" -> withContext(Dispatchers.IO) { armory.preview(a.string("id")) }
         "terminal.warmModel" -> {
             val id = a.int("id")
             id > 0 && HoloMesh.warm(data.context, id)
@@ -197,10 +198,12 @@ internal class SecondaryUiBridge(private val data: RefugeData) {
             fun family(v: TerminalItem) = armory.family(v) ?: gunFamily(v)
             val group = family(record)
             val skins = if (group == null) emptyList() else directory.filter { family(it)==group && !it.className.orEmpty().endsWith("_test_inf_ammo") }
-                .sortedBy { it.className?.lowercase()!=group }.map { skin ->
+                .sortedBy { it.className?.lowercase()!=group }.distinctBy {
+                    armory.photo(it) ?: it.imageUrl ?: it.id
+                }.map { skin ->
                     val named = skin.localizedNames(chinese,data.translation)
                     mapOf("id" to skin.id,"name" to named.name,"selected" to (skin.id==record.id),
-                        "rendered" to (armory.family(skin)!=null),
+                        "photo" to armory.photo(skin),
                         "imageUrl" to (skin.imageUrl ?: "https://cdn2.flowcld.com/uifimages/${skin.id}.png?size=preview"))
                 }
             val plans = if (visuals != null) emptyList() else
@@ -215,7 +218,7 @@ internal class SecondaryUiBridge(private val data: RefugeData) {
             return mapOf("id" to item.id, "originalName" to source.wikiName(false), "title" to item.wikiName(chinese), "description" to prose,
                 "rating" to rating?.label(data.settings.load().english), "size" to (item.size ?: part?.number("size")?.toInt()),
                 "imageUrl" to if (record.category == TerminalCategory.VEHICLES) illustrations.hero(record) else item.imageUrl,
-                "category" to item.category.name, "images" to item.imageUrls,
+                "category" to item.category.name, "photo" to armory.photo(item), "images" to item.imageUrls,
                 "visuals" to visuals, "weaponView" to weapon,
                 "lowestPrice" to overview.firstOrNull { it.first == "游戏内最低价" || it.first == "游戏内价格" }?.second,
                 "charts" to chartData,
@@ -278,7 +281,7 @@ internal class SecondaryUiBridge(private val data: RefugeData) {
             (constraint?.rating == null || constraint.rating == ratings[item.id]) &&
             keys.all { k -> filters?.get(k).let { it == null || it == "" || facet(item,k) == it } } &&
                 (query.empty || item.localizedNames(true, data.translation).let { translated ->
-                    query.matches(listOf(item.wikiName(false), item.wikiName(true), item.name, item.className, item.manufacturer, translated.name, translated.manufacturer, ratings[item.id]?.terms, item.size?.let { "S$it" }) + item.tags + translated.tags)
+                    query.matches(listOf(item.wikiName(false), item.wikiName(true), item.name, item.className, item.filterAttributes["inventoryName"], item.manufacturer, translated.name, translated.manufacturer, ratings[item.id]?.terms, item.size?.let { "S$it" }) + item.tags + translated.tags)
                 })
         }.sortedWith(if (a["descending"] == true) compareByDescending { it.name } else compareBy { it.name })
         val visible = if (cat == TerminalCategory.PERSONAL) displayWeaponRows(matches) else matches
@@ -289,7 +292,7 @@ internal class SecondaryUiBridge(private val data: RefugeData) {
             "metrics" to if (equipment) catalog?.referenceEquipment(original)?.let { part ->
                 moduleMetrics(part,english)
             } else null,
-            "imageUrl" to if (original.category == TerminalCategory.VEHICLES) illustrations.hero(original, preview = true) else it.imageUrl, "className" to it.className, "tags" to it.tags, "value" to it.value, "usd" to it.usd) }, "total" to visible.size,
+            "gun" to armory.summary(original), "photo" to armory.photo(original), "imageUrl" to if (original.category == TerminalCategory.VEHICLES) illustrations.hero(original, preview = true) else it.imageUrl, "className" to it.className, "tags" to it.tags, "value" to it.value, "usd" to it.usd) }, "total" to visible.size,
             "version" to subset.firstOrNull()?.sourceVersion, "facets" to keys.map { key ->
                 val values = subset.mapNotNull { facet(it,key) }.filter(String::isNotBlank).distinct().sorted()
                 mapOf("id" to key, "label" to key, "values" to values.map { value ->

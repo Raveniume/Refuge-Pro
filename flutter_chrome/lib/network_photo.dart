@@ -3,7 +3,9 @@ import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:cached_network_image/cached_network_image.dart';
-import 'package:flutter/widgets.dart';
+// Mirrors the pinned Cupertino controls used by the other app pages.
+// ignore: deprecated_member_use
+import 'package:flutter/cupertino.dart';
 import 'package:http/io_client.dart';
 import 'app_api.dart';
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
@@ -25,6 +27,20 @@ ImageProvider photoProvider(String url, int? pixels, [String? owner]) =>
         maxWidth: pixels,
       ),
     );
+
+class PhotoLoading extends StatelessWidget {
+  const PhotoLoading({super.key, this.pending = true});
+  // No network transfer remains when the catalog has no artwork or the
+  // request failed. Keep the same footprint without ticking all idle rows.
+  final bool pending;
+  @override
+  Widget build(BuildContext context) => Center(
+    child: CupertinoActivityIndicator(
+      radius: 9,
+      animating: pending && !MediaQuery.disableAnimationsOf(context),
+    ),
+  );
+}
 
 Widget networkPhoto(
   String url, {
@@ -58,10 +74,13 @@ Widget networkPhoto(
     fit: fit,
     frameBuilder:
         frameBuilder ??
-        (placeholder == null
-            ? null
-            : (_, child, frame, synchronous) =>
-                  synchronous || frame != null ? child : placeholder),
+        (_, child, frame, synchronous) => synchronous || frame != null
+            ? child
+            : SizedBox(
+                width: width,
+                height: height,
+                child: placeholder ?? const PhotoLoading(),
+              ),
     errorBuilder: errorBuilder,
   );
 }

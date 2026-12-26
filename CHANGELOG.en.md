@@ -1,5 +1,12 @@
 # Changelog
 
+## 5.1.0 (2026-12-26)
+
+- 3D views now ship with top and side paint. HD textures can load on mobile data after you open a model. Flight silhouettes guide texture placement. Updated lighting, cockpit reflections and fin shadows. The 300i, 315p, 325a and 350r also include their meshes.
+- Added the Model-K2, Verdict and Hellion families to Terminal. Re-rendered weapon profiles with revised materials and normals. Tap a finish to enlarge it and swipe between photos without resetting the weapon page.
+- Falloff curves draw from left to right. Tap or drag to pick a distance. Expand Ideal TTK to change target health. Parallax has rapid and beam phases, and the K2 has automatic and heat discharge modes. Unsupported weapons omit the estimate.
+- Replaced the blue placeholder with a loading indicator. Most ship meshes still require an initial download. Bundled colors remain available if the HD request fails. Physical phone and live game checks are pending. Frequent RSI requests can still be rate limited.
+
 ## 5.0.1 (2026-12-26)
 
 - Compact mission details put legal status, sharing and repeat limits together. Reputation bounds sit side by side. Identical retry rules appear once.

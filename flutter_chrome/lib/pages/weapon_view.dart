@@ -1,26 +1,92 @@
 part of 'secondary_pages.dart';
 
-List<RecordMap> _catalogFacts(RecordMap data, RecordMap? weapon) {
+List<RecordMap> _catalogFacts(
+  BuildContext context,
+  RecordMap data,
+  RecordMap? weapon,
+) {
   final rest = _remainingFacts(data);
   if (weapon == null) return rest;
+  final english = Localizations.maybeLocaleOf(context)?.languageCode == 'en';
+  final profile = records(weapon['modes']).isNotEmpty;
   return [
     for (final g in rest)
-      {
-        ...g,
-        'rows': records(g['rows']).where((r) {
-          final label = field(r, 'label');
-          if (const {'厂商', 'Manufacturer', '游戏内最低价', '游戏内价格'}.contains(label))
-            return false;
-          if (field(weapon, 'kind').isNotEmpty &&
-              const {'类型', '武器类型', '子类别', 'Item Type'}.contains(label))
-            return false;
-          if (records(weapon['ports']).isNotEmpty &&
-              const {'附件', '可搭载附件'}.contains(label))
-            return false;
-          if (label == '分类' || label == '类别') return false;
-          return true;
-        }).toList(),
-      },
+      // Per-ammunition Wiki falloff describes the default projectile. A
+      // selected beam or alternate fire mode uses its own chart and range.
+      if (!profile || field(g, 'title') != '游戏伤害衰减')
+        {
+          ...g,
+          'rows': records(g['rows'])
+              .where((r) {
+                final label = field(r, 'label');
+                if (const {
+                  '厂商',
+                  'Manufacturer',
+                  '游戏内最低价',
+                  '游戏内价格',
+                }.contains(label))
+                  return false;
+                if (field(weapon, 'kind').isNotEmpty &&
+                    const {
+                      '类型',
+                      '武器类型',
+                      '子类别',
+                      '子类型',
+                      'Item Type',
+                    }.contains(label))
+                  return false;
+                if (records(weapon['ports']).isNotEmpty &&
+                    const {'附件', '可搭载附件'}.contains(label))
+                  return false;
+                if (profile &&
+                    const {
+                      '射速',
+                      '单发伤害',
+                      'DPS',
+                      '爆发 DPS',
+                      '射程',
+                      '弹匣容量',
+                      '有效射程',
+                      '武器类别',
+                      '射击模式',
+                      '每发弹丸',
+                      '持续 DPS',
+                      '每发伤害',
+                      '单次总伤害',
+                      '开火模式',
+                      'Battery Size',
+                      'Battery Capacity',
+                      'Magazine Capacity',
+                      'Magazine Size',
+                      'Fire Mode',
+                      'Firing Mode',
+                      'Rate of Fire',
+                      'Effective Range',
+                      '电池容量',
+                      '电池尺寸',
+                      '有效范围',
+                      '弹夹容量',
+                    }.contains(label))
+                  return false;
+                if (label == '分类' || label == '类别') return false;
+                return true;
+              })
+              .map((row) {
+                if (english || field(row, 'label') != '稀有度') return row;
+                return <String, dynamic>{
+                  ...row,
+                  'value': switch (field(row, 'value')) {
+                    'Common' => '普通',
+                    'Uncommon' => '少见',
+                    'Rare' => '稀有',
+                    'Epic' => '史诗',
+                    'Legendary' => '传奇',
+                    final v => v,
+                  },
+                };
+              })
+              .toList(),
+        },
   ];
 }
 
@@ -31,7 +97,7 @@ String _gunKind(String value) => switch (value) {
   'Shotgun' => '霰弹枪',
   'Pistol' => '手枪',
   'SMG' => '冲锋枪',
-  'LMG' => '轻机枪',
+  'LMG' || 'Light Machine Gun' => '轻机枪',
   'HMG' => '重机枪',
   'Medical Device' => '医疗设备',
   'Grenade Launcher' => '榴弹发射器',
@@ -82,6 +148,9 @@ class _CatalogHero extends StatelessWidget {
     final classification = switch (specs['武器类别'] ?? specs['分类']) {
       'Ballistic' => '实弹',
       'Energy' => '能量',
+      'Energy (Electron)' => '电子',
+      'Energy (Laser)' => '激光',
+      'Energy (Plasma)' => '等离子',
       final String s => s,
       _ => '',
     };
