@@ -1,5 +1,11 @@
 # Changelog
 
+## 5.5.0 (2026-12-27)
+
+- Vehicle details now show ballistic and energy armor thresholds. Add or swap weapons, adjust the shield face and compare damage per projectile, damage reaching the armor and the highest shield level that lets each hit pass.
+- Corrected six models and 30 gallery views for the Khartu-al, San’tok.yāi, Railen, Syulen, Meteor and Galaxy. Restored the Meteor’s stripes and the Galaxy’s dark finish. Updated top and side paint on the Sabre Firebird and Dragonfly Black and repaired the mesh download path.
+- Results estimate the intact armor deflection threshold at close range with stock shields. They exclude weak spots, internal components and sustained fire. Promotional liveries can differ. Live game shots and a physical phone remain untested. The store reconnect test timed out during RSI rate limiting.
+
 ## 5.4.0 (2026-12-27)
 
 - Unified the hangar melt label and fixed the Ships filter for Centaurus and other ships sold with a paint. Open a vehicle from the store list or tap the product to see the offer.

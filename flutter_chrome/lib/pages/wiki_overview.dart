@@ -237,6 +237,11 @@ List<Widget> _wikiOverview(
         ),
         top: 14,
       ),
+    if (data['armor'] case final RecordMap profile)
+      inset(
+        ArmorPanel(profile, key: ValueKey((data['id'], profile['version']))),
+        top: 14,
+      ),
     if (stock.isNotEmpty) ...[
       inset(const SectionLabel('原厂搭载舰船')),
       inset(_RelatedRows(rows: stock, kind: 'ships'), top: 2),

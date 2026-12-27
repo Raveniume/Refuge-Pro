@@ -32,6 +32,7 @@ part 'ship_visuals.dart';
 part 'ship_measure.dart';
 part 'holo_view.dart';
 part 'wiki_overview.dart';
+part 'armor_panel.dart';
 part 'item_acquisition.dart';
 part 'ballistics.dart';
 part 'weapon_view.dart';

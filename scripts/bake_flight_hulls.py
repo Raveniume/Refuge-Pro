@@ -319,7 +319,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("folder", type=Path)
     parser.add_argument("dest", type=Path)
-    parser.add_argument("--ids", nargs="+", type=int, default=list(HULLS))
+    parser.add_argument("--ids", nargs="+", type=int, default=[302,305])
     args = parser.parse_args()
     args.dest.mkdir(exist_ok=True, parents=True)
     for code in args.ids:

@@ -92,8 +92,9 @@ python scripts/store_frames.py compare inventory-final inventory-tuned
 
 光束只计持续直接伤害，不合并眩晕和畸变。射击参数优先取同一 DataCore 构建中的武器、弹匣、弹药和发射器记录。以 [Star Citizen Wiki](https://starcitizen.tools/Parallax_Energy_Assault_Rifle) 核对装备和配件，以 [StoppingPower](https://stoppingpower.io/w/parallax-energy-assault-rifle/) 核对视差的热量切换。游戏版本变更后重新核对这些记录和构建号。
 
-## 5.4 离线飞行模型
+## 5.5 离线飞行模型
 
-用 StarBreaker 导出 scripts/bake_flight_hulls.py 中 HULLS 对应的 8 份 GLB。参数为 --materials colors --no-interior --no-lights --lod 1。安装 numpy、moderngl、Pillow 与 meshoptimizer 0.2.30a0。运行 python scripts/bake_flight_hulls.py <GLB目录> <预检目录>。在预检目录校验后更新 app/src/main/assets/ships/flight 下同编号文件。L-21 的左炮管从同船右侧完整炮管镜像，L-22 使用本型双管。更新源文件时检查左右炮位、开合方向和几何层级是否仍与脚本一致。
-
-用 python scripts/review_ship_models.py --views flutter_chrome/assets/flight_views 导出内置总览、正视、后视、侧视、俯视。其他资源用 --fleet 和 --personal 分别检查，--out 指定当前 QA 目录。脚本使用运行时 GLSL，生成的缩略图用于筛查，最终以设备呈现为准。打包检查会验证这些视图、网格、顶点数量和索引范围。
+1. 安装 NumPy、ModernGL、Pillow、SciPy 和 meshoptimizer 0.2.30a0。用 StarBreaker 导出 302、305 的 GLB，选项为 `--materials colors --no-interior --no-lights --lod 1`。运行 `python scripts/bake_flight_hulls.py <GLB目录> <预检目录>`。默认只构建两款 Wolf。L-21 左炮管来自同船右炮管镜像。检查机炮的开合与几何层级。更新对应的 flight 文件后，`python scripts/review_ship_models.py --views flutter_chrome/assets/flight_views` 只写入这两款的五向预览。
+2. 35、174、265 用仓库中的 StarBreaker 飞行姿态。若要重新导出，先用上一步命令附加 `--ids 35 174 265` 生成几何，核对后放到 ships/flight 中作为供体。222、244、301 用 ship_models.json 指向的压缩网格。为这六款下载 ship_views.json 的 views 中 oblique、top、side、front、back 至输入目录，命名为 `<id>-<angle>.image`。流星与银河沿用安装包原有顶面和侧面。从 [Hangar Link](https://hangar.link/ships.json) 同型号默认公开版本取得 174、222、265 的 top_l 和 profile_l，在输入目录的 starjump 子目录中保存为 <id>-top.image 和 <id>-side.image。在线文件会变，先对照 RSI 标准涂装。
+3. 运行 `python scripts/bake_registered_hulls.py <输入目录> <预检目录>`。检查输出的逐向轮廓交并比和贴图。检查通过后将 flight、paint 放入 app/src/main/assets/ships 对应子目录，flight_views 放入 flutter_chrome/assets/flight_views。不要用材料名配色的中间网格覆盖发布资产。
+4. 用 `python scripts/review_ship_models.py --fleet --out <QA目录>` 对照渲染。另用 `--personal` 复核座舱与大力神。检查阴影、座舱下方、翼间遮挡、机腹和选中型号。包内检查还会核对实际视图字节和索引范围。

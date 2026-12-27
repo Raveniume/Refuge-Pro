@@ -284,7 +284,7 @@ private class Scene {
             glUniform1i(loc(listOf("plan","profile","finish")[index]),index)
         }
         check(glGetError()==GL_NO_ERROR)
-        bakeShadows(width,height,geo.baked && geo.packed)
+        bakeShadows(width,height,geo.baked && geo.packed && model.paint.isEmpty())
     }
 
     // The sun stays in hull space as the camera orbits. Only the opaque
@@ -586,6 +586,12 @@ void main() {
     col+=.29*pigment*dark*max(0.,N.z);
     col+=vec3(.044,.051,.062)*dark*(.44+.56*max(N.y,0.))*shade;
     col+=vec3(.031,.030,.028)*underside*(.6+.4*max(0.,N.z));
+    // Registered flight hulls have no underside photograph. A broad
+    // reflected key reveals geometry there without copying upper decals.
+    if (baked>.5 && layers.x>.5 && layers.z<.5) {
+        float bounce = max(0.,dot(N,normalize(vec3(.47,-.68,.56))));
+        col += underside*(.33*max(pigment,vec3(.11))+.075*vec3(.93,.97,1.))*(.4+.6*bounce)*shade;
+    }
     float polished=smoothstep(.045,.34,lum)*(1.-smoothstep(.60,.91,lum));
     col+=vec3(.79,.89,1.)*(.106*rim+.16*spec+.084*strip*(.20+gloss)*(1.-.86*underside))*(.41+.78*polished);
     // Studio bounce is neutral on enamel, cooler only at grazing angles.

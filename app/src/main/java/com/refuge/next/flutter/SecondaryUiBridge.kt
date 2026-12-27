@@ -232,6 +232,16 @@ internal class SecondaryUiBridge(private val data: RefugeData) {
                 },
                 "stockShips" to stockShipsFor(record, directory, catalog, chinese, data.translation, data.context),
                 "factoryEquipment" to equipmentRows,
+                "armor" to if (record.category != TerminalCategory.VEHICLES) null else {
+                    val live = catalog?.takeIf { it.branch == "LIVE" }
+                        ?: ErkulLoadoutRepository.shared(data.context).cachedCatalog("LIVE")
+                    val hull = live?.ships?.singleOrNull { it.optString("ref").equals(record.id, true) }
+                    val current = if (live == null || hull == null) null
+                        else armorProfile(hull, live.version, live.components.values, chinese, data.translation)
+                    current ?: StockFittings.shared(data.context).let { stock ->
+                        stock.summary(record)?.let { armorProfile(it, stock.version, stock.weapons, chinese, data.translation) }
+                    }
+                },
                 "offers" to if (visuals == null) emptyList() else data.store.awaitCachedProducts().filter {
                     it.relatedTo(record)
                 }.map { mapOf("id" to it.id, "name" to if (chinese) data.translation.translate(it.title) else it.title,

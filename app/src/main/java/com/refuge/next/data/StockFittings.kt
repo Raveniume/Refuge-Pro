@@ -37,8 +37,10 @@ internal class StockFittings(private val archive: ZipFile) {
         return JSONObject(read("v/$id")).also { require(it.optString("className") == id) }
     }
 
+    val weapons by lazy { JSONArray(read("weapons")).objects() }
+
     val catalog by lazy {
-        val parts = manifest.strings("families").flatMap { JSONArray(read(it)).objects() }
+        val parts = manifest.strings("families").flatMap { if (it == "weapons") weapons else JSONArray(read(it)).objects() }
         erkulCatalogFromParts("LIVE", version, manifest, index, parts, offline = true, bundled = true)
     }
 

@@ -101,8 +101,7 @@ internal object HoloMesh {
 
     // Inflate directly into GL-ready buffers in bounded
     // chunks. Neither CTM reconstruction nor a second copy of a capital ship is needed.
-    // Converted from StarBreaker. Position, hard normals and shaded paint are
-    // stored together so an online side view cannot overwrite these materials.
+    // Wolf assemblies and pose-matched hulls with independent gallery plates.
     internal val flightHulls = setOf(35, 174, 222, 244, 265, 301, 302, 305)
 
     private fun packed(bytes: ByteArray, painted: Boolean = false): Geometry {
@@ -213,12 +212,20 @@ internal object HoloMesh {
     }
 
     private val decodeLock = Any()
-    private const val ASSET_BASE = "https://raw.githubusercontent.com/Raveniume/Refuge-Pro/45435c1ccff405e8dcb9940d9c560fe6910fa454/app/src/main/assets/ships/"
+    private fun onboardPaint(context: Context, id: Int) = listOf("top", "side").map { angle ->
+        CompletableFuture.supplyAsync<Bitmap?>({
+            context.assets.open("ships/paint/$id-$angle.webp").use { BitmapFactory.decodeStream(it) }
+        }, paintPool)
+    }
+
+    private const val ASSET_BASE = "https://raw.githubusercontent.com/Raveniume/Refuge-Pro/3a8266d5c30dcf123a186c761767060288db5885/model_data/"
 
     private fun read(context: Context, id: Int): Model {
         if (id in flightHulls) {
             val raw = context.assets.open("ships/flight/$id.hull").use { it.readBytes() }
-            return Model(packed(raw, painted = true), emptyList())
+            // The fixed Wolf assembly has its own surface colors. The registered
+            // hulls use the exact top/profile plates used to calibrate their vertices.
+            return Model(packed(raw, painted = true), if (id == 302 || id == 305) emptyList() else onboardPaint(context, id))
         }
         textured(context,id)?.let { return it }
         val gallery = ShipGallery.read(context)
@@ -253,11 +260,7 @@ internal object HoloMesh {
         // A data-saving connection must never leave a blue/grey unpainted hull.
         // Decode the local maps on a separate queue so a stalled CDN can't block them.
         val views = listOf("top","side")
-        val sources = views.map { angle ->
-            CompletableFuture.supplyAsync<Bitmap?>({
-                context.assets.open("ships/paint/$id-$angle.webp").use { BitmapFactory.decodeStream(it) }
-            },paintPool)
-        }
+        val sources = onboardPaint(context, id)
         // Only an explicit 3D open starts the optional high resolution transfer.
         // A metered connection can still use both views; first paint never waits on it.
         fun upgrades(): List<CompletableFuture<Bitmap?>> = if (id in 7..10 || id in setOf(140,141,217,223,315,327)) emptyList() else views.map { angle ->

@@ -73,6 +73,8 @@ Refuge Pro 是一款采用 Flutter 界面、Kotlin 账户与数据服务的《St
 
 ## 本地构建
 
+**5.5.0（50）** 在载具详情查看实弹与能量装甲阈值。添加武器，拖动受击面盾量，直接比较每颗弹丸的击穿条件。六艘船恢复独立预览和按飞行姿态匹配的贴图，另有两艘修正涂装。
+
 **5.4.0（49）** 机库能筛出附带涂装的舰船，商店列表可直接打开载具资料。L-21、L-22 等八艘船使用内置模型和配套视图，机炮保持展开。改船改回连续列表，可更换兼容量子引擎。
 
 **5.3.0（48）** 武器页可选头部、躯干或四肢，切换轻中重甲，按距离查看伤害和击倒时间。改船时可比较组件差值，按分类查看挂点，选择单独或批量安装。商店自动刷新升级折扣数。
@@ -206,6 +208,8 @@ Download the latest APK from [GitHub Releases](https://github.com/Raveniume/Refu
 - [AndroidLiquidGlass](https://github.com/Kyant0/AndroidLiquidGlass): Reference for drag behavior and glass optics.
 
 ## Build from source
+
+**5.5.0 (50)** Compare shots against intact armor in vehicle details. Add weapons and move the shield slider to see when each shot gets through. Six ships now have independent previews and pose-matched paint, with two additional livery fixes.
 
 **5.3.0 (48)** Compare head, torso and limb damage across armor classes and ranges. Filter hardpoints and compare parts before fitting one or all compatible slots. The store refreshes the discounted upgrade count automatically.
 

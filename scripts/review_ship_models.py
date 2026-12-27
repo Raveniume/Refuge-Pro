@@ -114,7 +114,7 @@ def render(ctx, prog, fb, size, raw, textures, faces, belly=None, intrinsic=Fals
             view.build_mipmaps()
             view.use(2)
             uploaded.append(view)
-    prog['layers'].value = (1.,1.,1.) if textures else (0.,0.,float(bool(belly)))
+    prog['layers'].value = (1.,1.,1.) if textures else (float(not intrinsic),float(not intrinsic),float(bool(belly)))
     assert 3 <= count <= 1580000 and end < len(raw) and (len(raw) - end) % 12 == 0
     verts = np.frombuffer(raw, dtype=fields, count=count, offset=start)
     pts = verts['pos']
@@ -233,14 +233,14 @@ def main():
     results = []
     stream = packed_sources(models) if args.fleet else sources(models, args.personal)
     for key, entries, raw, textures, faces in stream:
-        if args.views and not key.startswith('flight-'):continue
+        if args.views and key not in ('flight-302', 'flight-305'):continue
         if args.ids and entries[0]["id"] not in args.ids:continue
         for i,keyName in enumerate(('plan','profile','finish')):
             prog[keyName].value=i
             tex.use(i)
         projected=[]
-        intrinsic = key.startswith('flight-')
-        prog['baked'].value = int(args.personal or intrinsic)
+        intrinsic = key in ('flight-302', 'flight-305')
+        prog['baked'].value = int(args.personal or key.startswith('flight-'))
         if not textures and not intrinsic:
             for unit,angle in enumerate(('top','side')):
                 path=ROOT/'app/src/main/assets/ships/paint'/f"{entries[0]['id']}-{angle}.webp"
@@ -253,7 +253,7 @@ def main():
                 projected.append(layer)
         prog["variant"].value = {"164": 2., "163": 1.}.get(key, 0.)
         belly = ROOT/'app/src/main/assets/ships/underside'/f"{entries[0]['id']}.webp"
-        sheet, info = render(ctx, prog, fb, size, raw, textures, faces, belly if belly.exists() and not intrinsic else None, intrinsic,
+        sheet, info = render(ctx, prog, fb, size, raw, textures, faces, belly if belly.exists() and not key.startswith('flight-') else None, intrinsic,
                              (args.views, entries[0]['id']) if args.views else None)
         for layer in projected:layer.release()
         if args.views:continue

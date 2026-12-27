@@ -120,6 +120,11 @@ def verify_ships(apk):
                 asset = f"assets/flight_views/{code}-{angle}.webp"
                 reference = ASSETS.parents[3] / "flutter_chrome" / asset
                 require(reference.is_file() and apk.read("assets/flutter_assets/"+asset) == reference.read_bytes(), asset)
+                # The six registered hulls must keep their actual gallery plates.
+                # A render of the unpainted donor is never an acceptable preview.
+                if code not in {"302", "305"} and angle in {"top", "side"}:
+                    require(reference.read_bytes() == apk.read(f"assets/ships/paint/{code}-{angle}.webp"),
+                            f"Gallery and flight paint disagree for {code} {angle}")
             name = f"flight/{code}.hull"
             needed.add(name)
             raw = gzip.decompress(apk.read("assets/ships/"+name))
