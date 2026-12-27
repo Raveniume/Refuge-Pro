@@ -22,6 +22,7 @@ dev_dependencies:
     sdk: flutter
 flutter:
   assets:
+    - assets/flight_views/
     - assets/erkul_power/
     - assets/hangar/
     - assets/inventory/

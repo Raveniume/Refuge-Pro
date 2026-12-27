@@ -356,6 +356,7 @@ internal data class ErkulSlot(
     val rootItem: JSONObject? = null,
     val rootPort: JSONObject? = null,
     val fixed: Boolean = false,
+    val swappable: Boolean = false,
 )
 
 /** Mirrors Erkul's by-location weapon aggregation using the assembled top
@@ -392,7 +393,8 @@ internal fun resolveErkulSlots(ship: JSONObject, catalog: ErkulCatalog?, overrid
             val original = node.optJSONObject("item")
             val isPilot = port.obj("control").optBoolean("pilot", pilot)
             val stock = ErkulSlot(path, port, original, original, isPilot, depth, container,
-                rootItem ?: original, rootPort ?: port, fixed = node.optString("kind") == "fixed")
+                rootItem ?: original, rootPort ?: port, fixed = node.optString("kind") == "fixed",
+                swappable = node.optString("kind") == "swappable")
             val override = overrides.optString(path)
             val replacement = catalog?.components?.get(override.lowercase())
             // Old drafts may refer to retired components or to a now locked mount.
@@ -407,7 +409,16 @@ internal fun resolveErkulSlots(ship: JSONObject, catalog: ErkulCatalog?, overrid
             val topPort = rootPort ?: port
             all += if (item === original) stock else stock.copy(item = item, rootItem = topItem)
             if (item != null) {
-                val childNodes = if (item !== original) item.objects("slots") else node.objects("children").ifEmpty { item.objects("slots") }
+                val childNodes = when {
+                    item === original -> node.objects("children").ifEmpty { item.objects("slots") }
+                    // The drive catalog carries performance only. Erkul keeps the
+                    // actual jump socket in the assembled vehicle tree.
+                    retainsJumpModule(stock, item) -> node.objects("children").filter {
+                        it.optJSONObject("item")?.optString("type") == "JumpDrive" ||
+                            it.obj("hardpoint").objects("accepts").any { kind -> kind.optString("type") == "JumpDrive" }
+                    }
+                    else -> item.objects("slots")
+                }
                 // An empty replaceable mount still has real child hardpoints.
                 val children = childNodes.ifEmpty { item.objects("ports").map { JSONObject().put("portName", it.optString("name")).put("hardpoint", it) } }
                 visit(children, item.objects("ports"), path, isPilot, depth + 1, item, topItem, topPort)
@@ -453,6 +464,11 @@ internal fun matchingSockets(slots: List<ErkulSlot>, selected: ErkulSlot, part: 
     }.takeIf { group -> group.containsAll(local) } ?: local
 }
 
+private fun retainsJumpModule(slot: ErkulSlot, part: JSONObject): Boolean =
+    slot.original?.optString("type") == "QuantumDrive" && part.optString("type") == "QuantumDrive" &&
+        slot.original.number("size") == part.number("size") &&
+        part.objects("slots").isEmpty() && part.objects("ports").isEmpty()
+
 /** Validate all sockets before changing any of them. A rack is written in one draft save. */
 internal fun changeLoadoutAssembly(
     draft: JSONObject, targets: List<ErkulSlot>, operation: String, part: JSONObject?,
@@ -465,8 +481,10 @@ internal fun changeLoadoutAssembly(
         else -> error("未知的配装操作")
     }
     val next = JSONObject(draft.toString())
+    val preserveModules = if (operation == "equip" && part != null)
+        targets.filter { retainsJumpModule(it, part) }.mapTo(hashSetOf()) { it.path } else emptySet()
     val paths = targets.map { it.path }
-    fun retired(key: String) = paths.any { key == it || key.startsWith("$it/") }
+    fun retired(key: String) = paths.any { key == it || it !in preserveModules && key.startsWith("$it/") }
     val disabled = next.strings("disabled").filterNot(::retired)
     if (disabled.isEmpty()) next.remove("disabled") else next.put("disabled", org.json.JSONArray(disabled))
     val allocations = next.obj("allocationsByMode")
@@ -486,7 +504,10 @@ internal fun changeLoadoutAssembly(
 
 internal fun erkulSlotCanEdit(slot: ErkulSlot): Boolean {
     val flags = slot.port.obj("flags")
-    return !slot.fixed && flags.optBoolean("editable") && !flags.optBoolean("uneditable")
+    if (slot.fixed || flags.optBoolean("uneditable")) return false
+    if (flags.has("editable")) return flags.optBoolean("editable")
+    // Child sockets often carry a kind and an accepts list instead of flags.
+    return slot.swappable && slot.port.objects("accepts").isNotEmpty()
 }
 
 internal fun erkulSlotCanRemove(slot: ErkulSlot) =
@@ -501,6 +522,14 @@ internal fun erkulSlotAccepts(slot: ErkulSlot, item: JSONObject): Boolean {
     if (size < min || size > max) return false
     val accepted = port.objects("accepts")
     val itemType = item.optString("type")
+    // A generic 0..9 jump socket still belongs to a specific drive size.
+    if (itemType == "JumpDrive" && slot.container?.optString("type") == "QuantumDrive" &&
+        slot.container.number("size")?.let { it != size } == true) return false
+    // LIVE describes the socket as QDrive but omits subType on the
+    // QuantumDrive record. Only infer it for an actual drive with parameters.
+    val subType = item.optString("subType").ifBlank {
+        if (itemType == "QuantumDrive" && item.optJSONObject("qdrive") != null) "QDrive" else ""
+    }
     val acceptedByPort = if (accepted.isEmpty()) {
         // A few live Erkul hardpoints (including CF-337 entries) omit the
         // expanded accepts array and only carry the original component type.
@@ -509,7 +538,7 @@ internal fun erkulSlotAccepts(slot: ErkulSlot, item: JSONObject): Boolean {
         slot.original?.optString("type").orEmpty().equals(itemType, true)
     } else {
         accepted.any { it.optString("type").equals(itemType, true) &&
-            (it.strings("subTypes").isEmpty() || it.strings("subTypes").any { sub -> sub.equals(item.optString("subType"), true) }) }
+            (it.strings("subTypes").isEmpty() || it.strings("subTypes").any { sub -> sub.equals(subType, true) }) }
     }
     if (!acceptedByPort) return false
     fun normalize(tags: List<String>) = tags.map { it.removePrefix("$").lowercase() }.toSet()

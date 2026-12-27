@@ -270,7 +270,6 @@ const englishInterface = <String, String>{
   "升级价": "Upgrade price",
   "单件可融": "Melt value per pledge",
   "可融价": "Melt value",
-  "整包可融": "Package melt value",
   "融船": "Melt eligibility",
   "不可融": "Not meltable",
   "起点认购可融价": "Starting pledge melt value",
@@ -706,7 +705,7 @@ const englishInterface = <String, String>{
   "遥测数据不加密，请使用可信的局域网。":
       "Telemetry is unencrypted. Use a trusted private network.",
   "打开游戏设置里的「通信」": "Open the Comms tab in game settings",
-  "开启 Game Telemetry，在 Local Services Access 中允许局域网连接。":
+  "开启 Game Telemetry，在 Local Services Access 中选择 External。":
       "Enable Game Telemetry and allow LAN access in Local Services Access.",
   "输入电脑地址和游戏口令": "Enter the IPv4 address of your PC",
   "在电脑上运行 ipconfig 查找 IPv4 地址。口令填游戏里的 Game Telemetry Passphrase。":

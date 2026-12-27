@@ -30,7 +30,8 @@ internal class StoreUiBridge(private val data: RefugeData) {
     }
     private fun account() = data.auth.catalogCartAccount() ?: error("请在我的页面登录 RSI")
     private fun product(id: String) = data.store.cachedProducts().firstOrNull { it.id == id } ?: error("商品目录已更新，请重新选择商品")
-    private fun productRow(p: StoreProduct, ships: ShipReferenceIndex? = null, localized: Boolean = preferTranslated()) = mapOf(
+    private fun productRow(p: StoreProduct, ships: ShipReferenceIndex? = null, localized: Boolean = preferTranslated(), vehicleIds: Map<String, String> = emptyMap()) = mapOf(
+        "vehicleId" to p.vehicleShortcut(vehicleIds),
         "id" to p.id, "title" to if (localized) data.translation.translate(p.title) else p.title, "alias" to data.translation.translate(p.title), "name" to p.title,
         "category" to p.category.label, "translatedMetadata" to data.translation.translate(p.metadata), "originalMetadata" to p.metadata, "metadata" to if (localized) data.translation.translate(p.metadata) else p.metadata,
         "manufacturer" to ships?.manufacturer(p)?.let { if (localized) data.translation.translate(it) else it },
@@ -149,7 +150,8 @@ internal class StoreUiBridge(private val data: RefugeData) {
             val localized = preferTranslated()
             val audience = data.store.catalogAudience()
             val visible = if (audience == "public") data.store.cachedProducts() else products
-            mapOf("products" to visible.map { productRow(it, ships, localized) },
+            val vehicleIds = if (visible.isEmpty()) emptyMap() else storeVehicleIndex(data.terminal.awaitCachedItems())
+            mapOf("products" to visible.map { productRow(it, ships, localized, vehicleIds) },
                 "audience" to audience, "online" to online, "categories" to StoreCategory.entries.map { it.label })
         }
         "store.productPrice" -> accountScopedRead {

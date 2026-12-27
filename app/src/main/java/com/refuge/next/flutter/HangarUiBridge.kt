@@ -40,7 +40,7 @@ internal class HangarUiBridge(private val data: RefugeData) {
                 }, "heroes" to heroes.map { mapOf("id" to it.sourceItemId, "name" to translate(it.name),
                     "heroKey" to "${it.sourceItemId}:${it.name}:${it.entryIndex}",
                     "package" to translate(it.packageName), "price" to it.pledgeValue, "current" to it.currentValue,
-                    "priceLabel" to if (it.standalone) "可融" else "整包可融",
+                    "priceLabel" to "可融",
                     "insurance" to it.insurance, "image" to it.imageUrl) })
             }
             "hangar.detail" -> {
@@ -203,7 +203,9 @@ internal class HangarUiBridge(private val data: RefugeData) {
         val raw = sourceName(item.title, item.originalName)
         val illustratedTitles = item.includedEntries.mapTo(hashSetOf()) { it.title }
         return mapOf("id" to item.id, "name" to translate(raw), "original" to raw, "alias" to data.translation.translate(raw), "date" to item.date,
-            "type" to item.typeLabel, "price" to item.price, "current" to item.currentValue, "savings" to item.savings,
+            "type" to item.typeLabel, "price" to item.price,
+            "hasShip" to isHeroShipCandidate(item),
+            "shipNames" to item.ownedShips().flatMap { listOf(it.name, data.translation.translate(it.name)) }.distinct(), "current" to item.currentValue, "savings" to item.savings,
             "insurance" to item.insurance, "status" to item.status, "gift" to item.isGiftable, "reclaim" to item.isReclaimable,
             "upgrade" to item.isUpgrade, "canApply" to item.canUpgrade, "page" to item.page, "image" to item.displayImageUrl,
             "from" to item.upgradeFrom?.let(translate), "to" to item.upgradeTo?.let(translate),

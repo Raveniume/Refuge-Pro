@@ -703,9 +703,6 @@ class _SettingsPageState extends State<SettingsPage> {
             children: [
               DataRowItem(
                 '网络诊断',
-                leading: const Icon(
-                  CupertinoIcons.antenna_radiowaves_left_right,
-                ),
                 onTap: () => openPage(context, const NetworkDiagnosticsPage()),
               ),
               DataRowItem(

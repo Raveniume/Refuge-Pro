@@ -112,7 +112,12 @@ internal class ShipGallery(private val catalog: JSONObject, private val art: JSO
             it.optString("manufacturer").equals(item.manufacturer, true) ||
                 it.optString("manufacturerCode").equals(item.className?.substringBefore('_'),true)
         }
-        val views = angles.mapNotNull { angle ->
+        val modelId = (models.singleOrNull { it.optInt("id") == ship?.optInt("id") }
+            ?: models.singleOrNull { base(it.optString("name")) == model })?.optInt("id")
+        val views = if (modelId in HoloMesh.flightHulls) angles.filterNot { it == "iso" }.map { angle ->
+            val render = "assets/flight_views/$modelId-$angle.webp"
+            mapOf("angle" to angle, "url" to render, "preview" to render)
+        } else angles.mapNotNull { angle ->
             val link = asset(ship?.optJSONObject("views")?.opt(angle)) ?: return@mapNotNull null
             val preview = asset(ship?.optJSONObject("previews")?.opt(angle)) ?: return@mapNotNull null
             mapOf("angle" to angle,"url" to link,"preview" to preview,
@@ -142,8 +147,7 @@ internal class ShipGallery(private val catalog: JSONObject, private val art: JSO
         } else related
         return mapOf(
             "manufacturer" to item.className?.substringBefore('_'),
-            "modelId" to (models.singleOrNull { it.optInt("id") == ship?.optInt("id") }
-                ?: models.singleOrNull { base(it.optString("name")) == model })?.optInt("id"),
+            "modelId" to modelId,
             "measuredHull" to (measured != null && model.startsWith("apollo")),
             "views" to views, "related" to unique.distinct(), "dimensions" to dims.takeIf { v -> v.all { it != null } },
             "mass" to (measurement("整舰质量") ?: measurement("质量") ?: ship.metric("mass")),

@@ -685,98 +685,145 @@ class _ProductRow extends StatelessWidget {
     final offerColor = prism.Theme.of(c).brightness == Brightness.dark
         ? const Color(0xffffb563)
         : const Color(0xffa34c0e);
-    return MergeSemantics(
-      child: Semantics(
-        button: true,
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: onOpen,
-          child: _groupRow(
-            c,
-            index: index,
-            count: count,
-            separatorInset: 118,
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _StoreArtwork(
-                  product: product,
-                  compact: true,
-                  child: _photo(c, product['image'], 92, 92),
-                ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: ConstrainedBox(
-                    constraints: BoxConstraints(minHeight: 92),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Wrap(
-                              spacing: 6,
-                              runSpacing: 4,
-                              crossAxisAlignment: WrapCrossAlignment.center,
-                              children: [
-                                RefugeText(
-                                  product['title'],
-                                  style: TextStyle(
-                                    fontSize: 15,
-                                    height: 20 / 15,
-                                    fontWeight: FontWeight.w600,
-                                    color: cs.onSurface,
+    final vehicleId = product['vehicleId'];
+    final row = Semantics(
+      container: true,
+      button: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onOpen,
+        child: _groupRow(
+          c,
+          index: index,
+          count: count,
+          separatorInset: 118,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _StoreArtwork(
+                product: product,
+                compact: true,
+                child: _photo(c, product['image'], 92, 92),
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(minHeight: 92),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Wrap(
+                            spacing: 6,
+                            runSpacing: 4,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              RefugeText(
+                                product['title'],
+                                style: TextStyle(
+                                  fontSize: 15,
+                                  height: 20 / 15,
+                                  fontWeight: FontWeight.w600,
+                                  color: cs.onSurface,
+                                ),
+                              ),
+                              if (discounted)
+                                DecoratedBox(
+                                  decoration: BoxDecoration(
+                                    color: offerColor.withValues(alpha: .13),
+                                    borderRadius: BorderRadius.circular(7),
+                                  ),
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 7,
+                                      vertical: 2,
+                                    ),
+                                    child: RefugeText(
+                                      '战争债券',
+                                      style: TextStyle(
+                                        color: offerColor,
+                                        fontSize: 12,
+                                        height: 17 / 12,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
                                   ),
                                 ),
-                                if (discounted)
-                                  DecoratedBox(
-                                    decoration: BoxDecoration(
-                                      color: offerColor.withValues(alpha: .13),
-                                      borderRadius: BorderRadius.circular(7),
-                                    ),
-                                    child: Padding(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 7,
-                                        vertical: 2,
-                                      ),
-                                      child: RefugeText(
-                                        '战争债券',
-                                        style: TextStyle(
-                                          color: offerColor,
-                                          fontSize: 12,
-                                          height: 17 / 12,
-                                          fontWeight: FontWeight.w600,
-                                        ),
-                                      ),
+                            ],
+                          ),
+                          if (metadata.isNotEmpty &&
+                              product['originalMetadata'] != 'Paints' &&
+                              metadata != product['title'])
+                            Padding(
+                              padding: const EdgeInsets.only(top: 4),
+                              child: RefugeText(
+                                metadata,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  height: 17 / 12,
+                                  fontWeight: FontWeight.w600,
+                                  color: cs.onSurfaceVariant,
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 6),
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.center,
+                        children: [
+                          if (vehicleId is String && vehicleId.isNotEmpty)
+                            Expanded(
+                              child: Align(
+                                alignment: AlignmentDirectional.centerStart,
+                                child: CupertinoButton(
+                                  padding: EdgeInsets.zero,
+                                  onPressed: () => _open<void>(
+                                    c,
+                                    RecordDetailPage(
+                                      kind: 'terminal',
+                                      id: vehicleId,
+                                      title: product['title'],
+                                      seed: const {'category': 'VEHICLES'},
                                     ),
                                   ),
-                              ],
-                            ),
-                            if (metadata.isNotEmpty &&
-                                product['originalMetadata'] != 'Paints' &&
-                                metadata != product['title'])
-                              Padding(
-                                padding: const EdgeInsets.only(top: 4),
-                                child: RefugeText(
-                                  metadata,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    height: 17 / 12,
-                                    fontWeight: FontWeight.w600,
-                                    color: cs.onSurfaceVariant,
+                                  child: FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Icon(
+                                          CupertinoIcons.cube,
+                                          size: 15,
+                                          color: cs.primary,
+                                        ),
+                                        const SizedBox(width: 5),
+                                        RefugeText(
+                                          '载具资料',
+                                          style: TextStyle(
+                                            fontSize: 13,
+                                            fontWeight: FontWeight.w600,
+                                            color: cs.primary,
+                                          ),
+                                        ),
+                                        Icon(
+                                          CupertinoIcons.chevron_right,
+                                          size: 12,
+                                          color: cs.primary,
+                                        ),
+                                      ],
+                                    ),
                                   ),
                                 ),
                               ),
-                          ],
-                        ),
-                        const SizedBox(height: 6),
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.end,
-                          children: [
+                            )
+                          else
                             Expanded(
                               child: RefugeText(
                                 product['category'] ?? '',
@@ -788,26 +835,30 @@ class _ProductRow extends StatelessWidget {
                                 ),
                               ),
                             ),
-                            RefugeText(
-                              storeMoney(product['price']),
-                              style: TextStyle(
-                                fontSize: 15,
-                                height: 19 / 15,
-                                fontWeight: FontWeight.w700,
-                                color: discounted ? offerColor : cs.primary,
-                              ),
+                          RefugeText(
+                            storeMoney(product['price']),
+                            style: TextStyle(
+                              fontSize: 15,
+                              height: 19 / 15,
+                              fontWeight: FontWeight.w700,
+                              color: discounted ? offerColor : cs.primary,
                             ),
-                          ],
-                        ),
-                      ],
-                    ),
+                          ),
+                        ],
+                      ),
+                    ],
                   ),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),
     );
+    // Keep single-action offers one screen reader stop, but do not
+    // swallow the separate vehicle button's tap on linked listings.
+    return vehicleId is String && vehicleId.isNotEmpty
+        ? row
+        : MergeSemantics(child: row);
   }
 }

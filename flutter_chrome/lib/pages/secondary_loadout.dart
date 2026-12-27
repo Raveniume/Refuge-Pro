@@ -1,5 +1,4 @@
 import '../catalog_query.dart';
-import '../category_strip.dart';
 import '../refuge_preferences.dart';
 import '../interface_language.dart';
 // The Android module uses the Cupertino widgets shipped by the pinned SDK.
@@ -57,7 +56,6 @@ class _LoadoutPageState extends State<LoadoutPage> {
   late String? ship = widget.initialShip;
   int slot = 0, generation = 0;
   String partQuery = '';
-  String filterGroup = '';
   bool performance = false;
   bool busy = false, mutating = false;
   RecordMap data = {};
@@ -115,7 +113,6 @@ class _LoadoutPageState extends State<LoadoutPage> {
       if (mounted && serial == generation)
         setState(() {
           branch = requested;
-          if (nextShip != null || switching) filterGroup = "";
           data = result;
           if (nextSlot != null) slot = nextSlot;
           ship = field(data, 'ship').isNotEmpty ? field(data, 'ship') : ship;
@@ -302,14 +299,6 @@ class _LoadoutPageState extends State<LoadoutPage> {
       final mount = path.split('/').first;
       ((groups[group] ??= {})[mount] ??= []).add(part);
     }
-    final filters = <String, String>{
-      '': '全部',
-      for (final key in _groups.keys)
-        if (groups.containsKey(key)) key: _groups[key]!.$1,
-    };
-    final activeGroup = query.isEmpty && filters.containsKey(filterGroup)
-        ? filterGroup
-        : '';
     final cs = prism.Theme.of(context).colorScheme;
     Widget summary(String name, String value) => Expanded(
       child: Column(
@@ -397,10 +386,10 @@ class _LoadoutPageState extends State<LoadoutPage> {
             onTap: enabled && ships.isNotEmpty ? pickShip : null,
           ),
         ),
-        if (busy || mutating || error != null)
+        if (busy || error != null)
           inset(
             RequestStatus(
-              busy: busy || mutating,
+              busy: busy,
               error: error,
               onRetry: () => load(refresh: true, source: retrySource),
             ),
@@ -500,32 +489,21 @@ class _LoadoutPageState extends State<LoadoutPage> {
                   ],
                 ),
               ),
-            if (filters.length > 3 && query.isEmpty)
-              inset(
-                RefugeCategoryStrip(
-                  items: filters.values.toList(),
-                  selected: filters[activeGroup]!,
-                  onSelect: (name) => setState(() {
-                    filterGroup = filters.keys.firstWhere(
-                      (key) => filters[key] == name,
-                    );
-                    collapsed.remove(filterGroup);
-                  }),
-                ),
-              ),
             inset(
-              CupertinoSearchTextField(
-                placeholder: interfaceLabel(context, '搜索组件或挂点'),
-                onChanged: (text) => setState(() => partQuery = text),
+              Semantics(
+                label: interfaceLabel(context, '搜索组件或挂点'),
+                child: CupertinoSearchTextField(
+                  placeholder: interfaceLabel(context, '搜索组件或挂点'),
+                  onChanged: (text) => setState(() => partQuery = text),
+                ),
               ),
             ),
             if (groups.isEmpty && partQuery.isNotEmpty)
               inset(const DataRowItem('没有匹配的组件')),
-            for (final group in {..._groups.keys, ...groups.keys}.where(
-              (key) =>
-                  groups.containsKey(key) &&
-                  (activeGroup.isEmpty || key == activeGroup),
-            )) ...[
+            for (final group in {
+              ..._groups.keys,
+              ...groups.keys,
+            }.where(groups.containsKey)) ...[
               inset(
                 Semantics(
                   expanded: query.isNotEmpty || !collapsed.contains(group),
@@ -765,7 +743,6 @@ class _LoadoutPageState extends State<LoadoutPage> {
         if (count == 1 && label.isNotEmpty) interfaceLabel(context, label),
         if (field(p, 'location').isNotEmpty && field(p, 'location') != label)
           interfaceLabel(context, field(p, 'location')),
-        if (p['changed'] == true) interfaceLabel(context, '已更换'),
         if (p['enabled'] == false) interfaceLabel(context, '已断电'),
       ].join('  ');
       final metrics = mixed ? <RecordMap>[] : records(p['metrics']);
@@ -776,7 +753,11 @@ class _LoadoutPageState extends State<LoadoutPage> {
           : Text(
               'S$size',
               style: TextStyle(
-                color: editable ? colors.primary : colors.onSurfaceVariant,
+                color: p['changed'] == true
+                    ? CupertinoColors.systemGreen.resolveFrom(context)
+                    : editable
+                    ? colors.primary
+                    : colors.onSurfaceVariant,
                 fontWeight: FontWeight.w700,
                 fontSize: 14,
               ),
@@ -811,14 +792,41 @@ class _LoadoutPageState extends State<LoadoutPage> {
                       height: 36,
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
-                        color: editable
+                        color: p['changed'] == true
+                            ? CupertinoColors.systemGreen
+                                  .resolveFrom(context)
+                                  .withValues(alpha: .14)
+                            : editable
                             ? colors.primary.withValues(alpha: .12)
                             : colors.surfaceContainerHigh,
                         borderRadius: BorderRadius.circular(11),
                       ),
-                      child: icon == null
-                          ? null
-                          : FittedBox(fit: BoxFit.scaleDown, child: icon),
+                      child: Stack(
+                        clipBehavior: Clip.none,
+                        alignment: Alignment.center,
+                        children: [
+                          if (icon != null)
+                            Center(
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: icon,
+                              ),
+                            ),
+                          if (p['changed'] == true)
+                            Positioned(
+                              right: -4,
+                              bottom: -4,
+                              child: Icon(
+                                CupertinoIcons.check_mark_circled_solid,
+                                size: 14,
+                                semanticLabel: interfaceLabel(context, '已更换'),
+                                color: CupertinoColors.systemGreen.resolveFrom(
+                                  context,
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
                     ),
                     subtitle: rating.isEmpty ? subtitle : null,
                     caption: rating.isEmpty

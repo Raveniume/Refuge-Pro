@@ -60,6 +60,15 @@ void main(){
      lit+=vec3(.74,.79,.86)*(.9*studio+.13*max(0.,n.y));
    }
  }
+ // Narrow overhead strip plus cool edge and a weaker warm bounce. Keep
+ // matte furniture diffuse and metal edges bright without lifting the blacks.
+ float polish=smoothstep(.1,.76,spec)*(1.-roughness*.66);
+ float key=exp(-pow(abs(r.y-.39)/(.055+.085*roughness),2.));
+ float lower=exp(-pow(abs(r.y+.54)/(.06+.11*roughness),2.));
+ lit*=.82+.23*max(n.y,0.);
+ lit+=vec3(.74,.87,1.)*(.055+.32*polish)*key;
+ lit+=vec3(1.,.86,.7)*(.018+.13*polish)*lower;
+ lit+=vec3(.42,.64,.92)*pow(max(0.,n.y),4.)*.28;
  vec3 rgb=pow(lit,vec3(.46));
  float y=dot(rgb,vec3(.2126,.7152,.0722));
  rgba=vec4(mix(vec3(y),rgb,1.16),1.);
@@ -88,7 +97,14 @@ void main(){
    occ+=smoothstep(.002,.026,delta)*(1.-smoothstep(.16,.39,delta));
  }
  vec3 rgb=sampleColor.rgb/sampleColor.a;
- rgb=rgb*(1.-.028*occ);
+ rgb*=1.-.030*occ;
+ vec3 adjacent=vec3(0.);
+ for(int k=0;k<4;k++){
+   vec2 p=vec2(cos(float(k)*1.5707963),sin(float(k)*1.5707963));
+   vec4 side=texture(frame,uv+p*texel*2.);
+   adjacent+=side.a>.98?side.rgb:rgb;
+ }
+ rgb+=clamp((rgb-adjacent*.25)*.38,vec3(-.07),vec3(.07));
  color=vec4(clamp((rgb-.29)*1.10+.29,0.,1.),sampleColor.a);
 }""")
 finish['frame']=0
@@ -216,7 +232,7 @@ def render(src,variantColors):
         world=np.concatenate([v for v,*rest in chunks])
         lo=world.min(0);hi=world.max(0);span=hi-lo;center=(lo+hi)*.5
         measured=np.ptp(world @ np.linalg.inv(view.T),axis=0)
-    width=1440;height=round(width*span[1]/span[0])
+    width=1640;height=round(width*span[1]/span[0])
     if height<40 or height>2180:raise ValueError('invalid bounds')
     textures={};draws=[]
     def tex(spec,unit):
@@ -269,7 +285,7 @@ def render(src,variantColors):
         plane.use(0);depth.use(1)
         quad.render(mode=gl.TRIANGLES,vertices=3)
         pic=Image.frombytes('RGBA',(width,height),out.read(components=4),'raw','RGBA',0,-1)
-        pic.save(dest/(name+'.webp'),quality=88,method=4)
+        pic.save(dest/(name+'.webp'),quality=87,method=5)
         inventory[name]={'ratio':width/height,'ports':ports,'span':measured.round(4).tolist()}
     for vao,vb,eb,*rest in draws:vao.release();vb.release();eb.release()
     for tex in textures.values():tex.release()

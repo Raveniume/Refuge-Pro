@@ -9,7 +9,7 @@ import 'package:refuge_chrome/pages/store_controller.dart';
 void main() {
   test('melt value, eligibility, exchange and buyback remain distinct', () {
     expect(englishLabel('可融'), 'Melt value');
-    expect(englishLabel('整包可融'), 'Package melt value');
+    expect(englishLabel('可融'), 'Melt value');
     expect(englishLabel('单件可融'), 'Melt value per pledge');
     expect(englishLabel('回收'), 'Exchange');
     expect(englishLabel('回购价'), 'Buyback price');

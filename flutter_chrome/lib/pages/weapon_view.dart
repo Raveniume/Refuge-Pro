@@ -183,15 +183,26 @@ class _CatalogHero extends StatelessWidget {
                 const SizedBox(width: 8),
                 ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 106),
-                  child: Text(
-                    detail,
-                    textAlign: TextAlign.end,
-                    style: TextStyle(
-                      color: cs.onSurfaceVariant,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
+                  child:
+                      !vehicle &&
+                          {
+                            '实弹',
+                            '能量',
+                            '畸变',
+                            'Ballistic',
+                            'Energy',
+                            'Distortion',
+                          }.contains(detail)
+                      ? EquipmentMark(detail)
+                      : Text(
+                          detail,
+                          textAlign: TextAlign.end,
+                          style: TextStyle(
+                            color: cs.onSurfaceVariant,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
                 ),
               ],
             ],
@@ -482,7 +493,7 @@ class _MountLines extends CustomPainter {
   TextPainter text(
     String s,
     Color color, {
-    double font = 11,
+    double font = 11.5,
     bool emphasized = false,
   }) => TextPainter(
     text: TextSpan(
@@ -491,6 +502,7 @@ class _MountLines extends CustomPainter {
         fontSize: font,
         color: color,
         fontFamily: 'PingFang SC',
+        fontFeatures: const [FontFeature.tabularFigures()],
         fontWeight: emphasized ? FontWeight.w600 : FontWeight.w500,
       ),
     ),
@@ -503,37 +515,53 @@ class _MountLines extends CustomPainter {
       ..color = ink.withValues(alpha: .52)
       ..strokeWidth = .85;
     final hair = Paint()
-      ..color = accent.withValues(alpha: .85)
+      ..color = accent.withValues(alpha: .68)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1
       ..strokeJoin = StrokeJoin.round;
     for (final entry in slots.entries) {
       final slot = entry.key, row = entry.value;
       final below = slot == 'underbarrel_attach';
-      final label = text(
-        '${names[slot]}  S${row["size"]}',
+      final label = text(names[slot]!, ink, font: 11.5, emphasized: true);
+      final size = text(
+        'S${row["size"]}',
         accent,
         font: 11.5,
         emphasized: true,
       );
+      final pillWidth = size.width + 10;
+      final total = label.width + 5 + pillWidth;
       final targetX = slot == 'optics_attach'
           ? s.width * .49
           : below
           ? s.width * .22
           : s.width * .145;
       final targetY = below ? s.height - 40 : 21.0;
-      final origin = Offset(targetX, targetY);
-      label.paint(c, origin - Offset(label.width / 2, label.height / 2));
+      final tx = targetX
+          .clamp(6 + total / 2, s.width - 6 - total / 2)
+          .toDouble();
+      final left = tx - total / 2;
+      label.paint(c, Offset(left, targetY - label.height / 2));
+      final badge = RRect.fromRectAndRadius(
+        Rect.fromCenter(
+          center: Offset(tx + total / 2 - pillWidth / 2, targetY),
+          width: pillWidth,
+          height: size.height + 4,
+        ),
+        const Radius.circular(5),
+      );
+      c.drawRRect(badge, Paint()..color = accent.withValues(alpha: .14));
+      size.paint(c, Offset(left + label.width + 10, targetY - size.height / 2));
       if (row['x'] is! num || row['y'] is! num) continue;
       final hit = Offset(
         box.left + box.width * (row['x'] as num),
         box.top + box.height * (row['y'] as num),
       );
       final y = targetY + (below ? -1 : 1) * (label.height / 2 + 3);
-      final elbow = Offset(targetX, y + (below ? -4 : 4));
+      final elbow = Offset(tx, y + (below ? -4 : 4));
       c.drawPath(
         Path()
-          ..moveTo(targetX, y)
+          ..moveTo(tx, y)
           ..lineTo(elbow.dx, elbow.dy)
           ..lineTo(hit.dx, elbow.dy + (hit.dy - elbow.dy) * .48)
           ..lineTo(hit.dx, hit.dy),

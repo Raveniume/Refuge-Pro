@@ -8,6 +8,14 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
 class WikiDirectoryTest {
+    @Test fun centaurusWithPaintIsSearchableAndHasAUniqueVehicleLink() {
+        val cn = LegacyNameTranslator(emptyMap()).translate("Standalone Ships - Constellation Mk V Centaurus plus Magnitude Paint")
+        assertTrue(cn.contains("半人马座"))
+        val ship = vehicle("centaurus","Constellation Mk V Centaurus","RSI_Constellation_Mk5_Centaurus")
+        val link = storeVehicleIndex(listOf(ship,ship.copy(id="show",className=ship.className+"_Display")))
+        assertEquals("centaurus",link[shipAlias(ship.name)])
+    }
+
     private fun vehicle(id:String, name:String, cls:String) =
         TerminalItem(id,name,"Aegis",TerminalCategory.VEHICLES,emptyList(),"—","—","",className=cls)
 

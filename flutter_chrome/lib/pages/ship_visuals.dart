@@ -614,7 +614,9 @@ class _PhotoCanvasState extends State<_PhotoCanvas> {
       child: InteractiveViewer(
         transformationController: transform,
         maxScale: 12,
-        child: FutureBuilder<File>(
+        child: field(widget.row, 'url').startsWith('assets/flight_views/')
+            ? preview
+            : FutureBuilder<File>(
           future: file,
           builder: (c, snap) {
             if (snap.hasError) return failed();

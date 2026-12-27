@@ -1,5 +1,13 @@
 # Changelog
 
+## 5.4.0 (2026-12-27)
+
+- Unified the hangar melt label and fixed the Ships filter for Centaurus and other ships sold with a paint. Open a vehicle from the store list or tap the product to see the offer.
+- Deployed the L-21 and L-22 guns and revised the Khartu-al, San’tok.yāi, Railen, Syulen, Meteor and Galaxy hulls. All eight have onboard flight models with five matching views each. Improved side and underside occlusion on the rest of the fleet.
+- Restored continuous loadout scrolling and compatible quantum drive choices. Same-size drive changes retain the jump module. Power adjustments keep the instruments in place. Weapon types and missile tracking use compact badges. Simplified route preferences.
+- Re-rendered weapon previews and refined attachment callouts. Added collapsible game link instructions and compact flight readings. Aligned the diagnostics row with the other settings.
+- Tested on the shared Android emulator. RSI rate limiting interrupted one reconnect test. The final run passed. Game telemetry used a local fixture without a running game client. The public signed build has not been installed on the user's phone.
+
 ## 5.3.0 (2026-12-27)
 
 - The weapon chart uses the shared glass slider. Compare head, torso and limb damage by range. Armor changes the curves, damage per shot, DPS and ideal TTK. Switch between the falloff window and full range.

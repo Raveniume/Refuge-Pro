@@ -329,6 +329,7 @@ class _ProductPageState extends State<_ProductPage> {
                           kind: 'terminal',
                           id: ship['id'],
                           title: ship['name'],
+                          seed: const {'category': 'VEHICLES'},
                         ),
                       ),
                       child: Row(

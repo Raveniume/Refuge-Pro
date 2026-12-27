@@ -71,7 +71,7 @@ internal class ErkulUiBridge(private val data: RefugeData) {
                     (selection(it) - "subtitle") + mapOf(
                         "compatible" to matchingSockets(slots,target,it).size,
                         "component" to true, "type" to it.optString("type"), "size" to it.number("size")?.toInt(),
-                        "rating" to rating?.label(settings.english), "ratingTerms" to rating?.terms,
+                        "rating" to (rating?.label(settings.english) ?: armamentMark(it, settings.english)), "ratingTerms" to rating?.terms,
                         "metrics" to moduleMetrics(it, settings.english))
                 })
             }
@@ -182,7 +182,7 @@ internal class ErkulUiBridge(private val data: RefugeData) {
                         "changed" to assembly.any { overrides.has(it.path) }, "depth" to s.depth,
                         "metrics" to s.item?.let { moduleMetrics(it, settings.english) },
                         "grade" to s.item?.optString("grade"),
-                        "rating" to EquipmentRating.read(s.item)?.label(settings.english),
+                        "rating" to (EquipmentRating.read(s.item)?.label(settings.english) ?: armamentMark(s.item, settings.english)),
                         "ratingTerms" to EquipmentRating.read(s.item)?.terms,
                         "powerable" to (s.item?.let { item -> item.has("resource") && item.optString("type") in
                             setOf("WeaponGun","Shield","QuantumDrive","PowerPlant","Radar","Cooler","LifeSupportGenerator") } == true), "originalName" to s.item?.itemName(), "alias" to s.item?.let { displayName(it.itemName(), true,data.translation,true,it.optString("className")) }, "value" to (s.item?.let(::name) ?: "未安装"),
@@ -399,6 +399,16 @@ internal fun groupedPowerColumns(power: PowerAllocation) =
     }
 
 /** Stable columns for direct comparison. Units are shared by the header. */
+internal fun armamentMark(item: JSONObject?, english: Boolean): String? {
+    if (item?.optString("type") != "WeaponGun") return null
+    return when (item.obj("weaponType").optString("class")) {
+        "Laser", "Neutron", "Plasma", "Tachyon" -> if (english) "Energy" else "能量"
+        "Ballistic", "Mass Driver" -> if (english) "Ballistic" else "实弹"
+        "Distortion" -> if (english) "Distortion" else "畸变"
+        else -> null
+    }
+}
+
 internal fun moduleMetrics(item: JSONObject, english: Boolean): List<Map<String,String>> {
     val fields = when (item.optString("type")) {
         "WeaponGun" -> listOf("爆发 DPS","射程")

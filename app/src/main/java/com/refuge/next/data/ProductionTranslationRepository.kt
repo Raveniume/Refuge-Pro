@@ -35,6 +35,11 @@ internal fun displayName(
     if (!enabled || repository == null) return value
     if (!gameItem) return repository.translate(value)
     val key = className?.takeIf(String::isNotBlank)
+    // These are jump modules. A global lookup for Explorer also finds a 600i.
+    if (key?.startsWith("jdrv_", true) == true) return when (key.lowercase(Locale.US)) {
+        "jdrv_tars_s01_explorer_scitem" -> "探索者"
+        else -> value
+    }
     if (key != null) {
         val translated = repository.translateGameItem(key)
         if (translated != key) return translated
@@ -194,14 +199,17 @@ internal class LegacyNameTranslator(
     internal fun translatePassage(value: String): String = translations[normalize(value)] ?: value
 
     private fun catalogName(key: String): String? {
+        if (key.equals("Standalone Ships", true)) return "单船"
+        if (key.equals("Constellation Mk V Centaurus", true) || key.equals("Constellation Centaurus", true))
+            return "星座 Mk V 半人马座"
         translations[key]?.let { return it }
         if (key.length > 110) return null
-        if (key.endsWith(" Paint")) {
+        if (key.endsWith(" Paint") && !key.contains(" - ")) {
             val split = key.indexOf(" plus ")
             if (split > 0) {
                 val model = key.substring(0, split)
                 val finish = key.substring(split + 6)
-                val ship = translations[model] ?: gameShipNames[compactIdentifier(model)] ?: model
+                val ship = catalogName(model) ?: gameShipNames[compactIdentifier(model)] ?: model
                 val paint = translations[finish] ?: (finish.removeSuffix(" Paint") + " 涂装")
                 return "${ship}及$paint"
             }

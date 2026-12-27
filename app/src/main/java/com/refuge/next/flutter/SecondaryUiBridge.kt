@@ -219,7 +219,7 @@ internal class SecondaryUiBridge(private val data: RefugeData) {
                     mapOf("label" to it.first, "value" to it.second)
                 }) }
             return mapOf("id" to item.id, "originalName" to source.wikiName(false), "title" to item.wikiName(chinese), "description" to prose,
-                "rating" to rating?.label(data.settings.load().english), "size" to (item.size ?: part?.number("size")?.toInt()),
+                "rating" to (rating?.label(data.settings.load().english) ?: armamentMark(part, data.settings.load().english)), "size" to (item.size ?: part?.number("size")?.toInt()),
                 "imageUrl" to if (record.category == TerminalCategory.VEHICLES) illustrations.hero(record) else guide.image(record) ?: item.imageUrl,
                 "fallbackImage" to item.imageUrl,
                 "category" to item.category.name, "photo" to armory.photo(item), "images" to item.imageUrls,
@@ -291,11 +291,10 @@ internal class SecondaryUiBridge(private val data: RefugeData) {
         val visible = if (cat == TerminalCategory.PERSONAL) displayWeaponRows(matches) else matches
         return mapOf("rows" to visible.page(a).map { original ->
             val it = original.localizedNames(chinese, data.translation)
+            val part = if (equipment) catalog?.referenceEquipment(original) else null
             mapOf("id" to it.id, "name" to it.wikiName(chinese), "manufacturer" to it.manufacturer,
-            "rating" to ratings[it.id]?.label(english), "size" to it.size,
-            "metrics" to if (equipment) catalog?.referenceEquipment(original)?.let { part ->
-                moduleMetrics(part,english)
-            } else null,
+            "rating" to (ratings[it.id]?.label(english) ?: armamentMark(part, english)), "size" to it.size,
+            "metrics" to part?.let { moduleMetrics(it, english) },
             "gun" to armory.summary(original), "photo" to armory.photo(original), "imageUrl" to if (original.category == TerminalCategory.VEHICLES) illustrations.hero(original, preview = true) else guide.image(original) ?: it.imageUrl, "fallbackImage" to it.imageUrl, "className" to it.className, "tags" to it.tags, "value" to it.value, "usd" to it.usd) }, "total" to visible.size,
             "version" to subset.firstOrNull()?.sourceVersion, "facets" to keys.map { key ->
                 val values = subset.mapNotNull { facet(it,key) }.filter(String::isNotBlank).distinct().sorted()

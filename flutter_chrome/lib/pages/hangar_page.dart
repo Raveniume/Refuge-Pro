@@ -902,6 +902,7 @@ class _HangarPageState extends State<HangarPage>
         'rawTo',
         'aliasFrom',
         'aliasTo',
+        'shipNames',
         'id',
       ])
         r[key],
@@ -936,10 +937,10 @@ class _HangarPageState extends State<HangarPage>
     return {
       '类型/${r['upgrade'] == true
           ? '升级'
+          : r['hasShip'] == true || r['type'].toString().contains('舰船')
+          ? '舰船'
           : name.contains('paint') || r['type'] == '涂装'
           ? '涂装'
-          : r['type'].toString().contains('舰船')
-          ? '舰船'
           : name.contains('subscriber')
           ? '订阅'
           : '其他'}',

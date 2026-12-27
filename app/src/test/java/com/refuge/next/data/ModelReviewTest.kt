@@ -11,7 +11,9 @@ class ModelReviewTest {
         if (System.getenv("REFUGE_MESH_REVIEW")!="1") return
         val root = File("../qa/current/meshcheck")
         if (!root.isDirectory) return
+        val keys = System.getenv("REFUGE_MESH_KEYS")?.split(',')?.toSet()
         for (file in root.listFiles().orEmpty().filter { it.extension=="ctm" }) {
+            if (keys != null && file.nameWithoutExtension !in keys) continue
             val target = File(root,file.nameWithoutExtension+".bin")
             if (target.exists() && target.lastModified()>maxOf(file.lastModified(),File("src/main/java/com/refuge/next/data/HoloMesh.kt").lastModified())) continue
             val model = try { HoloMesh.decode(file.readBytes()) } catch (e: Exception) {

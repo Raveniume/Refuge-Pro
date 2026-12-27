@@ -436,8 +436,13 @@ void main() {
       await t.pumpAndSettle();
       await t.tap(find.text('性能'));
       await t.pumpAndSettle();
-      final chart = t.getRect(find.byKey(const ValueKey('allocation-right')));
+      final meter = find.byKey(const ValueKey('allocation-right'));
+      final chart = t.getRect(meter);
+      final element = t.element(meter);
       await t.tapAt(Offset(chart.center.dx, chart.center.dy));
+      await t.pump();
+      expect(identical(t.element(meter), element), isTrue);
+      expect(t.getRect(meter), chart);
       await t.pumpAndSettle();
       expect(changes.single.arguments, containsPair('path', 'right'));
       expect(changes.single.arguments, containsPair('value', 2));

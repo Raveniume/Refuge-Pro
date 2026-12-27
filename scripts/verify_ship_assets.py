@@ -96,6 +96,7 @@ def verify_ships(apk):
             "Unexpected APK growth. Check for bulk fleet assets.")
     needed = {"paint/crop.json", "hercules_normals.webp", "hercules_paint.webp", "hercules_finish.webp"}
     variants = {"162": "C2 Hercules", "163": "M2 Hercules", "164": "A2 Hercules"}
+    flight = {"35", "174", "222", "244", "265", "301", "302", "305"}
     geometry = {}
     for model in models:
         code = str(model["id"])
@@ -114,6 +115,21 @@ def verify_ships(apk):
             paint = f"underside/{code}.webp"
             if paint in sources:
                 needed.add(paint)
+        if code in flight:
+            for angle in ("oblique","top","side","front","back"):
+                asset = f"assets/flight_views/{code}-{angle}.webp"
+                reference = ASSETS.parents[3] / "flutter_chrome" / asset
+                require(reference.is_file() and apk.read("assets/flutter_assets/"+asset) == reference.read_bytes(), asset)
+            name = f"flight/{code}.hull"
+            needed.add(name)
+            raw = gzip.decompress(apk.read("assets/ships/"+name))
+            vertices, count = struct.unpack_from("<II",raw)
+            require(3 <= vertices <= 1580000 and 3 <= count <= 5100000 and count%3==0, name)
+            require(len(raw) == 8 + vertices*12 + count*4, name)
+            idx = 0
+            for (delta,) in struct.iter_unpack("<i", memoryview(raw)[8 + vertices*12:]):
+                idx += delta
+                require(0 <= idx < vertices, name)
         geometry[code] = name
     require(variants.keys() <= geometry.keys(), "Hercules model missing")
 

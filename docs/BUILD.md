@@ -91,3 +91,9 @@ python scripts/store_frames.py compare inventory-final inventory-tuned
 用 StarBreaker 的 dcb query 导出 AmmoParams 为 ammo.log，EntityClassDefinition 分别以 *_rifle_*、*_pistol_*、*_smg_*、*_lmg_*、*_shotgun_*、*_hmg_*、*_sniper_*、*_special_*、*_crossbow_*、*_medgun_* 和 *_glauncher_* 过滤成 dcb-类型.txt。工作目录和原始游戏文件不提交。用 export_armory.py 建立渲染目录 arms，补充导出 asad_rifle_energy_01、ksar_lmg_energy_01 和 ksar_pistol_energy_01 到 arms/fixed。将各物品的库存预览按小写 class_name 保存为 WebP，使用 [Loot Verse](https://loot-verse.com/) 的同款预览图。运行 `python scripts/build_fps.py <工作目录> <武器 JSON> <arms> <库存图目录>` 生成资料及 enhanced.json，再运行 render_armory.py 及 bake_armory.py，后者使用 enhanced.json。渲染输出和 arms 应放在同一父目录。核验新索引和关联图片后替换生成文件。
 
 光束只计持续直接伤害，不合并眩晕和畸变。射击参数优先取同一 DataCore 构建中的武器、弹匣、弹药和发射器记录。以 [Star Citizen Wiki](https://starcitizen.tools/Parallax_Energy_Assault_Rifle) 核对装备和配件，以 [StoppingPower](https://stoppingpower.io/w/parallax-energy-assault-rifle/) 核对视差的热量切换。游戏版本变更后重新核对这些记录和构建号。
+
+## 5.4 离线飞行模型
+
+用 StarBreaker 导出 scripts/bake_flight_hulls.py 中 HULLS 对应的 8 份 GLB。参数为 --materials colors --no-interior --no-lights --lod 1。安装 numpy、moderngl、Pillow 与 meshoptimizer 0.2.30a0。运行 python scripts/bake_flight_hulls.py <GLB目录> <预检目录>。在预检目录校验后更新 app/src/main/assets/ships/flight 下同编号文件。L-21 的左炮管从同船右侧完整炮管镜像，L-22 使用本型双管。更新源文件时检查左右炮位、开合方向和几何层级是否仍与脚本一致。
+
+用 python scripts/review_ship_models.py --views flutter_chrome/assets/flight_views 导出内置总览、正视、后视、侧视、俯视。其他资源用 --fleet 和 --personal 分别检查，--out 指定当前 QA 目录。脚本使用运行时 GLSL，生成的缩略图用于筛查，最终以设备呈现为准。打包检查会验证这些视图、网格、顶点数量和索引范围。

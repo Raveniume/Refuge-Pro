@@ -17,6 +17,7 @@ class GameDashboard extends StatefulWidget {
 class _DashboardState extends State<GameDashboard> with WidgetsBindingObserver {
   final host = TextEditingController(), phrase = TextEditingController();
   Timer? timer;
+  bool showSetup = true;
   Map<String, dynamic> frame = {};
   String state = 'off', feedback = '';
   int epoch = 0;
@@ -38,7 +39,10 @@ class _DashboardState extends State<GameDashboard> with WidgetsBindingObserver {
     WidgetsBinding.instance.addObserver(this);
     appCall<String>('game.saved')
         .then((v) {
-          if (mounted && host.text.isEmpty) host.text = v;
+          if (mounted && host.text.isEmpty && v.isNotEmpty) {
+            host.text = v;
+            setState(() => showSetup = false);
+          }
         })
         .catchError((_) {});
   }
@@ -156,15 +160,46 @@ class _DashboardState extends State<GameDashboard> with WidgetsBindingObserver {
     final cs = prism.Theme.of(context).colorScheme;
     final live = state == 'live';
     String text(String k) => frame[k]?.toString() ?? '';
-    Widget readingTile(
-      String key,
-      String label,
-      String suffix, {
-      int precision = 0,
-    }) => DataRowItem(
-      label,
-      value: "${(frame[key] as num).toStringAsFixed(precision)} $suffix",
-    );
+    Widget readingTile(String key, String label, String suffix) {
+      final value = (frame[key] as num).toStringAsFixed(key == 'g' ? 1 : 0);
+      return Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            RefugeText(
+              label,
+              style: TextStyle(color: cs.onSurfaceVariant, fontSize: 13),
+            ),
+            const SizedBox(height: 3),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text.rich(
+                TextSpan(
+                  text: value,
+                  style: TextStyle(
+                    color: cs.onSurface,
+                    fontSize: 21,
+                    fontWeight: FontWeight.w600,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                  children: [
+                    TextSpan(
+                      text: ' $suffix',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: cs.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
     final meters = {
       'shield': '护盾',
       'hull': '船体',
@@ -186,6 +221,8 @@ class _DashboardState extends State<GameDashboard> with WidgetsBindingObserver {
       'server': ('服务器', 'FPS'),
       'ping': ('延迟', 'ms'),
     };
+    final readings = numeric.entries.where((e) => frame[e.key] is num).toList();
+    final cols = MediaQuery.textScalerOf(context).scale(14) > 20 ? 1 : 2;
     return SecondaryPage(
       title: '手机互联',
       back: true,
@@ -218,9 +255,26 @@ class _DashboardState extends State<GameDashboard> with WidgetsBindingObserver {
                 _input(host, '电脑局域网地址', false),
                 _input(phrase, '游戏遥测口令', true),
               ],
-              CupertinoButton(
-                onPressed: active ? () => stop() : connect,
-                child: RefugeText(active ? '断开连接' : '连接游戏'),
+              Padding(
+                padding: const EdgeInsets.all(12),
+                child: SizedBox(
+                  width: double.infinity,
+                  child: CupertinoButton(
+                    color: active ? cs.surfaceContainerHigh : cs.primary,
+                    borderRadius: BorderRadius.circular(15),
+                    onPressed: active ? () => stop() : connect,
+                    child: RefugeText(
+                      active ? '断开连接' : '连接游戏',
+                      style: TextStyle(
+                        color: active
+                            ? CupertinoColors.systemRed.resolveFrom(context)
+                            : cs.onPrimary,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ),
               ),
             ],
           ),
@@ -236,21 +290,54 @@ class _DashboardState extends State<GameDashboard> with WidgetsBindingObserver {
             ),
           ),
         if (!active) ...[
-          inset(const SectionLabel('首次连接')),
           inset(
-            const DataGroup(
+            DataGroup(
               children: [
-                DataRowItem('连接同一个局域网', subtitle: '遥测数据不加密，请使用可信的局域网。'),
                 DataRowItem(
-                  '打开游戏设置里的「通信」',
-                  subtitle:
-                      '开启 Game Telemetry，在 Local Services Access 中允许局域网连接。',
+                  '首次连接',
+                  trailing: Icon(
+                    showSetup
+                        ? CupertinoIcons.chevron_up
+                        : CupertinoIcons.chevron_down,
+                    size: 16,
+                    color: cs.primary,
+                  ),
+                  onTap: () => setState(() => showSetup = !showSetup),
                 ),
-                DataRowItem(
-                  '输入电脑地址和游戏口令',
-                  subtitle:
+                if (showSetup) ...[
+                  for (final (index, step) in const [
+                    ('连接同一个局域网', '遥测数据不加密，请使用可信的局域网。'),
+                    (
+                      '打开游戏设置里的「通信」',
+                      '开启 Game Telemetry，在 Local Services Access 中选择 External。',
+                    ),
+                    (
+                      '输入电脑地址和游戏口令',
                       '在电脑上运行 ipconfig 查找 IPv4 地址。口令填游戏里的 Game Telemetry Passphrase。',
-                ),
+                    ),
+                  ].indexed)
+                    DataRowItem(
+                      step.$1,
+                      subtitle: step.$2,
+                      leading: Container(
+                        width: 26,
+                        height: 26,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: cs.primary.withValues(alpha: .13),
+                          shape: BoxShape.circle,
+                        ),
+                        child: Text(
+                          '${index + 1}',
+                          style: TextStyle(
+                            color: cs.primary,
+                            fontWeight: FontWeight.w600,
+                            fontSize: 14,
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
               ],
             ),
           ),
@@ -271,18 +358,25 @@ class _DashboardState extends State<GameDashboard> with WidgetsBindingObserver {
                 children: [DataRowItem('跃迁目标', value: text('destination'))],
               ),
             ),
-          if (numeric.keys.any(frame.containsKey))
+          if (readings.isNotEmpty)
             inset(
               DataGroup(
                 children: [
-                  for (final e in numeric.entries)
-                    if (frame[e.key] is num)
-                      readingTile(
-                        e.key,
-                        e.value.$1,
-                        e.value.$2,
-                        precision: e.key == 'g' ? 1 : 0,
-                      ),
+                  for (int i = 0; i < readings.length; i += cols)
+                    Row(
+                      children: [
+                        for (int j = i; j < i + cols; j++)
+                          Expanded(
+                            child: j >= readings.length
+                                ? const SizedBox.shrink()
+                                : readingTile(
+                                    readings[j].key,
+                                    readings[j].value.$1,
+                                    readings[j].value.$2,
+                                  ),
+                          ),
+                      ],
+                    ),
                 ],
               ),
             ),
@@ -366,6 +460,14 @@ class _DashboardState extends State<GameDashboard> with WidgetsBindingObserver {
         child: CupertinoTextField(
           controller: input,
           placeholder: interfaceLabel(context, hint),
+          prefix: Padding(
+            padding: const EdgeInsets.only(right: 6),
+            child: Icon(
+              secret ? CupertinoIcons.lock : CupertinoIcons.desktopcomputer,
+              size: 19,
+              color: prism.Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+          ),
           autocorrect: false,
           enableSuggestions: false,
           decoration: null,

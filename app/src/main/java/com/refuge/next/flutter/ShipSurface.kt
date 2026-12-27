@@ -232,11 +232,11 @@ private class Scene {
         count = geo.indices.remaining()/4
         uv = geo.uv
         glassIndices = geo.glassIndices
-        val stride = when { uv -> 28; geo.packed -> 10; else -> 20 }
+        val stride = when { uv -> 28; geo.packed && geo.baked -> 12; geo.packed -> 10; else -> 20 }
         if (geo.packed) {
             glVertexAttribPointer(0,3,GL_SHORT,true,stride,0)
             glVertexAttribPointer(1,3,GL_BYTE,true,stride,6)
-            glVertexAttribPointer(2,1,GL_UNSIGNED_BYTE,true,stride,9)
+            glVertexAttribPointer(2,if (geo.baked) 3 else 1,GL_UNSIGNED_BYTE,true,stride,9)
         } else {
             glVertexAttribPointer(0,3,GL_FLOAT,false,stride,0)
             glVertexAttribPointer(1,3,GL_BYTE,true,stride,12)
@@ -250,7 +250,7 @@ private class Scene {
         }
         glUniform1f(loc("variant"),when (id) { 164 -> 2f; 163 -> 1f; else -> 0f })
         glUniform1f(loc("uvSkin"), if (uv) 1f else 0f)
-        glUniform1f(loc("packedMesh"), if (geo.packed) 1f else 0f)
+        glUniform1f(loc("packedMesh"), if (!geo.packed) 0f else if (geo.baked) 2f else 1f)
         for (i in 0..2) glEnableVertexAttribArray(i)
         val lo = FloatArray(3) { 1f }
         val hi = FloatArray(3) { -1f }
@@ -284,12 +284,12 @@ private class Scene {
             glUniform1i(loc(listOf("plan","profile","finish")[index]),index)
         }
         check(glGetError()==GL_NO_ERROR)
-        bakeShadows(width,height)
+        bakeShadows(width,height,geo.baked && geo.packed)
     }
 
     // The sun stays in hull space as the camera orbits. Only the opaque
     // geometry casts. Build once, never allocate or read back on a gesture.
-    private fun bakeShadows(width: Int, height: Int) {
+    private fun bakeShadows(width: Int, height: Int, intrinsic: Boolean) {
         val shadow = IntArray(1)
         val fbo = IntArray(1)
         val res = if (width < 1100) 1024 else 1536
@@ -300,7 +300,7 @@ private class Scene {
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST)
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE)
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE)
-        glTexImage2D(GL_TEXTURE_2D,0,GL_DEPTH_COMPONENT24,res,res+res/2,0,GL_DEPTH_COMPONENT,GL_UNSIGNED_INT,null)
+        glTexImage2D(GL_TEXTURE_2D,0,GL_DEPTH_COMPONENT24,res,res*2,0,GL_DEPTH_COMPONENT,GL_UNSIGNED_INT,null)
         glBindTexture(GL_TEXTURE_2D,0)
         glGenFramebuffers(1,fbo,0)
         glBindFramebuffer(GL_FRAMEBUFFER,fbo[0])
@@ -313,11 +313,11 @@ private class Scene {
             glClear(GL_DEPTH_BUFFER_BIT)
             glUniform1f(loc("depthPass"),1f)
             glDrawElements(GL_TRIANGLES,count-glassIndices,GL_UNSIGNED_INT,0)
-            // Two small depth tiles prevent an outer fin's stripes from
-            // projecting straight through onto the cabin behind it.
-            if (!uv) {
-                for (tile in 0..1) {
-                    glViewport(tile*res/2,res,res/2,res/2)
+            // Record the actual nearest surface in each direction. A folded
+            // wing on one side must not cast a paint mask on the other.
+            if (!uv && !intrinsic) {
+                for (tile in 0..3) {
+                    glViewport(tile%2*res/2,res+tile/2*(res/2),res/2,res/2)
                     glUniform1f(loc("depthPass"),2f+tile)
                     glDrawElements(GL_TRIANGLES,count-glassIndices,GL_UNSIGNED_INT,0)
                 }
@@ -400,7 +400,7 @@ vec3 orbit(vec3 p) {
     return vec3(p.x*c.x+p.z*s.x,p.y*c.y-d*s.y,p.y*s.y+d*c.y);
 }
 void main() {
-    vec3 point=position*mix(1.,32767./64000.,packedMesh);
+    vec3 point=position*mix(1.,32767./64000.,min(1.,packedMesh));
     vec3 light=normalize(vec3(-.44,.89,-.37));
     vec3 across=normalize(cross(vec3(0.,0.,1.),light));
     vec3 up=cross(light,across);
@@ -408,7 +408,8 @@ void main() {
     sunPosition=sun*.5+.5;
     if(depthPass>1.5){
         vec3 q=(point-lower)/span;
-        vec3 projected=depthPass<2.5 ? vec3(q.z,1.-q.y,1.-2.*abs(q.x-.5)) : vec3(q.z,1.-q.x,1.-q.y);
+        vec3 projected=depthPass<3.5 ? vec3(q.z,1.-q.y,depthPass<2.5?q.x:1.-q.x)
+                                      : vec3(q.z,1.-q.x,depthPass<4.5?1.-q.y:q.y);
         gl_Position=vec4(projected*2.-1.,1.);
         return;
     }
@@ -422,7 +423,7 @@ void main() {
     st=texcoord;
     frame=vec4(orbit(tangent.xyz),tangent.w);
     uvw=(point-lower)/span;
-    albedo=mix(paint,vec3(paint.r),packedMesh);
+    albedo=packedMesh==1. ? vec3(paint.r) : paint;
 }
 """
         private const val FRAG = """#version 300 es
@@ -437,7 +438,7 @@ float contact(vec3 localNormal) {
     float bias=shadowPixel*mix(3.8,.7,smoothstep(.06,.90,cosine));
     float blocked=0.;
     for(int i=-1;i<=1;i++) for(int j=-1;j<=1;j++){
-        float depth=texture(sunMap,(sunPosition.xy+vec2(float(i),float(j))*shadowPixel)*vec2(1.,2./3.)).r;
+        float depth=texture(sunMap,(sunPosition.xy+vec2(float(i),float(j))*shadowPixel)*vec2(1.,.5)).r;
         blocked+=smoothstep(bias,bias+shadowPixel*1.8,sunPosition.z-depth);
     }
     return 1.-blocked*(.26/9.)*smoothstep(.05,.36,cosine);
@@ -526,16 +527,20 @@ void main() {
     float f=smoothstep(.22,.78,abs(localNormal.y));
     float planWeight=f*smoothstep(.12,.62,localNormal.y)*smoothstep(.08,.32,uvw.y);
     float sideWeight=(1.-f)*smoothstep(.03,.45,abs(localNormal.x));
+    float lowerVisible=1.;
     if(shadowPixel>0.) {
-        vec2 sideUV=vec2(uvw.z,1.-uvw.y);
-        vec2 topUV=vec2(uvw.z,1.-uvw.x);
-        vec2 slot=vec2(.5,1./3.);
-        float sx=texture(sunMap,clamp(sideUV,.003,.997)*slot+vec2(0.,2./3.)).r;
-        float sy=texture(sunMap,clamp(topUV,.003,.997)*slot+vec2(.5,2./3.)).r;
-        float sideHidden=smoothstep(.025,.105,1.-abs(uvw.x-.5)*2.-sx);
-        float topHidden=smoothstep(.035,.16,1.-uvw.y-sy);
-        sideWeight*=1.-sideHidden;
-        planWeight*=1.-topHidden;
+        vec2 sideUV=clamp(vec2(uvw.z,1.-uvw.y),.003,.997)*vec2(.5,.25);
+        vec2 topUV=clamp(vec2(uvw.z,1.-uvw.x),.003,.997)*vec2(.5,.25);
+        bool left=localNormal.x<0.;
+        float sx=texture(sunMap,sideUV+vec2(left?0.:.5,.5)).r;
+        float sy=texture(sunMap,topUV+vec2(0.,.75)).r;
+        float bottomDepth=texture(sunMap,topUV+vec2(.5,.75)).r;
+        float sideGap=(left?uvw.x:1.-uvw.x)-sx;
+        // A narrow bias tolerates raster quantization, without sending a
+        // bright vent onto recessed decks or the underside of a raised cabin.
+        sideWeight*=1.-smoothstep(.006,.035,sideGap);
+        planWeight*=1.-smoothstep(.009,.045,1.-uvw.y-sy);
+        lowerVisible=1.-smoothstep(.009,.045,uvw.y-bottomDepth);
     }
     float coverage=planWeight*a.a+sideWeight*b.a;
     // GLUtils supplies premultiplied bitmaps. Use available views only.
@@ -548,7 +553,7 @@ void main() {
     vec3 neutral=mix(vec3(.38,.39,.40),base,.18);
     vec3 shell=mix(neutral,broad.rgb/max(.01,broad.a),smoothstep(.35,.96,broad.a)*.56);
     float underside=(1.-smoothstep(-.72,.03,localNormal.y))*(1.-smoothstep(.55,.90,uvw.y));
-    float lowerCoverage=smoothstep(.18,.83,bottom.a)*layers.z*underside;
+    float lowerCoverage=smoothstep(.18,.83,bottom.a)*layers.z*underside*lowerVisible*smoothstep(.18,.62,-localNormal.y);
     float visibility=mix(albedo.r,1.,baked);
     vec3 pigment=mix(shell,albedo,baked);
     // Keep dark cut-outs and cockpits in the local mesh. Avoid projecting

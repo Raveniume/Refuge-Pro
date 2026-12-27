@@ -294,7 +294,11 @@ class _FleetStackState extends State<_FleetStack>
     final scale = MediaQuery.textScalerOf(c).scale(18) / 18;
     final height = 124 * (scale < 1 ? 1.0 : scale);
     final active = widget.ships[index];
-    Widget card(_Row ship) => _FleetCard(ship: ship);
+    Widget card(_Row ship) => _FleetCard(
+      ship: ship,
+      position: widget.ships.indexOf(ship) + 1,
+      count: widget.ships.length,
+    );
     final front = card(active),
         next = multi ? card(widget.ships[adjacent(1)]) : null,
         previous = multi ? card(widget.ships[adjacent(-1)]) : null;
@@ -308,7 +312,7 @@ class _FleetStackState extends State<_FleetStack>
       excludeSemantics: true,
       label: _s(active['name']),
       value:
-          "${interfaceLabel(c, _s(active['package']))}，${interfaceLabel(c, '价值')} ${_s(active['current'])}，${interfaceLabel(c, _s(active['priceLabel'], '可融'))} ${_s(active['price'])}，${interfaceLabel(c, '保险')} ${_s(active['insurance'])}",
+          "${interfaceLabel(c, _s(active['package']))}，${interfaceLabel(c, '价值')} ${_s(active['current'])}，${interfaceLabel(c, '可融')} ${_s(active['price'])}，${interfaceLabel(c, '保险')} ${_s(active['insurance'])}",
       increasedValue: multi ? _s(widget.ships[adjacent(1)]['name']) : null,
       decreasedValue: multi ? _s(widget.ships[adjacent(-1)]['name']) : null,
       onTap: open,
@@ -387,7 +391,12 @@ class _FleetStackState extends State<_FleetStack>
 }
 
 class _FleetCard extends StatelessWidget {
-  const _FleetCard({required this.ship});
+  const _FleetCard({
+    required this.ship,
+    required this.position,
+    required this.count,
+  });
+  final int position, count;
   final _Row ship;
   @override
   Widget build(BuildContext c) {
@@ -407,11 +416,54 @@ class _FleetCard extends StatelessWidget {
             final side = (box.maxWidth * .38).clamp(68.0, 108.0);
             return Row(
               children: [
-                _image(
-                  c,
-                  ship['image'],
-                  side: side,
-                  m80: _s(ship['name']).toUpperCase() == 'M80',
+                Stack(
+                  children: [
+                    _image(
+                      c,
+                      ship['image'],
+                      side: side,
+                      m80: _s(ship['name']).toUpperCase() == 'M80',
+                    ),
+                    if (count > 1)
+                      Positioned(
+                        right: 5,
+                        bottom: 5,
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            color: const Color(0xc0191c21),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 3,
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(
+                                  CupertinoIcons.chevron_up_chevron_down,
+                                  size: 12,
+                                  color: Color(0xffffffff),
+                                ),
+                                const SizedBox(width: 3),
+                                Text(
+                                  '$position/$count',
+                                  style: const TextStyle(
+                                    color: Color(0xffffffff),
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w600,
+                                    fontFeatures: [
+                                      FontFeature.tabularFigures(),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -447,7 +499,7 @@ class _FleetCard extends StatelessWidget {
                         children: [
                           for (final m in [
                             ('价值', ship['current']),
-                            (_s(ship['priceLabel'], '可融'), ship['price']),
+                            ('可融', ship['price']),
                             ('保险', ship['insurance']),
                           ])
                             Expanded(

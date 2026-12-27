@@ -508,7 +508,7 @@ void main() {
       await t.tap(find.text('刷新'));
       await t.pumpAndSettle();
       final active = t.getSemantics(find.bySemanticsLabel('M80'));
-      expect(active.value, contains('价值 —，整包可融 \$240'));
+      expect(active.value, contains('价值 —，可融 \$240'));
       expect(t.getTopLeft(find.text(longTitle)), before);
       expect(find.text('2026-11-09'), findsOneWidget);
       await t.tap(find.bySemanticsLabel('赠送').last);

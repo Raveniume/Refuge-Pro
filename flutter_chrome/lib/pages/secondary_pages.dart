@@ -672,7 +672,7 @@ class _TerminalCatalogRow extends StatelessWidget {
                       crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
                         if (rating.isNotEmpty) EquipmentMark(rating),
-                        if (size != null && image.isNotEmpty)
+                        if (size != null && image.isNotEmpty && rating.isEmpty)
                           RefugeText(
                             'S$size',
                             style: TextStyle(

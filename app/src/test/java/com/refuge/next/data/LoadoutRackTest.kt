@@ -6,6 +6,40 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class LoadoutRackTest {
+    @Test fun swappableDrivesWithMissingSubtypeRespectSizeAndRecomputeSpeed() {
+        ZipFile("src/main/assets/data/stock_fittings.zip").use { zip ->
+            fun raw(path:String) = zip.getInputStream(zip.getEntry(path)).bufferedReader().use { it.readText() }
+            val ship = JSONObject(raw("v/aegs_avenger_stalker.json"))
+            val drives = org.json.JSONArray(raw("quantumdrives.json"))
+            val atlas = (0 until drives.length()).map(drives::getJSONObject).single { it.itemName() == "Atlas" }
+            val catalog = ErkulCatalog("LIVE", "test", JSONObject(), listOf(ship),
+                mapOf(atlas.getString("className").lowercase() to atlas), emptyMap())
+            val original = resolveErkulSlots(ship, catalog, JSONObject())
+            val slot = original.single { it.item?.optString("type") == "QuantumDrive" }
+            assertTrue(erkulSlotAccepts(slot, atlas))
+            assertFalse(erkulSlotAccepts(slot.copy(fixed=true), atlas))
+            assertFalse(erkulSlotAccepts(slot, JSONObject(atlas.toString()).put("size",3)))
+            assertFalse(erkulSlotAccepts(slot, JSONObject(atlas.toString()).put("subType","Other")))
+            val draft = changeLoadoutAssembly(JSONObject(),listOf(slot),"equip",atlas)
+            val replacement = resolveErkulSlots(ship, catalog, draft.getJSONObject("overrides"))
+            assertEquals("Atlas",replacement.single { it.path == slot.path }.item!!.itemName())
+            val module = replacement.single { it.item?.optString("type") == "JumpDrive" }
+            assertEquals("Explorer", module.item!!.itemName())
+            assertTrue(erkulSlotCanEdit(module))
+            assertTrue(erkulSlotAccepts(module, module.item))
+            assertEquals("探索者", displayName("Explorer", true, LegacyNameTranslator(mapOf("Explorer" to "600i 探索版")), true,
+                module.item.getString("className")))
+            assertFalse(erkulSlotAccepts(module, JSONObject(module.item.toString()).put("size",4)))
+            assertFalse(erkulSlotCanEdit(module.copy(fixed=true)))
+            val explicit = JSONObject(module.port.toString()).put("flags",JSONObject().put("editable",false))
+            assertFalse(erkulSlotCanEdit(module.copy(port=explicit)))
+            val expected = atlas.getJSONObject("qdrive").getJSONObject("params").getDouble("driveSpeed")
+            assertEquals(expected,calculateErkulMetrics(ship,replacement,draft).quantumSpeed!!,.01)
+            assertNotEquals(calculateErkulMetrics(ship,original,JSONObject()).quantumSpeed,expected)
+            assertEquals(.005,quantumFuelPerGm(atlas)!!,1e-8)
+        }
+    }
+
     @Test fun batchTargetsRespectPortSizeControlAndLocks() {
         val old = JSONObject("""{"className":"old","type":"WeaponGun","size":2}""")
         val gun = JSONObject("""{"className":"new","type":"WeaponGun","size":2}""")

@@ -303,7 +303,7 @@ class _PlannerState extends State<_Planner> {
           _tile(
             c,
             '起始舰船',
-            leading: Icon(CupertinoIcons.circle, size: 16, color: _sub(c)),
+            leading: start?['image'] != null ? _image(c,start!['image'],side:48) : Icon(CupertinoIcons.circle, size: 16, color: _sub(c)),
             subtitle: start?['owned'] != true
                 ? null
                 : [
@@ -317,7 +317,7 @@ class _PlannerState extends State<_Planner> {
           _tile(
             c,
             '目标舰船',
-            leading: Icon(
+            leading: target?['image'] != null ? _image(c,target!['image'],side:48) : Icon(
               CupertinoIcons.location_fill,
               size: 16,
               color: _accent(c),
@@ -327,23 +327,28 @@ class _PlannerState extends State<_Planner> {
           ),
         ]),
         _title('路线偏好'),
-        _group(c, [
-          for (final (i, name) in ['最低总成本', '最少追加支出','优先在售'].indexed)
-            _tile(
-              c,
-              name,
-              subtitle: i == 0 ? null : i==1?'仅计算还需购买的 CCU':'优先减少未开放购买的差价',
-              selected: objective == i,
-              tap: calculating
-                  ? null
-                  : () => setState(() {
-                      objective = i;
-                      epoch++;
-                      selection = null;
-                      plan = null;
-                    }),
-            ),
-        ]),
+        IgnorePointer(
+          ignoring: !canEdit,
+          child: RefugeSegments(
+            labels: const ['最低总成本','最少追加支出','优先在售'],
+            value: objective,
+            onChanged: (i) {
+              if (!canEdit || objective == i) return;
+              setState(() {
+                objective = i;
+                epoch++;
+                selection = null;
+                plan = null;
+              });
+            },
+          ),
+        ),
+        if (objective != 0)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12,7,12,0),
+            child: RefugeText(objective == 1 ? '仅计算还需购买的 CCU' : '优先减少未开放购买的差价',
+              style: TextStyle(color:_sub(c),fontSize:13)),
+          ),
         if (loading)
           const Padding(
             padding: EdgeInsets.all(8),

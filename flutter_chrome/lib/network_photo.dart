@@ -54,6 +54,19 @@ Widget networkPhoto(
   double? height,
   int? cacheWidth,
 }) {
+  if (avatarOwner == null &&
+      url.startsWith('assets/flight_views/') &&
+      !url.contains('..')) {
+    return Image.asset(
+      url,
+      width: width,
+      height: height,
+      fit: fit,
+      frameBuilder: frameBuilder,
+      filterQuality: FilterQuality.high,
+      errorBuilder: errorBuilder,
+    );
+  }
   final uri = Uri.tryParse(url);
   final owner = avatarOwner?.trim().toLowerCase();
   if (uri == null ||

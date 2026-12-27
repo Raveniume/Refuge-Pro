@@ -101,7 +101,11 @@ internal object HoloMesh {
 
     // Inflate directly into GL-ready buffers in bounded
     // chunks. Neither CTM reconstruction nor a second copy of a capital ship is needed.
-    private fun packed(bytes: ByteArray): Geometry {
+    // Converted from StarBreaker. Position, hard normals and shaded paint are
+    // stored together so an online side view cannot overwrite these materials.
+    internal val flightHulls = setOf(35, 174, 222, 244, 265, 301, 302, 305)
+
+    private fun packed(bytes: ByteArray, painted: Boolean = false): Geometry {
         return ByteArrayInputStream(bytes).use { stream ->
             java.util.zip.GZIPInputStream(stream, 65536).use { input ->
                 val scratch = ByteArray(65536)
@@ -119,7 +123,19 @@ internal object HoloMesh {
                 val n = header.int
                 val count = header.int
                 require(n in 3..1580000 && count in 3..5100000 && count % 3 == 0)
-                Geometry(read(n * 10),read(count * 4),false,true).also { require(input.read() == -1) }
+                val vertices = read(n * if (painted) 12 else 10)
+                val indices = read(count * 4)
+                require(input.read() == -1)
+                if (painted) {
+                    val values = indices.asIntBuffer()
+                    var index = 0
+                    for (i in 0 until count) {
+                        index += values.get(i)
+                        require(index in 0 until n)
+                        values.put(i, index)
+                    }
+                }
+                Geometry(vertices, indices, baked = painted, packed = true)
             }
         }
     }
@@ -190,7 +206,7 @@ internal object HoloMesh {
 
     fun warm(context: Context, id: Int): Boolean {
         val metered = context.getSystemService(android.net.ConnectivityManager::class.java).isActiveNetworkMetered
-        if (id !in 162..164 && id !in 7..10 && metered && !File(context.cacheDir,"ship-mesh").listFiles().orEmpty().any {
+        if (id !in flightHulls && id !in 162..164 && id !in 7..10 && metered && !File(context.cacheDir,"ship-mesh").listFiles().orEmpty().any {
                 it.name.startsWith("v5-$id-mesh-") || it.name.startsWith("v4-$id-model-") }) return false
         load(context,id)
         return true
@@ -200,6 +216,10 @@ internal object HoloMesh {
     private const val ASSET_BASE = "https://raw.githubusercontent.com/Raveniume/Refuge-Pro/45435c1ccff405e8dcb9940d9c560fe6910fa454/app/src/main/assets/ships/"
 
     private fun read(context: Context, id: Int): Model {
+        if (id in flightHulls) {
+            val raw = context.assets.open("ships/flight/$id.hull").use { it.readBytes() }
+            return Model(packed(raw, painted = true), emptyList())
+        }
         textured(context,id)?.let { return it }
         val gallery = ShipGallery.read(context)
         val official = gallery.model(id).getString("url")

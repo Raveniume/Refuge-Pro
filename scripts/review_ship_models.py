@@ -60,6 +60,18 @@ def packed_sources(models):
     for model in models:
         key = hashlib.sha256(model['url'].encode()).hexdigest()[:18]
         groups.setdefault(key, []).append(model)
+    flight = ROOT / 'app/src/main/assets/ships/flight'
+    for file in sorted(flight.glob('*.hull')):
+        raw = gzip.decompress(file.read_bytes())
+        count, length = struct.unpack_from('<II',raw)
+        t = np.frombuffer(raw,dtype=[('pos','<i2',3),('norm','i1',3),('rgb','u1',3)],offset=8,count=count)
+        out = np.zeros(count,dtype=[('pos','<f4',3),('norm','i1',4),('color','u1',4)])
+        out['pos'] = t['pos']/64000
+        out['norm'][:,:3] = t['norm']
+        out['color'][:,:3] = t['rgb']
+        idx = np.frombuffer(raw,dtype='u4',offset=8+count*12).cumsum(dtype='u4')
+        assert len(idx) == length and idx.max() < count
+        yield 'flight-'+file.stem, [m for m in models if m['id']==int(file.stem)], struct.pack('<I',count)+out.tobytes()+idx.tobytes(),None,None
     for path in sorted(directory.glob('*.pack')):
         buf = gzip.decompress(path.read_bytes())
         count, indices = struct.unpack_from('<II', buf)
@@ -70,10 +82,13 @@ def packed_sources(models):
         out['norm'][:,:3] = verts['norm']
         assert verts['ao'].min() >= 157
         out['color'][:,:3] = verts['ao'][:,None]
-        yield path.stem, groups[path.stem], struct.pack('<I',count) + out.tobytes() + buf[8+count*10:], None, None
+        for model in groups[path.stem]:
+            code = str(model["id"])
+            if not (flight/(code+'.hull')).exists() and not (directory.parent/(code+'.mesh.gz')).exists():
+                yield code, [model], struct.pack('<I',count) + out.tobytes() + buf[8+count*10:], None, None
 
 
-def render(ctx, prog, fb, size, raw, textures, faces, belly=None):
+def render(ctx, prog, fb, size, raw, textures, faces, belly=None, intrinsic=False, views=None):
     uploaded = []
     fields = [('pos','<f4',3), ('norm','i1',4), ('color','u1',4)]
     glass = 0
@@ -129,7 +144,7 @@ def render(ctx, prog, fb, size, raw, textures, faces, belly=None):
     prog['lower'].value = tuple(pts.min(0))
     prog['span'].value = tuple(np.maximum(.001, np.ptp(pts, axis=0)))
     fit = min(1, .52 / np.linalg.norm(pts, axis=1).max())
-    depth=ctx.depth_texture((1536,2304))
+    depth=ctx.depth_texture((1536,3072))
     depth.compare_func=''
     depth.filter=(gl.NEAREST,gl.NEAREST)
     blocker=ctx.framebuffer(depth_attachment=depth)
@@ -137,9 +152,9 @@ def render(ctx, prog, fb, size, raw, textures, faces, belly=None):
     ctx.viewport=(0,0,1536,1536)
     prog['depthPass'].value=1.
     va.render(vertices=len(indices)-glass)
-    if not textures:
-        for tile in range(2):
-            ctx.viewport=(tile*768,1536,768,768)
+    if not textures and not intrinsic:
+        for tile in range(4):
+            ctx.viewport=(tile%2*768,1536+tile//2*768,768,768)
             prog['depthPass'].value=2.+tile
             va.render(vertices=len(indices)-glass)
     prog['depthPass'].value=0.
@@ -148,7 +163,9 @@ def render(ctx, prog, fb, size, raw, textures, faces, belly=None):
     prog['shadowPixel'].value=1/1536
     fb.use()
     sheet = Image.new('RGB', (size * 3, size * 2))
-    for j, (yaw, pitch) in enumerate(ANGLES):
+    poses = [(np.pi/2,0), (np.pi,0), (.75*np.pi,.54),
+             (np.pi/2,-np.pi/2), (0,0), (np.pi/2,np.pi/2)] if views else ANGLES
+    for j, (yaw, pitch) in enumerate(poses):
         prog['turn'].value = (yaw, pitch, float(fit))
         fb.clear(.056, .085, .14, 0)
         prog['windowPass'].value=0.
@@ -161,6 +178,13 @@ def render(ctx, prog, fb, size, raw, textures, faces, belly=None):
             ctx.disable(gl.BLEND)
         frame = Image.frombytes('RGBA', (size, size), fb.read(components=4))
         assert frame.getchannel('A').getbbox()
+        if views and j != 3:
+            output,code = views
+            label = ('side','front','oblique','bottom','back','top')[j]
+            view = frame.transpose(Image.Transpose.FLIP_TOP_BOTTOM)
+            view = view.crop(view.getchannel('A').getbbox())
+            view.thumbnail((1280,1280), Image.Resampling.LANCZOS)
+            view.save(output / f"{code}-{label}.webp", quality=90, method=5)
         sheet.paste(frame.transpose(Image.Transpose.FLIP_TOP_BOTTOM),
                     (j % 3 * size, j // 3 * size))
     blocker.release();depth.release()
@@ -181,8 +205,15 @@ def main():
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument('--personal', action='store_true')
     mode.add_argument('--fleet', action='store_true')
+    parser.add_argument('--views', type=Path, help='Export matched orthographic views of the local flight hulls')
+    parser.add_argument('--size', type=int)
+    parser.add_argument('--out', type=Path)
     args = parser.parse_args()
-    output = CACHE / ('personal' if args.personal else 'fleet' if args.fleet else 'public')
+    if args.views:
+        args.fleet = True
+        args.size = args.size or 2048
+        args.views.mkdir(exist_ok=True,parents=True)
+    output = args.out or CACHE / ('personal' if args.personal else 'fleet' if args.fleet else 'public')
     output.mkdir(exist_ok=True, parents=True)
     models = json.loads((ROOT/'app/src/main/assets/data/holoviews.json').read_bytes())['models']
     ctx = gl.create_standalone_context()
@@ -190,7 +221,7 @@ def main():
     shaders = src.replace('#version 300 es', '#version 330').replace('precision highp float;', '').split('"""')
     prog = ctx.program(vertex_shader=shaders[1], fragment_shader=shaders[3])
     ctx.enable(gl.DEPTH_TEST)
-    size = 864 if args.personal else 360
+    size = args.size or (864 if args.personal else 360)
     fb = ctx.simple_framebuffer((size, size), components=4)
     fb.use()
     # Start with a transparent texel for channels that have no projection.
@@ -202,12 +233,15 @@ def main():
     results = []
     stream = packed_sources(models) if args.fleet else sources(models, args.personal)
     for key, entries, raw, textures, faces in stream:
+        if args.views and not key.startswith('flight-'):continue
         if args.ids and entries[0]["id"] not in args.ids:continue
         for i,keyName in enumerate(('plan','profile','finish')):
             prog[keyName].value=i
             tex.use(i)
         projected=[]
-        if not textures:
+        intrinsic = key.startswith('flight-')
+        prog['baked'].value = int(args.personal or intrinsic)
+        if not textures and not intrinsic:
             for unit,angle in enumerate(('top','side')):
                 path=ROOT/'app/src/main/assets/ships/paint'/f"{entries[0]['id']}-{angle}.webp"
                 if not path.exists():continue
@@ -219,11 +253,16 @@ def main():
                 projected.append(layer)
         prog["variant"].value = {"164": 2., "163": 1.}.get(key, 0.)
         belly = ROOT/'app/src/main/assets/ships/underside'/f"{entries[0]['id']}.webp"
-        sheet, info = render(ctx, prog, fb, size, raw, textures, faces, belly if belly.exists() else None)
+        sheet, info = render(ctx, prog, fb, size, raw, textures, faces, belly if belly.exists() and not intrinsic else None, intrinsic,
+                             (args.views, entries[0]['id']) if args.views else None)
         for layer in projected:layer.release()
+        if args.views:continue
         file = output / (key + '.png')
         sheet.save(file)
         results.append(dict(key=key, models=[e['name'] for e in entries], **info))
+    if args.views:
+        ctx.release()
+        return
     assert results
     if args.ids:return
     (output/'review.json').write_text(json.dumps(results, indent=2), encoding='utf8')

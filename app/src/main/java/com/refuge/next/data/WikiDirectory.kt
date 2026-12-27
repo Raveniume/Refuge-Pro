@@ -89,11 +89,32 @@ internal fun currentCatalogRows(items: List<TerminalItem>, live: String): List<T
 
 private val stripOffer = Regex("""\b(?:standalone ships?|paints?|warbond|edition|standard|(?:\d+ )?years?|lti)\b""")
 private val extraPaint = Regex("""\b(?:plus|with)\b.*$""")
+private fun String.storeVehicleKey() = shipAlias(this).let {
+    when (it) {
+        "600i explorer" -> "600i"
+        "600i executive edition" -> "600i executive"
+        else -> it
+    }
+}
+
+internal fun storeVehicleIndex(items: List<TerminalItem>): Map<String, String> =
+    canonicalDirectory(items.filter { it.category == TerminalCategory.VEHICLES })
+        .groupBy({ it.name.storeVehicleKey() }, { it.id })
+        .mapNotNull { (key, ids) -> ids.distinct().singleOrNull()?.let { key to it } }.toMap()
+
+private fun StoreProduct.offerModel() =
+    shipAlias(title).replace(extraPaint, "").replace(stripOffer, "").trim()
+
+internal fun StoreProduct.vehicleShortcut(index: Map<String, String>): String? {
+    if (category !in setOf(StoreCategory.SHIPS, StoreCategory.VEHICLES) || isPackage) return null
+    return index[offerModel().storeVehicleKey()]
+}
+
 internal fun StoreProduct.relatedTo(item: TerminalItem): Boolean {
     if (item.category != TerminalCategory.VEHICLES || category !in setOf(StoreCategory.PAINTS,StoreCategory.SHIPS,StoreCategory.VEHICLES)) return false
     val hull = shipAlias(item.name).removeSuffix(" explorer").let { if (it == "600i executive edition") "600i executive" else it }
     if (hull.isEmpty()) return false
-    val offer = shipAlias(title).replace(extraPaint,"").replace(stripOffer,"").trim()
+    val offer = offerModel()
     if (category != StoreCategory.PAINTS) return hull == offer || hull == "600i" && offer == "600i explorer"
     val family = when {
         hull.startsWith("600i ") -> "600i"

@@ -367,9 +367,17 @@ class EquipmentMark extends StatelessWidget {
     final theme = prism.Theme.of(context);
     final dark = theme.brightness == Brightness.dark;
     final tint = switch (value.split(' ').first.toLowerCase()) {
-      '工' || 'ind' => dark ? const Color(0xffffc583) : const Color(0xff884300),
+      '红外' || 'ir' => dark ? const Color(0xffffac9e) : const Color(0xff9c3322),
+      '实弹' ||
+      'ballistic' ||
+      '工' ||
+      'ind' => dark ? const Color(0xffffc583) : const Color(0xff884300),
       '民' ||
       'civil' => dark ? const Color(0xff8ae1ca) : const Color(0xff026653),
+      '截面' ||
+      'cs' ||
+      '畸变' ||
+      'distortion' ||
       '隐' ||
       'stealth' => dark ? const Color(0xffc6b2ff) : const Color(0xff5d3a99),
       '竞' || 'comp' => dark ? const Color(0xffffa8bf) : const Color(0xff98234b),
@@ -417,15 +425,17 @@ class EquipmentNumbers extends StatelessWidget {
             padding: const EdgeInsets.symmetric(vertical: 1),
             child: FittedBox(
               fit: BoxFit.scaleDown,
-              child: RefugeText(
-                metricValue(row),
-                style: TextStyle(
-                  color: i == 0 ? cs.onSurface : cs.onSurfaceVariant,
-                  fontWeight: i == 0 ? FontWeight.w600 : FontWeight.w400,
-                  fontSize: i == 0 ? 14 : 12,
-                  fontFeatures: const [FontFeature.tabularFigures()],
-                ),
-              ),
+              child: row['key'] == '制导方式'
+                  ? EquipmentMark(field(row, 'value'))
+                  : RefugeText(
+                      metricValue(row),
+                      style: TextStyle(
+                        color: i == 0 ? cs.onSurface : cs.onSurfaceVariant,
+                        fontWeight: i == 0 ? FontWeight.w600 : FontWeight.w400,
+                        fontSize: i == 0 ? 14 : 12,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
+                    ),
             ),
           ),
       ],
@@ -596,17 +606,20 @@ class _PartComparisonState extends State<_PartComparison> {
                     crossAxisAlignment: CrossAxisAlignment.end,
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      RefugeText(
-                        field(number ?? {}, 'value', '—'),
-                        style: TextStyle(
-                          color: selected ? cs.primary : cs.onSurface,
-                          fontSize: 14,
-                          fontFeatures: const [FontFeature.tabularFigures()],
-                          fontWeight: selected
-                              ? FontWeight.w600
-                              : FontWeight.w400,
+                      if (k == '制导方式' && number != null)
+                        EquipmentMark(field(number, 'value'))
+                      else
+                        RefugeText(
+                          field(number ?? {}, 'value', '—'),
+                          style: TextStyle(
+                            color: selected ? cs.primary : cs.onSurface,
+                            fontSize: 14,
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                            fontWeight: selected
+                                ? FontWeight.w600
+                                : FontWeight.w400,
+                          ),
                         ),
-                      ),
                       if (difference(k, row) case final Widget delta) delta,
                     ],
                   ),
@@ -694,7 +707,10 @@ class _PartComparisonState extends State<_PartComparison> {
                                   Row(
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
-                                      RefugeText(metricValue(m), style: hint),
+                                      if (m['key'] == '制导方式')
+                                        EquipmentMark(field(m, 'value'))
+                                      else
+                                        RefugeText(metricValue(m), style: hint),
                                       if (difference(field(m, 'key'), row)
                                           case final Widget delta) ...[
                                         const SizedBox(width: 4),
