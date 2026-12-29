@@ -1,5 +1,14 @@
 # 5.6.0 (51) 验收
 
+## 正式包与覆盖安装
+
+[5.6.0 稳定版](https://github.com/Raveniume/Refuge-Pro/releases/tag/v5.6.0) 于 2026-12-29 12:59 UTC 发布。标签指向 [8cfe21d](https://github.com/Raveniume/Refuge-Pro/commit/8cfe21d3a3acd79dffc643f53a48080919450eba)。[CI](https://github.com/Raveniume/Refuge-Pro/actions/runs/52523902582) 和[签名发布](https://github.com/Raveniume/Refuge-Pro/actions/runs/52523902957)均通过。
+
+- 从公开地址下载 `app-release.apk`，共 164,660,312 字节，比 5.5.0 减少 3,066,419 字节。SHA-256 为 `eb548fb0841f411df37c92840cbeda7716ccd843d54e6ef112dbcc4ba05bc876`，与 GitHub 资产摘要一致。核对了两种语言的更新说明、三个 ABI 的 Flutter 引擎和 AOT、包名 `com.refuge.next.compose` 和版本号 5.6.0（51）。
+- 正式签名证书 SHA-256 为 `2eb09059426de0c732838eaaff06988e8cfd8f5a0dc7af5d740839c00b37d70c`，与 5.5.0 相同。共享模拟器的原安装使用本地证书，仅用同签名的 review 和自用包覆盖安装。没有在该设备上执行正式签名覆盖。
+- 本机下载验收最初报出炮塔表不匹配。Windows 工作目录使用 CRLF，标签及 Linux 构建使用 LF。对照 `git ls-tree` 和 `git cat-file` 读取的标签内容逐项比对，按打包规则展开三份压缩网格后，全部 1,461 份应用资源逐字节一致。C2 和 M2 从 A2 恢复各自的几何后，三者均与 5.5.0 原始网格一致。正式包检查了半人马座的轻量模型和高清文件摘要。
+- 自用版含七个本机字体文件，共 217,533,563 字节。安装后从设备读取的 APK 摘要为 `7851dcdd7ac639e7890748298583d09e50e4a5189c82ef01aff088586d1d4f5f`，与本地构建一致。复查半人马座总览、俯视、侧视和后视，再进入全屏拖动。按系统返回键后，仍在后视。正式包不含个人字体。
+
 ## 为什么改终端
 
 5.5.0（50）的「载具资料」中输入 P4-AR，找不到单兵武器。查装备还要分别找蓝图、材料、门店和任务。结合玩家在[装备与制造资料的讨论](https://www.reddit.com/r/starcitizen/comments/1sqvhlw/)里常用的工具，这次把搜索、购买地点、原料、任务奖励和配装差额接到同一终端。底部保留原有四个入口。机库和商店在列表上显示当前条件，可以单独移除。
