@@ -1,5 +1,24 @@
 # Changelog
 
+## 5.6.0 (2026-12-29)
+
+- Swipe the entire hangar card vertically. Page dots appear briefly on its right. Updated the status menu, store details and rounded square vehicle thumbnails.
+- When the active account has a saved password, review the reclaim first, then authenticate with the device. Fixed a stuck submit button. An interrupted request is never resubmitted automatically.
+- Rotate between five views and open the same model full screen. On 46 vehicles a lighter model is ready to rotate while the full detail loads. It keeps your angle and zoom. Existing artwork stays visible during other downloads. Switching ships prioritizes the current model.
+- Restored both lower engine banks on the Centaurus, opened the Aurora Mk II wings and deployed the cannons on both Wolves. Fixed displaced barrels, cargo racks and hatches. Dimensions follow the actual pose. Updated highlights, underside lighting, opaque windows and the white finish on the 600i and 890 Jump.
+- Compare six acceleration directions in one chart and see deployment areas for defense turrets.
+- Loadouts now check for Erkul catalog updates. Paired mounts show combined output. Tap the count beside the weapon to edit each slot. Life support starts collapsed. Updated turret grouping, dedicated mount restrictions, power, cooling and sustained fire calculations.
+- Search the Terminal across categories in English or Chinese. Type P4AR to find the P4-AR, its blueprints and related records. Bookmark entries or reopen recent pages on this device, separately for each account.
+- Start a trade search from a ship's cargo capacity. Enter a budget, compare reported stock, demand, whole crates and gross profit, then look for return cargo.
+- Build an in-game shopping list. Choose quantities and a system, compare fewer stops with the lowest total, and copy a breakdown by location and counter. Rentals stay separate.
+- Find minerals by scan signature and browse the other deposits at a location. Compare refineries, processes and mining equipment. Calculate batches and quality effects for 1,721 blueprints offline. Missions now include delivery choices, prerequisites and item rewards.
+- Open vehicle details from the hangar. Undo and redo loadout changes during the current session. Check a separate shopping list for the parts your LIVE loadout adds to stock. Improved filter resets, duplicate refreshes, ship previews, image caching and glass rendering.
+- Updated all eight Wiki groups, weapon mounting labels and 17 finish previews. Saved shop entries reopen the matching purchase or rental page.
+- The hangar identifies upgrades correctly and shows the longest insurance term. Fixed missing 120-month coverage and the ten-year insurance filter.
+- Trade estimates use player quotes from UEX and show the older of the two timestamps. Gross profit excludes fees and transport. Load estimates use cargo capacity and the maximum box size. The shopping list tracks in-game aUEC only.
+- The store shares in-flight catalog reads across screens for the same session. Products stay visible offline. Tap “Not updated” after reconnecting to refresh. Fixed a crash when leaving the store just as a refresh finished.
+- Device tests encountered RSI rate limits and emulator timeouts. Glass effects still slow down some frames on the emulator. Loot data is one snapshot behind the Wiki. The shared emulator had no device lock, so no item was reclaimed. Physical phones and in-game results remain untested.
+
 ## 5.5.0 (2026-12-27)
 
 - Vehicle details now show ballistic and energy armor thresholds. Add or swap weapons, adjust the shield face and compare damage per projectile, damage reaching the armor and the highest shield level that lets each hit pass.

@@ -45,6 +45,9 @@ class SecondaryPage extends StatelessWidget {
     this.actions = const [],
     this.menu = const [],
     this.searchLabel,
+    this.initialQuery = '',
+    this.controller,
+    this.onHour,
     this.onQuery,
     this.refresh,
     this.root = false,
@@ -55,8 +58,10 @@ class SecondaryPage extends StatelessWidget {
   final List<PageAction> actions;
   final List<PageMenuItem> menu;
   final String? searchLabel;
+  final String initialQuery;
   final ValueChanged<String>? onQuery;
-  final Future<void> Function()? refresh;
+  final Future<void> Function()? refresh, onHour;
+  final ScrollController? controller;
   @override
   Widget build(BuildContext context) {
     final theme = prism.Theme.of(context);
@@ -65,6 +70,8 @@ class SecondaryPage extends StatelessWidget {
       child: SafeArea(
         bottom: false,
         child: CustomScrollView(
+          controller: controller,
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
           // The pinned header already fades the content behind its controls.
           scrollBehavior: ScrollConfiguration.of(
             context,
@@ -84,6 +91,7 @@ class SecondaryPage extends StatelessWidget {
                     ? const RefugeAccountAvatar()
                     : null,
                 searchLabel: searchLabel,
+                initialQuery: initialQuery,
                 onQuery: onQuery,
                 actions: actions,
                 menu: menu,
@@ -104,7 +112,7 @@ class SecondaryPage extends StatelessWidget {
       ),
     );
     return !root && refresh != null
-        ? VisiblePageRefresh(onRefresh: refresh!, child: page)
+        ? VisiblePageRefresh(onRefresh: onHour ?? refresh!, child: page)
         : page;
   }
 }
@@ -173,6 +181,8 @@ class DataRowItem extends StatelessWidget {
     this.subtitle,
     this.caption,
     this.illustrated = false,
+    this.titleSuffix,
+    this.compact = false,
     this.value,
     this.leading,
     this.trailing,
@@ -180,24 +190,40 @@ class DataRowItem extends StatelessWidget {
   });
   final String title;
   final String? subtitle, value;
-  final Widget? leading, trailing, caption;
-  final bool illustrated;
+  final Widget? leading, trailing, caption, titleSuffix;
+  final bool illustrated, compact;
   final VoidCallback? onTap;
   @override
   Widget build(BuildContext context) {
     final cs = prism.Theme.of(context).colorScheme;
+    final label = RefugeText(
+      title,
+      style: TextStyle(
+        color: cs.onSurface,
+        fontSize: 16,
+        fontWeight: FontWeight.w600,
+      ),
+    );
     final content = prism.ListRow(
       minHeight: illustrated ? 66 : 52,
-      horizontalTitleGap: illustrated ? 12 : null,
+      padding: compact
+          ? const EdgeInsetsDirectional.only(start: 10, end: 2)
+          : const EdgeInsets.symmetric(horizontal: 16),
+      horizontalTitleGap: compact
+          ? 10
+          : illustrated
+          ? 12
+          : null,
       leading: leading,
-      title: RefugeText(
-        title,
-        style: TextStyle(
-          color: cs.onSurface,
-          fontSize: 16,
-          fontWeight: FontWeight.w600,
-        ),
-      ),
+      title: titleSuffix == null
+          ? label
+          : Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Flexible(child: label),
+                titleSuffix!,
+              ],
+            ),
       subtitle: caption != null
           ? Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -263,6 +289,12 @@ class RequestStatus extends StatelessWidget {
   final VoidCallback? onRetry;
   @override
   Widget build(BuildContext context) {
+    if (error == null && busy && empty) {
+      return const Padding(
+        padding: EdgeInsets.all(16),
+        child: Center(child: CupertinoActivityIndicator()),
+      );
+    }
     if (error == null && (busy || !empty)) return const SizedBox.shrink();
     return Semantics(
       liveRegion: true,
@@ -343,6 +375,7 @@ Future<String?> chooseItem(
   List<RecordMap> items,
   String? current, {
   ValueChanged<bool>? onScope,
+  int localCount = 1,
   String? currentLabel,
 }) {
   return refugeOptionsSheet<String>(
@@ -352,6 +385,7 @@ Future<String?> chooseItem(
       items: items,
       current: current,
       onScope: onScope,
+      localCount: localCount,
       currentLabel: currentLabel,
     ),
     height: items.length > 8 || onScope != null ? .83 : .58,
@@ -360,29 +394,34 @@ Future<String?> chooseItem(
 
 /// The same compact grade mark is used on directory, detail and fitting views.
 class EquipmentMark extends StatelessWidget {
-  const EquipmentMark(this.value, {super.key});
+  const EquipmentMark(this.value, {super.key, this.color});
+  final Color? color;
   final String value;
   @override
   Widget build(BuildContext context) {
     final theme = prism.Theme.of(context);
     final dark = theme.brightness == Brightness.dark;
-    final tint = switch (value.split(' ').first.toLowerCase()) {
-      '红外' || 'ir' => dark ? const Color(0xffffac9e) : const Color(0xff9c3322),
-      '实弹' ||
-      'ballistic' ||
-      '工' ||
-      'ind' => dark ? const Color(0xffffc583) : const Color(0xff884300),
-      '民' ||
-      'civil' => dark ? const Color(0xff8ae1ca) : const Color(0xff026653),
-      '截面' ||
-      'cs' ||
-      '畸变' ||
-      'distortion' ||
-      '隐' ||
-      'stealth' => dark ? const Color(0xffc6b2ff) : const Color(0xff5d3a99),
-      '竞' || 'comp' => dark ? const Color(0xffffa8bf) : const Color(0xff98234b),
-      _ => dark ? const Color(0xff95c9ff) : const Color(0xff175492),
-    };
+    final tint =
+        color ??
+        switch (value.split(' ').first.toLowerCase()) {
+          '红外' ||
+          'ir' => dark ? const Color(0xffffac9e) : const Color(0xff9c3322),
+          '实弹' ||
+          'ballistic' ||
+          '工' ||
+          'ind' => dark ? const Color(0xffffc583) : const Color(0xff884300),
+          '民' ||
+          'civil' => dark ? const Color(0xff8ae1ca) : const Color(0xff026653),
+          '截面' ||
+          'cs' ||
+          '畸变' ||
+          'distortion' ||
+          '隐' ||
+          'stealth' => dark ? const Color(0xffc6b2ff) : const Color(0xff5d3a99),
+          '竞' ||
+          'comp' => dark ? const Color(0xffffa8bf) : const Color(0xff98234b),
+          _ => dark ? const Color(0xff95c9ff) : const Color(0xff175492),
+        };
     return DecoratedBox(
       decoration: BoxDecoration(
         color: tint.withValues(alpha: dark ? .14 : .09),
@@ -457,8 +496,15 @@ class _PartComparison extends StatefulWidget {
 class _PartComparisonState extends State<_PartComparison> {
   String? sort;
   bool descending = true;
-  RecordMap? metric(RecordMap row, String key) =>
-      records(row['metrics']).where((m) => m['key'] == key).firstOrNull;
+  RecordMap? metric(RecordMap row, String key) {
+    final cell = records(
+      row['metrics'],
+    ).where((m) => m['key'] == key).firstOrNull;
+    return widget.bulk && cell?['bulk'] != null
+        ? {...cell!, 'value': cell['bulk']}
+        : cell;
+  }
+
   @override
   Widget build(BuildContext c) {
     final theme = prism.Theme.of(c);
@@ -507,11 +553,20 @@ class _PartComparisonState extends State<_PartComparison> {
         MediaQuery.textScalerOf(c).scale(14) > 16;
     final markerWidth = graded ? (english ? 64.0 : 48.0) : 0.0;
     Widget? difference(String k, RecordMap? row) {
-      if (row == null || baseline == null || row['id'] == widget.current)
+      if (row == null) return null;
+      final b = metric(row, k);
+      if (b == null) return null;
+      final a = baseline == null ? null : metric(baseline, k);
+      final reference = field(b, 'baseline');
+      if (reference.isEmpty &&
+          (row['id'] == widget.current || a == null || a['unit'] != b['unit']))
         return null;
-      final a = metric(baseline, k), b = metric(row, k);
-      if (a == null || b == null || a['unit'] != b['unit']) return null;
-      final was = double.tryParse(field(a, 'value').replaceAll(',', ''));
+      final was = double.tryParse(
+        (reference.isNotEmpty ? reference : field(a!, 'value')).replaceAll(
+          ',',
+          '',
+        ),
+      );
       final now = double.tryParse(field(b, 'value').replaceAll(',', ''));
       if (was == null ||
           now == null ||
@@ -794,12 +849,14 @@ class _Picker extends StatefulWidget {
     required this.items,
     required this.current,
     required this.onScope,
+    required this.localCount,
     required this.currentLabel,
   });
   final String title;
   final List<RecordMap> items;
   final String? current, currentLabel;
   final ValueChanged<bool>? onScope;
+  final int localCount;
   @override
   State<_Picker> createState() => _PickerState();
 }
@@ -831,7 +888,12 @@ class _PickerState extends State<_Picker> {
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 9),
               child: RefugeSegments(
                 value: bulk ? 1 : 0,
-                labels: const ['当前挂点', '同规格全部'],
+                labels: [
+                  widget.localCount > 1
+                      ? "${interfaceLabel(context, '本组')} ×${widget.localCount}"
+                      : '当前挂点',
+                  '同规格全部',
+                ],
                 onChanged: (v) {
                   setState(() => bulk = v == 1);
                   widget.onScope!(bulk);

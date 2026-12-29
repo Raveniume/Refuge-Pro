@@ -3,22 +3,15 @@ package com.refuge.next.data
 import android.content.Context
 import org.json.JSONObject
 
-// Both Apollo matrix entries report 54 x 73 x 14. The deployed ship viewer
-// needs the mesh bounds in metres (RSI holoviews 166 and 167, axes Z/X/Y).
-internal fun hullMeasurements(name: String): List<Double>? = when (
-    shipAlias(name).filter(Char::isLetterOrDigit)
+/** Gallery images and optional model downloads never use the RSI account session. */
+internal class ShipGallery(
+    private val catalog: JSONObject,
+    private val art: JSONObject,
+    editions: JSONObject = JSONObject(),
+    holo: JSONObject = JSONObject(),
+    private val scenes: FlightScenes? = null,
+    private val frames: ShipFrames? = null,
 ) {
-    // The Starlifter records transpose the length and beam axes. The 94 m
-    // nose-to-tail axis is shared by the A2, C2 and M2, including paint editions.
-    "a2hercules", "c2hercules", "m2hercules" -> listOf(94.0, 70.0, 23.0)
-    "x1", "x1force", "x1velocity", "originx1", "originx1force", "originx1velocity" -> listOf(5.19, 1.87, 1.55)
-    "nox", "noxkue", "aopoanox", "aopoanoxkue" -> listOf(5.15, 1.45, 1.32)
-    "apollotriage", "apollomedivac" -> listOf(64.75, 55.01, 14.25)
-    else -> null
-}
-
-/** Geometry is bundled. An artwork URL is never an RSI account request. */
-internal class ShipGallery(private val catalog: JSONObject, private val art: JSONObject, editions: JSONObject = JSONObject(), holo: JSONObject = JSONObject()) {
     private fun key(value: String) = shipAlias(value).filter(Char::isLetterOrDigit)
     private val edition = Regex("""(?i)\b(?:best[ -]in[ -]show|bis|showdown)\b""")
     private val year = Regex("""\b29\d\d\b""")
@@ -26,6 +19,17 @@ internal class ShipGallery(private val catalog: JSONObject, private val art: JSO
         val clean = if (edition.containsMatchIn(name)) name.replace(edition, "").replace(year, "")
             .replace(Regex("(?i)\\bEdition\\b"), "") else name
         return when (val id = key(clean)) {
+            // Wiki and the gallery sometimes use different names, or share a
+            // numeric ID across several editions. Resolve only exact aliases.
+            "c8rpiscesrescue" -> "c8rpisces"
+            "gladiuspirate" -> "gladiuspirateedition"
+            "mustangcitizencon2948edition" -> "mustangalphavindicator"
+            "f7cmhornetheartseekermki" -> "f7cmsuperhornetheartseekermki"
+            "vanduulscythe" -> "scythe"
+            "dragonfly" -> "dragonflyblack"
+            "hyun" -> "hyūn"
+            "85xlimited" -> "85x"
+            "caterpillarpirate" -> "caterpillarpirateedition"
             "600i" -> "600iexplorer"
             "600iexecutiveedition", "600iexe" -> "600iexecutive"
             "constellationtaurus", "constellationmk4taurus" -> "constellationmkivtaurus"
@@ -53,7 +57,9 @@ internal class ShipGallery(private val catalog: JSONObject, private val art: JSO
     ).flatMap { group -> group.split(" ").map { it to group.substringBefore(" ") } }.toMap()
 
     private val models = holo.objects("models")
-    fun model(id: Int) = models.single { it.getInt("id") == id }
+    private val modelsById = models.groupBy { it.getInt("id") }
+    private val modelsByName = models.groupBy { base(it.getString("name")) }
+    fun model(id: Int) = modelsById.getValue(id).single()
     fun modelPaint(id: Int, angle: String = "top", small: Boolean = false): String? {
         val name = base(model(id).getString("name"))
         val source = catalog.objects("ships").singleOrNull { it.optInt("id")==id } ?: ships[name]?.singleOrNull()
@@ -112,15 +118,22 @@ internal class ShipGallery(private val catalog: JSONObject, private val art: JSO
             it.optString("manufacturer").equals(item.manufacturer, true) ||
                 it.optString("manufacturerCode").equals(item.className?.substringBefore('_'),true)
         }
-        val modelId = (models.singleOrNull { it.optInt("id") == ship?.optInt("id") }
-            ?: models.singleOrNull { base(it.optString("name")) == model })?.optInt("id")
-        val views = if (modelId in HoloMesh.flightHulls) angles.filterNot { it == "iso" }.map { angle ->
-            val render = "assets/flight_views/$modelId-$angle.webp"
-            mapOf("angle" to angle, "url" to render, "preview" to render)
+        val galleryId = (modelsById[ship?.optInt("id")]?.singleOrNull()
+            ?: modelsByName[model]?.singleOrNull())?.optInt("id")
+        val scene = scenes?.forItem(item, galleryId)
+        val modelId = scene?.id ?: galleryId
+        val views = if (galleryId in HoloMesh.flightHulls) angles.filterNot { it == "iso" }.map { angle ->
+            val render = "assets/flight_views/$galleryId-$angle.webp"
+            // Both Wolf plates already include the 3D bounding volume.
+            // The other oblique stills are cropped to the silhouette.
+            mapOf("angle" to angle, "url" to render, "preview" to render,
+                "isoToTop" to if (angle == "oblique" && galleryId !in setOf(302, 305))
+                    (ship?.opt("isoToTop") as? Number)?.toDouble() else null)
         } else angles.mapNotNull { angle ->
             val link = asset(ship?.optJSONObject("views")?.opt(angle)) ?: return@mapNotNull null
             val preview = asset(ship?.optJSONObject("previews")?.opt(angle)) ?: return@mapNotNull null
             mapOf("angle" to angle,"url" to link,"preview" to preview,
+                "plate" to galleryId?.takeIf { it == ship?.optInt("id") && angle in setOf("top","side") },
                 "isoToTop" to if (angle == "oblique") (ship?.opt("isoToTop") as? Number)?.toDouble() else null,
                 "credit" to if ("fleetviewer.link/" in link) "Hangar.link" else "SC Org.Tools")
         }
@@ -128,16 +141,10 @@ internal class ShipGallery(private val catalog: JSONObject, private val art: JSO
             ?.substringBefore(" ")?.replace(",", "")?.toDoubleOrNull()?.takeIf { it > 0 && it.isFinite() }
         fun JSONObject?.metric(k: String): Double? = (this?.opt(k) as? Number)?.toDouble()?.takeIf { it.isFinite() && it > 0 }
         val wiki = listOf("长度","宽度","高度").map { measurement(it) }
-        // These upright vehicles have stale dimensions in the original ship matrix.
-        // Use the XYZ spans of the corresponding RSI mesh (centimetres, Y up).
-        val geometry = when (model) {
-            "atls" -> listOf(2.03, 1.76, 2.86)
-            "atlsgeo" -> listOf(2.63, 1.76, 2.91)
-            "atlsiktiakuma" -> listOf(2.52, 2.07, 2.86)
-            else -> null
-        }
-        val measured = hullMeasurements(model)
-        val dims = measured ?: liveDimensions ?: geometry ?: if (wiki.all { it != null }) wiki else listOf("length","width","height").map { ship.metric(it) }
+        val dims = modelId?.let { frames?.frame(it, scene)?.dimensions() }
+            ?: liveDimensions?.takeIf { it.size == 3 && it.all { n -> n.isFinite() && n > 0 } }
+            ?: wiki.takeIf { it.all { n -> n != null } }
+            ?: listOf("length","width","height").map { ship.metric(it) }
         val related = byModel[families[model] ?: model].orEmpty().sortedBy { it["kind"] != "crossSection" }
         // The two individual Ko-fi previews are the exterior and cutaway
         // of the same two-image set. Keep both source listings in the gallery.
@@ -148,7 +155,8 @@ internal class ShipGallery(private val catalog: JSONObject, private val art: JSO
         return mapOf(
             "manufacturer" to item.className?.substringBefore('_'),
             "modelId" to modelId,
-            "measuredHull" to (measured != null && model.startsWith("apollo")),
+            "flightClass" to scene?.entity,
+            "flightBuild" to scene?.let { item.sourceVersion },
             "views" to views, "related" to unique.distinct(), "dimensions" to dims.takeIf { v -> v.all { it != null } },
             "mass" to (measurement("整舰质量") ?: measurement("质量") ?: ship.metric("mass")),
             "source" to asset(ship?.opt("page")),
@@ -158,7 +166,7 @@ internal class ShipGallery(private val catalog: JSONObject, private val art: JSO
     companion object {
         fun read(context: Context): ShipGallery {
             fun json(name: String) = context.assets.open("data/$name.json").bufferedReader().use { JSONObject(it.readText()) }
-            return ShipGallery(json("ship_views"),json("vmxeo_gallery"),json("bis_art"),json("holoviews"))
+            return ShipGallery(json("ship_views"),json("vmxeo_gallery"),json("bis_art"),json("holoviews"),FlightScenes.read(context),ShipFrames.read(context))
         }
     }
 }

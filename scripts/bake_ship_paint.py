@@ -101,7 +101,7 @@ def bake(job):
     return (code,key,*[round(float(v),4) for v in (x,y,s,t,before,after)],file.stat().st_size)
 
 if __name__=='__main__':
-    ids=[m['id'] for m in gallery if m['id'] not in [162,163,164] and (len(sys.argv)==3 or str(m['id']) in sys.argv[3:])]
+    ids=[m['id'] for m in gallery if m['id'] not in [35,162,163,164,174,222,244,265,301,302,305] and (len(sys.argv)==3 or str(m['id']) in sys.argv[3:])]
     with ThreadPoolExecutor(4) as pool:
         tasks=[]
         for code in sorted(ids):

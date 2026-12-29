@@ -44,6 +44,21 @@ void main() {
       final data = <String, dynamic>{
         'shielded': true,
         'defense': {'physical': physical, 'energy': energy},
+        'turrets': [
+          for (final ground in [true, false])
+            <String, dynamic>{
+              'id': ground ? 'pts' : 'fos',
+              'ground': ground,
+              'site': ground ? 'station' : 'nyx1',
+              'model': ground ? 'PTS-4R' : 'FOS-M8',
+              'weapon': 'Attrition-4',
+              'barrels': 2,
+              'channel': 'energy',
+              'hit': 367.5,
+              'rating': 'Energy',
+              'name': ground ? 'PTS-4R  Attrition-4' : 'FOS-M8  Cannon',
+            },
+        ],
         'guns': [
           for (final kind in ['physical', 'energy', 'alternate'])
             <String, dynamic>{
@@ -93,6 +108,27 @@ void main() {
       await t.pumpAndSettle();
       expect(find.text(lang == 'en' ? 'Pass' : '可击穿'), findsNWidgets(3));
       expect(find.text('0%'), findsOneWidget);
+      final turrets = find.text(lang == 'en' ? 'Turrets' : '防御炮塔');
+      await t.ensureVisible(turrets);
+      await t.pumpAndSettle();
+      await t.tap(turrets);
+      await t.pumpAndSettle();
+      expect(find.text('Attrition-4 × 2'), findsNWidgets(2));
+      expect(
+        find.text(lang == 'en' ? 'Station defense' : '空间站防御'),
+        findsOneWidget,
+      );
+      expect(
+        find.text(lang == 'en' ? 'Nyx I surface' : 'Nyx I 地面炮台'),
+        findsOneWidget,
+      );
+      expect(find.text('满甲估算'), findsNothing);
+      await t.tap(find.text('PTS-4R'));
+      await t.pumpAndSettle();
+      expect(find.text('PTS-4R  Attrition-4'), findsOneWidget);
+      expect(find.textContaining('367.5'), findsOneWidget);
+      expect(find.text('0%'), findsOneWidget);
+      expect(find.text(lang == 'en' ? 'Pass' : '可击穿'), findsNWidgets(4));
       expect(t.takeException(), isNull);
     });
   }

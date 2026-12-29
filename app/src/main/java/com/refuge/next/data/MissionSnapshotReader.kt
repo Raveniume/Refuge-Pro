@@ -14,6 +14,8 @@ private val contractFields = setOf(
     "maxStanding", "category", "onceOnly", "canReacceptAfterAbandoning", "canReacceptAfterFailing",
     "hasPersonalCooldown", "personalCooldownTime", "abandonedCooldownTime", "pyroRegion", "buyIn",
     "timeToComplete", "minStanding", "prerequisites", "locations", "destinations", "blueprintRewards",
+    "tokenSubstitutions", "requiredIntros", "haulingOrders", "itemRewards", "additionalStandings",
+    "propertyValues", "shipEncounters",
     "titleLocKey", "titleKey", "descriptionLocKey", "descriptionKey", "contractorNameLocKey",
     "contractorNameKey", "missionTypeKey", "missionTypeLocKey",
 )
@@ -32,7 +34,7 @@ internal fun readMissionSource(file: File, version: String): JSONObject =
                     reader.endArray()
                     result.put(key, contracts)
                 }
-                "locationPools", "blueprintPools" -> result.put(key, reader.readValue())
+                "locationPools", "blueprintPools", "resourcePools", "shipPools" -> result.put(key, reader.readValue())
                 else -> reader.skipValue()
             }
         }
@@ -67,7 +69,7 @@ internal fun readMissionLanguage(file: File): JSONObject? =
         result.takeIf { it.has("version") && it.has("keys") }
     }
 
-private fun JsonReader.readFields(fields: Set<String>? = null): JSONObject {
+internal fun JsonReader.readFields(fields: Set<String>? = null): JSONObject {
     val result = JSONObject()
     beginObject()
     while (hasNext()) {
@@ -78,7 +80,7 @@ private fun JsonReader.readFields(fields: Set<String>? = null): JSONObject {
     return result
 }
 
-private fun JsonReader.readValue(): Any = when (peek()) {
+internal fun JsonReader.readValue(): Any = when (peek()) {
     JsonToken.BEGIN_OBJECT -> readFields()
     JsonToken.BEGIN_ARRAY -> {
         val rows = JSONArray()

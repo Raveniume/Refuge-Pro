@@ -6,14 +6,35 @@ import org.json.JSONObject
 internal class ShipCharts(context: Context) {
     private val rows = context.assets.open("data/ship_charts.json").bufferedReader().use { JSONObject(it.readText()) }
 
+    private val mountAxes by lazy {
+        val map = context.assets.open("data/thrust_axes.json").bufferedReader().use { JSONObject(it.readText()) }
+        stockThrustAxes(map, StockFittings.shared(context).version)
+    }
+
+    fun largestBox(item: TerminalItem, capacity: Int): Int? {
+        val row = rows.optJSONObject(item.className?.lowercase().orEmpty()) ?: return null
+        if (row.optInt("capacity") != capacity || !row.optString("uuid").equals(item.id, true)) return null
+        val boxes = row.optJSONArray("boxes") ?: return null
+        val volumes = (0 until boxes.length()).map { i ->
+            val box = boxes.getJSONArray(i)
+            box.getInt(3) * box.getInt(4) * box.getInt(5)
+        }
+        return volumes.maxOrNull()?.takeIf { it in 1..32 && volumes.sum() == capacity }
+    }
+
     fun forShip(item: TerminalItem, repo: ErkulLoadoutRepository): Map<String,Any> {
         val key = item.className?.lowercase() ?: return emptyMap()
         val row = rows.optJSONObject(key)?.takeIf { it.optString("uuid").equals(item.id, true) }
-        return shipChartData(repo.stockShip(item), row)
+        return shipChartData(repo.stockShip(item), row, mountAxes?.optJSONObject(key))
     }
 }
 
-internal fun shipChartData(ship: JSONObject?, wiki: JSONObject?): Map<String,Any> = buildMap {
+internal fun stockThrustAxes(source: JSONObject, version: String): JSONObject? =
+    source.optJSONObject("ships")?.takeIf { sameEquipmentBuild(source.optString("version"), version) }
+
+internal fun shipChartData(
+    ship: JSONObject?, wiki: JSONObject?, portAxes: JSONObject? = null,
+): Map<String,Any> = buildMap {
     val packed = wiki?.optJSONArray("boxes")
     if (packed != null && packed.length()>0) {
         val boxes = (0 until packed.length()).map { i ->
@@ -29,11 +50,17 @@ internal fun shipChartData(ship: JSONObject?, wiki: JSONObject?): Map<String,Any
     if (ship == null || ship.obj("vehicle").optString("movementClass")!="Spaceship") return@buildMap
     val pre = ship.obj("precomputed")
     val flight = pre.obj("flight")
-    val turns = listOf("pitch","yaw","roll").mapNotNull { axis ->
-        val rate = flight.number(axis)?.takeIf { it > 0 } ?: return@mapNotNull null
-        listOf(rate,flight.number("boosted"+axis.replaceFirstChar { it.uppercase() }))
+    // These are independent flight-controller readings. Missing mass/thrust
+    // only prevents derived acceleration, not speed or individual turn rates.
+    val speed = listOf("scmSpeed", "boostSpeedForward", "maxSpeed").map {
+        flight.number(it)?.takeIf { value -> value.isFinite() && value > 0 }
     }
-    if (turns.size == 3) put("turn",turns)
+    if (speed.any { it != null }) put("speed", speed)
+    val turns = listOf("pitch", "yaw", "roll").map { axis ->
+        val rate = flight.number(axis)?.takeIf { it.isFinite() && it > 0 } ?: return@map null
+        listOf(rate, flight.number("boosted" + axis.replaceFirstChar { it.uppercase() })?.takeIf { it.isFinite() && it > 0 })
+    }
+    if (turns.any { it != null }) put("turn", turns)
     val mass = (pre.number("massFixedKg") ?: ship.obj("vehicle").number("totalMass"))
         ?.takeIf { it > 0 } ?: return@buildMap
     val slots = ship.objects("slots")
@@ -51,7 +78,9 @@ internal fun shipChartData(ship: JSONObject?, wiki: JSONObject?): Map<String,Any
         val name = s.optString("portName").lowercase()
         if (engine.optString("thrusterType") != "Maneuver" || "vtol" in name || engine.optBoolean("onlyActiveInVTOL")) continue
         val parts = name.split('_')
-        val index = when {
+        // A verified port orientation can disambiguate names such as
+        // "middle" on the 300 series. Strength always comes from Erkul.
+        val index = portAxes?.optInt(name)?.takeIf { it in 2..5 } ?: when {
             "top" in parts || parts.last() in setOf("ftl","ftr","rtl","rtr") -> 5
             "bottom" in parts || parts.last() in setOf("fbl","fbr","rbl","rbr") -> 4
             ("side" in parts && "left" in parts) || parts.last() in setOf("fl","rl") -> 3
@@ -69,7 +98,5 @@ internal fun shipChartData(ship: JSONObject?, wiki: JSONObject?): Map<String,Any
         val g = force*scale/(mass*9.80665)
         listOf(g,multiplier?.let { g*it })
     }
-    if (acc[0]!=null && acc[1]!=null) put("acceleration",acc)
-    val speed = listOf("scmSpeed","boostSpeedForward","maxSpeed").mapNotNull { flight.number(it)?.takeIf { v -> v>0 } }
-    if (speed.size==3) put("speed",speed)
+    if (acc.any { it != null }) put("acceleration", acc)
 }

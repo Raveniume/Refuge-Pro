@@ -40,6 +40,17 @@ class _Photos extends FileService {
   }
 }
 
+class _Chunked extends _Response {
+  _Chunked(super.bytes);
+  @override
+  Stream<List<int>> get content => Stream.fromIterable([
+    <int>[],
+    bytes.sublist(0, 2),
+    bytes.sublist(2, 6),
+    bytes.sublist(6),
+  ]);
+}
+
 class _Response implements FileServiceResponse {
   _Response(this.bytes);
   final Uint8List bytes;
@@ -59,6 +70,26 @@ class _Response implements FileServiceResponse {
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  test(
+    'reject mislabeled WebP before caching, keeping every chunk of real data',
+    () async {
+      final html = Uint8List.fromList(
+        '<br /> Error in photo service'.codeUnits,
+      );
+      await expectLater(
+        checkedPhotoResponse(_Chunked(html)),
+        throwsFormatException,
+      );
+      await expectLater(
+        checkedPhotoResponse(_Response(Uint8List(0))),
+        throwsFormatException,
+      );
+      final webp = Uint8List.fromList('RIFF1234WEBPVP8Xmore-data'.codeUnits);
+      final valid = await checkedPhotoResponse(_Chunked(webp));
+      expect(await valid.content.expand((part) => part).toList(), webp);
+    },
+  );
 
   test('photo keys distinguish avatars and the public catalog', () {
     const url = 'https://example.test/image.png';
@@ -102,6 +133,11 @@ void main() {
       );
       const url = 'https://example.test/ship.png';
       final first = open();
+      final bad = Uint8List.fromList(
+        '<html>temporary error page</html>'.codeUnits,
+      );
+      await first.putFile(url, bad, key: url, fileExtension: 'webp');
+      await first.putFile(url, bad, key: 'thumb.20:$url', fileExtension: 'png');
       final online =
           (await first.getImageFile(url, maxWidth: 20).last) as FileInfo;
       expect(online.source, FileSource.Online);

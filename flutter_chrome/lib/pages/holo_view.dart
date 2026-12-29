@@ -2,75 +2,75 @@ part of 'secondary_pages.dart';
 
 /// Flutter handles the camera and displays the depth-tested GL surface.
 class _HoloView extends StatefulWidget {
-  const _HoloView(this.id, this.paint);
-  final int id;
-  final Color paint;
+  const _HoloView(this.entry);
+  final _FlightEntry entry;
   @override
   State<_HoloView> createState() => _HoloViewState();
 }
 
 class _HoloViewState extends State<_HoloView> {
-  late Future<int> mesh;
   Size? viewport;
-  bool ready = false;
+  @override
+  void initState() {
+    super.initState();
+    widget.entry.progress.addListener(_returnToDeck);
+  }
+
+  void _returnToDeck() {
+    final e = widget.entry;
+    if (e.progress.status != AnimationStatus.reverse && !e.progress.isDismissed)
+      return;
+    final t = e.progress.value;
+    final size = viewport!;
+    final start = e.pose.toward(_FlightPose(yaw, pitch), t);
+    e.model.turn(
+      start,
+      zoom: 1 + (zoom - 1) * t,
+      pan: Offset(pan.dx * 2 / size.width, -pan.dy * 2 / size.height) * t,
+      ratio: size.aspectRatio,
+    );
+  }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     final size = MediaQuery.sizeOf(context);
     if (size == viewport) return;
+    final entry = widget.entry;
+    final first = viewport == null;
     viewport = size;
+    if (first) {
+      yaw = entry.pose.yaw;
+      pitch = entry.pose.pitch;
+      if (size.aspectRatio != entry.model.aspect) updateCamera();
+      return;
+    }
+    if (entry.progress.status == AnimationStatus.reverse) {
+      _returnToDeck();
+      return;
+    }
     final wide = ((size.aspectRatio - .96) / .65).clamp(0.0, 1.0);
     yaw = 2.29 + (math.pi / 2 - 2.29) * wide;
     pitch = .57 - .37 * wide;
     zoom = 1;
     pan = Offset.zero;
     moved = false;
-    if (!ready) {
-      ready = true;
-      mesh = load();
-    } else {
-      updateCamera();
-    }
+    updateCamera();
   }
 
-  int? texture;
-  Future<int> load() async {
-    final initial = viewport;
-    final id = await appCall<int>('terminal.model', {
-      'id': widget.id,
-      'aspect': viewport!.aspectRatio,
-      'color': widget.paint.toARGB32(),
-    });
-    if (!mounted) {
-      await release(id);
-    } else {
-      texture = id;
-      if (viewport != initial) updateCamera();
-    }
-    return id;
-  }
-
-  Future<void> release(int id) =>
-      refugeApi.invokeMethod<void>('terminal.model.close', {'texture': id});
   @override
   void dispose() {
-    if (texture != null) unawaited(release(texture!));
+    widget.entry.progress.removeListener(_returnToDeck);
     super.dispose();
   }
 
   void updateCamera() {
-    if (texture == null) return;
-    unawaited(
-      refugeApi.invokeMethod<void>('terminal.model.turn', {
-        'texture': texture,
-        'yaw': yaw,
-        'pitch': pitch,
-        'zoom': zoom,
-        'dx': pan.dx * 2 / viewport!.width,
-        'dy': -pan.dy * 2 / viewport!.height,
-        'aspect': viewport!.aspectRatio,
-      }),
+    final size = viewport!;
+    widget.entry.model.turn(
+      _FlightPose(yaw, pitch),
+      zoom: zoom,
+      pan: Offset(pan.dx * 2 / size.width, -pan.dy * 2 / size.height),
+      ratio: size.aspectRatio,
     );
   }
 
@@ -88,74 +88,83 @@ class _HoloViewState extends State<_HoloView> {
     updateCamera();
   });
   @override
-  Widget build(BuildContext context) => FutureBuilder<int>(
-    future: mesh,
-    builder: (c, s) {
-      if (s.hasError)
-        return Center(
-          child: CupertinoButton(
-            onPressed: () => setState(() => mesh = load()),
-            child: const RefugeText('重试'),
-          ),
-        );
-      if (!s.hasData)
-        return const Center(
-          child: CupertinoActivityIndicator(color: CupertinoColors.white),
-        );
-      final id = s.requireData;
-      return Stack(
-        fit: StackFit.expand,
-        children: [
-          GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onDoubleTap: reset,
-            onScaleStart: (_) {
-              baseline = zoom;
+  Widget build(BuildContext c) {
+    final id = widget.entry.model.id;
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onDoubleTap: reset,
+          onScaleStart: (_) {
+            baseline = zoom;
+          },
+          onScaleUpdate: (e) => setState(() {
+            moved = true;
+            if (e.pointerCount >= 2) {
+              // Keep the actual point under the fingers fixed through a pinch.
+              final size = viewport!;
+              final focal = e.localFocalPoint - size.center(Offset.zero);
+              final next = (baseline * e.scale).clamp(.72, 8.0);
+              final shifted =
+                  focal + (pan - focal + e.focalPointDelta) * (next / zoom);
+              final limit = math.max(0.0, next - 1) * size.width * .51;
+              pan = Offset(
+                shifted.dx.clamp(-limit, limit),
+                shifted.dy.clamp(-limit, limit),
+              );
+              zoom = next;
+            } else {
+              yaw += e.focalPointDelta.dx * .009 / zoom;
+              pitch = (pitch + e.focalPointDelta.dy * .009 / zoom).clamp(
+                -1.55,
+                1.55,
+              );
+            }
+            updateCamera();
+          }),
+          child: AnimatedBuilder(
+            animation: widget.entry.progress,
+            builder: (c, _) {
+              final t = widget.entry.progress.value;
+              final screen = Offset.zero & viewport!;
+              final rect = Rect.lerp(widget.entry.rect, screen, t)!;
+              return Stack(
+                fit: StackFit.expand,
+                children: [
+                  Opacity(
+                    opacity: t,
+                    child: const DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: RadialGradient(
+                          radius: .74,
+                          colors: [Color(0xff213349), Color(0xff000000)],
+                        ),
+                      ),
+                    ),
+                  ),
+                  if (t > 0)
+                    Positioned.fromRect(
+                      rect: rect,
+                      child: RotatedBox(
+                        quarterTurns: viewport!.aspectRatio > 1 ? 1 : 0,
+                        child: Texture(
+                          textureId: id,
+                          filterQuality: FilterQuality.medium,
+                        ),
+                      ),
+                    ),
+                ],
+              );
             },
-            onScaleUpdate: (e) => setState(() {
-              moved = true;
-              if (e.pointerCount >= 2) {
-                // Keep the actual point under the fingers fixed through a pinch.
-                final size = viewport!;
-                final focal = e.localFocalPoint - size.center(Offset.zero);
-                final next = (baseline * e.scale).clamp(.72, 8.0);
-                final shifted =
-                    focal + (pan - focal + e.focalPointDelta) * (next / zoom);
-                final limit = math.max(0.0, next - 1) * size.width * .51;
-                pan = Offset(
-                  shifted.dx.clamp(-limit, limit),
-                  shifted.dy.clamp(-limit, limit),
-                );
-                zoom = next;
-              } else {
-                yaw += e.focalPointDelta.dx * .009 / zoom;
-                pitch = (pitch + e.focalPointDelta.dy * .009 / zoom).clamp(
-                  -1.55,
-                  1.55,
-                );
-              }
-              updateCamera();
-            }),
-            child: DecoratedBox(
-              decoration: const BoxDecoration(
-                gradient: RadialGradient(
-                  radius: .74,
-                  colors: [Color(0xff213349), Color(0xff000000)],
-                ),
-              ),
-              child: RotatedBox(
-                quarterTurns: viewport!.aspectRatio > 1 ? 1 : 0,
-                child: Texture(
-                  textureId: id,
-                  filterQuality: FilterQuality.medium,
-                ),
-              ),
-            ),
           ),
-          Positioned(
-            bottom: MediaQuery.paddingOf(c).bottom + 14,
-            left: 20,
-            right: 20,
+        ),
+        Positioned(
+          bottom: MediaQuery.paddingOf(c).bottom + 14,
+          left: 20,
+          right: 20,
+          child: FadeTransition(
+            opacity: widget.entry.progress,
             child: Center(
               child: moved
                   ? CupertinoButton(
@@ -173,8 +182,8 @@ class _HoloViewState extends State<_HoloView> {
                     ),
             ),
           ),
-        ],
-      );
-    },
-  );
+        ),
+      ],
+    );
+  }
 }

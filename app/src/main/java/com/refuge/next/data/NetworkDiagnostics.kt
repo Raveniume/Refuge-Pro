@@ -42,6 +42,8 @@ internal object NetworkDiagnostics {
         "scmdb.net" -> "SCMDB"
         "scm.flowcld.com" -> "SCM"
         "raw.githubusercontent.com" -> "GitHub"
+        "api.github.com" -> "GitHub API"
+        "cdn.jsdelivr.net" -> "jsDelivr"
         "biaoju.site","image.biaoju.site" -> "Biaoju"
         else -> "Other"
     }

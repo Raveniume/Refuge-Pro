@@ -148,19 +148,16 @@ class _CatalogHero extends StatelessWidget {
     final classification = switch (specs['武器类别'] ?? specs['分类']) {
       'Ballistic' => '实弹',
       'Energy' => '能量',
-      'Energy (Electron)' => '电子',
-      'Energy (Laser)' => '激光',
-      'Energy (Plasma)' => '等离子',
+      'Energy (Electron)' || 'Electron' => '电子',
+      'Energy (Laser)' || 'Laser' => '激光',
+      'Energy (Plasma)' || 'Plasma' => '等离子',
+      'Rocket' => '火箭弹',
+      'Foam Dart' => '泡沫弹',
+      'Gadget' => '工具',
       final String s => s,
       _ => '',
     };
-    final detail = vehicle
-        ? ''
-        : [
-            if (category.isNotEmpty && !title.contains(category)) category,
-            if (classification.isNotEmpty)
-              interfaceLabel(context, classification),
-          ].join('  ');
+    final showKind = category.isNotEmpty && !title.contains(category);
     final caption = Padding(
       padding: EdgeInsets.fromLTRB(16, vehicle ? 4 : 3, 16, 14),
       child: Column(
@@ -179,23 +176,19 @@ class _CatalogHero extends StatelessWidget {
                   ),
                 ),
               ),
-              if (detail.isNotEmpty) ...[
+              if (!vehicle && (showKind || classification.isNotEmpty)) ...[
                 const SizedBox(width: 8),
                 ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 106),
-                  child:
-                      !vehicle &&
-                          {
-                            '实弹',
-                            '能量',
-                            '畸变',
-                            'Ballistic',
-                            'Energy',
-                            'Distortion',
-                          }.contains(detail)
-                      ? EquipmentMark(detail)
-                      : Text(
-                          detail,
+                  constraints: const BoxConstraints(maxWidth: 108),
+                  child: Wrap(
+                    alignment: WrapAlignment.end,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 6,
+                    runSpacing: 3,
+                    children: [
+                      if (showKind)
+                        Text(
+                          category,
                           textAlign: TextAlign.end,
                           style: TextStyle(
                             color: cs.onSurfaceVariant,
@@ -203,6 +196,10 @@ class _CatalogHero extends StatelessWidget {
                             fontWeight: FontWeight.w500,
                           ),
                         ),
+                      if (classification.isNotEmpty)
+                        EquipmentMark(interfaceLabel(context, classification)),
+                    ],
+                  ),
                 ),
               ],
             ],

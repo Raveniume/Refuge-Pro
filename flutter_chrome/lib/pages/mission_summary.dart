@@ -323,3 +323,285 @@ class _MissionPlace extends StatelessWidget {
     );
   }
 }
+
+List<Widget> _missionObjectives(BuildContext context, RecordMap data) {
+  final orders = records(data['deliveries']);
+  final intros = records(data['introductions']);
+  final standings = records(data['standings']);
+  final rewards = records(data['rewards']);
+  final ships = records(data['encounters']);
+  final cs = prism.Theme.of(context).colorScheme;
+  final cost = data['buyIn'] as num?;
+  Widget line(RecordMap material) {
+    final kind = field(material, 'kind');
+    return DataRowItem(
+      field(material, 'name'),
+      subtitle: material['box'] == null
+          ? null
+          : '${_label(context, "最大货箱")}  ${material["box"]} SCU',
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(field(material, 'amount'), style: _value(context, size: 15)),
+          if (kind.isNotEmpty) ...[
+            const SizedBox(width: 7),
+            Icon(CupertinoIcons.chevron_forward, size: 13, color: cs.primary),
+          ],
+        ],
+      ),
+      onTap: kind.isEmpty ? null : () => _openReference(context, material),
+    );
+  }
+
+  return [
+    if (intros.isNotEmpty || standings.isNotEmpty || cost != null) ...[
+      inset(const SectionLabel('接取条件')),
+      inset(
+        DataGroup(
+          children: [
+            for (final task in intros)
+              DataRowItem(
+                field(task, 'name'),
+                leading: Icon(
+                  CupertinoIcons.arrow_turn_up_right,
+                  color: cs.primary,
+                  size: 20,
+                ),
+                subtitle: '前置任务',
+                onTap: task['id'] == null
+                    ? null
+                    : () => _openReference(context, task),
+              ),
+            for (final rule in standings)
+              DataRowItem(field(rule, 'name'), subtitle: field(rule, 'value')),
+            if (cost != null)
+              DataRowItem('接取费用', value: _auec(cost, withUnit: true)),
+          ],
+        ),
+        top: 0,
+      ),
+    ],
+    if (orders.isNotEmpty) ...[
+      inset(SectionLabel(orders.length > 1 ? '交货方案任选一组' : '交货清单')),
+      for (final (number, group) in orders.indexed) ...[
+        if (number > 0)
+          inset(
+            Center(child: RefugeText('或', style: _small(context))),
+            top: 3,
+            bottom: 3,
+          ),
+        inset(
+          DataGroup(
+            children: [for (final item in records(group['orders'])) line(item)],
+          ),
+          top: 0,
+        ),
+      ],
+    ],
+    if (rewards.isNotEmpty) ...[
+      inset(const SectionLabel('物品奖励')),
+      inset(
+        DataGroup(children: [for (final group in rewards) _RewardGroup(group)]),
+        top: 0,
+      ),
+    ],
+    if (ships.isNotEmpty) inset(_EncounterList(ships), top: 12),
+  ];
+}
+
+class _RewardGroup extends StatelessWidget {
+  const _RewardGroup(this.group);
+  final RecordMap group;
+  @override
+  Widget build(BuildContext context) {
+    final chance = group['probability'] as num?;
+    final cs = prism.Theme.of(context).colorScheme;
+    final items = records(group['items']);
+    final targets = [
+      if (chance != null)
+        _Tag('${_count(chance * 100)}%', color: _gain(context)),
+      if (group['owner'] == true) const _Tag('仅接取人'),
+      if (group['home'] == true) const _Tag('送至常住地'),
+    ];
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          for (final item in items)
+            Builder(
+              builder: (c) {
+                final link = item['id'] != null;
+                final text = Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        field(item, 'name'),
+                        style: _value(
+                          c,
+                          size: 15,
+                          color: link ? cs.primary : null,
+                        ),
+                      ),
+                    ),
+                    if (item['amount'] != null)
+                      Text('× ${item["amount"]}', style: _value(c, size: 15)),
+                    if (link) ...[
+                      const SizedBox(width: 7),
+                      Icon(
+                        CupertinoIcons.chevron_forward,
+                        color: cs.primary,
+                        size: 13,
+                      ),
+                    ],
+                  ],
+                );
+                return link
+                    ? CupertinoButton(
+                        padding: EdgeInsets.zero,
+                        onPressed: () => _openReference(c, item),
+                        child: text,
+                      )
+                    : Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 5),
+                        child: text,
+                      );
+              },
+            ),
+          if (targets.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Wrap(spacing: 5, runSpacing: 6, children: targets),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _EncounterList extends StatefulWidget {
+  const _EncounterList(this.waves);
+  final List<RecordMap> waves;
+  @override
+  State<_EncounterList> createState() => _EncounterState();
+}
+
+class _EncounterState extends State<_EncounterList> {
+  bool open = false;
+  static const teams = {
+    'criminal': '犯罪势力',
+    'civilian': '民用',
+    'unmanned': '无人机',
+    'ninetails': '九尾帮',
+    'vanduul': '凡杜尔',
+    'uee': 'UEE',
+    'security': '安保',
+    'xenothreat': '异种威胁',
+    'advocacy': '倡议局',
+  };
+  @override
+  Widget build(BuildContext context) {
+    final c = context, cs = prism.Theme.of(c).colorScheme;
+    final all = widget.waves;
+    return DataGroup(
+      children: [
+        DataRowItem(
+          '任务涉及舰船',
+          onTap: () => setState(() => open = !open),
+          trailing: Icon(
+            open ? CupertinoIcons.chevron_up : CupertinoIcons.chevron_down,
+            color: cs.primary,
+            size: 16,
+          ),
+        ),
+        if (open)
+          for (final wave in all)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(15, 12, 15, 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Wrap(
+                    spacing: 9,
+                    runSpacing: 6,
+                    children: [
+                      _Tag(teams[wave['faction']] ?? '舰船'),
+                      if (wave['min'] != null && wave['max'] != null)
+                        Text(
+                          '${wave["min"]}${wave["min"] == wave["max"] ? "" : "–${wave["max"]}"} ${_label(c, "艘")}',
+                          style: _value(c, size: 14),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 7),
+                  Text((wave['ships'] as List).join(' / '), style: _small(c)),
+                ],
+              ),
+            ),
+      ],
+    );
+  }
+}
+
+/// Keep the original variables and emphasis available in either language
+/// without pushing the accepting conditions below a long letter.
+class _MissionBrief extends StatefulWidget {
+  const _MissionBrief(this.data);
+  final RecordMap data;
+  @override
+  State<_MissionBrief> createState() => _MissionBriefState();
+}
+
+class _MissionBriefState extends State<_MissionBrief> {
+  bool expanded = false;
+  @override
+  Widget build(BuildContext context) {
+    final data = widget.data, cs = prism.Theme.of(context).colorScheme;
+    final resolved = field(data, 'description');
+    final original = field(data, 'descriptionMarkup', resolved);
+    final title = field(data, 'rawTitle');
+    return _block(
+      Semantics(
+        expanded: expanded,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: RefugeText('任务原文', style: _value(context, size: 16)),
+                ),
+                Icon(
+                  expanded
+                      ? CupertinoIcons.chevron_up
+                      : CupertinoIcons.chevron_down,
+                  color: cs.primary,
+                  size: 16,
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            if (expanded &&
+                title.isNotEmpty &&
+                title != field(data, 'titleMarkup')) ...[
+              _MissionText(title, style: _value(context, size: 16)),
+              const SizedBox(height: 8),
+            ],
+            _MissionText(
+              expanded
+                  ? original
+                  : resolved.replaceAll(RegExp(r'\s*\n\s*'), '  '),
+              style: TextStyle(
+                fontSize: expanded ? 16 : 14,
+                height: 1.43,
+                color: expanded ? cs.onSurface : cs.onSurfaceVariant,
+              ),
+              maxLines: expanded ? null : 3,
+            ),
+          ],
+        ),
+      ),
+      tap: () => setState(() => expanded = !expanded),
+    );
+  }
+}

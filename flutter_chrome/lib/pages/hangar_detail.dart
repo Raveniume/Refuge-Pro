@@ -39,9 +39,30 @@ class _DetailState extends State<_Detail> {
   String? get account => widget.account;
   Future<void> Function() get after => widget.after;
   bool fetching = false;
+  _Row vehicleIds = {};
+  int linksRevision = 0;
+
+  Future<void> resolveVehicles() async {
+    final ticket = ++linksRevision;
+    final names = {
+      if (r['upgrade'] == true) ...[r['rawFrom'], r['rawTo']],
+      for (final entry in _rows(r['entries'])) entry['vehicle'],
+      ...(r['shipNames'] as List? ?? const []),
+    }.whereType<String>().where((e) => e.isNotEmpty).toList();
+    if (names.isEmpty) return;
+    try {
+      final result = await appMap('terminal.vehicleLinks', {'names': names});
+      if (mounted && ticket == linksRevision)
+        setState(() => vehicleIds = result);
+    } on Exception {
+      // The pledge stays available while the ship catalogue is unavailable.
+    }
+  }
+
   @override
   void initState() {
     super.initState();
+    unawaited(resolveVehicles());
     unawaited(revalidate());
   }
 
@@ -58,11 +79,13 @@ class _DetailState extends State<_Detail> {
                 ?.values['translation'] ??
             true,
       });
-      if (mounted && raw['item'] is _Row)
+      if (mounted && raw['item'] is _Row) {
         setState(() {
           r = raw['item'] as _Row;
           members = _rows(raw['members']);
         });
+        unawaited(resolveVehicles());
+      }
     } on Exception {
       /* Retain this pledge's last verified information. */
     } finally {
@@ -75,6 +98,10 @@ class _DetailState extends State<_Detail> {
     final gifted = r['status'] == 'Gifted', id = r['id'] as int? ?? 0;
     final upgrade = r['upgrade'] == true;
     final entries = _rows(r['entries']);
+    final fallbackVehicle =
+        entries.every((e) => e['vehicle'] == null) && !upgrade
+        ? vehicleIds.values.toSet().singleOrNull
+        : null;
     final module = upgrade
         ? entries
               .where((e) => e['upgradeModule'] == true && e['image'] != null)
@@ -135,8 +162,8 @@ class _DetailState extends State<_Detail> {
         _PledgeForm(r: r, members: members, account: account, action: action),
       );
       if (changed == true) {
-        await after();
         if (c.mounted) Navigator.pop(c);
+        unawaited(after());
       }
     }
 
@@ -244,12 +271,18 @@ class _DetailState extends State<_Detail> {
                         ],
                       ),
                     ),
+                    if (fallbackVehicle is String)
+                      _ShipShortcut(fallbackVehicle, '载具资料'),
                     if (upgrade ||
                         entries.isNotEmpty ||
                         (r['contains'] as List? ?? []).isNotEmpty) ...[
                       _title(upgrade ? '升级包含' : '包含物品'),
                       if (upgrade) ...[
-                        _UpgradeIllustration(item: r, image: module?['image']),
+                        _UpgradeIllustration(
+                          item: r,
+                          image: module?['image'],
+                          vehicleIds: vehicleIds,
+                        ),
                         _line(c, inset: 0),
                       ],
                       for (final (index, entry) in extras.indexed) ...[
@@ -274,13 +307,17 @@ class _DetailState extends State<_Detail> {
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    RefugeText(
-                                      _s(entry['title']),
-                                      style: const TextStyle(
-                                        fontSize: 16,
-                                        fontWeight: FontWeight.w600,
+                                    if (vehicleIds[entry['vehicle']]
+                                        case final String id)
+                                      _ShipShortcut(id, _s(entry['title']))
+                                    else
+                                      RefugeText(
+                                        _s(entry['title']),
+                                        style: const TextStyle(
+                                          fontSize: 16,
+                                          fontWeight: FontWeight.w600,
+                                        ),
                                       ),
-                                    ),
                                     if ([
                                       entry['kind'],
                                       entry['subtitle'],
@@ -322,7 +359,11 @@ class _DetailState extends State<_Detail> {
                         _line(c),
                         _value(c, '类型', r['type']),
                         _line(c),
-                        _value(c, '状态', r['status']),
+                        _value(c, '状态', switch (r['status']) {
+                          'Attributed' => '在库',
+                          'Gifted' => '已赠送',
+                          final status => status,
+                        }),
                         _line(c),
                         _value(c, '入库日期', r['date']),
                         if (id > 0) ...[_line(c), _value(c, '机库编号', '#$id')],
@@ -417,19 +458,76 @@ class _DetailState extends State<_Detail> {
   }
 }
 
+class _ShipShortcut extends StatelessWidget {
+  const _ShipShortcut(this.id, this.title);
+  final String id, title;
+  @override
+  Widget build(BuildContext c) {
+    final primary = prism.Theme.of(c).colorScheme.primary;
+    return CupertinoButton(
+      padding: EdgeInsets.zero,
+      minimumSize: const Size(44, 44),
+      alignment: Alignment.centerLeft,
+      onPressed: () => _push<void>(
+        c,
+        RecordDetailPage(
+          kind: 'terminal',
+          id: id,
+          title: title,
+          seed: {'id': id, 'category': 'VEHICLES', 'name': title},
+        ),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Flexible(
+            child: RefugeText(
+              title,
+              style: TextStyle(
+                color: primary,
+                fontSize: 16,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+          const SizedBox(width: 4),
+          Icon(
+            CupertinoIcons.chevron_forward,
+            semanticLabel: interfaceLabel(c, '载具资料'),
+            color: primary,
+            size: 14,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _UpgradeIllustration extends StatelessWidget {
-  const _UpgradeIllustration({required this.item, this.image});
+  const _UpgradeIllustration({
+    required this.item,
+    this.image,
+    this.vehicleIds = const {},
+  });
+  final _Row vehicleIds;
   final dynamic image;
   final _Row item;
 
   @override
   Widget build(BuildContext c) {
     Widget endpoint(String label, dynamic name, dynamic price) => Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         _muted(c, label),
         const SizedBox(width: 8),
-        Expanded(child: RefugeText(_s(name))),
+        Expanded(
+          child: vehicleIds[item[label == '从' ? 'rawFrom' : 'rawTo']] is String
+              ? _ShipShortcut(
+                  vehicleIds[item[label == '从' ? 'rawFrom' : 'rawTo']],
+                  _s(name),
+                )
+              : RefugeText(_s(name)),
+        ),
         const SizedBox(width: 6),
         RefugeText(_s(price), style: TextStyle(color: _sub(c))),
       ],
@@ -518,22 +616,13 @@ class _PledgeForm extends StatefulWidget {
 class _PledgeFormState extends State<_PledgeForm> {
   final email = TextEditingController(),
       name = TextEditingController(),
-      password = TextEditingController(),
-      quantity = TextEditingController(text: '1');
+      password = TextEditingController();
   List<_Row> targets = [];
   _Row? target;
   String error = '';
   bool loading = false, busy = false, completed = false;
-  List<int> get ids => {
-    widget.r['id'] as int,
-    for (final m in widget.members) m['id'] as int,
-  }.where((id) => id > 0).toList();
-  String get title => {
-    'gift': '赠送',
-    'recall': '召回',
-    'apply': '应用升级',
-    'reclaim': '回收',
-  }[widget.action]!;
+  String get title =>
+      {'gift': '赠送', 'recall': '召回', 'apply': '应用升级'}[widget.action]!;
   @override
   void initState() {
     super.initState();
@@ -542,7 +631,7 @@ class _PledgeFormState extends State<_PledgeForm> {
 
   @override
   void dispose() {
-    for (final field in [email, name, password, quantity]) field.dispose();
+    for (final field in [email, name, password]) field.dispose();
     super.dispose();
   }
 
@@ -564,9 +653,7 @@ class _PledgeFormState extends State<_PledgeForm> {
 
   Future<void> _submit() async {
     if (busy || completed) return;
-    final action = widget.action,
-        id = widget.r['id'],
-        count = int.tryParse(quantity.text.trim()) ?? 0;
+    final action = widget.action, id = widget.r['id'];
     String? problem;
     if (widget.account == null) {
       problem = '请先登录 RSI';
@@ -575,8 +662,6 @@ class _PledgeFormState extends State<_PledgeForm> {
       problem = '请输入有效的收件人邮箱';
     } else if (action == 'gift' && name.text.trim().isEmpty) {
       problem = '请输入收件人姓名';
-    } else if (action == 'reclaim' && (count < 1 || count > ids.length)) {
-      problem = '请输入 1 至 ${ids.length} 之间的数量';
     } else if (action == 'apply' && target == null) {
       problem = '请选择要升级的物品';
     } else if (action != 'recall' && password.text.trim().isEmpty) {
@@ -586,12 +671,9 @@ class _PledgeFormState extends State<_PledgeForm> {
       setState(() => error = problem!);
       return;
     }
-    final reviewed = action == 'reclaim' ? ids.take(count).toList() : <int>[];
     final message = switch (action) {
       'gift' =>
         '${widget.r['name']}  #$id\n${name.text.trim()}  ${email.text.trim()}',
-      'reclaim' =>
-        '共 $count 件，编号 ${reviewed.join('、')}。回收后物品将从机库移除，价值转为商店信用点，无法撤销。',
       'apply' =>
         '将 #$id 用于 ${target!['name']} (#${target!['id']})。这件 CCU 会被消耗。',
       _ => '取消赠送 ${widget.r['name']} (#$id)，收件人将不能领取。',
@@ -616,8 +698,6 @@ class _PledgeFormState extends State<_PledgeForm> {
       'name': name.text.trim(),
       'email': email.text.trim(),
       'password': password.text,
-      'quantity': count,
-      'ids': reviewed,
       'target': target?['id'],
     };
     password.clear();
@@ -657,59 +737,63 @@ class _PledgeFormState extends State<_PledgeForm> {
     ),
   );
   @override
-  Widget build(BuildContext c) => _screen(
-    c,
-    title,
-    PopScope(
-      canPop: !busy,
-      child: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          _title(_s(widget.r['name'])),
-          _muted(c, '#${widget.r['id']}'),
-          if (widget.action == 'gift') ...[
-            _field('收件人邮箱', email, keyboard: TextInputType.emailAddress),
-            _field('收件人姓名', name),
-          ],
-          if (widget.action == 'reclaim') ...[
-            _muted(c, '可回收 ${ids.length} 件'),
-            _field('回收数量', quantity, keyboard: TextInputType.number),
-          ],
-          if (widget.action == 'apply') ...[
-            _title('可升级物品'),
-            if (loading)
-              const CupertinoActivityIndicator()
-            else if (targets.isEmpty)
-              _tile(c, '没有可升级的物品', trailing: _pill(c, '刷新', _targets))
-            else
-              _group(c, [
-                for (final t in targets)
-                  _tile(
-                    c,
-                    _s(t['name']),
-                    subtitle: '#${t['id']}',
-                    selected: t['id'] == target?['id'],
-                    tap: () => setState(() => target = t),
+  Widget build(BuildContext c) => widget.action == 'reclaim'
+      ? _ReclaimReview(
+          item: widget.r,
+          members: widget.members,
+          account: widget.account,
+        )
+      : _screen(
+          c,
+          title,
+          PopScope(
+            canPop: !busy,
+            child: ListView(
+              padding: const EdgeInsets.all(16),
+              children: [
+                _title(_s(widget.r['name'])),
+                _muted(c, '#${widget.r['id']}'),
+                if (widget.action == 'gift') ...[
+                  _field('收件人邮箱', email, keyboard: TextInputType.emailAddress),
+                  _field('收件人姓名', name),
+                ],
+                if (widget.action == 'apply') ...[
+                  _title('可升级物品'),
+                  if (loading)
+                    const CupertinoActivityIndicator()
+                  else if (targets.isEmpty)
+                    _tile(c, '没有可升级的物品', trailing: _pill(c, '刷新', _targets))
+                  else
+                    _group(c, [
+                      for (final t in targets)
+                        _tile(
+                          c,
+                          _s(t['name']),
+                          subtitle: '#${t['id']}',
+                          selected: t['id'] == target?['id'],
+                          tap: () => setState(() => target = t),
+                        ),
+                    ]),
+                ],
+                if (widget.action != 'recall')
+                  _field('当前 RSI 密码', password, secret: true),
+                if (error.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    child: RefugeText(
+                      error,
+                      style: TextStyle(
+                        color: prism.Theme.of(c).colorScheme.error,
+                      ),
+                    ),
                   ),
-              ]),
-          ],
-          if (widget.action != 'recall')
-            _field('当前 RSI 密码', password, secret: true),
-          if (error.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 12),
-              child: RefugeText(
-                error,
-                style: TextStyle(color: prism.Theme.of(c).colorScheme.error),
-              ),
+                const SizedBox(height: 16),
+                CupertinoButton.filled(
+                  onPressed: busy || completed || loading ? null : _submit,
+                  child: RefugeText(busy ? '正在提交…' : '核对$title信息'),
+                ),
+              ],
             ),
-          const SizedBox(height: 16),
-          CupertinoButton.filled(
-            onPressed: busy || completed || loading ? null : _submit,
-            child: RefugeText(busy ? '正在提交…' : '核对$title信息'),
           ),
-        ],
-      ),
-    ),
-  );
+        );
 }

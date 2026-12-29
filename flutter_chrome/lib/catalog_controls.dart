@@ -343,3 +343,74 @@ class _SectionsState extends State<RefugeSegments>
     child: RefugeSegmentSurface.lens(radius: height, pressed: pressed),
   );
 }
+
+/// A filter should be removable where its effect is visible. Only applied
+/// values occupy space. Nested facets may share the same translated label.
+class RefugeActiveFilters extends StatelessWidget {
+  const RefugeActiveFilters({
+    required this.values,
+    required this.onRemove,
+    super.key,
+  });
+  final Map<String, String> values;
+  final ValueChanged<String?> onRemove;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = prism.Theme.of(context).colorScheme;
+    final limit = MediaQuery.sizeOf(context).width * .66;
+    return Wrap(
+      spacing: 8,
+      runSpacing: 0,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        for (final pair in values.entries)
+          CupertinoButton(
+            padding: EdgeInsets.zero,
+            minimumSize: const Size(44, 44),
+            onPressed: () => onRemove(pair.key),
+            child: RefugeControlCapsule(
+              child: Container(
+                constraints: BoxConstraints(maxWidth: limit),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 7,
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Flexible(
+                      child: RefugeText(
+                        pair.value,
+                        style: TextStyle(
+                          color: cs.primary,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Icon(
+                      CupertinoIcons.xmark_circle_fill,
+                      size: 16,
+                      color: cs.primary,
+                      semanticLabel: interfaceLabel(context, '移除筛选'),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        if (values.length > 1)
+          CupertinoButton(
+            padding: const EdgeInsets.symmetric(horizontal: 6),
+            minimumSize: const Size(44, 44),
+            onPressed: () => onRemove(null),
+            child: const RefugeText('清除筛选', style: TextStyle(fontSize: 14)),
+          ),
+      ],
+    );
+  }
+}

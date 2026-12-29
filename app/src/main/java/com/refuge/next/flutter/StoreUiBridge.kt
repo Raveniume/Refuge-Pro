@@ -103,7 +103,8 @@ internal class StoreUiBridge(private val data: RefugeData) {
             productUpgradeTarget(model, data.purchases.awaitCachedCatalog()) else null
         if (data.store.catalogAudience() != audience) return mapOf("unavailable" to true)
         val linked = if (item.category in setOf(StoreCategory.SHIPS, StoreCategory.VEHICLES, StoreCategory.PAINTS))
-            canonicalDirectory(data.terminal.awaitCachedItems()).filter { item.relatedTo(it) }.map {
+            canonicalDirectory(data.terminal.awaitCategory(TerminalCategory.VEHICLES),
+                ErkulLoadoutRepository.shared(data.context)::hasLoadout).filter { item.relatedTo(it) }.map {
                 mapOf("id" to it.id, "name" to it.localizedNames(chinese, data.translation).name)
             } else emptyList()
         return mapOf("wikiShips" to linked, "description" to copy.text, "descriptionHeading" to copy.heading, "originalOffer" to copy.originalOffer,
@@ -150,9 +151,13 @@ internal class StoreUiBridge(private val data: RefugeData) {
             val localized = preferTranslated()
             val audience = data.store.catalogAudience()
             val visible = if (audience == "public") data.store.cachedProducts() else products
-            val vehicleIds = if (visible.isEmpty()) emptyMap() else storeVehicleIndex(data.terminal.awaitCachedItems())
+            val vehicleIds = if (visible.isEmpty()) emptyMap() else storeVehicleIndex(
+                data.terminal.awaitCategory(TerminalCategory.VEHICLES),
+                ErkulLoadoutRepository.shared(data.context)::hasLoadout,
+            )
             mapOf("products" to visible.map { productRow(it, ships, localized, vehicleIds) },
-                "audience" to audience, "online" to online, "categories" to StoreCategory.entries.map { it.label })
+                "audience" to audience, "online" to online, "recentlyChecked" to data.store.recentlyChecked(),
+                "categories" to StoreCategory.entries.map { it.label })
         }
         "store.productPrice" -> accountScopedRead {
             val generation = data.auth.session()?.generation
@@ -183,8 +188,9 @@ internal class StoreUiBridge(private val data: RefugeData) {
         "store.cart" -> cart(args)
         "store.discountCount" -> accountScopedRead {
             val live = args["refresh"] == true && data.auth.session()?.isAuthenticated == true
-            val source = if (live) data.purchases.catalog() else data.purchases.awaitCachedCatalog()
-            mapOf("count" to source?.let(::countCurrentCcuDiscountShips), "online" to (live && source != null))
+            val recent = if (live && args["automatic"] == true) data.purchases.recentBadgeSource() else null
+            val source = recent ?: if (live) data.purchases.catalog() else data.purchases.awaitCachedCatalog()
+            mapOf("count" to source?.let(::countCurrentCcuDiscountShips), "online" to (live && recent == null && source != null))
         }
         "store.offer" -> {
             val offer = data.auth.catalogCartOffer(account(), args["id"].toString()).copy(creditWave = args["creditWave"] == true)

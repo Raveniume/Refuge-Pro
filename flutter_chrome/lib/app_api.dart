@@ -1,7 +1,9 @@
+import 'package:flutter/foundation.dart' show ValueNotifier;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart' show WidgetsBinding;
 
 const refugeApi = MethodChannel('refuge/app');
+final reclaimProgress = ValueNotifier<({int id, int step})?>(null);
 
 // Only the installed application reports startup. A data-bearing frame (or a
 // completed empty/error state) is more meaningful than the Android splash.

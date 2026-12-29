@@ -31,20 +31,7 @@ val hasReleaseSigning = listOf(
     releaseKeyPassword,
 ).all { !it.isNullOrBlank() }
 
-// Reuse the checked-in hulls without duplicating them in the source tree.
-val cabinAssets = tasks.register<Sync>("stageCabinAssets") {
-    from(rootProject.file("model_data")) {
-        for (id in 7..10) include("$id.mesh.gz", "$id.panes")
-        rename { it.removeSuffix(".gz") }
-        into("ships")
-    }
-    into(layout.buildDirectory.dir("generated/cabinAssets"))
-}
-
-tasks.matching { it.name == "preBuild" }.configureEach { dependsOn(cabinAssets) }
-
 android {
-    sourceSets.getByName("main").assets.directories.add(layout.buildDirectory.dir("generated/cabinAssets").get().asFile.path)
     namespace = "com.refuge.next"
     compileSdk = 37
 
@@ -133,7 +120,7 @@ kotlin {
 
 dependencies {
     implementation(project(":flutter"))
-    implementation("org.tukaani:xz:1.10")
+    testImplementation("org.tukaani:xz:1.10")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.10.0")
     implementation("androidx.core:core-ktx:1.19.0")
     implementation("androidx.activity:activity-ktx:1.13.0")
@@ -148,4 +135,17 @@ dependencies {
     androidTestImplementation("junit:junit:4.13.2")
     androidTestImplementation("androidx.test:core:1.7.0")
     androidTestImplementation("androidx.test:runner:1.7.0")
+}
+
+// A local, explicit data import. CI verifies the result from the same immutable
+// source files in ReferenceExportTest, it never needs an emulator or a login.
+tasks.register<JavaExec>("projectReferenceIndex") {
+    group = "verification"
+    description = "Project the public bilingual Terminal lookup"
+    val tests = tasks.named<Test>("testDeviceTestUnitTest")
+    dependsOn("compileDeviceTestUnitTestKotlin")
+    classpath = tests.get().classpath
+    mainClass.set("com.refuge.next.data.ReferenceExport")
+    workingDir = projectDir
+    maxHeapSize = "768m"
 }

@@ -91,6 +91,7 @@ void main() {
               'title': '资料',
               'rows': [
                 {'label': '厂商', 'value': 'BEHR'},
+                {'label': '分类', 'value': 'Laser'},
                 if (width == 320.0) ...[
                   {'label': '射击模式', 'value': 'Rapid'},
                   {'label': 'Battery Size', 'value': '40'},
@@ -148,6 +149,8 @@ void main() {
           );
       await t.pumpAndSettle();
       expect(find.text('810 RPM'), findsOneWidget);
+      expect(find.text('激光'), findsOneWidget);
+      expect(find.text('Laser'), findsNothing);
       expect(find.text('8.4'), findsOneWidget);
       expect(find.byType(prism.Slider), findsOneWidget);
       expect(t.widget<prism.Slider>(find.byType(prism.Slider)).liquid, isTrue);

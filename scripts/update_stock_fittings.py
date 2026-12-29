@@ -25,7 +25,6 @@ local = threading.local()
 def fetch(path, digest=None):
     if not re.fullmatch(r'[a-zA-Z0-9_/.-]+\.bin', path) or '..' in path:
         raise ValueError(path)
-    cached = CACHE / (path.replace('/', '-') + '.json')
     if not hasattr(local, "http"):
         local.http = requests.Session()
         local.http.mount("https://", HTTPAdapter(max_retries=Retry(
@@ -63,6 +62,9 @@ def main():
              'index': rows}
     jobs = [(e['kind'], e) for e in m['families']]
     files['catalog']['families'] = [k for k, e in jobs]
+    # A small manifest lets the app confirm an exact built-in edition in a
+    # single request. Any changed family, index or group ends this fast path.
+    files['catalog']['catalogSource'] = m
     for group in m['groups']:
         directory = fetch(group['indexPath'], group['indexSha256'])
         assert len(directory['blobs']) == group['count']

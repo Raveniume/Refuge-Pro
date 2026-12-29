@@ -1,0 +1,7 @@
+# Generated public catalogs are matched byte-for-byte against the APK.
+app/src/main/assets/data/reference_search.tsv text eol=lf
+app/src/main/assets/data/wiki_directory.json text eol=lf
+app/src/main/assets/data/flight_scenes.json text eol=lf
+app/src/main/assets/data/ship_frames.json text eol=lf
+app/src/main/assets/flight_previews/*.hull binary
+model_data/flight/*.flight binary

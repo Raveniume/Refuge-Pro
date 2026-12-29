@@ -4,6 +4,7 @@ import android.content.Context
 import android.text.Html
 import android.util.Log
 import androidx.core.content.edit
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
@@ -189,6 +190,15 @@ class RsiLiveCcuPurchaseRepository(
 
     override suspend fun awaitCachedCatalog(): JSONObject? {
         val owner = auth.currentAccountSnapshotKey() ?: return null
+        return snapshots.await(owner)?.takeIf { owner == auth.currentAccountSnapshotKey() }
+    }
+
+    // Re-entering the store should reuse a just-validated badge. Prices
+    // used by the checkout or the upgrade picker do not use this shortcut.
+    internal suspend fun recentBadgeSource(): JSONObject? {
+        val owner = auth.currentAccountSnapshotKey() ?: return null
+        val stamp = snapshots.file(owner).lastModified()
+        if (System.currentTimeMillis() - stamp !in 0L until 90_000L) return null
         return snapshots.await(owner)?.takeIf { owner == auth.currentAccountSnapshotKey() }
     }
 
@@ -460,10 +470,22 @@ class RsiLiveHangarRepository(
             synchronized(inventoryEpoch) {
                 check(auth.session()?.generation == session.generation && auth.currentAccountSnapshotKey() == account &&
                     inventoryEpoch.get() == epoch) { "机库已变更，请重新刷新" }
-                writeHangarSnapshot(snapshots.file(account), enriched)
-                snapshots.put(account, enriched)
+                // A confirmed exchange can take a moment to disappear upstream.
+                // Keep it out of the actionable snapshot while RSI catches up.
+                val journal = pledgeJournal.all
+                val current = enriched.filterNot { journal["$account:${it.id}"] == "confirmed:RECLAIM" }
+                writeHangarSnapshot(snapshots.file(account), current)
+                snapshots.put(account, current)
+                if (journal.isNotEmpty()) {
+                    val present = enriched.mapTo(hashSetOf()) { it.id }
+                    val retired = journal.filter { (key, value) ->
+                        key.startsWith("$account:") && (value == "confirmed:RECLAIM" || value == "pending:RECLAIM") &&
+                            key.substringAfter(':').toLongOrNull()?.let { it !in present } == true
+                    }
+                    if (retired.isNotEmpty()) pledgeJournal.edit { retired.keys.forEach { remove(it) } }
+                }
+                current
             }
-            enriched
         }
         check(auth.currentAccountSnapshotKey() == account) { "账户已变更，请重新刷新" }
         return items
@@ -497,32 +519,49 @@ class RsiLiveHangarRepository(
         }
 
     override suspend fun reclaim(request: HangarReclaimRequest, deviceVerified: Boolean): HangarReclaimResult =
-        pledgeMutex.withLock {
+        reclaim(request, deviceVerified) {}
+
+    internal suspend fun reclaim(request: HangarReclaimRequest, deviceVerified: Boolean, progress: (Int) -> Unit): HangarReclaimResult {
+        check(pledgeMutex.tryLock()) { "另一个机库操作正在进行" }
+        try {
             val account = request.expectedAccount ?: error("请先登录 RSI 并重新选择物品")
-            check(mutationAccountKey() == account) { "账户已变更，请重新确认" }
-            // Finish accounting and refreshing even if the detail sheet is dismissed mid-request.
-            withContext(Dispatchers.IO + kotlinx.coroutines.NonCancellable) {
+            val generation = checkNotNull(request.generation) { "请重新打开回收页面" }
+            fun checkOwner() = check(mutationAccountKey() == account && auth.session()?.generation == generation) {
+                "账户已变更，请重新确认"
+            }
+            checkOwner()
+            return withContext(Dispatchers.IO) {
                 runHangarReclaim(request, deviceVerified,
                     validate = { ids ->
-                        val fresh = refreshInventory().associateBy { it.id }
-                        check(auth.currentAccountSnapshotKey() == account) { "账户已变更，请重新确认" }
-                        for (id in ids) {
-                            pledgeMarker(account, id)?.let { prior ->
-                                check(observedPledgeState(prior.substringAfter(':'), fresh[id])) {
-                                    "编号 $id 的上一次操作尚未反映在机库，请核对 RSI 机库与日志"
+                        val ready = kotlinx.coroutines.withTimeoutOrNull(30_000) {
+                            val fresh = verifyReclaimSelection(ids, awaitCurrentAccountInventory().orEmpty(),
+                                readPage = { page -> parseRows(auth.hangarPage(page, generation), page) },
+                                reload = { refreshInventory() })
+                            checkOwner()
+                            for (id in ids) {
+                                val item = fresh.getValue(id)
+                                check(item.price == request.reviewedPrice && item.originalName == request.reviewedName) {
+                                    "所选物品已变化，请重新选择"
                                 }
-                                recordPledge(account, id, null)
+                                pledgeMarker(account, id)?.let { prior ->
+                                    check(observedPledgeState(prior.substringAfter(':'), item)) {
+                                        "请先在机库日志核对上次操作"
+                                    }
+                                    recordPledge(account, id, null)
+                                }
                             }
-                            check(fresh[id]?.isReclaimable == true) { "所选物品已变化或不可回收，请刷新后重新确认" }
+                            auth.preparePledgeSession(account)
+                            checkOwner()
+                            true
                         }
-                        auth.preparePledgeSession(account)
+                        check(ready == true) { "核对物品超时，未提交回收" }
                     },
                     send = { id, body ->
-                        check(mutationAccountKey() == account) { "账户已变更，请重新确认" }
+                        checkOwner()
+                        progress(request.pledgeIds.indexOf(id) + 1)
                         recordPledge(account, id, "pending:RECLAIM")
                         val response = auth.reclaimPledge(body, account)
                         if (response.getInt("success") == 1) {
-                            recordPledge(account, id, "confirmed:RECLAIM")
                             null
                         } else {
                             recordPledge(account, id, null)
@@ -530,27 +569,24 @@ class RsiLiveHangarRepository(
                         }
                     },
                     onConfirmed = { id ->
+                        upgradeTargetIds.keys.removeAll { it.first == account }
                         synchronized(inventoryEpoch) {
                             inventoryEpoch.incrementAndGet()
                             val remaining = snapshots.get(account).orEmpty().filterNot { it.id == id }
-                            writeHangarSnapshot(snapshots.file(account), remaining)
                             snapshots.put(account, remaining)
+                            writeHangarSnapshot(snapshots.file(account), remaining)
                         }
-                        upgradeTargetIds.keys.removeAll { it.first == account }
+                        recordPledge(account, id, "confirmed:RECLAIM")
                     },
-                    refresh = {
-                        check(auth.currentAccountSnapshotKey() == account) { "账户已变更，请重新刷新" }
-                        synchronized(inventoryEpoch) { inventoryEpoch.incrementAndGet() }
-                        val fresh = refreshInventory().mapTo(hashSetOf()) { it.id }
-                        for (id in request.pledgeIds) {
-                            if (id !in fresh && pledgeMarker(account, id)?.endsWith(":RECLAIM") == true) {
-                                recordPledge(account, id, null)
-                            }
-                        }
-                    },
+                    // The UI already revalidates on return. Never hold the result
+                    // behind a second, potentially long, full inventory read.
+                    refresh = {},
                 )
             }
+        } finally {
+            pledgeMutex.unlock()
         }
+    }
 
     private fun currentAccountInventory(memoryOnly: Boolean = false): List<HangarItem>? =
         auth.currentAccountSnapshotKey()?.let { accountKey ->
@@ -618,7 +654,7 @@ class RsiLiveHangarRepository(
                         idList = row.optJSONArray("idList")?.let { ids ->
                             buildList { for (index in 0 until ids.length()) ids.optLong(index).takeIf { it > 0 }?.let(::add) }
                         }?.takeIf { it.isNotEmpty() } ?: listOf(row.optLong("id")).filter { it > 0 },
-                    ),
+                    ).withPledgeTerms(),
                 )
             }
         }
@@ -716,6 +752,7 @@ class RsiLiveHangarRepository(
             }
             val ship = finalShip != null
             val type = when {
+                isUpgrade -> "升级"
                 ship -> "舰船 / 游戏包"
                 cosmetic -> "涂装"
                 decoded.contains("armor", true) || decoded.contains("gear", true) || decoded.contains("装备") -> "装备"
@@ -728,7 +765,6 @@ class RsiLiveHangarRepository(
                 imageRes = if (isM80(decoded) || finalShip.equals("M80", true)) m80Image else fallbackImage,
                 originalName = decoded,
                 typeLabel = type,
-                insurance = parseInsurance(includedEntries, window),
                 isGiftable = row.selectFirst(".shadow-button.js-gift, .shadow-button.js-gift-v2") != null,
                 isReclaimable = row.selectFirst(".shadow-button.js-reclaim") != null,
                 currentValue = price,
@@ -744,7 +780,7 @@ class RsiLiveHangarRepository(
                 upgradeTo = targetNames.firstOrNull(),
                 resolvedFinalShip = finalShip,
                 page = page,
-            )
+            ).withPledgeTerms { row.text() }
         }.toList()
     }
 
@@ -788,15 +824,6 @@ class RsiLiveHangarRepository(
             HangarIncludedItem(title, pledgeArtwork(entry.selectFirst(".image")),
                 entry.selectFirst(".kind")?.text().orEmpty(), entry.selectFirst(".liner")?.text().orEmpty())
         }
-
-    private fun parseInsurance(items: List<HangarIncludedItem>, raw: String): String {
-        val text = (items.joinToString(" ") { "${it.title} ${it.subtitle}" } + " " +
-            Html.fromHtml(raw, Html.FROM_HTML_MODE_LEGACY).toString()).replace(Regex("\\s+"), " ")
-        if (Regex("(?i)lifetime insurance|\\bLTI\\b").containsMatchIn(text)) return "LTI"
-        val match = Regex("(?i)(\\d+)\\s*[- ]?(month|year)s?\\s+insurance").find(text) ?: return "—"
-        val amount = match.groupValues[1].toIntOrNull() ?: return "—"
-        return if (match.groupValues[2].startsWith("year", true)) "${amount}Y" else if (amount % 12 == 0) "${amount / 12}Y" else "${amount}M"
-    }
 
 }
 
@@ -1282,7 +1309,7 @@ class RsiLiveBuybackRepository(
 /** Never replace a populated timeline with a failed or truncated page. */
 internal fun validatedPledgeLogPage(response: JSONObject, page: Int, previousCount: Int?): Pair<Int, String> {
     val data = response.optJSONObject("data")
-    check(data != null && (!response.has("success") || response.opt("success").toString() in setOf("1", "true"))) {
+    check(data != null && (!response.has("success") || response.opt("success")?.toString() in setOf("1", "true"))) {
         "暂时无法更新机库日志"
     }
     val pages = data.optInt("pagecount", -1)
@@ -1498,23 +1525,9 @@ class WikiTerminalRepository(
     @Volatile private var lastSuccessful: List<TerminalItem> = emptyList()
     private val snapshotFile = File(context.filesDir, "terminal_items.json")
     private val supplements by lazy {
-        context.assets.open("armory/extra.json").bufferedReader().use { reader ->
-            org.json.JSONArray(reader.readText()).objects().map { row ->
-                TerminalItem(row.getString("uuid"), row.getString("name"),
-                    row.getJSONObject("manufacturer").getString("name"), TerminalCategory.PERSONAL,
-                    listOf(row.getJSONObject("personal_weapon").getString("type"), "S" + row.getInt("size")),
-                    "—", "—", "", size=row.getInt("size"), sourceType=row.getString("type"),
-                    sourceSubType=row.getString("sub_type"), sourceVersion=row.getString("version"),
-                    className=row.getString("class_name"),filterAttributes=mapOf("inventoryName" to row.getString("cn")))
-            }
-        }
+        context.assets.open("armory/extra.json").bufferedReader().use { supplementalWeapons(it.readText()) }
     }
 
-    private fun supplemented(rows: List<TerminalItem>): List<TerminalItem> {
-        if (rows.isEmpty()) return rows
-        val existing = rows.mapTo(hashSetOf()) { it.id.lowercase() }
-        return rows + supplements.filterNot { it.id.lowercase() in existing }
-    }
     private val wikiDetailDirectory = File(context.filesDir, "wiki-details").apply { mkdirs() }
     private val refresh = RepositoryRefresh<List<TerminalItem>>(minimumIntervalMillis = 1_000L)
 
@@ -1535,24 +1548,94 @@ class WikiTerminalRepository(
         Dataset(TerminalCategory.QUANTUM_DRIVES, "vehicle-items", "QuantumDrive"),
     )
 
-    private val snapshotLoad = CoroutineScope(SupervisorJob() + Dispatchers.IO).async {
-        readTerminalSnapshot().ifEmpty {
-            val root = context.assets.open("data/wiki_directory.json").bufferedReader().use { JSONObject(it.readText()) }
-            datasets.flatMap { dataset ->
-                root.objects(dataset.type ?: dataset.endpoint).mapNotNull { terminalItem(it,dataset.category) }
-            }
-        }.let(::supplemented).also { if (it.isNotEmpty()) lastSuccessful = it }
+    private val sections = Mutex()
+    private val loaded = mutableSetOf<TerminalCategory>()
+    private val updates = RepositoryRefresh<Unit>()
+    private val assets = context.applicationContext.assets
+    private val datasetsByCategory = datasets.associateBy { it.category }
+    private val packagedBuild by lazy {
+        assets.open("data/reference_build.txt").bufferedReader().use { buildNumber(it.readText().trim()) }
     }
 
-    // The terminal is opened infrequently and its public datasets are large.
-    // Do not start eight paginated requests while the application is booting;
-    // the screen publishes the disk snapshot first and calls this explicitly.
+    private fun sectionFile(category:TerminalCategory) =
+        File(snapshotFile.parentFile,"terminal-" + category.name.lowercase(Locale.ROOT) + ".json")
+
+    // Only materialize the categories the caller will display. The previous
+    // combined snapshot remains a read-only migration source.
+    private suspend fun local(requested:Set<TerminalCategory>) = withContext(Dispatchers.IO) {
+        sections.withLock {
+            val pending = (requested - loaded).toMutableSet()
+            if (pending.isNotEmpty()) {
+                val read = mutableListOf<TerminalItem>()
+                val legacyStamp = snapshotFile.lastModified()
+                for (category in pending.toList()) {
+                    val file = sectionFile(category)
+                    if (!file.isFile || file.lastModified() < legacyStamp) continue
+                    val found = readTerminalSnapshot(file, setOf(category))
+                    if (found.isNotEmpty()) {
+                        read.addAll(found)
+                        pending.remove(category)
+                    }
+                }
+                if (pending.isNotEmpty() && snapshotFile.isFile) {
+                    val old = readTerminalSnapshot(snapshotFile,pending)
+                    read.addAll(old)
+                    pending.removeAll(old.map { it.category }.toSet())
+                }
+                if (pending.isNotEmpty()) {
+                    val keys = pending.associateBy { category -> datasetsByCategory.getValue(category).let { it.type ?: it.endpoint } }
+                    read.addAll(assets.open("data/wiki_directory.json").readWikiGroups(keys) { row, category ->
+                        terminalItem(row,category)
+                    })
+                }
+                val found = read.mapTo(mutableSetOf()) { it.category }
+                val incoming = if (TerminalCategory.PERSONAL in found) read.withInventoryNames(supplements) else read
+                lastSuccessful = lastSuccessful.filterNot { it.category in found } + incoming
+                loaded.addAll(found)
+            }
+            lastSuccessful
+        }
+    }
 
     override fun cachedItems(): List<TerminalItem> = lastSuccessful.ifEmpty { fallback?.cachedItems().orEmpty() }
 
-    override suspend fun awaitCachedItems(): List<TerminalItem> {
-        snapshotLoad.await()
-        return lastSuccessful.ifEmpty { fallback?.awaitCachedItems().orEmpty() }
+    override suspend fun awaitCachedItems(): List<TerminalItem> =
+        local(datasetsByCategory.keys).ifEmpty { fallback?.awaitCachedItems().orEmpty() }
+
+    internal suspend fun awaitCategory(category:TerminalCategory): List<TerminalItem> =
+        local(setOf(category)).filter { it.category == category }
+
+    internal suspend fun refreshCategory(category:TerminalCategory, automatic:Boolean = false): List<TerminalItem> =
+        withContext(Dispatchers.IO) {
+            val dataset = datasetsByCategory.getValue(category)
+            val initial = awaitCategory(category)
+            val file = sectionFile(category)
+            if (automatic && initial.isNotEmpty() && wasCheckedThisHour(category)) return@withContext initial
+            updates.await(category.name) {
+                val remote = fetchDataset(dataset).groupBy { it.id.lowercase() }.values.map { versions ->
+                    versions.reduce { current,next ->
+                        if (buildNumber(next.sourceVersion)>buildNumber(current.sourceVersion)) next
+                        else current.combineReference(next)
+                    }
+                }
+                check(remote.isNotEmpty()) { "Wiki 数据为空" }
+                val selected = if (category==TerminalCategory.PERSONAL) remote.withInventoryNames(supplements) else remote
+                sections.withLock {
+                    writeTerminalSnapshot(remote,file)
+                    lastSuccessful = lastSuccessful.filterNot { it.category==category } + selected
+                    loaded.add(category)
+                    checkedAt[category] = System.currentTimeMillis()
+                }
+            }
+            lastSuccessful.filter { it.category == category }
+        }
+
+    private val checkedAt = java.util.concurrent.ConcurrentHashMap<TerminalCategory,Long>()
+    private fun wasCheckedThisHour(category:TerminalCategory):Boolean {
+        val stamp = checkedAt[category] ?: return false
+        val now = java.util.Calendar.getInstance()
+        val delay = now.timeInMillis - stamp
+        return delay >= 0 && delay < (now.get(java.util.Calendar.MINUTE) * 60L + now.get(java.util.Calendar.SECOND)) * 1000L + now.get(java.util.Calendar.MILLISECOND)
     }
 
     private val storePaintCopies = RepositoryRefresh<PaintDescription?>(3_600_000)
@@ -1634,9 +1717,13 @@ class WikiTerminalRepository(
         }.getOrElse { item }
         val enriched = mergeWikiDetails(apiEnriched, wiki).withComponentArtwork()
         if (enriched != item) {
-            val current = lastSuccessful
-            if (current.any { it.id == enriched.id }) {
-                lastSuccessful = current.map { if (it.id == enriched.id) enriched else it }
+            sections.withLock {
+                val current = lastSuccessful
+                lastSuccessful = current.map {
+                    if (it.id != enriched.id || it.category != enriched.category) it
+                    else if (sameEquipmentBuild(it.sourceVersion,enriched.sourceVersion)) enriched.combineReference(it)
+                    else if (buildNumber(enriched.sourceVersion) >= buildNumber(it.sourceVersion)) enriched else it
+                }
             }
         }
         enriched
@@ -1862,32 +1949,17 @@ class WikiTerminalRepository(
     /** The repository owns this job, so leaving the Terminal composition cannot
      * cancel parsing before the complete snapshot is written. */
     private suspend fun loadRemoteItems(): List<TerminalItem> = withContext(Dispatchers.IO) {
-        snapshotLoad.await()
-        runCatching {
-            val remote = coroutineScope {
-                datasets.chunked(2).flatMap { batch -> batch.map { dataset -> async { fetchDataset(dataset) } }.awaitAll().flatten() }
-            }.groupBy { it.category to it.id.lowercase() }.values.map { rows ->
-                rows.reduce { a,b -> if (buildNumber(b.sourceVersion)>buildNumber(a.sourceVersion)) b else a.combineReference(b) }
-            }
-            check(remote.isNotEmpty()) { "Wiki 数据为空" }
-            val merged = supplemented(remote)
-            lastSuccessful = merged
-            writeTerminalSnapshot(remote)
-            val audit = TerminalCategory.entries.joinToString { category ->
-                val rows = remote.filter { it.category == category }
-                "${category.name}=${rows.size}/images=${rows.count { !it.imageUrl.isNullOrBlank() }}"
-            }
-            Log.i("RefugeTerminalAudit", "repository=${remote.size} $audit")
-            merged
-        }.onFailure { Log.w("RefugeTerminal", "Wiki terminal refresh failed", it) }
-            .getOrElse { throw it }
+        // A complete refresh is reserved for callers requesting the entire
+        // directory. Each validated category commits independently.
+        for (dataset in datasets) refreshCategory(dataset.category)
+        awaitCachedItems()
     }
 
-    private fun terminalSnapshotNeedsRefresh(): Boolean {
-        val modified = snapshotFile.lastModified()
-        return !snapshotFile.isFile ||
-            (System.currentTimeMillis() - modified).coerceAtLeast(0L) >= TERMINAL_DAILY_REFRESH_MILLIS
-    }
+    private fun terminalSnapshotNeedsRefresh(): Boolean =
+        datasets.any {
+            val modified = sectionFile(it.category).lastModified()
+            System.currentTimeMillis() - modified !in 0 until TERMINAL_DAILY_REFRESH_MILLIS
+        }
 
     private fun fetchDataset(dataset: Dataset): List<TerminalItem> {
         val result = mutableListOf<TerminalItem>()
@@ -1911,337 +1983,74 @@ class WikiTerminalRepository(
                         terminalItem(entry, dataset.category)?.let(result::add)
                     }
                 }
-                if (data.length() == 0) break
+                check(lastPage in page..100 && data.length()>0) { "Wiki 分页不完整" }
             }
             page++
-        } while (page <= lastPage && page <= 100)
+        } while (page <= lastPage)
         Log.i("RefugeTerminalAudit", "category=${dataset.category.name} pages=${page - 1} parsed=${result.size}")
         return result
     }
 
-    private fun terminalItem(entry: JSONObject, category: TerminalCategory, fullPorts: Boolean = false): TerminalItem? {
-        val originalName = entry.optString("name").ifBlank { entry.optString("game_name") }.ifBlank { return null }
-        val manufacturer = entry.optJSONObject("manufacturer")?.optString("name").orEmpty()
-            .ifBlank { entry.optString("manufacturer_name") }
-            .takeUnless { it.contains("PLACEHOLDER", ignoreCase = true) }
-            .orEmpty()
-            .ifBlank { "—" }
-        val typeLabel = terminalScalar(entry.opt("type_label")).orEmpty().ifBlank {
-            terminalScalar(entry.opt("classification_label")).orEmpty().ifBlank { terminalScalar(entry.opt("role")).orEmpty() }
-        }
-        val size = terminalScalar(entry.opt("size"))?.let { value ->
-            if (value.toDoubleOrNull() != null) "S$value" else value
-        }
-        val role = entry.optString("career").ifBlank { entry.optString("role") }
-        val msrp = entry.opt("msrp")?.toString()?.toDoubleOrNull()?.takeIf { it > 0 }?.let { "\$${it.toInt()}" } ?: "—"
-        return TerminalWikiParser.enrich(TerminalItem(
-            id = entry.optString("uuid").ifBlank { entry.optString("id") }.ifBlank { "${category.name}:${entry.optString("slug")}:$originalName" },
-            name = originalName,
-            className = entry.optString("class_name").takeIf { it.isNotBlank() },
-            manufacturer = manufacturer,
-            category = category,
-            tags = listOfNotNull(
-                role.takeIf { it.isNotBlank() },
-                typeLabel.takeIf { it.isNotBlank() },
-                size,
-            ).distinct().take(3),
-            value = maximumPurchasePrice(entry),
-            usd = msrp,
-            englishDescription = listOf("description", "game_description").firstNotNullOfOrNull { key ->
-                val descriptions = entry.optJSONObject(key)
-                listOf("en_EN", "en_US", "en").firstNotNullOfOrNull { descriptions?.opt(it) as? String }?.takeIf(String::isNotBlank)
-            },
-            description = localized(entry.opt("description")).ifBlank { localized(entry.opt("game_description")) },
-            imageUrl = terminalImage(entry),
-            details = terminalDetails(entry, category) + if (fullPorts) wikiDetailFacts(entry, category == TerminalCategory.VEHICLES) else emptyList(),
-        ), entry.terminalMap(), fullPorts = fullPorts).withComponentArtwork()
-    }
-
-
-    private fun terminalDetails(entry: JSONObject, category: TerminalCategory): List<Pair<String, String>> {
-        val details = mutableListOf<Pair<String, String>>()
-        fun add(label: String, value: Any?, suffix: String = "") {
-            terminalScalar(value)?.let { details += label to "$it$suffix" }
-        }
-        fun addRange(label: String, value: JSONObject?, suffix: String = "") {
-            value ?: return
-            val minimum = terminalScalar(value.opt("min")) ?: terminalScalar(value.opt("minimum"))
-            val maximum = terminalScalar(value.opt("max")) ?: terminalScalar(value.opt("maximum"))
-            val rendered = when {
-                minimum == null && maximum == null -> null
-                minimum == null -> maximum
-                maximum == null || minimum == maximum -> minimum
-                else -> "$minimum - $maximum"
-            }
-            rendered?.let { details += label to "$it$suffix" }
-        }
-        add("类型", entry.opt("type_label").takeUnless { terminalScalar(it).isNullOrBlank() } ?: entry.opt("classification_label"))
-        add("分类", entry.opt("classification_label").takeUnless { terminalScalar(it).isNullOrBlank() } ?: entry.opt("classification"))
-        add("子类型", entry.opt("sub_type_label").takeUnless { terminalScalar(it).isNullOrBlank() } ?: entry.opt("sub_type"))
-        add("尺寸", entry.opt("size"))
-        add("等级", entry.opt("grade"))
-        add("稀有度", entry.opt("rarity"))
-        add("质量", entry.opt("mass"), " kg")
-        entry.optJSONObject("vehicle_weapon")?.let { weapon ->
-            add("武器类型", weapon.opt("type"))
-            add("弹容量", weapon.opt("capacity"))
-            add("射程", weapon.opt("range"), " m")
-            add("每发伤害", weapon.opt("damage_per_shot"))
-            add("射速", weapon.opt("rpm"), " RPM")
-            weapon.optJSONObject("damage")?.let { damage ->
-                add("持续 DPS", damage.opt("sustained_60s"))
-                add("爆发 DPS", damage.opt("burst"))
-            }
-            weapon.optJSONObject("heat")?.let { heat ->
-                add("每发热量", heat.opt("per_shot"))
-                add("过热弹数", heat.opt("overheat_max_shots"))
-                add("冷却速率", heat.opt("cooling_per_second"))
-                add("过热冷却时间", heat.opt("overheat_cooldown"), " s")
-            }
-            weapon.optJSONObject("ammunition")?.let { ammo ->
-                add("弹药速度", ammo.opt("speed"), " m/s")
-                add("弹药寿命", ammo.opt("lifetime"), " s")
-            }
-        }
-        entry.optJSONObject("vehicle_item")?.let { item ->
-            add("部件类型", item.opt("type"))
-            add("最大输出", item.opt("power_output"))
-            add("冷却速率", item.opt("cooling_rate"))
-        }
-        entry.optJSONObject("personal_weapon")?.let { weapon ->
-            add("武器类别", weapon.opt("class"))
-            add("武器类型", weapon.opt("type"))
-            add("弹匣容量", weapon.opt("magazine_size").takeUnless { terminalScalar(it).isNullOrBlank() } ?: weapon.opt("capacity"))
-            add("弹道射程", weapon.opt("range").takeUnless { terminalScalar(it).isNullOrBlank() } ?: weapon.opt("effective_range"), " m")
-            add("每发伤害", weapon.opt("damage_per_shot"))
-            add("每发弹丸", weapon.opt("pellets_per_shot"))
-            add("射速", weapon.opt("rpm").takeUnless { terminalScalar(it).isNullOrBlank() } ?: weapon.opt("rof"), " RPM")
-            add("射击模式", weapon.opt("fire_mode"))
-            weapon.optJSONObject("damage")?.let { damage ->
-                add("持续 DPS", damage.opt("dps_total"))
-                add("单次总伤害", damage.opt("alpha_total"))
-                add("最大弹匣伤害", damage.opt("max").takeUnless { terminalScalar(it).isNullOrBlank() } ?: damage.opt("maximum"))
-            }
-            weapon.optJSONObject("spread")?.let { spread ->
-                val minimum = terminalScalar(spread.opt("min").takeUnless { terminalScalar(it).isNullOrBlank() } ?: spread.opt("minimum"))
-                val maximum = terminalScalar(spread.opt("max").takeUnless { terminalScalar(it).isNullOrBlank() } ?: spread.opt("maximum"))
-                if (minimum != null || maximum != null) details += "腰射散布" to listOfNotNull(minimum, maximum).joinToString(" - ")
-            }
-            val ammunition = weapon.optJSONObject("ammunition") ?: entry.optJSONObject("ammunition")
-            ammunition?.let { ammo ->
-                add("弹药速度", ammo.opt("speed"), " m/s")
-                add("弹药寿命", ammo.opt("lifetime"), " s")
-                add("最大穿透厚度", ammo.opt("max_penetration_thickness"), " m")
-                ammo.optJSONObject("damage_drop_min_distance")?.let { falloff ->
-                    add("物理衰减起点", falloff.opt("physical"), " m")
-                }
-                ammo.optJSONObject("damage_drop_min_damage")?.let { falloff ->
-                    add("最低物理伤害", falloff.opt("physical"))
-                }
-            }
-        }
-        entry.optJSONObject("shield")?.let { shield ->
-            add("护盾容量", shield.opt("max_health"))
-            add("护盾再生", shield.opt("regen_rate"), "/s")
-            add("完全再生时间", shield.opt("regen_time"), " s")
-            shield.optJSONObject("regen_delay")?.let { delay ->
-                add("受击再生延迟", delay.opt("damage"), " s")
-                add("破盾再生延迟", delay.opt("downed"), " s")
-            }
-            shield.optJSONObject("reserve_pool")?.let { reserve ->
-                add("储备池再生", reserve.opt("regen_rate"), "/s")
-                add("储备池再生时间", reserve.opt("regen_time"), " s")
-            }
-            shield.optJSONObject("absorption")?.let { absorption ->
-                addRange("物理吸收", absorption.optJSONObject("physical"))
-                addRange("能量吸收", absorption.optJSONObject("energy"))
-                addRange("畸变吸收", absorption.optJSONObject("distortion"))
-            }
-        }
-        entry.optJSONObject("cooler")?.let { cooler ->
-            add("冷却速率", cooler.opt("cooling_rate"))
-            add("冷却段生成", cooler.opt("coolant_segment_generation"))
-            add("IR 抑制系数", cooler.opt("suppression_ir_factor"))
-            add("热抑制系数", cooler.opt("suppression_heat_factor"))
-        }
-        entry.optJSONObject("power_plant")?.let { powerPlant ->
-            add("功率输出", powerPlant.opt("power_output"))
-            add("功率段生成", powerPlant.opt("power_segment_generation"))
-        }
-        entry.optJSONObject("quantum_drive")?.let { quantumDrive ->
-            add("量子燃料需求", quantumDrive.opt("quantum_fuel_requirement"))
-            add("断连距离", quantumDrive.opt("disconnect_range_formatted"))
-            add("燃料消耗", quantumDrive.opt("fuel_consumption_scu_per_gm"), " SCU/Gm")
-            add("燃料效率", quantumDrive.opt("fuel_efficiency"))
-            quantumDrive.optJSONObject("travel_time_10gm")?.let { travel ->
-                add("10 Gm 航行时间", travel.opt("formatted"))
-            }
-            quantumDrive.optJSONObject("standard_jump")?.let { jump ->
-                add("量子速度", jump.opt("drive_speed_formatted"))
-                add("一级加速度", jump.opt("stage_one_accel_rate_formatted"))
-                add("二级加速度", jump.opt("stage_two_accel_rate_formatted"))
-                add("校准后启动", jump.opt("spool_up_time"), " s")
-                add("冷却时间", jump.opt("cooldown_time"), " s")
-            }
-        }
-        entry.optJSONObject("resource_network")?.let { network ->
-            network.optJSONObject("usage")?.let { usage ->
-                addRange("功率用量", usage.optJSONObject("power"), " 段")
-                addRange("冷却用量", usage.optJSONObject("coolant"), " 段")
-            }
-            network.optJSONObject("generation")?.let { generation ->
-                add("生成功率", generation.opt("power"), " 段")
-                add("生成冷却", generation.opt("coolant"), " 段")
-            }
-            network.optJSONObject("repair")?.let { repair ->
-                add("自修复次数", repair.opt("max_repair_count"))
-                add("修复耗时", repair.opt("time_to_repair"), " s")
-            }
-        }
-        entry.optJSONObject("emission")?.let { emission ->
-            add("IR 信号", emission.opt("ir"))
-            val emMinimum = terminalScalar(emission.opt("em_min"))
-            val emMaximum = terminalScalar(emission.opt("em_max"))
-            if (emMinimum != null || emMaximum != null) {
-                details += "EM 信号" to when {
-                    emMinimum == null -> emMaximum.orEmpty()
-                    emMaximum == null || emMinimum == emMaximum -> emMinimum
-                    else -> "$emMinimum - $emMaximum"
-                }
-            }
-            add("EM 衰减", emission.opt("em_decay"))
-        }
-        entry.optJSONObject("durability")?.let { durability ->
-            add("结构耐久", durability.opt("health"))
-            add("可维修", durability.opt("repairable"))
-            add("可回收", durability.opt("salvageable"))
-        }
-        val genericLabels = mapOf(
-            "Attachments" to "附件槽",
-            "Class" to "类别",
-            "Effective Range" to "有效射程",
-            "Item Type" to "物品类型",
-            "Magazine Size" to "弹匣容量",
-            "Manufacturer" to "制造商",
-            "Rate Of Fire" to "射速",
-        )
-        entry.optJSONArray("description_data")?.let { rows ->
-            for (index in 0 until rows.length()) {
-                rows.optJSONObject(index)?.let { row ->
-                    val rawLabel = row.optString("name").trim()
-                    val value = terminalScalar(row.opt("value")) ?: terminalScalar(row.opt("type"))
-                    if (rawLabel.isNotBlank() && value != null) {
-                        details += (genericLabels[rawLabel] ?: rawLabel) to value
+    private fun readTerminalSnapshot(file:File, categories:Set<TerminalCategory>): List<TerminalItem> = runCatching {
+        if (!file.isFile) return@runCatching emptyList()
+        val snapshot = file.inputStream().readWikiRows(categories) { row,category ->
+            TerminalItem(
+                id = row.optString("id"),
+                name = row.optString("name"),
+                className = row.optString("className").takeIf { it.isNotBlank() },
+                manufacturer = row.optString("manufacturer", "—"),
+                category = category,
+                tags = row.optJSONArray("tags")?.let { values ->
+                    buildList { for (i in 0 until values.length()) add(values.optString(i)) }
+                }.orEmpty(),
+                value = row.optString("value", "—"),
+                usd = row.optString("usd", "—"),
+                description = row.optString("description"),
+                englishDescription = row.opt("englishDescription") as? String,
+                imageUrl = normalizeImageUrl(row.optString("imageUrl")),
+                details = row.optJSONArray("details")?.let { values ->
+                    buildList {
+                        for (i in 0 until values.length()) {
+                            values.optJSONObject(i)?.let { add(it.optString("label") to it.optString("value")) }
+                        }
                     }
-                }
-            }
+                }.orEmpty(),
+            ).let { item ->
+                row.optJSONObject("loadoutData")?.let {
+                    TerminalWikiParser.enrich(item, it.terminalMap(), fullPorts = true)
+                } ?: item
+            }.normalizedHullSize().withComponentArtwork()
         }
-        entry.optJSONObject("dimension")?.let { dimension ->
-            add("体积", dimension.opt("volume"), " SCU")
-            val measured = dimension.optJSONObject("true_dimension") ?: dimension
-            add("长度", measured.opt("length"), " m")
-            add("宽度", measured.opt("width"), " m")
-            add("高度", measured.opt("height"), " m")
-        }
-        return details.distinct()
-    }
-
-    private fun terminalScalar(value: Any?): String? {
-        val text = when (value) {
-            null, JSONObject.NULL -> ""
-            is JSONObject -> localized(value)
-            is Number -> value.toString().removeSuffix(".0")
-            is Boolean -> if (value) "是" else "否"
-            else -> value.toString()
-        }.trim()
-        return text.takeIf { it.isNotBlank() && it != "null" && it != "—" }
-    }
-
-
-    private fun localized(node: Any?): String = when (node) {
-        is JSONObject -> listOf("zh_CN", "en_EN", "en_US", "en").firstNotNullOfOrNull { key ->
-            node.optString(key).takeIf { it.isNotBlank() }
-        } ?: node.optString("text")
-        is String -> node
-        else -> ""
-    }
-
-    private fun maximumPurchasePrice(entry: JSONObject): String {
-        val purchase = entry.optJSONObject("uex_prices")?.optJSONArray("purchase") ?: return "—"
-        val prices = (0 until purchase.length()).mapNotNull { index ->
-            purchase.optJSONObject(index)?.optDouble("price_buy", 0.0)?.takeIf { it > 0 }
-        }
-        return selectTerminalPurchasePrice(prices)
-            ?.let { "${String.format(Locale.US, "%,.0f", it)} aUEC" }
-            ?: "—"
-    }
-
-    private fun terminalImage(entry: JSONObject, preferOriginal: Boolean = false): String? =
-        TerminalWikiParser.imageUrls(entry.terminalMap(), preferOriginal).firstOrNull()
-
-    private fun readTerminalSnapshot(): List<TerminalItem> = runCatching {
-        if (!snapshotFile.isFile) return@runCatching emptyList()
-        val rows = JSONArray(snapshotFile.readText())
-        buildList {
-            for (index in 0 until rows.length()) rows.optJSONObject(index)?.let { row ->
-                val category = runCatching { TerminalCategory.valueOf(row.optString("category")) }.getOrNull() ?: return@let
-                add(
-                    TerminalItem(
-                        id = row.optString("id"),
-                        name = row.optString("name"),
-                        className = row.optString("className").takeIf { it.isNotBlank() },
-                        manufacturer = row.optString("manufacturer", "—"),
-                        category = category,
-                        tags = row.optJSONArray("tags")?.let { values ->
-                            buildList { for (i in 0 until values.length()) add(values.optString(i)) }
-                        }.orEmpty(),
-                        value = row.optString("value", "—"),
-                        usd = row.optString("usd", "—"),
-                        description = row.optString("description"),
-                        englishDescription = row.opt("englishDescription") as? String,
-                        imageUrl = normalizeImageUrl(row.optString("imageUrl")),
-                        details = row.optJSONArray("details")?.let { values ->
-                            buildList {
-                                for (i in 0 until values.length()) {
-                                    values.optJSONObject(i)?.let { add(it.optString("label") to it.optString("value")) }
-                                }
-                            }
-                        }.orEmpty(),
-                    ).let { item ->
-                        row.optJSONObject("loadoutData")?.let {
-                            TerminalWikiParser.enrich(item, it.terminalMap(), fullPorts = true)
-                        } ?: item
-                    }.withComponentArtwork(),
-                )
-            }
-        }
+        // An update may bring a newer, complete category than the last online
+        // cache. Never overlay part of an older category on the newer build.
+        val stale = snapshot.filter { buildNumber(it.sourceVersion) in 1L until packagedBuild }
+            .mapTo(hashSetOf()) { it.category }
+        snapshot.filterNot { it.category in stale }
     }.onFailure { Log.w("RefugeTerminal", "terminal snapshot read failed", it) }.getOrDefault(emptyList())
 
-    private fun writeTerminalSnapshot(items: List<TerminalItem>) {
-        runCatching {
-            val rows = JSONArray()
-            items.forEach { item ->
-                rows.put(
-                    JSONObject()
-                        .put("id", item.id)
-                        .put("name", item.name)
-                        .put("className", item.className ?: "")
-                        .put("manufacturer", item.manufacturer)
-                        .put("category", item.category.name)
-                        .put("tags", JSONArray(item.tags))
-                        .put("value", item.value)
-                        .put("usd", item.usd)
-                        .put("description", item.description)
-                        .put("englishDescription", item.englishDescription)
-                        .put("imageUrl", item.imageUrl ?: "")
-                        .put("loadoutData", JSONObject(TerminalWikiParser.snapshot(item)))
-                        .put("details", JSONArray().apply {
-                            item.details.forEach { (label, value) -> put(JSONObject().put("label", label).put("value", value)) }
-                        }),
-                )
-            }
-            snapshotFile.writeText(rows.toString())
-        }.onFailure { Log.w("RefugeTerminal", "terminal snapshot write failed", it) }
+    private fun writeTerminalSnapshot(items: List<TerminalItem>, file:File) {
+        val rows = JSONArray()
+        items.forEach { item ->
+            rows.put(
+                JSONObject()
+                    .put("id", item.id)
+                    .put("name", item.name)
+                    .put("className", item.className ?: "")
+                    .put("manufacturer", item.manufacturer)
+                    .put("category", item.category.name)
+                    .put("tags", JSONArray(item.tags))
+                    .put("value", item.value)
+                    .put("usd", item.usd)
+                    .put("description", item.description)
+                    .put("englishDescription", item.englishDescription)
+                    .put("imageUrl", item.imageUrl ?: "")
+                    .put("loadoutData", JSONObject(TerminalWikiParser.snapshot(item)))
+                    .put("details", JSONArray().apply {
+                        item.details.forEach { (label, value) -> put(JSONObject().put("label", label).put("value", value)) }
+                    }),
+            )
+        }
+        file.replaceReferenceSnapshot(rows.toString())
     }
 
     private companion object {
@@ -2274,7 +2083,16 @@ class RsiLiveStoreRepository(
 ) : StoreRepository {
     private val files = context.filesDir
     private val snapshots = AccountSnapshotCache(files, "store_products_usd_v3", ::readStoreSnapshot)
-    private val refresh = RepositoryRefresh<List<StoreProduct>>()
+    private data class Directory(val audience: String, val products: List<StoreProduct>)
+    private companion object {
+        // A rebuilt Flutter host can join a running paged request. The coordinator
+        // drops its result on completion and holds no Activity or saved products.
+        val requests = RepositoryRefresh<Directory>()
+        const val VERIFIED = "verified_directory"
+    }
+    @Volatile private var lastComplete: StoreDirectoryCheck? = null
+
+    fun recentlyChecked() = lastComplete?.recent(login(), catalogAudience(), clock.millis()) == true
     private val access = context.getSharedPreferences("store_catalog_access", Context.MODE_PRIVATE)
     private fun login() = auth.session()?.takeIf { it.isAuthenticated }?.let {
         StoreCatalogLogin(accountSnapshotKey(it.email), it.generation)
@@ -2312,13 +2130,19 @@ class RsiLiveStoreRepository(
 
     override suspend fun refreshProducts(): List<StoreProduct> {
         val member = login()
-        return refresh.await(member?.key ?: "public", force = true) {
+        val scope = member?.key ?: "public"
+        val directory = requests.await("${files.absolutePath}/$scope", force = true) {
             readStoreDirectory(member, ::login, { restricted ->
                 if (member != null) {
                     if (restricted) requirePublicCatalog(member.generation) else access.edit { remove(member.key) }
                 }
-            }) { audience -> loadRemoteProducts(audience, member) }
-        }.also { check(login() == member) { "账户已变更，请刷新商店" } }
+            }) { audience -> Directory(audience, loadRemoteProducts(audience, member)) }
+        }
+        check(login() == member && catalogAudience() == directory.audience) { "账户已变更，请刷新商店" }
+        // Each host has its own memory cache, including hosts that joined this request.
+        snapshots.put(directory.audience, directory.products)
+        lastComplete = StoreDirectoryCheck(scope, clock.millis())
+        return directory.products
     }
 
     private suspend fun loadRemoteProducts(key: String, member: StoreCatalogLogin?): List<StoreProduct> = withContext(Dispatchers.IO) { runCatching {
@@ -2397,19 +2221,25 @@ class RsiLiveStoreRepository(
         check(login() == member) { "账户已变更，请刷新商店" }
         val enriched = mergeStoreArtwork(snapshots.await(key).orEmpty(), remote)
         check(login() == member) { "账户已变更，请刷新商店" }
-        writeStoreSnapshot(snapshots.file(key), enriched)
+        val snapshot = snapshots.file(key)
+        if (writeStoreSnapshot(snapshot, enriched)) {
+            val latest = StoreDirectoryCheck(member?.key ?: "public", snapshot.lastModified())
+            access.edit { putString(VERIFIED, latest.marker) }
+        }
         snapshots.put(key, enriched)
         Log.i("RefugeStoreAudit", "repository=${enriched.size}")
         enriched
     }.getOrElse { error ->
-        Log.w("RefugeStoreAudit", "refresh failed; retaining last successful data", error)
+        if (error !is CancellationException)
+            Log.w("RefugeStoreAudit", "refresh failed (${error.javaClass.simpleName}), keeping the saved catalog")
         throw error
     } }
 
     private fun readStoreSnapshot(snapshotFile: File): List<StoreProduct> = runCatching {
         if (!snapshotFile.isFile) return@runCatching emptyList()
+        val modified = snapshotFile.lastModified()
         val rows = JSONArray(snapshotFile.readText())
-        buildList {
+        val products = buildList {
             for (index in 0 until rows.length()) rows.optJSONObject(index)?.let { row ->
                 val category = runCatching { StoreCategory.valueOf(row.optString("category")) }.getOrNull() ?: return@let
                 add(
@@ -2432,9 +2262,17 @@ class RsiLiveStoreRepository(
                 )
             }
         }
+        val member = login()
+        val checked = StoreDirectoryCheck(member?.key ?: "public", modified)
+        // Don't reuse an old login, a public fallback, or a file replaced mid-read.
+        if (products.isNotEmpty() && products.size == rows.length() &&
+            snapshotFile == snapshots.file(member?.owner ?: "public") &&
+            checked.marker == access.getString(VERIFIED, null) && modified == snapshotFile.lastModified()
+        ) lastComplete = checked
+        products
     }.onFailure { Log.w("RefugeStoreAudit", "store snapshot read failed", it) }.getOrDefault(emptyList())
 
-    private fun writeStoreSnapshot(snapshotFile: File, items: List<StoreProduct>) {
+    private fun writeStoreSnapshot(snapshotFile: File, items: List<StoreProduct>): Boolean =
         runCatching {
             val rows = JSONArray()
             items.forEach { item ->
@@ -2457,10 +2295,7 @@ class RsiLiveStoreRepository(
                 )
             }
             snapshotFile.replaceReferenceSnapshot(rows.toString())
-        }.onFailure { Log.w("RefugeStoreAudit", "store snapshot write failed", it) }
-    }
-
-
+        }.onFailure { Log.w("RefugeStoreAudit", "store snapshot write failed", it) }.isSuccess
 }
 
 private fun rsiAssetUrl(value: String): String = when {

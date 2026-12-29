@@ -36,11 +36,19 @@ class RefugeOnlineRefreshTest {
         }
         assertTrue(items.all { it.id > 0 })
         assertTrue(items.map { it.id }.distinct().size == items.size)
+        assertTrue("Live coverage cannot disappear after a cache round trip",
+            items.all { it == it.withPledgeTerms() })
+        val longTerm = items.count { PledgeInsurance.group(it.insurance) == "10年及以上" }
+        val cached = RsiLiveHangarRepository(context, auth, fallback,
+            0, R.drawable.m80_hero, translations).awaitCachedInventory()
+        assertTrue("Cached coverage must match the current hangar",
+            items.associate { it.id to it.insurance } == cached.associate { it.id to it.insurance })
         val variants = items.filter { it.isUpgrade && it.originalName.contains("Prowler", true) && it.originalName.contains("600i", true) }
         val extras = variants.flatMap { it.includedItems + it.includedEntries.map { entry -> entry.title } }
             .filter { it.contains("paint", true) || it.contains("flag", true) || it.contains("banner", true) || it.contains("pennant", true) }
             .distinct()
         evidenceFile("hangar-refresh.txt").writeText(listOf("Online pledges: ${items.size}", "All pledge IDs unique: true",
+            "Long-term coverage: $longTerm. Live and cached terms match.",
             "Prowler to 600i: ${variants.size}; stacks: ${stackHangarItems(variants).size}; cover images: ${variants.mapNotNull { it.displayImageUrl }.distinct().size}",
             "Listed paint or banner titles: ${extras.joinToString()}").joinToString("\n"))
 
@@ -48,7 +56,16 @@ class RefugeOnlineRefreshTest {
 
     @Test fun refreshStoreFromRsi() = runBlocking {
         val repository = RsiLiveStoreRepository(context, auth, ProductionCatalogStoreRepository(cache), translations)
-        assertTrue(repository.refreshProducts().isNotEmpty())
+        val products = repository.refreshProducts()
+        assertTrue(products.isNotEmpty())
+        val reopened = RsiLiveStoreRepository(context, auth, ProductionCatalogStoreRepository(cache), translations)
+        val restored = reopened.awaitCachedProducts()
+        assertTrue("Reopened storefront must preserve the refreshed catalog",
+            products.map { it.id } == restored.map { it.id })
+        val audience = reopened.catalogAudience()
+        val sameScope = (auth.currentAccountSnapshotKey() ?: "public") == audience
+        assertTrue("Recent check must survive an Activity recreation for the same scope only",
+            reopened.recentlyChecked() == sameScope)
     }
 
     @Test fun readQuoteForAnEligibleUpgradeEdition() = runBlocking {

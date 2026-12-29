@@ -51,30 +51,31 @@ class WikiDirectoryTest {
 
     @Test fun overviewUsesVerifiedDimensionsAndAssociatedModels() {
         fun index(name:String)=JSONObject(File("src/main/assets/data/$name.json").readText())
-        val gallery=ShipGallery(index("ship_views"),index("vmxeo_gallery"),index("bis_art"),index("holoviews"))
+        val scenes = FlightScenes.parse(index("flight_scenes"))
+        val frames = ShipFrames(index("ship_frames"))
+        val gallery = ShipGallery(index("ship_views"), index("vmxeo_gallery"), index("bis_art"),
+            index("holoviews"), scenes, frames)
+        val vehicles = index("wiki_directory").objects("vehicles")
+        fun actual(id: Int) = requireNotNull(terminalItem(
+            vehicles.single { it.optInt("id") == id && !it.getString("class_name").contains("collector",true) },
+            TerminalCategory.VEHICLES))
+        fun measured(id: Int) = requireNotNull(frames.frame(id, scenes.forMatrix(id))?.dimensions())
         val v=vehicle("m","M80","ORIG_M80").copy(details=listOf("长度" to "11.5 m","宽度" to "11 m","高度" to "3.5 m"))
-        for (variant in listOf("Medivac","Triage")) {
-            val apollo = vehicle("a","Apollo $variant","RSI_Apollo_$variant")
-            val view = gallery.forShip(apollo,listOf(54.0,73.0,14.0))
-            assertEquals(listOf(64.75,55.01,14.25),view["dimensions"])
-            assertEquals(true,view["measuredHull"])
+        for (id in listOf(166, 167, 164, 162, 163, 131, 132, 143, 145, 147)) {
+            val view = gallery.forShip(actual(id), listOf(54.0,73.0,14.0))
+            assertEquals(id, view["modelId"])
+            assertEquals(measured(id), view["dimensions"])
+            val (length, beam, height) = measured(id)
+            assertTrue(length > beam && length > height)
+            if (id in 162..164) assertEquals(94.0, length, 0.01)
         }
-        for ((variant, modelId) in mapOf("A2" to 164, "C2" to 162, "M2" to 163)) {
-            val hull = vehicle("h","$variant Hercules","CRUS_Starlifter_$variant")
-            val view = gallery.forShip(hull,listOf(70.0,94.0,23.0))
-            assertEquals(modelId, view["modelId"])
-            assertEquals(listOf(94.0,70.0,23.0),view["dimensions"])
-            assertEquals(view["dimensions"], hullMeasurements("Crusader $variant Hercules Starlifter"))
-            assertEquals(false, view["measuredHull"])
-        }
-        for (variant in listOf("Nox","Nox Kue")) {
-            val view = gallery.forShip(vehicle("n",variant,"XIAN_Nox"),listOf(1.45,1.32,5.15))
-            assertEquals(listOf(5.15,1.45,1.32),view["dimensions"])
-        }
-        val dims=listOf(32.0,17.3,6.4)
-        val info=gallery.forShip(v,dims)
-        assertEquals(dims,info["dimensions"])
-        assertNotNull(info["modelId"])
+        val info = gallery.forShip(v, listOf(32.0,17.3,6.4))
+        assertEquals(315, info["modelId"])
+        assertEquals(frames.frame(315, null)?.dimensions(), info["dimensions"])
+        val missing = v.copy(name="Unknown airframe",className="TEST_UNKNOWN")
+        assertEquals(listOf(11.5,11.0,3.5),gallery.forShip(missing, listOf(5.0))["dimensions"])
+        val live = listOf(12.0, 11.0, 3.0)
+        assertEquals(live, gallery.forShip(missing, live)["dimensions"])
         assertEquals(223,gallery.forShip(vehicle("4","400i","ORIG_400i"))["modelId"])
         assertEquals(listOf(2.03,1.76,2.86),gallery.forShip(vehicle("a","ATLS","ARGO_ATLS"))["dimensions"])
     }
@@ -86,11 +87,11 @@ class WikiDirectoryTest {
         file.put("INDX".toByteArray()).putInt(0).putInt(1).putInt(2)
         file.put("VERT".toByteArray())
         for(v in listOf(0f,0f,0f,2f,0f,0f,0f,1f,0f))file.putFloat(v)
-        val xyz=HoloMesh.decode(file.array())
+        val xyz=OpenCtm.decode(file.array())
         assertEquals(60,xyz.vertices.remaining())
         assertEquals(12,xyz.indices.remaining())
         assertEquals(-.5f,xyz.vertices.getFloat(0))
         file.putInt(48,99)
-        assertThrows(IllegalArgumentException::class.java){HoloMesh.decode(file.array())}
+        assertThrows(IllegalArgumentException::class.java){OpenCtm.decode(file.array())}
     }
 }

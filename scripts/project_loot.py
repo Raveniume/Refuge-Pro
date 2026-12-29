@@ -43,7 +43,7 @@ interest={r.get('class_name','').lower() for rows in wiki.values() for r in rows
 interest.update(k for k in p['guids'] if k in p['ships'][ch['ships']]['drops'] or k in p['compGrade'])
 interest.update(r['internalName'].lower() for r in json.loads((assets/'blueprints_live.json').read_bytes())['rows'])
 items=defaultdict(dict)
-for cls in interest.intersection(p['guids']):
+for cls in sorted(interest.intersection(p['guids'])):
     guid=p['guids'][cls]
     rows=shops['items'].get(guid,[])
     if rows:
@@ -97,5 +97,21 @@ out={'version':ch['version']+'-LIVE.'+ch['change'],'items':items,'terminals':{k:
      'groups':{str(a*1000+b):sorted(v) for (a,b),v in locations.items() if v},'places':[path(row)for row in data['locs']],'ships':sources('ships'),'npcs':sources('npcs')}
 out['words']=[[s,v] for s,(_,v) in lookup.items()]
 assert len(out['items']['amrs_scattergun_s3']['ships'])==3
-(assets/'acquisition.json').write_text(json.dumps(out,ensure_ascii=False,separators=(',',':')),'utf8')
+# Many finishes use the exact same set of container drop probabilities.
+# Keep arrays in a shared table, preserving the full order and probabilities.
+groups = {}
+bundles = []
+for item in items.values():
+    if 'locations' not in item:
+        continue
+    locations = item.pop('locations')
+    key = json.dumps(locations, separators=(',', ':'))
+    if key not in groups:
+        groups[key] = len(bundles)
+        bundles.append(locations)
+    item['locationSet'] = groups[key]
+    assert bundles[item['locationSet']] == locations
+out['locationSets'] = bundles
+destination = (Path(sys.argv[sys.argv.index('--dest')+1]) if '--dest' in sys.argv else assets/'acquisition.json')
+destination.write_text(json.dumps(out,ensure_ascii=False,separators=(',',':')),'utf8')
 print(out['version'],len(items),len(spawns),sum('falloff' in r for r in items.values()),len(lookup))

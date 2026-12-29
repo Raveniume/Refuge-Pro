@@ -50,7 +50,10 @@ internal fun TerminalItem.combineReference(other: TerminalItem): TerminalItem {
 
 /** Display-only models often have a distinct UUID but no ports or purchase data.
  * Merge only confirmed duplicate classes. A localized name alone is not an identity. */
-internal fun canonicalDirectory(items: List<TerminalItem>): List<TerminalItem> {
+internal fun canonicalDirectory(
+    items: List<TerminalItem>,
+    flyable: (TerminalItem) -> Boolean = { false },
+): List<TerminalItem> {
     val byKey = linkedMapOf<Pair<TerminalCategory,String>,TerminalItem>()
     fun score(it: TerminalItem) = (if (it.className?.endsWith("_Display", true) == true) 0 else 16) +
         (if (it.value != "—" || it.shops.isNotEmpty()) 8 else 0) +
@@ -70,7 +73,15 @@ internal fun canonicalDirectory(items: List<TerminalItem>): List<TerminalItem> {
         }
     }
     return byKey.values.groupBy { it.wikiFamilyKey() }.values.map { variants ->
-        variants.maxWith(compareBy<TerminalItem> { score(it) }.thenBy { -it.className.orEmpty().length })
+        if (variants.size == 1) return@map variants.single()
+        // Public matrix names can describe both game and display records.
+        // Prefer the exact loadout UUID for this build. Keep every other
+        // variant addressable by its own ID without sharing any values.
+        variants.maxWith(compareBy<TerminalItem> { buildNumber(it.sourceVersion) }
+            .thenBy { it.category == TerminalCategory.VEHICLES && flyable(it) }
+            .thenBy { !it.className.orEmpty().contains("_temp_", true) }
+            .thenBy { score(it) }
+            .thenBy { -it.className.orEmpty().length })
     }
 }
 
@@ -89,7 +100,7 @@ internal fun currentCatalogRows(items: List<TerminalItem>, live: String): List<T
 
 private val stripOffer = Regex("""\b(?:standalone ships?|paints?|warbond|edition|standard|(?:\d+ )?years?|lti)\b""")
 private val extraPaint = Regex("""\b(?:plus|with)\b.*$""")
-private fun String.storeVehicleKey() = shipAlias(this).let {
+internal fun String.storeVehicleKey() = shipAlias(this).let {
     when (it) {
         "600i explorer" -> "600i"
         "600i executive edition" -> "600i executive"
@@ -97,8 +108,11 @@ private fun String.storeVehicleKey() = shipAlias(this).let {
     }
 }
 
-internal fun storeVehicleIndex(items: List<TerminalItem>): Map<String, String> =
-    canonicalDirectory(items.filter { it.category == TerminalCategory.VEHICLES })
+internal fun storeVehicleIndex(
+    items: List<TerminalItem>,
+    flyable: (TerminalItem) -> Boolean = { false },
+): Map<String, String> =
+    canonicalDirectory(items.filter { it.category == TerminalCategory.VEHICLES }, flyable)
         .groupBy({ it.name.storeVehicleKey() }, { it.id })
         .mapNotNull { (key, ids) -> ids.distinct().singleOrNull()?.let { key to it } }.toMap()
 

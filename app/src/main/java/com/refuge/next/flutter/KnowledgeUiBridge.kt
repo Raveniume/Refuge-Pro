@@ -20,6 +20,55 @@ internal fun missionPlaces(available: List<String>, locations: List<String>, des
 internal class KnowledgeUiBridge(private val data: RefugeData) {
     private val armory = WeaponViews(data.context)
     private val repo = TerminalKnowledgeRepository.shared(data.context)
+    private fun craftPlan(b: JSONObject, a: Args, zh: Boolean): Args {
+        val market = data.market
+        val version = b.optString("dataVersion")
+        val current = matchingKnowledgeVersions(version, market.minerals.getString("version"))
+        val plan = CraftPlan(b, a.int("count",1), a["materials"] as? Map<*, *>)
+        val materialNames = market.minerals.obj("labels")
+        fun name(item:JSONObject): String {
+            val key=item.getString("materialName")
+            return if(zh && current) (materialNames.opt(key) as? String) ?: key else key
+        }
+        fun label(row: JSONObject, field: String): String =
+            (if (zh) row.opt(field + "Cn") as? String else null)?.takeIf { it.isNotBlank() } ?: row.getString(field)
+        val local = repo.summary(b.getLong("id"), version)?.let { repo.craftDirectory.detail(it,version) }
+        val canonical = local?.objects("slots").orEmpty().associateBy { it.getInt("slotIndex") }
+        return mapOf(
+            "craftSeconds" to plan.seconds, "count" to plan.count, "volume" to plan.volume,
+            "materials" to plan.slots.map { pick ->
+                val slot = canonical[pick.slot.getInt("slotIndex")]
+                val localOption = slot?.objects("options")?.firstOrNull { it.optString("materialName")==pick.material }
+                val effects = craftEffects(pick.option,pick.quality,zh)
+                val labels = localOption?.let { craftEffects(it,pick.quality,zh) }?.takeIf {
+                    it.size==effects.size && it.zip(effects).all { (a,b) -> a.key.equals(b.key, true) }
+                }
+                mapOf(
+                    "id" to pick.slot.getInt("slotIndex").toString(), "label" to label(slot?.takeIf { localOption!=null } ?: pick.slot,"slotDisplayName"),
+                    "quality" to pick.quality, "selected" to pick.index.toString(),
+                    "rows" to listOf(mapOf("label" to "数量", "value" to pick.quantityText())) +
+                        effects.mapIndexed { n,e -> mapOf("label" to (labels?.get(n)?.name ?: e.name), "value" to e.formatted()) },
+                    "options" to pick.slot.objects("options").mapIndexed { index,opt ->
+                        mapOf("id" to index.toString(), "name" to name(opt),
+                            "material" to opt.getString("materialName"),
+                            "grades" to if (current) market.gradeChoices(opt.getString("materialName"))
+                                .filter { it>=opt.optInt("minQuality") } else emptyList<Int>(),
+                            "code" to market.directory.byName[opt.getString("materialName").lowercase()]?.code,
+                            "minQuality" to opt.optInt("minQuality").coerceIn(0,1000),
+                            "imageUrl" to repo.materialIcon(opt,version))
+                    })
+            },
+            "shopping" to plan.shopping.map { pick ->
+                val material = pick.material
+                val ore = if (current && material in market.ores) material else null
+                val id = if (current) market.directory.byName[material.lowercase()]?.id?.takeIf {
+                    it in market.prices().listings
+                } else null
+                mapOf("name" to name(pick.option), "originalName" to material,
+                    "amount" to pick.quantityText(), "quality" to pick.quality, "ore" to ore, "cargo" to id?.toString())
+            })
+    }
+
     suspend fun call(method: String, a: Args): Any {
         val zh = a["chinese"] as? Boolean ?: data.settings.load().let { it.translationEnabled && !it.english }
         val filters = a["filters"] as? Map<*, *>
@@ -44,18 +93,20 @@ internal class KnowledgeUiBridge(private val data: RefugeData) {
                 }.distinctBy { it["id"] }
                 fun flag(key: String)= if (!m.has(key) || m.isNull(key)) null else if (m.optBoolean(key)) "是" else "否"
                 fun duration(key: String) = m.number(key)?.takeIf { it>0 }?.let {
-                    java.math.BigDecimal.valueOf(it.toDouble()).stripTrailingZeros().toPlainString() + " min"
+                    java.math.BigDecimal.valueOf(it).stripTrailingZeros().toPlainString() + " min"
                 }
                 val requirements = m.obj("prerequisites")
-                return mapOf("title" to cat.text(m,"title",zh), "description" to cat.text(m,"description",zh),
-                    "titleMarkup" to cat.markedText(m,"title",zh), "descriptionMarkup" to cat.markedText(m,"description",zh),
+                return contractOptions(data,cat,m,zh) + mapOf("id" to m.getString("id"), "title" to cat.present(m,"title",zh,false), "description" to cat.present(m,"description",zh,false),
+                    "titleMarkup" to cat.present(m,"title",zh),
+                    "rawTitle" to cat.markedText(m,"title",zh),
+                    "descriptionMarkup" to cat.markedText(m,"description",zh),
                     "missionPlaces" to missionPlaces(
-                        requirements.objects("location").map { it.optString("name") },
-                        cat.locations(m,"locations"), cat.locations(m,"destinations")),
+                        requirements.objects("location").mapNotNull { it.missionLocation(zh) },
+                        cat.locations(m,"locations",zh), cat.locations(m,"destinations",zh)),
                     "version" to cat.version, "links" to links, "sections" to listOf(section("委托概况",listOf(
                         "委托方" to cat.text(m,"contractorName",zh), "类型" to cat.text(m,"missionType",zh),
-                        "报酬" to m.number("rewardUEC")?.let { it.toLong().toString() + " UEC" },
-                        "星系" to m.strings("availableSystems").joinToString(" / "))), section("接取与执行",listOf(
+                        "报酬" to m.number("rewardUEC")?.let { String.format(Locale.US, "%,.0f aUEC",it) },
+                        "星系" to cat.systems(m).joinToString(" / "))), section("接取与执行",listOf(
                         "合法性" to if (!m.has("illegal")) null else if (m.optBoolean("illegal")) "非法任务" else "合法任务",
                         "共享" to if (!m.has("canBeShared")) null else if (m.optBoolean("canBeShared")) "可共享" else "不可共享",
                         "最低声望" to cat.standing(m,"minStanding",zh),
@@ -71,40 +122,43 @@ internal class KnowledgeUiBridge(private val data: RefugeData) {
             }
             val terms = BilingualQuery(query)
             val all = cat.missions
-            val rows = all.filter { m -> (filters?.get("system").let { it == null || it == "" || it in m.strings("availableSystems") }) &&
+            val rows = all.filter { m -> (filters?.get("system").let { it == null || it == "" || it in cat.systems(m) }) &&
                 filters?.get("type").let { it == null || it == "" || it == m.optString("missionType") } &&
-                (terms.empty || terms.matches(listOf(cat.text(m,"title",true),m.optString("title"),cat.text(m,"description",true),m.optString("description"),cat.text(m,"contractorName",true),m.optString("contractorName")))) }
+                (filters?.get("share") != true || m.optBoolean("canBeShared")) &&
+                (filters?.get("schematics") != true || cat.hasBlueprintReward(m)) &&
+                (filters?.get("cargo") != true || cat.shipments(m).isNotEmpty()) &&
+                (filters?.get("law").let { it != "legal" && it != "illegal" ||
+                    !m.isNull("illegal") && m.optBoolean("illegal") == (it == "illegal") }) &&
+                (filters?.get("payout").toString().toIntOrNull()?.let { m.optDouble("rewardUEC",0.0) >= it } ?: true) &&
+                (terms.empty || terms.matches(listOf(cat.text(m,"title",true),m.optString("title"),cat.text(m,"description",true),m.optString("description"),cat.text(m,"contractorName",true),m.optString("contractorName")) +
+                    cat.objectiveTerms(m))) }
                 .let { if (filters?.get("rewardSort") == true) it.sortedByDescending { m -> m.optDouble("rewardUEC",0.0) } else it }
-            return mapOf("rows" to rows.page(a).map { m -> mapOf("id" to m.optString("id"), "name" to cat.text(m,"title",zh),
-                "titleMarkup" to cat.markedText(m,"title",zh), "reward" to m.number("rewardUEC")?.let { String.format(Locale.US, "%,.0f aUEC", it) },
-                "subtitle" to listOf(cat.text(m,"contractorName",zh),m.strings("availableSystems").joinToString("/")).filter(String::isNotBlank).joinToString("  ")) },
+            return mapOf("rows" to rows.page(a).map { m -> mapOf("id" to m.optString("id"), "name" to cat.present(m,"title",zh,false),
+                "hint" to cat.routeHint(m,zh), "blueprint" to cat.hasBlueprintReward(m),
+                "titleMarkup" to cat.present(m,"title",zh), "reward" to m.number("rewardUEC")?.let { String.format(Locale.US, "%,.0f aUEC", it) },
+                "subtitle" to listOf(cat.text(m,"contractorName",zh),cat.systems(m).joinToString("/")).filter(String::isNotBlank).joinToString("  ")) },
                 "total" to rows.size,  "version" to cat.version, "hasChinese" to (cat.language != null),
-                "facets" to listOf(facet("system","星系",all.flatMap { it.strings("availableSystems") }),
-                    facet("type","类型",all.map { it.optString("missionType") })))
+                "facets" to listOf(facet("system","星系",all.flatMap { cat.systems(it) }),
+                    mapOf("id" to "type","label" to "类型","values" to all.distinctBy{ it.optString("missionType") }.mapNotNull{ mission->
+                        mission.optString("missionType").takeIf { it.isNotBlank() }?.let {
+                            option(it,cat.text(mission,"missionType",zh).ifBlank { it })
+                        }
+                    }.sortedBy { it["name"] }),
+                    mapOf("id" to "law", "label" to "合法性", "values" to listOf(option("legal","合法任务"),option("illegal","非法任务"))),
+                    mapOf("id" to "payout", "label" to "最低报酬", "values" to listOf(10,25,50,100,250).map {
+                        option((it*1000).toString(), "$it,000 aUEC") })))
         }
-        if (method == "knowledge.detail") {
+        if (method == "knowledge.detail" || method == "knowledge.calculate") {
             val numeric = id.toLongOrNull() ?: repo.blueprints(id,"",1,false).rows.firstOrNull {
                 it.optString("blueprintName").equals(id,true) || it.optString("blueprintNameCn") == id
             }?.optLong("id") ?: error("未找到蓝图")
-            val b = if (refresh) repo.blueprint(numeric,true) else repo.cachedBlueprint(numeric) ?: repo.blueprint(numeric)
-            fun label(o: JSONObject, field: String) = o.optString(if (zh) field+"Cn" else field).ifBlank { o.optString(field) }
-            val values = a["materials"] as? Map<*, *>
-            val craftSeconds = b.optInt("craftTimeSeconds").takeIf { it > 0 }
-            val materials = b.objects("slots").map { slot ->
-                val key = slot.optInt("slotIndex").toString()
-                val opts = slot.objects("options")
-                val pick = values?.get(key) as? Map<*, *>
-                val idx = pick?.get("option")?.toString()?.toIntOrNull() ?: 0
-                val rows = opts.getOrNull(idx)?.let { opt ->
-                    val quality = (pick?.get("quality") as? Number)?.toInt()?.coerceIn(opt.optInt("minQuality").coerceIn(0,1000),1000) ?: maxOf(500,opt.optInt("minQuality"))
-                    listOf("数量" to
-                        (opt.number("standardCargoUnits")?.let { "$it SCU" } ?: opt.optInt("quantity",1).toString())) +
-                        blueprintModifiers(opt,quality,zh).map { it.first to String.format(Locale.US,"%+.2f%%",it.second) }
-                }
-                mapOf("id" to key,"rows" to rows.orEmpty().map { (label,value) -> mapOf("label" to label,"value" to value) },"label" to label(slot,"slotDisplayName"),"options" to opts.mapIndexed { i,opt ->
-                    mapOf("id" to i.toString(),"name" to label(opt,"materialName"),"minQuality" to opt.optInt("minQuality").coerceIn(0,1000),
-                    "imageUrl" to repo.materialIcon(opt,b.optString("dataVersion"))) })
+            val b = when {
+                method == "knowledge.calculate" -> repo.cachedBlueprint(numeric) ?: error("请重新打开蓝图")
+                refresh -> repo.blueprint(numeric,true)
+                else -> repo.cachedBlueprint(numeric) ?: repo.blueprint(numeric)
             }
+            val calculator = craftPlan(b,a,zh)
+            if (method == "knowledge.calculate") return calculator
             fun array(key: String) = b.optJSONArray(key) ?: runCatching { JSONArray(b.optString(key)) }.getOrDefault(JSONArray())
             val ids = array("rewardMissionIds")
             val names = array(if (zh && b.optString("rewardMissionsCn").isNotBlank()) "rewardMissionsCn" else "rewardMissions")
@@ -117,7 +171,7 @@ internal class KnowledgeUiBridge(private val data: RefugeData) {
                 val key=m.getString("id")
                 val subtitle=listOfNotNull(catalog?.text(m,"contractorName",zh),catalog?.standing(m,"minStanding",zh),
                     m.strings("availableSystems").joinToString("/")).filter(String::isNotBlank).joinToString("  ")
-                links.putIfAbsent(key,mapOf("kind" to "missions","id" to key,"title" to catalog?.text(m,"title",zh),
+                links.putIfAbsent(key,mapOf("kind" to "missions","id" to key,"title" to catalog?.present(m,"title",zh,false),
                     "subtitle" to subtitle,"chance" to chance?.let(::chanceText)))
             }
             catalog?.rewardMissions(guid)?.forEach { (m,chance) -> addContract(m,chance) }
@@ -130,23 +184,23 @@ internal class KnowledgeUiBridge(private val data: RefugeData) {
             }
             val linked=b.obj("linkedItem")
             val item=data.terminal.awaitCachedItems().firstOrNull { it.id.equals(linked.optString("uuid"),true) }
-            return mapOf("title" to armory.blueprintName(b,zh), "version" to version,
+            return mapOf("id" to numeric.toString(), "title" to armory.blueprintName(b,zh), "version" to version,
                 "photo" to (armory.blueprintPhoto(b) ?: armory.blueprintPhoto(summary)),
                 "imageUrl" to ((b.opt("thumbnailUrlHd") as? String) ?: summary?.optString("thumbnailUrl")),
                 "product" to item?.let { mapOf("id" to it.id,"name" to it.localizedNames(zh,data.translation).name,"category" to it.category.name) },
-                "craftSeconds" to craftSeconds, "originalName" to b.optString("blueprintName").takeUnless { it == "null" },
-                "materials" to materials, "links" to links.values.toList())
+                "originalName" to b.optString("blueprintName").takeUnless { it == "null" },
+                "links" to links.values.toList()) + calculator
         }
         val offset = a.int("offset").coerceAtLeast(0)
         val category = filters?.get("category")?.toString().orEmpty()
         val reward = filters?.get("rewardOnly") == true
         val page = offset / 40 + 1
-        val result = if (refresh) repo.blueprints(query, category, page, reward, true) else
-            repo.cachedBlueprintPage(query,category,page,reward)
+        val result = repo.blueprintListing(query, category, page, reward, refresh, a.string("pageToken"))
         val visible = result.rows.drop(offset % 40).take(a.int("limit",40).coerceIn(1,40))
-        return mapOf("total" to result.total,"version" to result.version,"rows" to visible.map {
+        return mapOf("total" to result.total,"version" to result.version,"pageToken" to result.pageToken,
+            "rows" to visible.map {
             mapOf("id" to it.optString("id"), "name" to armory.blueprintName(it,zh), "subtitle" to it.optString("categoryName"), "photo" to armory.blueprintPhoto(it), "imageUrl" to it.optString("thumbnailUrlHd"))
-        },"facets" to listOf(facet("category","类别",result.rows.map { it.optString("categoryName") })))
+        },"facets" to listOf(facet("category","类别",(repo.blueprintRecords + result.rows).map { it.optString("categoryName") })))
     }
 }
 

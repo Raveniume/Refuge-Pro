@@ -145,7 +145,17 @@ void main() {
       await t.pump();
       expect(reads, 1);
       await t.tap(find.byType(CupertinoButton).first);
+      await t.pump();
+      // AnimationController can reach the exact endpoint a frame before it
+      // reports completed. The card needs its glass the instant the morph ends.
+      bool bare() =>
+          t.widget<prism.PopupMenuCard>(find.byType(prism.PopupMenuCard)).bare;
+      await t.pump(const Duration(milliseconds: 449));
+      expect(bare(), isTrue);
+      await t.pump(const Duration(milliseconds: 1));
+      expect(bare(), isFalse);
       await t.pumpAndSettle();
+      expect(bare(), isFalse);
       await t.tap(find.text('离开'));
       await t.pumpAndSettle();
       expect(find.byType(prism.AlertDialog), findsNothing);

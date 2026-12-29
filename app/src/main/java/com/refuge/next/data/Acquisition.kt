@@ -82,7 +82,9 @@ internal class Acquisition(private val data: JSONObject) {
             add(title,carriers)
             add(if(key=="ships") "舰船出没地点与任务" else "人员出没地点与任务",sites.map { it to "" })
         }
-        val locations = row.optJSONArray("locations") ?: return results
+        val locations = row.optJSONArray("locations")
+            ?: data.optJSONArray("locationSets")?.optJSONArray(row.optInt("locationSet", -1))
+            ?: return results
         val places = data.getJSONArray("places")
         val sources = data.getJSONObject("groups")
         val drops = linkedMapOf<Pair<Int,Int>,Double>()

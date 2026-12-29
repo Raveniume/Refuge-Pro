@@ -20,8 +20,8 @@ Refuge Pro 是一款采用 Flutter 界面、Kotlin 账户与数据服务的《St
 
 ### 机库与账户
 
-- 查看 RSI 账户中的舰船、礼包、装备、回购项目和历史记录。
-- 浏览舰船图片、制造商、价值、已付金额、保险、入库时间和条目详情。
+- 查看 RSI 账户中的舰船、礼包、装备、回购项目和历史记录。竖滑顶部卡片切换舰船，右侧圆点短暂显示当前位置。
+- 浏览舰船图片、制造商、价值、已付金额、保险、入库时间和条目详情。同一认购里有多份保险时显示最长期限，120 个月保险也能在「10年及以上」筛选中找到。
 - 通过机库入口查看升级选项；已拥有的 CCU 收纳在独立的二级页面。
 - 登录状态和账户资料保存在应用私有空间，更新安装时保留现有数据。
 
@@ -35,16 +35,19 @@ Refuge Pro 是一款采用 Flutter 界面、Kotlin 账户与数据服务的《St
 
 ### 终端与 Wiki
 
-- 搜索舰船、武器、护盾和其他装备资料。
-- 查看制造商、规格、图片以及按类别整理的条目详情。
-- 提供筛选、排序和快速搜索。
+- 在终端右上角跨类别搜索舰船、装备、矿物、货物、蓝图和任务。中英文可以混用，型号可以省略空格和连字符。也可以直接输入矿物扫描信号，例如 3170。点书签查看收藏与最近浏览。
+- 从载具详情打开跑商路线，自动带入载量和最大箱型。输入本金或选择起终点，查看装箱、报价时间和毛利。路线详情可找返程货物。
+- 在「贸易行情 → 购租」查商店、购船和租船价格。点加号选入采购清单，打开右上角的提袋，改数量、选星系、比较分站采购方案。缺报价的品种单列。
+- 在「矿物精炼」输入扫描信号，点矿点反查产出，比较精炼厂加成、工艺和设备。点蓝图材料查产地，按矿物档位试算属性，批量生成用料清单。
+- 查任务的报酬、声望、前置任务、交货要求、舰船和奖励。点「任务原文」切换简要与全文，页面支持中英文切换。
 
 ### 舰船改装
 
 - 在改船页切换 SCM 和 NAV，点按能源格直接分配电力。两个模式分别保留分配值，炮塔与子挂点可展开更换组件。
 - 切换 LIVE / PTU 数据，调整电力分配和组件启用状态。
 - 查看武器 DPS、护盾、电力、散热与性能汇总。
-- 保存和调用配置方案。
+- 在 LIVE 改船菜单中打开「配装采购单」，查看相对原厂多出的组件、导弹数量与购买地点。这张清单只读，不修改手工采购记录。
+- 保存和调用配置方案。当前会话可撤销、重做最近 20 步修改，切换舰船、版本和存档时各自独立。
 - 使用本地目录快速打开规划器，并在后台刷新可用数据。
 
 ### 个性化
@@ -54,6 +57,8 @@ Refuge Pro 是一款采用 Flutter 界面、Kotlin 账户与数据服务的《St
 - 个人头像只从账户数据加载；未登录或图片不可用时使用通用占位图。
 
 ## 隐私
+
+收藏、最近浏览和采购清单只在本机保存。终端搜索不保存关键词。社区报价请求使用独立客户端，不携带 RSI 会话。
 
 默认只在本次验证时使用密码。勾选“自动登录”并成功登录后，应用才会在本机保存由 Android Keystore 密钥加密的密码。关闭自动登录或退出账户会删除这份凭据。验证码不保存。RSI 会话和机库缓存保存在 Android 应用私有存储中。仓库测试使用合成凭据。
 
@@ -65,6 +70,9 @@ Refuge Pro 是一款采用 Flutter 界面、Kotlin 账户与数据服务的《St
 
 ## 参考资料
 
+- [UEX](https://uexcorp.space/api/documentation) 提供玩家上报的价格、交易点和精炼工艺。跑商毛利只算买卖差价，装箱估算不含舱位摆放、税费或航程成本。
+- [SCMDB](https://scmdb.net/) 和 [SCM](https://scm.flowcld.com/) 提供任务、采矿和制造资料。[Loot Verse](https://loot-verse.com/) 提供物品图鉴和本地化参考。
+
 - [RefugeNext](https://github.com/summerkirakira/RefugeNext)：既有页面结构、筛选项与资料组织参考。
 - [Erkul Games Calculator](https://erkul.games/calculator)：舰船配置与性能计算参考。
 - [Star Citizen Tools](https://starcitizen.tools/)：舰船和装备 Wiki 资料参考。
@@ -72,6 +80,8 @@ Refuge Pro 是一款采用 Flutter 界面、Kotlin 账户与数据服务的《St
 - [AndroidLiquidGlass](https://github.com/Kyant0/AndroidLiquidGlass)：拖动与玻璃光学效果参考。
 
 ## 本地构建
+
+**5.6.0（51）** 舰船视图可连续转动，放大后保留当前角度。半人马座补回下方两组发动机，L‑21、L‑22 展开机炮，尺寸按当前模型标注。银河、流星和三款大力神的完整模型随包安装。其余 303 款首次查看时按需下载，缓存上限 160 MiB。46 款载具可先转动轻量模型，高清细节就绪后保留原来的角度和缩放。改船按 Erkul 当前目录匹配挂点，成对武器可一起更换或单独调整。终端支持跨类别搜索、收藏、跑商路线、采购清单、采矿精炼和离线制造试算。机库回收可在核对明细后用系统锁屏验证。
 
 **5.5.0（50）** 在载具详情查看实弹与能量装甲阈值。添加武器，拖动受击面盾量，直接比较每颗弹丸的击穿条件。六艘船恢复独立预览和按飞行姿态匹配的贴图，另有两艘修正涂装。
 
@@ -156,8 +166,8 @@ Refuge Pro brings RSI account hangar data, store and upgrade listings, ship refe
 
 ### Account and Hangar
 
-- Browse ships, packages, equipment, buyback entries, and account history.
-- Review ship images, manufacturers, values, paid amounts, insurance, acquisition dates, and item details.
+- Browse ships, packages, equipment, buyback entries, and account history. Swipe the top card vertically to browse your fleet. Page dots briefly appear along the right edge.
+- Review ship images, manufacturers, values, paid amounts, insurance, acquisition dates, and item details. Pledges with multiple insurance terms show the longest one. The ten-year filter includes 120-month policies.
 - Open upgrade options from the hangar; owned CCUs live in a dedicated secondary view.
 - Keep sign-in state and account data in app-private storage across in-place updates.
 
@@ -171,16 +181,19 @@ Refuge Pro brings RSI account hangar data, store and upgrade listings, ship refe
 
 ### Terminal and Wiki
 
-- Search ships, weapons, shields, and other equipment.
-- Read manufacturers, specifications, images, and categorized item details.
-- Filter, sort, and search reference entries.
+- Search ships, equipment, commodities, minerals, blueprints and missions in English or Chinese. Try a compact model code such as P4AR or an ore signature such as 3170. Open the bookmark for saved and recent entries.
+- Open trade routes from a vehicle to use its cargo capacity and largest crate size. Set a budget or endpoints, inspect load sizes and price times, and look for a return trip.
+- Check purchase and rental prices under Trade. Use + in the shop list, open the bag, set quantities and a star system, and compare shopping plans. Missing quotes stay visible.
+- Search minerals by scan signature. Select a location to see its other deposits, compare refinery bonuses and equipment, and calculate batches and material quality from an offline blueprint.
+- Check mission payouts, standings, prerequisites, cargo options, ship pools and rewards. Expand the briefing to read the original markers in either language.
 
 ### Ship Loadout Planner
 
 - Switch between SCM and NAV, tap individual power segments and expand turret mounts to replace components. Each flight mode retains its own allocation.
 - Switch between LIVE and PTU data, adjust power distribution, and toggle component operation.
 - Review weapon DPS, shields, power, cooling, and performance summaries.
-- Save and restore loadout plans.
+- Open the loadout shopping list in LIVE mode to price only the extra parts and ammunition. This list is read-only and stays separate from your shopping notes.
+- Save and restore loadout plans. Undo or redo up to 20 changes per ship, data version and slot during this session.
 - Open quickly from local data while available online data refreshes in the background.
 
 ### Personalization
@@ -190,6 +203,8 @@ Refuge Pro brings RSI account hangar data, store and upgrade listings, ship refe
 - Account avatars are loaded from account data; a generic placeholder is used when unavailable.
 
 ## Privacy
+
+Bookmarks, recently opened entries and shopping notes stay on the device. The Terminal does not store typed searches. Community price requests use a separate client without RSI sessions.
 
 By default passwords are used only for the current sign-in. If you enable automatic sign-in and successfully authenticate, the password is encrypted on this device with an Android Keystore key. Turning it off or signing out deletes the saved credential. Verification codes are never stored. RSI sessions and account caches are kept in Android app-private storage. Repository tests use synthetic credentials.
 
@@ -201,6 +216,9 @@ Download the latest APK from [GitHub Releases](https://github.com/Raveniume/Refu
 
 ## References
 
+- [UEX](https://uexcorp.space/api/documentation) provides community prices, terminals and refinery methods. Trade estimates use reported stock, capacity and maximum crate size. They exclude physical packing layouts, travel costs and fees.
+- [SCMDB](https://scmdb.net/) and [SCM](https://scm.flowcld.com/) provide missions, mining and crafting data. [Loot Verse](https://loot-verse.com/) provides item images and localization references.
+
 - [RefugeNext](https://github.com/summerkirakira/RefugeNext): existing page structure, filters, and data organization.
 - [Erkul Games Calculator](https://erkul.games/calculator): ship loadout and performance calculations.
 - [Star Citizen Tools](https://starcitizen.tools/): ship and equipment reference articles.
@@ -208,6 +226,8 @@ Download the latest APK from [GitHub Releases](https://github.com/Raveniume/Refu
 - [AndroidLiquidGlass](https://github.com/Kyant0/AndroidLiquidGlass): Reference for drag behavior and glass optics.
 
 ## Build from source
+
+**5.6.0 (51)** Rotate between views and keep the same angle in full screen. The Centaurus has its lower engine banks, both Wolves show deployed guns, and the dimensions follow each model’s current pose. The Galaxy, Meteor and three Hercules models ship in the app. The other 303 models download on first view and share a 160 MiB cache. On 46 vehicles you can rotate a lighter model while the detail loads, with no change to the angle or zoom. Edit paired weapons together or separately using the current Erkul catalog. Search across the Terminal, save favorites, plan trade routes and shopping, compare refineries and calculate crafting batches offline. Review a reclaim and confirm with your device lock when a password is saved.
 
 **5.5.0 (50)** Compare shots against intact armor in vehicle details. Add weapons and move the shield slider to see when each shot gets through. Six ships now have independent previews and pose-matched paint, with two additional livery fixes.
 

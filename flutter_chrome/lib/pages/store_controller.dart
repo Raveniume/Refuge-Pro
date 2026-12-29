@@ -91,6 +91,7 @@ class StoreController extends ChangeNotifier {
   List<String> categories = ['舰船', '涂装', '装备', '游戏包', '载具', '组合包', '订阅'];
   String category = '舰船', search = '', order = '默认', band = '全部';
   bool warbondOnly = false, loading = true, closed = false;
+  bool manualFailed = false;
   int discounts = 0, revision = 0;
   String? error;
 
@@ -205,7 +206,8 @@ class StoreController extends ChangeNotifier {
 
   Future<void> load({bool refresh = false}) async {
     final id = ++revision;
-    unawaited(loadDiscounts());
+    unawaited(loadDiscounts(automatic: !refresh));
+    manualFailed = false;
     loading = true;
     error = null;
     notifyListeners();
@@ -228,16 +230,28 @@ class StoreController extends ChangeNotifier {
         final cached = await appMap('store.products', {'mode': 'cache'});
         if (!active()) return;
         if (cached['audience'] != audience ||
-            products.isEmpty && storeRows(cached['products']).isNotEmpty)
+            products.isEmpty && storeRows(cached['products']).isNotEmpty) {
           accept(cached);
+        }
+        // A return visit may reuse the last complete directory. A pull or
+        // hourly check always reaches the online read.
+        if (!refresh &&
+            cached['recentlyChecked'] == true &&
+            products.isNotEmpty) {
+          throttled = false;
+          return;
+        }
       }
       final data = await appMap('store.products', {'mode': 'refresh'});
       if (active()) {
         throttled = false;
-        accept(data);
+        manualFailed = refresh && data['online'] == false;
+        if (!manualFailed || products.isEmpty || audience != data['audience'])
+          accept(data);
       }
     } catch (e) {
       if (active()) {
+        manualFailed = refresh;
         throttled = e is PlatformException && e.code == 'rsi_store_throttled';
         error = storeError(e);
         if (e is PlatformException && e.code == 'rsi_session_expired')
@@ -253,11 +267,17 @@ class StoreController extends ChangeNotifier {
 
   int _discountRequest = 0;
 
-  Future<void> loadDiscounts({bool refresh = true}) async {
+  Future<void> loadDiscounts({
+    bool refresh = true,
+    bool automatic = false,
+  }) async {
     final ticket = ++_discountRequest;
     for (final live in [false, if (refresh) true]) {
       try {
-        final data = await appMap('store.discountCount', {'refresh': live});
+        final data = await appMap('store.discountCount', {
+          'refresh': live,
+          if (automatic && live) 'automatic': true,
+        });
         if (closed || ticket != _discountRequest) return;
         final count = data['count'];
         if (count is int && count != discounts) {

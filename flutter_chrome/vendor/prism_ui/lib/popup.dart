@@ -247,7 +247,10 @@ class AnchoredPopupRoute<T> extends PopupRoute<T> {
       }
       return;
     }
-    _platter.value = !animation.isCompleted && !_unfolded.value;
+    // Match _RenderPopupMorph._frame on the exact end tick. The controller
+    // can reach 1.0 before reporting completed. Waiting for the status would
+    // leave both the morph and the menu without glass for one frame.
+    _platter.value = animation.value < 1 && !_unfolded.value;
   }
 
   @override

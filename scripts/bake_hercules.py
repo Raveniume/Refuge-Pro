@@ -298,6 +298,8 @@ def main(folder, glb):
             faces[glass],
             cabin + arms if code == 164 else cabin,
         )
+    from starlifter_mesh import pack_variants
+    pack_variants(OUTPUT)
     for name, img, size in [
         ("paint", color, 3072),
         ("normals", normal, 2048),

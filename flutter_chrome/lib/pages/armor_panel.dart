@@ -57,7 +57,11 @@ class _ArmorPanelState extends State<ArmorPanel> {
 
   void updateGuns() {
     guns = {
-      for (final gun in records(widget.profile['guns'])) field(gun, 'id'): gun,
+      for (final gun in [
+        ...records(widget.profile['guns']),
+        ...records(widget.profile['turrets']),
+      ])
+        field(gun, 'id'): gun,
     };
     selection.removeWhere((key) => !guns.containsKey(key));
     if (selection.isEmpty) {
@@ -85,17 +89,143 @@ class _ArmorPanelState extends State<ArmorPanel> {
     if (oldWidget.profile != widget.profile) updateGuns();
   }
 
-  Future<void> pick([String? old]) async {
+  Future<String?> chooseTurret(List<RecordMap> options, String? current) =>
+      refugeOptionsSheet<String>(context, (sheet) {
+        final cs = prism.Theme.of(sheet).colorScheme;
+        final hint = TextStyle(fontSize: 13, color: cs.onSurfaceVariant);
+        Widget option(RecordMap item) {
+          final id = field(item, 'id');
+          final count = item['barrels'] as int;
+          final site = switch (field(item, 'site')) {
+            'station' => tr('空间站防御', 'Station defense'),
+            'outpost' => tr('地面前哨', 'Outpost'),
+            'nyx1' => tr('Nyx I 地面炮台', 'Nyx I surface'),
+            'ground' => tr('地面防空', 'Ground AA'),
+            _ => '',
+          };
+          final selected = id == current;
+          return Semantics(
+            selected: selected,
+            child: CupertinoButton(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              alignment: Alignment.centerLeft,
+              onPressed: () => Navigator.pop(sheet, id),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Wrap(
+                          spacing: 7,
+                          runSpacing: 3,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            Text(
+                              field(item, 'model'),
+                              style: TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w600,
+                                color: selected ? cs.primary : cs.onSurface,
+                              ),
+                            ),
+                            EquipmentMark(field(item, 'rating')),
+                          ],
+                        ),
+                        const SizedBox(height: 3),
+                        Wrap(
+                          spacing: 7,
+                          runSpacing: 4,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            Text(
+                              field(item, 'weapon') +
+                                  (count > 1 ? ' × $count' : ''),
+                              style: hint,
+                            ),
+                            if (site.isNotEmpty)
+                              EquipmentMark(site, color: cs.onSurfaceVariant),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  if (selected)
+                    Icon(
+                      CupertinoIcons.check_mark,
+                      size: 16,
+                      color: cs.primary,
+                    ),
+                  const SizedBox(width: 6),
+                  Text(
+                    fmt(item['hit'] as num),
+                    style: TextStyle(
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                      fontWeight: FontWeight.w600,
+                      fontSize: 16,
+                      color: selected ? cs.primary : cs.onSurface,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        }
+
+        final groups = <bool, List<RecordMap>>{
+          for (final g in [true, false])
+            g: options.where((t) => t['ground'] == g).toList(),
+        };
+        return RefugeSheetPanel(
+          title: tr('防御炮塔', 'Defense turrets'),
+          body: ListView(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 18),
+            children: [
+              for (final group in groups.entries)
+                if (group.value.isNotEmpty) ...[
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 12, 14, 7),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            group.key
+                                ? tr('设施防御', 'Facility defenses')
+                                : tr('安防网络', 'Security network'),
+                            style: hint,
+                          ),
+                        ),
+                        Text(tr('单颗伤害', 'Per shot'), style: hint),
+                      ],
+                    ),
+                  ),
+                  DataGroup(
+                    dividerInset: 14,
+                    children: group.value.map(option).toList(),
+                  ),
+                ],
+            ],
+          ),
+        );
+      }, height: .78);
+
+  Future<void> pick(String? old, {bool turret = false}) async {
     final options = guns.entries
+        .where((e) => e.value.containsKey('model') == turret)
         .where((e) => e.key == old || !selection.contains(e.key))
         .map((e) => e.value)
         .toList();
-    final next = await chooseItem(
-      context,
-      old == null ? tr('添加武器', 'Add weapon') : tr('更换武器', 'Change weapon'),
-      options,
-      old,
-    );
+    final next = turret
+        ? await chooseTurret(options, old)
+        : await chooseItem(
+            context,
+            old == null
+                ? tr('添加武器', 'Add weapon')
+                : tr('更换武器', 'Change weapon'),
+            options,
+            old,
+          );
     if (!mounted ||
         next == null ||
         !guns.containsKey(next) ||
@@ -182,7 +312,7 @@ class _ArmorPanelState extends State<ArmorPanel> {
                   child: CupertinoButton(
                     padding: EdgeInsets.zero,
                     alignment: Alignment.centerLeft,
-                    onPressed: () => pick(id),
+                    onPressed: () => pick(id, turret: gun.containsKey('model')),
                     child: Row(
                       children: [
                         EquipmentMark(field(gun, 'rating')),
@@ -307,6 +437,31 @@ class _ArmorPanelState extends State<ArmorPanel> {
 
     void move(double v) =>
         setState(() => level = v.roundToDouble().clamp(0, 1000));
+    final remaining = guns.entries.where((g) => !selection.contains(g.key));
+    final canAddGun = remaining.any((g) => !g.value.containsKey('model'));
+    final canAddTurret = remaining.any((g) => g.value.containsKey('model'));
+    Widget addButton(String title, bool turret) => Expanded(
+      child: CupertinoButton(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
+        onPressed: () => pick(null, turret: turret),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const Icon(CupertinoIcons.plus_circle_fill, size: 18),
+            const SizedBox(width: 6),
+            Flexible(
+              child: Text(
+                title,
+                style: const TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
     return DataGroup(
       dividerInset: 14,
       children: [
@@ -331,7 +486,6 @@ class _ArmorPanelState extends State<ArmorPanel> {
                       ),
                     ),
                   ),
-                  Text(tr('满甲估算', 'Intact armor'), style: hint),
                 ],
               ),
               const SizedBox(height: 12),
@@ -388,24 +542,14 @@ class _ArmorPanelState extends State<ArmorPanel> {
           ),
         ),
         for (final id in selection) result(id),
-        if (selection.length < guns.length)
-          CupertinoButton(
-            padding: EdgeInsets.zero,
-            onPressed: pick,
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const Icon(CupertinoIcons.plus_circle_fill, size: 18),
-                const SizedBox(width: 6),
-                Text(
-                  tr('添加武器', 'Add weapon'),
-                  style: const TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ],
-            ),
+        if (canAddGun || canAddTurret)
+          Row(
+            children: [
+              if (canAddGun) addButton(tr('添加武器', 'Add weapon'), false),
+              if (canAddGun && canAddTurret)
+                Container(height: 19, width: .5, color: cs.outlineVariant),
+              if (canAddTurret) addButton(tr('防御炮塔', 'Turrets'), true),
+            ],
           ),
       ],
     );

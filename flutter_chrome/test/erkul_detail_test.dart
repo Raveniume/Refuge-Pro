@@ -179,6 +179,207 @@ void main() {
   );
 
   testWidgets(
+    'a newly indexed vehicle retries the live feed without a bundled id',
+    (t) async {
+      final api =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      final reads = <MethodCall>[];
+      api.setMockMethodCallHandler(refugeApi, (call) async {
+        reads.add(call);
+        if (call.arguments['cacheOnly'] == true) {
+          throw PlatformException(code: 'missing', message: '未找到该舰船');
+        }
+        return {
+          'revision': 'edition2',
+          'version': '5.0',
+          'ship': 'new_class',
+          'ships': [
+            {'id': 'new_class', 'name': 'New hull'},
+          ],
+        };
+      });
+      addTearDown(() => api.setMockMethodCallHandler(refugeApi, null));
+      await openLoadout(t, home: const LoadoutPage(initialShip: 'new_class'));
+      await t.pumpAndSettle();
+      expect(reads.last.arguments['refresh'], true);
+      expect(reads.last.arguments['ship'], 'new_class');
+      expect(find.text('New hull'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'folded guns show their count, open as one pair and split into independent sockets',
+    (t) async {
+      t.view.physicalSize = const Size(350, 840);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+      final calls = <MethodCall>[];
+      final api =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      const paths = ['top/secondary_left/gun', 'top/secondary_right/gun'];
+      api.setMockMethodCallHandler(refugeApi, (call) async {
+        calls.add(call);
+        final args = call.arguments as Map;
+        if (call.method == 'erkul.options') {
+          return {
+            'localCount': (args['members'] as List?)?.length ?? 1,
+            'rows': [
+              {'id': 'new', 'name': 'Panther', 'compatible': 8},
+            ],
+          };
+        }
+        final separate = args['expansion']?['top/secondary_left'] == true;
+        return {
+          'revision': 'current',
+          'version': '5.0',
+          'ship': 'rsi_perseus',
+          'ships': [
+            {'name': '英仙座', 'id': 'rsi_perseus'},
+          ],
+          'canUndo': true,
+          'canRedo': true,
+          'slots': [
+            {
+              'id': 'top',
+              'value': '有人炮塔',
+              'group': 'armament',
+              'type': 'TurretBase',
+              'item': 'rsi_top',
+              'size': 8,
+              'control': 'mannedTurret',
+              'editable': false,
+            },
+            for (final path in separate ? paths : paths.take(1))
+              {
+                'id': path,
+                'item': 'mantis',
+                'value': 'Mantis',
+                'type': 'WeaponGun',
+                'editable': true,
+                'label': path == paths.first ? '左' : '右',
+                'group': 'armament',
+                'size': 3,
+                'quantity': separate ? 1 : 2,
+                'expanded': separate,
+                'foldKey': 'top/secondary_left',
+                if (!separate) 'members': paths,
+              },
+          ],
+        };
+      });
+      addTearDown(() => api.setMockMethodCallHandler(refugeApi, null));
+      await openLoadout(t);
+      await t.pumpAndSettle();
+      expect(find.text('×2'), findsOneWidget);
+      await t.tap(find.text('Mantis'));
+      await t.pumpAndSettle();
+      expect(find.text('本组 ×2'), findsOneWidget);
+      await t.tap(find.text('Panther'));
+      await t.pumpAndSettle();
+      final change = calls
+          .lastWhere((c) => c.method == 'erkul.change')
+          .arguments;
+      expect(change['members'], paths);
+      expect(change['knownRevision'], 'current');
+      expect(change['all'], null);
+      await t.tap(find.text('×2'));
+      await t.pumpAndSettle();
+      expect(find.text('Mantis'), findsNWidgets(2));
+      await t.tap(find.text('Mantis').last);
+      await t.pumpAndSettle();
+      final target = calls
+          .lastWhere((c) => c.method == 'erkul.options')
+          .arguments;
+      expect(target['path'], paths.last);
+      expect(target['members'], isNull);
+      expect(t.takeException(), isNull);
+    },
+  );
+
+  for (final size in [320.0, 390.0]) {
+    testWidgets(
+      'paired slot count stays with the name, life support folds at $size dp',
+      (t) async {
+        t.view.physicalSize = Size(size, 1024);
+        t.view.devicePixelRatio = 1;
+        addTearDown(t.view.reset);
+        if (size < 350) {
+          t.platformDispatcher.textScaleFactorTestValue = 1.35;
+          addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
+        }
+        const part = 'CF-337 黑豹 能量速射炮';
+        final api =
+            TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+        api.setMockMethodCallHandler(
+          refugeApi,
+          (call) async => {
+            'ship': 'a',
+            'ships': [
+              {'name': 'Ship', 'id': 'a'},
+            ],
+            'slots': [
+              {
+                'id': 'root/gimbal/weapon',
+                'group': 'armament',
+                'depth': 2,
+                'size': 3,
+                'type': 'WeaponGun',
+                'value': part,
+                'label': '左',
+                'rating': '能量',
+                'item': 'panther',
+                'quantity': 2,
+                'members': ['root/gimbal/weapon', 'root/other/weapon'],
+                'location': '有人炮塔',
+                'foldKey': 'root/gimbal',
+                'metrics': [
+                  {'value': '14,329.4', 'unit': 'DPS'},
+                  {'value': '9,702.8', 'unit': 'm'},
+                ],
+              },
+              {
+                'id': 'life_support',
+                'group': 'life',
+                'value': 'ComfortAir Max',
+                'type': 'LifeSupportGenerator',
+                'item': 'comfort',
+                'size': 1,
+              },
+            ],
+          },
+        );
+        addTearDown(() => api.setMockMethodCallHandler(refugeApi, null));
+        await openLoadout(t);
+        await t.pumpAndSettle();
+        expect(find.text('ComfortAir Max'), findsNothing);
+        final tile = t.getRect(find.text('S3'));
+        final title = t.getRect(find.text(part));
+        final count = t.getRect(find.text('×2'));
+        expect(tile.right, lessThan(title.left));
+        expect(title.right, lessThan(count.left));
+        expect(title.top, lessThan(count.center.dy));
+        expect(title.bottom, greaterThan(count.center.dy));
+        expect(count.overlaps(t.getRect(find.text('14,329.4 DPS'))), isFalse);
+        expect(find.text('生命支持'), findsOneWidget);
+        await t.tap(find.text('生命支持'));
+        await t.pumpAndSettle();
+        expect(find.text('ComfortAir Max'), findsOneWidget);
+        await t.tap(find.text('生命支持'));
+        await t.pumpAndSettle();
+        expect(find.text('ComfortAir Max'), findsNothing);
+        final search = find.byType(CupertinoSearchTextField);
+        await t.enterText(search, 'Comfort');
+        await t.pumpAndSettle();
+        expect(find.text('ComfortAir Max'), findsOneWidget);
+        await t.enterText(search, '');
+        await t.pumpAndSettle();
+        expect(find.text('ComfortAir Max'), findsNothing);
+        expect(t.takeException(), isNull);
+      },
+    );
+  }
+
+  testWidgets(
     'matching point defenses collapse and editable parents keep their own picker',
     (t) async {
       final calls = <MethodCall>[];
@@ -186,7 +387,7 @@ void main() {
           TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
       api.setMockMethodCallHandler(refugeApi, (call) async {
         calls.add(call);
-        if (call.method == 'erkul.get')
+        if (call.method == 'erkul.get' || call.method == 'erkul.change')
           return {
             'ship': 'TEST',
             'ships': [
@@ -195,7 +396,10 @@ void main() {
             'branch': 'LIVE',
             'version': '4.10',
             'slots': [
-              for (final slot in ['left', 'right']) ...[
+              for (final slot
+                  in call.arguments['expansion']?['left'] == true
+                      ? ['left', 'right']
+                      : ['left']) ...[
                 {
                   'id': slot,
                   'value': 'M2C',
@@ -203,7 +407,12 @@ void main() {
                   'control': 'pdc',
                   'type': 'Turret',
                   'editable': true,
-                  'group': 'armament',
+                  'group': 'pdc',
+                  'foldKey': 'left',
+                  'expanded': call.arguments['expansion']?['left'] == true,
+                  'quantity': call.arguments['expansion']?['left'] == true
+                      ? 1
+                      : 2,
                 },
                 {
                   'id': '$slot/gun',
@@ -211,7 +420,12 @@ void main() {
                   'item': 'laser',
                   'type': 'WeaponGun',
                   'editable': true,
-                  'group': 'armament',
+                  'group': 'pdc',
+                  'foldKey': 'left',
+                  'expanded': call.arguments['expansion']?['left'] == true,
+                  'quantity': call.arguments['expansion']?['left'] == true
+                      ? 1
+                      : 2,
                 },
               ],
             ],
@@ -227,8 +441,8 @@ void main() {
       addTearDown(() => api.setMockMethodCallHandler(refugeApi, null));
       await openLoadout(t);
       await t.pumpAndSettle();
-      expect(find.text('Repeater'), findsNothing);
-      await t.tap(find.textContaining('×2'));
+      expect(find.text('Repeater'), findsOneWidget);
+      await t.tap(find.text('×2').first);
       await t.pumpAndSettle();
       expect(find.text('Repeater'), findsNWidgets(2));
       await t.tap(find.text('M2C').first);

@@ -15,6 +15,7 @@ internal class StockFittings(private val archive: ZipFile) {
 
     private val manifest = JSONObject(read("catalog"))
     val version: String = manifest.getString("dataVersion")
+    val revision by lazy { manifest.optJSONObject("catalogSource")?.let(::erkulRevision) }
     private val index by lazy { JSONObject(read("index")) }
     val summaries by lazy { index.objects("ships") }
     private val byId by lazy { summaries.associateBy { it.getString("ref").lowercase() } }

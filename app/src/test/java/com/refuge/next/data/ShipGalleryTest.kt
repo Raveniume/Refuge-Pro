@@ -13,6 +13,78 @@ class ShipGalleryTest {
     )
     private fun ship(name: String) = TerminalItem("id",name,"RSI",TerminalCategory.VEHICLES,emptyList(),"—","—","")
 
+    @Test fun gallerySelectsAnOrbitForEveryAvailableModel() {
+        fun table(name: String) = JSONObject(File("src/main/assets/data/$name.json").readText())
+        val holo = table("holoviews")
+        val inventory = holo.objects("models")
+        val scenes = FlightScenes.parse(table("flight_scenes"))
+        val frames = ShipFrames(table("ship_frames"))
+        val viewer = ShipGallery(table("ship_views"), JSONObject(), table("bis_art"), holo, scenes, frames)
+        val missing = inventory.mapNotNull { row ->
+            val code = row.getInt("id")
+            val model = viewer.forShip(ship(row.getString("name")))["modelId"]
+            if (model != code) "$code ($model)" else null
+        }
+        val vehicles = table("wiki_directory").objects("vehicles").mapNotNull {
+            terminalItem(it, TerminalCategory.VEHICLES)
+        }
+        val previews = vehicles.associateWith { viewer.forShip(it) }
+        val orbits = previews.filterValues { it["modelId"] != null }
+        val high = orbits.filterValues { it["flightClass"] != null }
+        for ((record, view) in high) {
+            assertTrue(record.className.equals(view["flightClass"] as String,true))
+            assertEquals(record.sourceVersion,view["flightBuild"])
+        }
+        val expected = table("flight_scenes").getJSONObject("scenes").keys().asSequence().map { it.toInt() }.toSet()
+        val report = File("build/reports/flight-links.tsv")
+        report.parentFile.mkdirs()
+        report.writeText(previews.entries.joinToString("\n") { (v,view) ->
+            listOf(v.id,v.name,v.className,view["modelId"],view["flightClass"]).joinToString("\t") { it?.toString().orEmpty() }
+        })
+        assertTrue("Mismatched model identifiers $missing", missing.isEmpty())
+        assertEquals(expected,high.values.map { it["modelId"] as Int }.toSet())
+        assertEquals("Missing flight views", vehicles.map { it.id }.toSet(),
+            orbits.keys.map { it.id }.toSet())
+        // Three Starlifters are built from their own bundled airframes.
+        assertEquals(setOf(162, 163, 164), (orbits.keys - high.keys).map { orbits[it]?.get("modelId") }.toSet())
+        for ((vehicle, view) in orbits) {
+            val id = view["modelId"] as Int
+            val scene = scenes.approved(id, vehicle.className, vehicle.sourceVersion)
+            val frame = checkNotNull(frames.frame(id, scene)) { "Missing frame for ${vehicle.name}" }
+            val dimensions = checkNotNull(frame.dimensions()) { "Invalid scale for ${vehicle.name}" }
+            assertEquals(vehicle.name, dimensions, view["dimensions"])
+            assertTrue(vehicle.name, dimensions.all { it > 0.0 && it.isFinite() })
+        }
+        assertEquals(241, viewer.forShip(ship("C8R Pisces Rescue"))["modelId"])
+        assertEquals(177, viewer.forShip(ship("F7C-M Hornet Heartseeker Mk I"))["modelId"])
+        assertNotEquals(177, viewer.forShip(ship("F7C-M Hornet Heartseeker Mk II"))["modelId"])
+    }
+
+    @Test fun flightModelDimensionsOverrideRoundedOrSwappedCatalogAxes() {
+        fun table(name: String) = JSONObject(File("src/main/assets/data/$name.json").readText())
+        val gallery = ShipGallery(table("ship_views"), JSONObject(), table("bis_art"), table("holoviews"),
+            FlightScenes.parse(table("flight_scenes")),ShipFrames(table("ship_frames")))
+        val vehicles = table("wiki_directory").objects("vehicles")
+        fun dimensions(name: String): List<*> {
+            val item = checkNotNull(terminalItem(vehicles.single { it.getString("class_name").equals(name,true) },
+                TerminalCategory.VEHICLES))
+            return gallery.forShip(item, listOf(26.5,18.0,21.0))["dimensions"] as List<*>
+        }
+        val beam = dimensions("DRAK_Clipper")
+        assertEquals(25.33, beam[0] as Double,.02)
+        assertEquals(49.49, beam[1] as Double,.02)
+        assertEquals(13.02, beam[2] as Double,.02)
+        val wings = dimensions("RSI_Aurora_Mk2")
+        assertEquals(23.58,wings[0] as Double,.02)
+        assertEquals(27.59,wings[1] as Double,.02)
+        assertEquals(7.26,wings[2] as Double,.02)
+        assertTrue((wings[1] as Double) > (wings[0] as Double))
+        val nacelles = dimensions("RSI_Constellation_Mk5_Centaurus")
+        assertEquals(82.15,nacelles[0] as Double,.02)
+        assertEquals(46.68,nacelles[1] as Double,.02)
+        assertEquals(18.02,nacelles[2] as Double,.02)
+    }
+
     @Test fun realPerseusHasMultipleViewsAndTwoFullSizeArtistImages() {
         val model = catalog.forShip(ship("RSI Perseus"))
         val angles = (model["views"] as List<*>).map { (it as Map<*,*>)["angle"] }

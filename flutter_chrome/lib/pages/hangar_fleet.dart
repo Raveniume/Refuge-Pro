@@ -239,8 +239,22 @@ class _FleetStack extends StatefulWidget {
 }
 
 class _FleetStackState extends State<_FleetStack>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
   late final motion = AnimationController.unbounded(vsync: this);
+  late final dots = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 85),
+  );
+
+  void revealDots() {
+    if (settling) return;
+    if (MediaQuery.disableAnimationsOf(context)) {
+      dots.value = 1;
+    } else {
+      dots.forward();
+    }
+  }
+
   int index = 0;
   bool settling = false;
   int adjacent(int step) => (index + step) % widget.ships.length;
@@ -255,10 +269,16 @@ class _FleetStackState extends State<_FleetStack>
       (ship) => (ship['heroKey'] ?? ship['id']) == key,
     );
     index = found < 0 ? 0 : found;
+    if (widget.ships.length <= 1 || found < 0) {
+      motion.value = 0;
+      dots.value = 0;
+      settling = false;
+    }
   }
 
   @override
   void dispose() {
+    dots.dispose();
     motion.dispose();
     super.dispose();
   }
@@ -286,6 +306,15 @@ class _FleetStackState extends State<_FleetStack>
       motion.value = 0;
       settling = false;
     });
+    if (reduced) {
+      dots.value = 0;
+    } else {
+      dots.animateBack(
+        0,
+        duration: const Duration(milliseconds: 300),
+        curve: Curves.easeInQuad,
+      );
+    }
   }
 
   @override
@@ -294,11 +323,7 @@ class _FleetStackState extends State<_FleetStack>
     final scale = MediaQuery.textScalerOf(c).scale(18) / 18;
     final height = 124 * (scale < 1 ? 1.0 : scale);
     final active = widget.ships[index];
-    Widget card(_Row ship) => _FleetCard(
-      ship: ship,
-      position: widget.ships.indexOf(ship) + 1,
-      count: widget.ships.length,
-    );
+    Widget card(_Row ship) => _FleetCard(ship: ship, paged: multi);
     final front = card(active),
         next = multi ? card(widget.ships[adjacent(1)]) : null,
         previous = multi ? card(widget.ships[adjacent(-1)]) : null;
@@ -312,7 +337,8 @@ class _FleetStackState extends State<_FleetStack>
       excludeSemantics: true,
       label: _s(active['name']),
       value:
-          "${interfaceLabel(c, _s(active['package']))}，${interfaceLabel(c, '价值')} ${_s(active['current'])}，${interfaceLabel(c, '可融')} ${_s(active['price'])}，${interfaceLabel(c, '保险')} ${_s(active['insurance'])}",
+          "${interfaceLabel(c, _s(active['package']))}，${interfaceLabel(c, '价值')} ${_s(active['current'])}，${interfaceLabel(c, '可融')} ${_s(active['price'])}，${interfaceLabel(c, '保险')} ${_s(active['insurance'])}"
+          "${multi ? '，${index + 1} / ${widget.ships.length}' : ''}",
       increasedValue: multi ? _s(widget.ships[adjacent(1)]['name']) : null,
       decreasedValue: multi ? _s(widget.ships[adjacent(-1)]['name']) : null,
       onTap: open,
@@ -322,12 +348,13 @@ class _FleetStackState extends State<_FleetStack>
         behavior: HitTestBehavior.opaque,
         excludeFromSemantics: true,
         onTap: open,
+        onVerticalDragStart: multi ? (_) => revealDots() : null,
         onVerticalDragUpdate: multi
             ? (d) {
                 if (!settling)
                   motion.value = (motion.value + d.delta.dy / height).clamp(
-                    -.52,
-                    .52,
+                    -.96,
+                    .96,
                   );
               }
             : null,
@@ -344,44 +371,82 @@ class _FleetStackState extends State<_FleetStack>
             : null,
         onVerticalDragCancel: multi
             ? () {
-                if (motion.value != 0) settle(0);
+                if (motion.value != 0 || dots.value != 0 || dots.isAnimating) {
+                  settle(0);
+                }
               }
             : null,
-        child: SizedBox(
-          height: height + (multi ? 3 : 0),
-          child: ClipRect(
-            child: AnimatedBuilder(
-              animation: motion,
-              child: front,
-              builder: (c, child) {
-                final delta = motion.value,
-                    progress = delta.abs().clamp(0.0, 1.0);
-                return Stack(
-                  children: [
-                    if (multi)
-                      Positioned(
-                        top: 3 * (1 - progress),
-                        left: 0,
-                        right: 0,
-                        height: height,
-                        child: ExcludeSemantics(
-                          child: Transform.scale(
-                            alignment: Alignment.topCenter,
-                            scale: .94 + .06 * progress,
-                            child: delta > 0 ? previous : next,
+        // An accepted Flutter drag ends on both pointer-up and system cancel.
+        // Snap back on cancel even when the drag already crossed the threshold.
+        child: Listener(
+          onPointerCancel: multi
+              ? (_) {
+                  if (!settling && motion.value != 0) settle(0);
+                }
+              : null,
+          child: SizedBox(
+            height: height + (multi ? 3 : 0),
+            child: Padding(
+              padding: EdgeInsets.only(bottom: multi ? 3 : 0),
+              child: ClipRect(
+                child: AnimatedBuilder(
+                  animation: motion,
+                  child: front,
+                  builder: (c, child) {
+                    final delta = motion.value;
+                    final reduced = MediaQuery.disableAnimationsOf(c);
+                    // Move the complete widget face, including the continuous
+                    // corners. The parent only clips the two scrolling cards.
+                    Widget page(Widget content, double offset) =>
+                        Positioned.fill(
+                          child: Transform.translate(
+                            offset: Offset(0, (height + 6) * offset),
+                            child: Transform.scale(
+                              scale: reduced ? 1 : 1 - .034 * offset.abs(),
+                              child: content,
+                            ),
                           ),
-                        ),
-                      ),
-                    Positioned(
-                      top: height * delta,
-                      left: 0,
-                      right: 0,
-                      height: height,
-                      child: child!,
-                    ),
-                  ],
-                );
-              },
+                        );
+                    return Stack(
+                      children: [
+                        if (multi && delta != 0)
+                          page(
+                            delta > 0 ? previous! : next!,
+                            delta - delta.sign,
+                          ),
+                        page(child!, delta),
+                        if (multi)
+                          Positioned(
+                            top: 0,
+                            right: 7,
+                            height: height,
+                            width: 10,
+                            child: IgnorePointer(
+                              child: RepaintBoundary(
+                                child: AnimatedBuilder(
+                                  animation: dots,
+                                  builder: (context, _) => dots.value == 0
+                                      ? const SizedBox.shrink()
+                                      : CustomPaint(
+                                          key: const ValueKey(
+                                            'fleet-page-dots',
+                                          ),
+                                          painter: _FleetDots(
+                                            count: widget.ships.length,
+                                            page: index - delta,
+                                            tint: _text(context),
+                                            opacity: dots.value,
+                                          ),
+                                        ),
+                                ),
+                              ),
+                            ),
+                          ),
+                      ],
+                    );
+                  },
+                ),
+              ),
             ),
           ),
         ),
@@ -390,157 +455,169 @@ class _FleetStackState extends State<_FleetStack>
   }
 }
 
-class _FleetCard extends StatelessWidget {
-  const _FleetCard({
-    required this.ship,
-    required this.position,
+/// One fixed indicator for the stack. A long fleet scrolls through a bounded
+/// window, with smaller dots at the edges that have more pages behind them.
+class _FleetDots extends CustomPainter {
+  const _FleetDots({
     required this.count,
+    required this.page,
+    required this.tint,
+    required this.opacity,
   });
-  final int position, count;
+
+  final int count;
+  final double page, opacity;
+  final Color tint;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const step = 10.0;
+    final visible = count.clamp(1, 9);
+    final mid = (visible - 1) / 2;
+    // On wrap, cross-fade the two end dots without sweeping across the fleet.
+    final current = page < -.5
+        ? page + count
+        : page > count - .5
+        ? page - count
+        : page;
+    final start = (current - mid).clamp(0.0, (count - visible).toDouble());
+    final paint = Paint();
+    for (var i = start.floor(); i < count && i < start + visible; i++) {
+      final slot = i - start;
+      final distance = (current - i).abs();
+      final weight = (1 - (distance > count / 2 ? count - distance : distance))
+          .clamp(0.0, 1.0);
+      final edge = slot < mid ? slot : visible - 1 - slot;
+      final fullSize = count == visible || i == 0 || i == count - 1;
+      final scale = ((edge + 1) / (fullSize ? 1.0 : 1.65)).clamp(0.0, 1.0);
+      if (scale == 0) continue;
+      paint.color = tint.withValues(
+        alpha: opacity * (.28 + .72 * weight) * scale,
+      );
+      canvas.drawCircle(
+        Offset(size.width / 2, size.height / 2 + (slot - mid) * step),
+        (2.35 + .85 * weight) * scale,
+        paint,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_FleetDots old) =>
+      old.page != page ||
+      old.count != count ||
+      old.opacity != opacity ||
+      old.tint != tint;
+}
+
+class _FleetCard extends StatelessWidget {
+  const _FleetCard({required this.ship, required this.paged});
+  final bool paged;
   final _Row ship;
   @override
   Widget build(BuildContext c) {
-    final colors = prism.Theme.of(c).colorScheme;
-    return DecoratedBox(
-      decoration: ShapeDecoration(
-        shape: RoundedSuperellipseBorder(
-          borderRadius: BorderRadius.circular(24),
-          side: BorderSide(color: colors.outlineVariant),
+    return RepaintBoundary(
+      child: DecoratedBox(
+        key: ValueKey('fleet-shell-${ship['heroKey'] ?? ship['id']}'),
+        decoration: ShapeDecoration(
+          color: _surface(c),
+          shape: RoundedSuperellipseBorder(
+            borderRadius: BorderRadius.circular(24),
+            side: BorderSide(
+              color: prism.Theme.of(c).colorScheme.outlineVariant,
+            ),
+          ),
         ),
-        color: _surface(c),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(8),
-        child: LayoutBuilder(
-          builder: (c, box) {
-            final side = (box.maxWidth * .38).clamp(68.0, 108.0);
-            return Row(
-              children: [
-                Stack(
-                  children: [
-                    _image(
-                      c,
-                      ship['image'],
-                      side: side,
-                      m80: _s(ship['name']).toUpperCase() == 'M80',
-                    ),
-                    if (count > 1)
-                      Positioned(
-                        right: 5,
-                        bottom: 5,
-                        child: DecoratedBox(
-                          decoration: BoxDecoration(
-                            color: const Color(0xc0191c21),
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 6,
-                              vertical: 3,
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                const Icon(
-                                  CupertinoIcons.chevron_up_chevron_down,
-                                  size: 12,
-                                  color: Color(0xffffffff),
-                                ),
-                                const SizedBox(width: 3),
-                                Text(
-                                  '$position/$count',
-                                  style: const TextStyle(
-                                    color: Color(0xffffffff),
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w600,
-                                    fontFeatures: [
-                                      FontFeature.tabularFigures(),
-                                    ],
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      RefugeText(
-                        _s(ship['name']),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 18,
-                          height: 23 / 18,
-                          fontWeight: FontWeight.w600,
-                          color: _text(c),
-                        ),
-                      ),
-                      RefugeText(
-                        _s(ship['package']),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 14,
-                          height: 20 / 14,
-                          fontWeight: FontWeight.w600,
-                          color: _sub(c),
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          for (final m in [
-                            ('价值', ship['current']),
-                            ('可融', ship['price']),
-                            ('保险', ship['insurance']),
-                          ])
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  RefugeText(
-                                    m.$1,
-                                    maxLines: 1,
-                                    style: TextStyle(
-                                      fontSize: 12,
-                                      height: 17 / 12,
-                                      fontWeight: FontWeight.w600,
-                                      color: _sub(c),
-                                    ),
-                                  ),
-                                  RefugeText(
-                                    _s(m.$2),
-                                    maxLines: 2,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                      fontSize: 15,
-                                      height: 19 / 15,
-                                      fontWeight: FontWeight.w700,
-                                      color: m.$1 == '保险'
-                                          ? CupertinoColors.systemGreen
-                                                .resolveFrom(c)
-                                          : _text(c),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                        ],
-                      ),
-                    ],
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(8, 8, paged ? 20 : 8, 8),
+          child: LayoutBuilder(
+            builder: (c, box) {
+              final side = (box.maxWidth * .38).clamp(68.0, 108.0);
+              return Row(
+                children: [
+                  _image(
+                    c,
+                    ship['image'],
+                    side: side,
+                    m80: _s(ship['name']).toUpperCase() == 'M80',
                   ),
-                ),
-              ],
-            );
-          },
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        RefugeText(
+                          _s(ship['name']),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 18,
+                            height: 23 / 18,
+                            fontWeight: FontWeight.w600,
+                            color: _text(c),
+                          ),
+                        ),
+                        RefugeText(
+                          _s(ship['package']),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 14,
+                            height: 20 / 14,
+                            fontWeight: FontWeight.w600,
+                            color: _sub(c),
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            for (final m in [
+                              ('价值', ship['current']),
+                              ('可融', ship['price']),
+                              ('保险', ship['insurance']),
+                            ])
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    RefugeText(
+                                      m.$1,
+                                      maxLines: 1,
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        height: 17 / 12,
+                                        fontWeight: FontWeight.w600,
+                                        color: _sub(c),
+                                      ),
+                                    ),
+                                    RefugeText(
+                                      _s(m.$2),
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontSize: 15,
+                                        height: 19 / 15,
+                                        fontWeight: FontWeight.w700,
+                                        color: m.$1 == '保险'
+                                            ? CupertinoColors.systemGreen
+                                                  .resolveFrom(c)
+                                            : _text(c),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              );
+            },
+          ),
         ),
       ),
     );

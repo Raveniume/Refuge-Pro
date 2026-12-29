@@ -105,6 +105,7 @@ void main(){
 }""")
     import gc
     for code,cls in targets.items():
+        if str(code) in {"35", "174", "222", "244", "265", "301", "302", "305"}: continue  # Flight hulls own their underside colors.
         gc.collect()
         file=folder/f"{cls}.glb"
         if not cls or not file.is_file() or (out/f"{code}.webp").exists():

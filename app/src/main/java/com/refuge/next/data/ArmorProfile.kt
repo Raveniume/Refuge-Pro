@@ -9,6 +9,7 @@ internal fun armorProfile(
     weapons: Collection<JSONObject>,
     chinese: Boolean,
     translation: TranslationRepository?,
+    turrets: JSONObject? = null,
 ): Map<String, Any>? {
     val shielded = (summary.number("shieldHp") ?: 0.0) > 0
     val channels = listOf("physical", "energy")
@@ -47,5 +48,25 @@ internal fun armorProfile(
                 "value" to java.math.BigDecimal.valueOf(hit).stripTrailingZeros().toPlainString())))
     }.distinctBy { it["id"] }.sortedBy { it["size"] as Int }
     if (guns.isEmpty()) return null
-    return mapOf("version" to version, "shielded" to shielded, "defense" to defense, "guns" to guns)
+    return mapOf("version" to version, "shielded" to shielded, "defense" to defense, "guns" to guns,
+        "turrets" to defenseEmplacements(turrets, version, chinese))
+}
+
+/** These emplacements are targets for the comparison only. They must not
+ * enter the ship fitting catalog or contribute multiple barrels to one hit. */
+internal fun defenseEmplacements(source: JSONObject?, version: String, chinese: Boolean): List<Map<String, Any>> {
+    if (source == null || !sameEquipmentBuild(source.optString("version"), version)) return emptyList()
+    return source.objects("rows").mapNotNull { row ->
+        val id = row.optString("source").takeIf { it.startsWith("turret_") } ?: return@mapNotNull null
+        val channel = row.optString("channel").takeIf { it == "physical" || it == "energy" } ?: return@mapNotNull null
+        val hit = row.number("hit")?.takeIf { it.isFinite() && it > 0 } ?: return@mapNotNull null
+        val barrels = row.optInt("barrels").takeIf { it > 0 } ?: return@mapNotNull null
+        val model = row.optString("model").takeIf { it.isNotBlank() } ?: return@mapNotNull null
+        val weapon = row.optString(if (chinese) "zh" else "en").takeIf { it.isNotBlank() } ?: return@mapNotNull null
+        val kind = if (channel == "physical") (if (chinese) "实弹" else "Ballistic")
+            else (if (chinese) "能量" else "Energy")
+        mapOf("id" to id, "name" to "$model  $weapon", "model" to model, "weapon" to weapon,
+            "ground" to row.optBoolean("ground"), "barrels" to barrels, "site" to row.optString("site"),
+            "rating" to kind, "channel" to channel, "hit" to hit)
+    }.distinctBy { it["id"] }
 }

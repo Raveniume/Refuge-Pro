@@ -58,6 +58,98 @@ class ShipReviewTest {
         assertEquals(mixes["orig_600i"],mixes["orig_600i_bis2951"])
     }
 
+    @Test fun transportMasksRestoreAllOriginalVerticesFacesAndGlass() {
+        val expected = mapOf(
+            162 to "7b6349860bc04dcba902caed0fdb9bee6bfd97c2d6383e295bf3b8e663890095",
+            163 to "4a6f5aeb7e791aa80eb279d79daf9b78f3fe81b3cf02f1b661cfba1876e6982f",
+            164 to "325c5d5548ff1cc12e006d5ec5f82da2473111e45b6d4c44d66af3e960af8f4a",
+        )
+        for ((code, hash) in expected) {
+            val mesh = StarlifterMesh.read(code) {
+                java.util.zip.GZIPInputStream(File("src/main/assets/ships/$it.uvmesh.gz").inputStream())
+            }
+            val digest = java.security.MessageDigest.getInstance("SHA-256")
+            digest.update(java.nio.ByteBuffer.allocate(16).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+                .putInt(0x31565552).putInt(mesh.vertices.limit()/28).putInt(mesh.indices.limit()/4)
+                .putInt(mesh.glassIndices).array())
+            digest.update(mesh.vertices)
+            digest.update(mesh.indices)
+            assertEquals(code.toString(),hash,digest.digest().joinToString("") { "%02x".format(it) })
+        }
+    }
+
+    @Test fun layeredFlightMaterialsRequireAllRangesAndLocalTextureCoordinates() {
+        val ships=File("src/main/assets/ships")
+        for (id in HoloMesh.layeredHulls) {
+            val payload=ships.resolve("flight/$id.hull").readBytes()
+            val geo=HoloMesh.packed(payload, painted=true, layered=true)
+            val passes=requireNotNull(geo.materialCounts)
+            assertEquals(5,passes.size)
+            assertTrue(passes.all { it > 0 && it % 3 == 0 })
+            assertEquals(geo.indices.remaining(),passes.sum()*4)
+            assertEquals(passes.last(),geo.glassIndices)
+            val v=geo.vertices
+            val indices=geo.indices.asIntBuffer()
+            val start=passes.first()
+            var textured=0
+            for (i in start until indices.limit()-geo.glassIndices) {
+                val offset=indices[i]*16
+                assertTrue(offset>=0 && offset+16 <= v.limit())
+                if (v.getInt(offset+12) != 0) textured++
+            }
+            assertTrue(textured > (indices.limit()-geo.glassIndices-start)*.90)
+            for (layer in listOf("seams","marks","logo")) {
+                assertTrue(ships.resolve("flight/$id-$layer.webp").length() > 512)
+            }
+            assertFalse(ships.resolve("underside/$id.webp").exists())
+            assertFalse(ships.resolve("paint/$id-top.webp").exists())
+            assertThrows(IllegalArgumentException::class.java) { HoloMesh.packed(payload, painted=true) }
+        }
+    }
+
+    @Test fun mountedDirectionsMatchTheSameBuildAndNeverInventMissingAxes() {
+        ZipFile("src/main/assets/data/stock_fittings.zip").use {
+            val stock = StockFittings(it)
+            val data = JSONObject(File("src/main/assets/data/thrust_axes.json").readText())
+            val axes = requireNotNull(stockThrustAxes(data, stock.version))
+            assertNull(stockThrustAxes(data, stock.version + "1"))
+            fun acceleration(name: String): List<*> =
+                shipChartData(stock.vessel(name), null, axes.optJSONObject(name)).getValue("acceleration") as List<*>
+            val target = acceleration("orig_315p")
+            assertEquals(listOf("18.6/30.6", "4.4/5.7", "6.4/8.6", "6.5/8.7", "6.5/8.7", "4.7/6.4"),
+                target.map { pair -> (pair as List<*>).joinToString("/") { g -> "%.1f".format(java.util.Locale.US, g) } })
+            for (ship in listOf("orig_100i","orig_300i","rsi_galaxy","krig_l21_wolf","krig_l22_alphawolf")) {
+                assertEquals(ship, 6, acceleration(ship).filterNotNull().size)
+            }
+            val meteor = acceleration("rsi_meteor")
+            assertEquals(4, meteor.filterNotNull().size)
+            assertNull(meteor[2])
+            assertNull(meteor[3])
+            var full = 0
+            var ships = 0
+            for (summary in stock.summaries) {
+                val name = summary.getString("className")
+                val ship = stock.vessel(name)
+                if (ship.obj("vehicle").optString("movementClass") != "Spaceship") continue
+                ships++
+                val ports = axes.optJSONObject(name)
+                if (ports != null) {
+                    val slots = ship.objects("slots").associateBy { slot -> slot.optString("portName").lowercase() }
+                    for (port in ports.keys()) {
+                        assertTrue(ports.getInt(port) in 2..5)
+                        val thruster = slots.getValue(port).obj("item").obj("thruster")
+                        assertEquals("Maneuver", thruster.optString("thrusterType"))
+                        assertFalse(thruster.optBoolean("onlyActiveInVTOL"))
+                    }
+                }
+                val values = shipChartData(ship, null, ports)["acceleration"] as? List<*> ?: continue
+                if (values.filterNotNull().size == 6) full++
+            }
+            assertTrue(full >= 100)
+            println("Full nominal thrust maps $full of $ships")
+        }
+    }
+
     @Test fun stockThrustAndBoostKeepTheirAxesAndUnits() {
         ZipFile("src/main/assets/data/stock_fittings.zip").use {
             val stock = StockFittings(it)
@@ -73,6 +165,18 @@ class ShipReviewTest {
         }
     }
 
+    @Test fun missingThrustDoesNotHideSpeedsOrShufflePartialTurnAxes() {
+        val ship = JSONObject("""{
+            "vehicle":{"movementClass":"Spaceship"},
+            "precomputed":{"flight":{"scmSpeed":258,"boostSpeedForward":550,"maxSpeed":1460,
+              "pitch":50,"roll":175,"boostedRoll":210}}
+        }""")
+        val chart = shipChartData(ship, null)
+        assertEquals(listOf(258.0, 550.0, 1460.0), chart["speed"])
+        assertEquals(listOf(listOf(50.0, null), null, listOf(175.0, 210.0)), chart["turn"])
+        assertFalse(chart.containsKey("acceleration"))
+    }
+
     @Test fun shieldColumnAggregatesButAllocatesToTheActualSlots() {
         val members = listOf("left","right").map { PowerConsumer(it,"护盾",5,4,null) }
         val state = PowerAllocation(10,members,mapOf("left" to 4,"right" to 5))
@@ -86,7 +190,7 @@ class ShipReviewTest {
 
     @Test fun seamsShareNormalsButPerpendicularFacesDoNot() {
         val points = floatArrayOf(0f,0f,0f, 1f,0f,0f, 0f,1f,0f, 1f,1f,0f, 0f,1f,0f, 0f,0f,1f)
-        val geo = HoloMesh.surface(points,intArrayOf(0,1,2,1,3,4,0,5,1,0,0,5))
+        val geo = OpenCtm.surface(points,intArrayOf(0,1,2,1,3,4,0,5,1,0,0,5))
         assertEquals(7*20,geo.vertices.remaining())
         assertEquals(9*4,geo.indices.remaining())
         assertEquals(geo.indices.getInt(8),geo.indices.getInt(20))
@@ -102,7 +206,7 @@ class ShipReviewTest {
         val faces = intArrayOf(0,2,1,0,1,3,1,2,3,0,3,2)
         val points = FloatArray(12*count) { i -> tetra[i%12]+if (i%3==0) 2f*(i/12) else 0f }
         val last = 4*count
-        val mesh = HoloMesh.surface(points + floatArrayOf(-1f,0f,0f, -2f,0f,0f, -1f,1f,0f),
+        val mesh = OpenCtm.surface(points + floatArrayOf(-1f,0f,0f, -2f,0f,0f, -1f,1f,0f),
             IntArray(12*count) { i -> faces[i%12]+4*(i/12) } +
                 intArrayOf(last,last+1,last+2,last,last+2,last+1))
         for (i in 0 until mesh.vertices.limit() step 20) {

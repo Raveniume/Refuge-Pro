@@ -1,0 +1,1539 @@
+{
+  "version": "5.0.0-LIVE.13486822",
+  "scenes": {
+    "244": {
+      "entity": "rsi_galaxy"
+    },
+    "301": {
+      "entity": "rsi_meteor"
+    },
+    "1": {
+      "entity": "rsi_aurora_gs_es",
+      "bytes": 1814093,
+      "sha256": "deaafa6b85423281b138f57b04fd13eba0d89e3eca0bb2ab690551a791e2cb51"
+    },
+    "3": {
+      "entity": "rsi_aurora_gs_lx",
+      "bytes": 1773790,
+      "sha256": "57be788155766fce6651bc6c3f375ebd078e7927e27a3fe1ea66d08bbaf42c2e"
+    },
+    "4": {
+      "entity": "rsi_aurora_gs_mr",
+      "bytes": 1803587,
+      "sha256": "4bb5c445e425e0dac4d0eeef743d5602582f264715b0075bead1c54230a95a5f"
+    },
+    "5": {
+      "entity": "rsi_aurora_gs_cl",
+      "bytes": 1849482,
+      "sha256": "1308fbb3421e44bf2ab8ccbf94d76d2056074192c1faae7cf60682642904cf53"
+    },
+    "6": {
+      "entity": "rsi_aurora_gs_ln",
+      "bytes": 2091986,
+      "sha256": "aa5cd404c706bfe4ddf0d2c58206e0b7809d6ac29e33430f3316a0c415fc4b16"
+    },
+    "7": {
+      "entity": "orig_300i",
+      "bytes": 1914058,
+      "sha256": "f4b5eb9c05d28488df0505e4f138cd0e631c6b213742ba3aafdf875b075bb940"
+    },
+    "8": {
+      "entity": "orig_315p",
+      "bytes": 1911955,
+      "sha256": "b59829b03cb3d4cb9509ce10a59c296d297c1d88502e36c9e1bbd3ac5bcc4fe1"
+    },
+    "9": {
+      "entity": "orig_325a",
+      "bytes": 1969642,
+      "sha256": "131440abe10f8495200882931d78bdfc7d1d42796d1fbc3fdbb4612513200660"
+    },
+    "10": {
+      "entity": "orig_350r",
+      "bytes": 1898989,
+      "sha256": "2b7b7b74ed7a8376a70c86276edbe5522a6de354f58b2b3d8eb45f3cd2c34c41"
+    },
+    "11": {
+      "entity": "anvl_hornet_f7c",
+      "bytes": 1501277,
+      "sha256": "b417658848ed1e555983f49764ecde74fc7d3cd4ee8c0e33aad546e160820443"
+    },
+    "13": {
+      "entity": "anvl_hornet_f7cs",
+      "bytes": 1254275,
+      "sha256": "a744d3673f095014e897e353eb86165922074a55551f0dca7945f8f6ce47deaf"
+    },
+    "14": {
+      "entity": "anvl_hornet_f7cr",
+      "bytes": 1655542,
+      "sha256": "a92ab9513ec908a80d7401aaa18aab86074206fd17e2b6174a6b0f6974fe3571"
+    },
+    "15": {
+      "entity": "anvl_hornet_f7cm",
+      "bytes": 2086115,
+      "sha256": "817c9152a000cd95645f7a3c4aac8f19e0f8a6e28917aadef4ebc1cefe6748a7"
+    },
+    "16": {
+      "entity": "misc_freelancer",
+      "bytes": 2726835,
+      "sha256": "1e8a03a035db31d85d913582f0a0a7dd9112248a06586b8d41c8e36599250064"
+    },
+    "22": {
+      "entity": "orig_m50",
+      "bytes": 1787490,
+      "sha256": "cf80d814ec8c4f5c3e098dee60fec4b0791983943ad1cf8c4080d050923c5802"
+    },
+    "24": {
+      "entity": "drak_caterpillar",
+      "bytes": 2515385,
+      "sha256": "94fd3ba96db53d8318a5c4a6a9c594d3135dd7464ae3f8e0df395126ae9707b9"
+    },
+    "26": {
+      "entity": "vncl_scythe",
+      "bytes": 2288104,
+      "sha256": "6df4ea2e7ad7ca13cb7a8bb454de367e597f8552a86b0168788d8fc86234afdc"
+    },
+    "27": {
+      "entity": "aegs_idris_m",
+      "bytes": 3547069,
+      "sha256": "10dde8b4d62cc8ffe9f445fc81aca71b9752af1df766a4b33e916db909642cc7"
+    },
+    "28": {
+      "entity": "aegs_idris_p",
+      "bytes": 3602545,
+      "sha256": "8533270e9c284bee0af1711e0cd14224dbf22e6159d5e3b49616b51cd266ae09"
+    },
+    "31": {
+      "entity": "misc_freelancer_dur",
+      "bytes": 1472875,
+      "sha256": "d42bf5e2b4f72c7abf4637d2f72984765e0d2c516b34bf8677d86748589025ab"
+    },
+    "32": {
+      "entity": "misc_freelancer_max",
+      "bytes": 2645026,
+      "sha256": "d112f0c1aea540d131463f197585511ee08d05854389ab4683f969aafd2e50bb"
+    },
+    "33": {
+      "entity": "misc_freelancer_mis",
+      "bytes": 2848043,
+      "sha256": "5b15b2ef716ff3207a9c2c0c739b4d1b11e92a92dc790ccd70c8197b192d088a"
+    },
+    "35": {
+      "entity": "xian_scout",
+      "bytes": 2721919,
+      "sha256": "e9b023a96b1db5c59708063cc916606e775ff2fde50d85bb61655a9bd010e755"
+    },
+    "37": {
+      "entity": "anvl_hornet_f7a_mk2",
+      "bytes": 1976629,
+      "sha256": "97ce3742ffff81a0c8ed10bff89b6ee212f66bbdc051cf9919a7a8a819522fce"
+    },
+    "41": {
+      "entity": "misc_hull_c",
+      "bytes": 3910678,
+      "sha256": "70bc6550dcb0ca7dd907417ed43ae2213ceb3130128682f0303115d5f839e505"
+    },
+    "45": {
+      "entity": "rsi_constellation_andromeda_gs",
+      "bytes": 4121025,
+      "sha256": "8d43668ff411a01dc2a7de234464e8f5e2a010201f08887e6cd7242d6bb9cf6b"
+    },
+    "46": {
+      "entity": "rsi_constellation_taurus_gs",
+      "bytes": 5070132,
+      "sha256": "680de971e914912d20304b34655a5df43a39affa0de1a4816d5c50fd6cfb807b"
+    },
+    "47": {
+      "entity": "rsi_constellation_aquila_gs",
+      "bytes": 3817951,
+      "sha256": "182ee83fd6898f61b1404c5e608d066d21ae8613bca7d0037dfca26ba322b15c"
+    },
+    "49": {
+      "entity": "rsi_constellation_phoenix_gs",
+      "bytes": 4963143,
+      "sha256": "c4d38b29be317c7a2d9aa9f76813ba4e19c062def5b634132ffd0c6e0aaad328"
+    },
+    "51": {
+      "entity": "aegs_reclaimer",
+      "bytes": 2519355,
+      "sha256": "4036e0bdd202751d828616192ddec6837110a70d8d11a37461c709d23c80f27f"
+    },
+    "55": {
+      "entity": "orig_890jump",
+      "bytes": 2685631,
+      "sha256": "a063d3b79ed308755442cd49a5091f8e51fdb0ff7e37b42f0741ce5d75bb40da"
+    },
+    "56": {
+      "entity": "drak_cutlass_black",
+      "bytes": 3275217,
+      "sha256": "bbd1e7571a7e89d07b4769f1288f91f93755f85e074c4d085cc88c26fb875649"
+    },
+    "57": {
+      "entity": "drak_cutlass_red",
+      "bytes": 3135640,
+      "sha256": "5149b2bf16861d3bbf241d879a2bcbaaee1e9ed5c51b3b6e609db5a409bafe18"
+    },
+    "58": {
+      "entity": "drak_cutlass_blue",
+      "bytes": 3268584,
+      "sha256": "2f1e7fbace1f9faefdf369203e4a38523305deed30f5df3e99bbd7f5f7a7c594"
+    },
+    "59": {
+      "entity": "aegs_redeemer",
+      "bytes": 4132201,
+      "sha256": "95bcab5a02b6cd8b732c42c29154ca4a09b612c9c27d2c8e410ce80eb558be85"
+    },
+    "60": {
+      "entity": "aegs_gladius",
+      "bytes": 2392125,
+      "sha256": "183cdb798242d7bc00af8bef03a106be7a3b696916f09aa31301e817e09450e8"
+    },
+    "61": {
+      "entity": "drak_herald",
+      "bytes": 2373792,
+      "sha256": "8520f88efc786e24a85939cced0bcbeda690e173d24265764a15285999b5d30c"
+    },
+    "62": {
+      "entity": "anvl_carrack",
+      "bytes": 5062427,
+      "sha256": "f670118bc5fa65fa356ee2413d9bc15b1b8b03678aa08123d1d5fd07e159fe43"
+    },
+    "63": {
+      "entity": "aegs_javelin",
+      "bytes": 4066141,
+      "sha256": "070053d059b56725f1fa406854409d50719d03d3e7e83b4852e0d6b615fe7316"
+    },
+    "64": {
+      "entity": "anvl_gladiator",
+      "bytes": 2600321,
+      "sha256": "9e84e53f91cfd7f4676b9359cf71232d4956ed45d69a21ff5bd853f29b6c98eb"
+    },
+    "65": {
+      "entity": "cnou_mustang_alpha",
+      "bytes": 1994090,
+      "sha256": "80e6148dc1143207d874a36364d2512cdcaec585573cd8057ef6e177155f1cef"
+    },
+    "66": {
+      "entity": "cnou_mustang_beta",
+      "bytes": 1916242,
+      "sha256": "356e38499864035a2023d0d21dc02918334429877108603acf99aec0fb59b09e"
+    },
+    "67": {
+      "entity": "cnou_mustang_gamma",
+      "bytes": 1716585,
+      "sha256": "13742b67c7afa7b4ce7b6987abd37e13cabed8a7ce6a00a08927c65a054a9990"
+    },
+    "69": {
+      "entity": "cnou_mustang_delta",
+      "bytes": 2289484,
+      "sha256": "de0c1669215572998bd02a0c39d3028f72c1e9e8b441efe801886f1b9288054d"
+    },
+    "70": {
+      "entity": "cnou_mustang_omega",
+      "bytes": 1703860,
+      "sha256": "0ed89e679594882de33a0f4965f0eb83d63d6b8f11005168ebc650482a63549d"
+    },
+    "75": {
+      "entity": "aegs_vanguard",
+      "bytes": 2706874,
+      "sha256": "12394faffaffb0fe8bf509c2267595d6c87adb40182e29e7284c379ada55f359"
+    },
+    "84": {
+      "entity": "misc_hull_a",
+      "bytes": 3235617,
+      "sha256": "4c77bd1f6703c40f015d2ead6fbf041df12047dc0d89f68aa535b3699dfc52e0"
+    },
+    "85": {
+      "entity": "misc_hull_b",
+      "bytes": 5092802,
+      "sha256": "9b1c833674e94feda262ac2683b4f6cb25d87fc0c19fab856e076b423e49a473"
+    },
+    "88": {
+      "entity": "misc_starfarer",
+      "bytes": 3422688,
+      "sha256": "f527514832643a2d6c6d48d9bea963fe0e768d41a0d0f54e2072959c1b0f626a"
+    },
+    "89": {
+      "entity": "misc_starfarer_gemini",
+      "bytes": 3569001,
+      "sha256": "bf1ad2ceedcbf63a9778d5c861e3b01cbb858445825b500c5210ffdfee0daacb"
+    },
+    "90": {
+      "entity": "misc_reliant",
+      "bytes": 2657380,
+      "sha256": "394075f9e5c465821cfb5bf53fd57460a244979116a90a0b6ad1632da09a1517"
+    },
+    "92": {
+      "entity": "krig_p52_merlin",
+      "bytes": 1802925,
+      "sha256": "3e52b6004a6c2dd7fd853d55b0e94304397ee6d4d1b040676903eb51f85c2ede"
+    },
+    "93": {
+      "entity": "vncl_glaive",
+      "bytes": 2572279,
+      "sha256": "071ba1d2d5ec9386987899ea397033aea9c50dd89229173e2f6606bfd4493adb"
+    },
+    "95": {
+      "entity": "aegs_vanguard_harbinger",
+      "bytes": 2541729,
+      "sha256": "901f0b302818edd02f1d01b991e78d04ab219bd464bd24d6dc230a0f35716135"
+    },
+    "96": {
+      "entity": "aegs_vanguard_sentinel",
+      "bytes": 2655252,
+      "sha256": "be144c54fe4b1209ad004f04f7ad1f75e7a8476eeeba0eb9307dcb7986810e02"
+    },
+    "98": {
+      "entity": "aegs_sabre",
+      "bytes": 1799205,
+      "sha256": "f4c933c7d2926a9fe7463919fe0809ae04b34d43c9c864358a653944e9a5cb59"
+    },
+    "99": {
+      "entity": "aegs_retaliator",
+      "bytes": 3468867,
+      "sha256": "353cbdad2df8a170c1be40fb3368eb03450f522265c6a216bc94cc88f6906e69"
+    },
+    "100": {
+      "entity": "aegs_avenger_stalker",
+      "bytes": 1356992,
+      "sha256": "e2a2396ff2c5a3479b760b4304ba938522f2d6f7a7da9a434817bfb8a7ffc619"
+    },
+    "101": {
+      "entity": "aegs_avenger_warlock",
+      "bytes": 1425620,
+      "sha256": "9fca61a7a33153b6542c237add7ff72cf534db29361c237b9d261b6853d55eb7"
+    },
+    "102": {
+      "entity": "aegs_avenger_titan",
+      "bytes": 1355606,
+      "sha256": "3cc1afb0541dafe28a0771bcda1f07d8f8815148b224ca16f65c6a52795ceb11"
+    },
+    "104": {
+      "entity": "krig_p72_archimedes",
+      "bytes": 2397401,
+      "sha256": "ffec794ddc33d3e77e6abdf9ff2facdaae2b285522aa1ed843cd2761aec81a89"
+    },
+    "105": {
+      "entity": "misc_reliant_mako",
+      "bytes": 2273512,
+      "sha256": "c91712bec4db041e1ea9751effa6605994ef4c1ed031b8e1e1bc5500004b435b"
+    },
+    "106": {
+      "entity": "misc_reliant_sen",
+      "bytes": 2358368,
+      "sha256": "13b3ad6345994ed70bd3cd19039104ba7f8890e71175d6e27507dc024a16c893"
+    },
+    "107": {
+      "entity": "misc_reliant_tana",
+      "bytes": 2478610,
+      "sha256": "4f8467429f16864a022864e61a50d8f6e5a02f3f706a208a4e4583f95a92e6ff"
+    },
+    "108": {
+      "entity": "vncl_blade",
+      "bytes": 2580483,
+      "sha256": "6469773e68b504e2ea552680a33858a5f4cd79e9c57f53564a404713ed4c8e45"
+    },
+    "109": {
+      "entity": "misc_prospector",
+      "bytes": 3192261,
+      "sha256": "414e4cefbb9dada23d8dfa381ca2d43740c914b1946cc6669a7e00b4297be081"
+    },
+    "110": {
+      "entity": "drak_buccaneer",
+      "bytes": 2629576,
+      "sha256": "9d841bb61bf156e220cdbbd167a7517494b665db1331e79e15aba8d8d128fa03"
+    },
+    "111": {
+      "entity": "drak_dragonfly_yellow",
+      "bytes": 1788346,
+      "sha256": "5bcc08fc4628e6fe8482ebe89e83e8d6c3ab962ca1cbe2b0ee3c85ad69f8f050"
+    },
+    "112": {
+      "entity": "drak_dragonfly",
+      "bytes": 1796011,
+      "sha256": "ca094bd0641e9aa7ca9d3169af3219c4f8b80f4fc83ceb659df2c1db3a71a3df"
+    },
+    "113": {
+      "entity": "argo_mpuv_transport",
+      "bytes": 1301789,
+      "sha256": "d732f3937b8df4fe6cbda2ca22ca53aa5570678a50b7e4f84692169fd1f4dba8"
+    },
+    "114": {
+      "entity": "argo_mpuv",
+      "bytes": 1259009,
+      "sha256": "b42adb99a2d4699ae7369fd412bef3ad77eaab8871280f36df072f2cd9e47e62"
+    },
+    "115": {
+      "entity": "anvl_terrapin",
+      "bytes": 2626622,
+      "sha256": "61766513f37a4d2185ca9c942586d690191f818adc544a2a5364d1a48820cc68"
+    },
+    "116": {
+      "entity": "rsi_polaris",
+      "bytes": 6376901,
+      "sha256": "3069413a4622aefc005c078c0d1fc042c657250d03e14bc31823c5675e1597f2"
+    },
+    "117": {
+      "entity": "espr_prowler",
+      "bytes": 3901805,
+      "sha256": "04e469eed7a56d1dc987bbf7d6f753db06f5aa4bd60e2c781d022ed6e8735749"
+    },
+    "120": {
+      "entity": "aegs_sabre_comet",
+      "bytes": 1635095,
+      "sha256": "e8b6a783824a27b7fa8c8a8f1fa48a4560fd3ea8d1283df3fb8e4d1d1786af41"
+    },
+    "121": {
+      "entity": "aegs_gladius_valiant",
+      "bytes": 2246906,
+      "sha256": "d17445529fcbc4838cc2b9040373f7c2c9195ecc6c537964584a200a5a53e0ff"
+    },
+    "122": {
+      "entity": "anvl_hornet_f7c_wildfire",
+      "bytes": 1630851,
+      "sha256": "2d7033fce5fc7b61d347e857d32799a40a06e51b02d2bb19754c3358b8be05c5"
+    },
+    "123": {
+      "entity": "orig_85x",
+      "bytes": 2101540,
+      "sha256": "8ee4522b76995903c9fb45317123da09e1ca6a328e5ae21f6f9f7aef6622c5fa"
+    },
+    "124": {
+      "entity": "aegs_avenger_titan_renegade",
+      "bytes": 1184782,
+      "sha256": "0bb9f388b1d1c3be18aff00b18017e3b4def3a54fb65918e383e6a8b10e6660a"
+    },
+    "125": {
+      "entity": "drak_caterpillar_pirate",
+      "bytes": 3625548,
+      "sha256": "71db9aa5d8bf3e6abb24196eefc0b7fb4901cab242feb2cce60f541716275efa"
+    },
+    "126": {
+      "entity": "misc_razor",
+      "bytes": 1934141,
+      "sha256": "9696804138682b890893b7311a4522da52381819b34b64c19049d3758084fc1e"
+    },
+    "127": {
+      "entity": "aegs_vanguard_hoplite",
+      "bytes": 2516459,
+      "sha256": "553a62fd99945c7474ceb0909f3921945964c926ab4410a23decac2105f4f23d"
+    },
+    "128": {
+      "entity": "anvl_hurricane",
+      "bytes": 3457789,
+      "sha256": "296229f559a0c91c0ec7902679365b3744d6751f0b80503b56b72bd67a893815"
+    },
+    "129": {
+      "entity": "banu_defender",
+      "bytes": 3767931,
+      "sha256": "fa9f956822dc8c9c09672ba340998e29e09a4b46ab6298c3dc5137964bbd2939"
+    },
+    "130": {
+      "entity": "aegs_eclipse",
+      "bytes": 1650757,
+      "sha256": "907a1c9cc499c3cf51826c541acb82c6d92da6a638e7904c1b403bba254abdc6"
+    },
+    "131": {
+      "entity": "xian_nox",
+      "bytes": 1732612,
+      "sha256": "ed09fad6a611ce50d6c1ed9347709485d9dfd6bf8015de72e1faef279a5810b2"
+    },
+    "132": {
+      "entity": "xian_nox_kue",
+      "bytes": 1256470,
+      "sha256": "bff77c1551f7427dd147f237b7cd6c5bb384bbcbbefb64712009507c4c90b3d3"
+    },
+    "134": {
+      "entity": "tmbl_cyclone",
+      "bytes": 2010581,
+      "sha256": "296b7111b45966fea86af61bf0cb0db31212fc5b7e97a785e6bc1825b637da4b"
+    },
+    "135": {
+      "entity": "tmbl_cyclone_tr",
+      "bytes": 2452481,
+      "sha256": "aef2f5ac90367a08a5c0a4da922976cda7f3b973e343b6f6daf8fa1b8ffd0f8f"
+    },
+    "136": {
+      "entity": "tmbl_cyclone_rc",
+      "bytes": 2042377,
+      "sha256": "eed895624ea99a435a7b6920474000f63ecad42914ad235f92fd4762fa0d88c3"
+    },
+    "137": {
+      "entity": "tmbl_cyclone_rn",
+      "bytes": 2123458,
+      "sha256": "3a6bbbd05ee2d3a9e0d35ca9a9e4420ddc402ce155f9f2a5ddb5a0dd4e83a163"
+    },
+    "138": {
+      "entity": "tmbl_cyclone_aa",
+      "bytes": 2233629,
+      "sha256": "f5ec9d6590661a6849c6e0e3579b1fc1001608e1e1575c87de9b978b195e71a4"
+    },
+    "139": {
+      "entity": "rsi_ursa_rover",
+      "bytes": 1555601,
+      "sha256": "ad1929d9eeb4752d35a2f9f992f8f88924f3f0cb09f22923d123d86721644956"
+    },
+    "140": {
+      "entity": "orig_600i_touring",
+      "bytes": 1770353,
+      "sha256": "925e5c3c9ea57a622ef2798a797d8a8ff11bbd7503626d8a0a0c9f05e3334186"
+    },
+    "141": {
+      "entity": "orig_600i",
+      "bytes": 1835735,
+      "sha256": "a0a3c9d24cf3457eee9ff655c308e6dda1bf87301b972edf02e840ca8a596b91"
+    },
+    "143": {
+      "entity": "orig_x1",
+      "bytes": 1900921,
+      "sha256": "42ff8730abc3cee7a86b5e4b70032608e156c03f216987f23c5517bf85e25aec"
+    },
+    "145": {
+      "entity": "orig_x1_velocity",
+      "bytes": 1904867,
+      "sha256": "001ee6a1188a68169329790834e7b1f85eed8dcac8e71b5a7c54de02018e84b9"
+    },
+    "147": {
+      "entity": "orig_x1_force",
+      "bytes": 1940126,
+      "sha256": "1cd9585a070190df563d0fc0c4bab7fa8273c2304d038c252895fb99ffc714b2"
+    },
+    "148": {
+      "entity": "aegs_sabre_raven",
+      "bytes": 1635591,
+      "sha256": "d1cf127ba01cb87fdb273c6208d2fb76451ca9b92764e74cb11bcff505f81343"
+    },
+    "150": {
+      "entity": "anvl_hawk",
+      "bytes": 3208177,
+      "sha256": "b7694f92b6279d7e50d9c2d8ef81bad9d8633020901e53daa877e399092c3970"
+    },
+    "151": {
+      "entity": "aegs_hammerhead_gs",
+      "bytes": 3671964,
+      "sha256": "be4257dc7b054a358f0a734bc65c6d6d5bc6a12cf9b830ad51d6018206843623"
+    },
+    "154": {
+      "entity": "tmbl_nova",
+      "bytes": 1983991,
+      "sha256": "ebc2adfbbbb03f8fa82c6f182bea04c53361d5724862f4e3d55f8609e4727b8c"
+    },
+    "157": {
+      "entity": "misc_razor_ex",
+      "bytes": 1734480,
+      "sha256": "15f7580c00250f08e661b2d6d4f3283991ec8129fcc17549b06baa99f88c413d"
+    },
+    "158": {
+      "entity": "misc_razor_lx",
+      "bytes": 1932687,
+      "sha256": "9d0fa17637cb409becc9ea224d45e0ac828d4ab4f9ddb1401ec6058a9ecde903"
+    },
+    "159": {
+      "entity": "orig_100i",
+      "bytes": 1655097,
+      "sha256": "2106f10c44b88273ec6994177b15133f7dbb6899aff62d080b84b037aaec715e"
+    },
+    "160": {
+      "entity": "orig_125a",
+      "bytes": 1699130,
+      "sha256": "5f89407b00a81dc590650ce633282bfa86f7f822c015dd2d301c35ef3ca81968"
+    },
+    "161": {
+      "entity": "orig_135c",
+      "bytes": 1702820,
+      "sha256": "b836048437b054d1ce6da1dab7ab904d34af2919a049b0312b77e087f8f4d29b"
+    },
+    "165": {
+      "entity": "drak_vulture",
+      "bytes": 4306595,
+      "sha256": "53a5a389d7eef59a4d02e58d1e7eb67e3a561a3a789a6523349e6fce3ad0e75d"
+    },
+    "166": {
+      "entity": "rsi_apollo_triage",
+      "bytes": 5028929,
+      "sha256": "e130b11621ae9b0732e69dd1bc297b68077867d166e2c7d188a89db93c3f4b45"
+    },
+    "167": {
+      "entity": "rsi_apollo_medivac",
+      "bytes": 5052494,
+      "sha256": "d18a83685d1344605ed85973f1db05e5269fcbe5db883e2d2be025fb1c046fe7"
+    },
+    "168": {
+      "entity": "crus_star_runner",
+      "bytes": 3804569,
+      "sha256": "d13fd3070d17f6d83a75c1e76c8bb521cb2e65b04ef58641cda6c06e69de20d1"
+    },
+    "169": {
+      "entity": "anvl_valkyrie",
+      "bytes": 2767698,
+      "sha256": "c4552863c725b378888492b2221c48ed50d9337d0bb7ef277c696361633d9f46"
+    },
+    "172": {
+      "entity": "cnou_mustang_alpha_citizencon2018",
+      "bytes": 1905575,
+      "sha256": "1612e93248a5226053e01673d9ecbc027c6589dc0b1a9d704c06759632b42781"
+    },
+    "173": {
+      "entity": "anvl_arrow",
+      "bytes": 2210736,
+      "sha256": "a667d82ef0e5593e2d2a544341d11cc13258be6eb699c1a572293509f220b23c"
+    },
+    "174": {
+      "entity": "xnaa_santokyai",
+      "bytes": 5330726,
+      "sha256": "d5707af61dad3be0ab9a3b374507f1ce454cc613244e56ba63641350bb1b8b81"
+    },
+    "176": {
+      "entity": "argo_srv",
+      "bytes": 4170204,
+      "sha256": "cfa8d67fe067860665aad64fc278946bc213d4bcc3b2b9b8ccffc8c664793689"
+    },
+    "177": {
+      "entity": "anvl_hornet_f7cm_heartseeker",
+      "bytes": 1947500,
+      "sha256": "450a8424dae6cf8196b5c40bde35b3c7cf4ddba1a535dfd5c7f8fb9f5823a155"
+    },
+    "178": {
+      "entity": "drak_corsair",
+      "bytes": 6211977,
+      "sha256": "6b0aba67ddeacdf214507fac5b029b5212e165c5ed98025a4279ff45fcf3acca"
+    },
+    "179": {
+      "entity": "rsi_ursa_rover_emerald",
+      "bytes": 1525266,
+      "sha256": "2771997c911b847363dff9d007fef524aa27f9102cbfc0cec2202b48d70fb0fd"
+    },
+    "183": {
+      "entity": "anvl_ballista",
+      "bytes": 2751437,
+      "sha256": "c50f3bdb6a487a000241e2f3f47747b40a09b1c7c3fb8340260feed5c43df093"
+    },
+    "188": {
+      "entity": "aegs_gladius_pir",
+      "bytes": 2443126,
+      "sha256": "402326bd21db74f1c327606aab8723ef07036ebd843902fcaefb979e715b3d87"
+    },
+    "189": {
+      "entity": "rsi_mantis",
+      "bytes": 2063783,
+      "sha256": "16efabecd14a240e5d6b321771081c8af8f512a723a1a791b27ac68518f9ba1e"
+    },
+    "191": {
+      "entity": "anvl_c8_pisces",
+      "bytes": 1277833,
+      "sha256": "05058f7fd76b9ed5c8028207d8b0d7b0aa8a8d7097af5f4bf5dde2e92f089c0c"
+    },
+    "192": {
+      "entity": "anvl_c8x_pisces_expedition",
+      "bytes": 1448481,
+      "sha256": "5cdb6524f4e18b8a4fadfb85295973242afb8a611c4a27caa9bcdca334dda682"
+    },
+    "198": {
+      "entity": "crus_starfighter_inferno",
+      "bytes": 2218930,
+      "sha256": "f73b0209a14ecc07c5fcdcc385d137490ea53910a855d3cd8fdb97e488d12774"
+    },
+    "200": {
+      "entity": "crus_starfighter_ion",
+      "bytes": 2265606,
+      "sha256": "d714c0dfdd8307a92f4324fb2cf40c6dd9b03684a2e2394cf1a8293664a851d2"
+    },
+    "201": {
+      "entity": "argo_mole",
+      "bytes": 4121529,
+      "sha256": "7c5262833463082896de8607b69f62a0ec7524d7edaeb8ab5f8c8f83afd0f6b1"
+    },
+    "206": {
+      "entity": "anvl_carrack_expedition",
+      "bytes": 5058176,
+      "sha256": "ce382ac657d75dea2f7ece5c015475b3491135517879d3ba1f2420209c7aaa11"
+    },
+    "207": {
+      "entity": "krig_p72_archimedes_emerald",
+      "bytes": 2370305,
+      "sha256": "a813d552528fb54feedd79009af72b163f9e3abe83a1382461768db7724b0fd9"
+    },
+    "211": {
+      "entity": "espr_talon",
+      "bytes": 2969748,
+      "sha256": "5fd5ed6718cec2b19cd8f153fe98a80e0a212339f0f896a80bb2c990a26d618f"
+    },
+    "212": {
+      "entity": "espr_talon_shrike",
+      "bytes": 3129198,
+      "sha256": "063d8d3d59756ed7461bd672e5f4d14ee42b7dd9d8afb0a103a914ae2d5dec4d"
+    },
+    "214": {
+      "entity": "grin_roc",
+      "bytes": 1797280,
+      "sha256": "e78d9ef200522c53ec29cf54f694cfe75161cf5ea0863874e176de05f4dc81b9"
+    },
+    "215": {
+      "entity": "grin_ptv",
+      "bytes": 305651,
+      "sha256": "94c9342811b05439337d2ea208b55f7f2d7ca2ebf867b08378d13a3993c90e58"
+    },
+    "216": {
+      "entity": "cnou_nomad",
+      "bytes": 1870772,
+      "sha256": "91908adc05b726d2620abf8a634766ccc1b791c11d1a6a058b9ba4625d712fcb"
+    },
+    "217": {
+      "entity": "rsi_perseus",
+      "bytes": 7104937,
+      "sha256": "f4760ee9ea7dc5ae94c2a0c2641daa0aba222c3f33d5c8f228524b91110c4afb"
+    },
+    "218": {
+      "entity": "tmbl_cyclone_mt",
+      "bytes": 2658543,
+      "sha256": "89fe11c454b1dd2d99a623cc159ad0019c9e0d513b3f55c15e389b0025a98873"
+    },
+    "219": {
+      "entity": "grin_roc_ds",
+      "bytes": 2629914,
+      "sha256": "6078f8875722d2d7c439d4cd95cf414de53037272162e89edaa004301475a43c"
+    },
+    "221": {
+      "entity": "rsi_scorpius",
+      "bytes": 3568219,
+      "sha256": "1b3c5d21dd300de556a5ccc5798ff54b007a0b621517c1af64e1db71a7c278d6"
+    },
+    "222": {
+      "entity": "gama_railen",
+      "bytes": 4888070,
+      "sha256": "f8b031fea2b2c39d8509059d56b9b8fedaaaaedc47f3c02bf715421ad240ec41"
+    },
+    "223": {
+      "entity": "orig_400i",
+      "bytes": 3283127,
+      "sha256": "bf54bab12505b0a592138bc0fbaeda725e34d16c1c67bcb97f3ae59076d24412"
+    },
+    "224": {
+      "entity": "anvl_liberator",
+      "bytes": 6553319,
+      "sha256": "c97e3ca8cd4b1763fad9f21d430198b359cb173af96ca85bc6d4e97972b20d51"
+    },
+    "225": {
+      "entity": "anvl_spartan",
+      "bytes": 2266654,
+      "sha256": "32f674b98acc70f61035e2bd33ddd8537fd0fb087e392f66ed05922aa82cac55"
+    },
+    "226": {
+      "entity": "argo_raft",
+      "bytes": 2800137,
+      "sha256": "40393ad22fc14bdcbf14fad6f2d814580bcdd3eef034dbf7f67d4728d61bc719"
+    },
+    "228": {
+      "entity": "drak_cutlass_steel",
+      "bytes": 3436863,
+      "sha256": "123ae08e425001feadd4ce6d437a0b62366c78f15c90d33313040140a8327b42"
+    },
+    "229": {
+      "entity": "cnou_hoverquad",
+      "bytes": 1916777,
+      "sha256": "70ce4915e6a0299ded762039b00059f3c3f528ec9fe0821adedccd9204888310"
+    },
+    "231": {
+      "entity": "drak_mule",
+      "bytes": 2045815,
+      "sha256": "ed67840d2a18281a62400c3182175850357567f71994a4c95a491e48d1fcf1b5"
+    },
+    "233": {
+      "entity": "anvl_centurion",
+      "bytes": 2865355,
+      "sha256": "4bc07c0c56d31f757ab7f8ab8a70ba135fbbb387125b3f64c27494955f575660"
+    },
+    "234": {
+      "entity": "crus_spirit_c1",
+      "bytes": 3477484,
+      "sha256": "f3fb8412b9360e5460b63f1f1a5945903b05a9cbca2ee1349332958d57e8e161"
+    },
+    "237": {
+      "entity": "crus_spirit_a1",
+      "bytes": 3804514,
+      "sha256": "426504f124f42fc8b17340c7acd098c1a4ff9d871cb4aaa2be7a7af7c06af695"
+    },
+    "240": {
+      "entity": "grin_stv",
+      "bytes": 2043126,
+      "sha256": "a9a51a3b20dc1903c695e7490d4a02031875a586146c4a82a672cf035a5cb18a"
+    },
+    "241": {
+      "entity": "anvl_c8r_pisces",
+      "bytes": 1304046,
+      "sha256": "0f96c73e32e66ad5f21d968f0719c6cb6b6649c4c90e6c7000070fc6fc690d2e"
+    },
+    "242": {
+      "entity": "drak_cutter",
+      "bytes": 3994684,
+      "sha256": "7f7ea1ccb5bd1f5b860e750b2575f3339596959ba71c4354d67a9019af9f79f6"
+    },
+    "243": {
+      "entity": "rsi_scorpius_antares",
+      "bytes": 3457225,
+      "sha256": "e7295f42347bab60ed2ca1e8ba1fcc3e315b90d26f0ff59b54768c6397ba43c0"
+    },
+    "245": {
+      "entity": "rsi_lynx",
+      "bytes": 2487715,
+      "sha256": "9a80774f8f060ed86857e5b6b28b1e9abd0847bfc81b30db10eeca87706d70d0"
+    },
+    "246": {
+      "entity": "misc_fury",
+      "bytes": 3473221,
+      "sha256": "751a40f4349cd48a3bb79c86fb16787e77d02d6ec69919616c56df1df8a8ec59"
+    },
+    "248": {
+      "entity": "misc_fury_miru",
+      "bytes": 3607638,
+      "sha256": "872fe3a75a7e54128b9dd322d364fbce8b3796ffcd530bde6fc1935a73682959"
+    },
+    "249": {
+      "entity": "tmbl_storm",
+      "bytes": 3643310,
+      "sha256": "c2139cf802fadc15e3ab90681415ede2b832f8a88d0d2f7234a69ce49524f70c"
+    },
+    "250": {
+      "entity": "misc_fury_lx",
+      "bytes": 2992892,
+      "sha256": "f5beabcce53013449bcab5b7338e1b36bdb820dcd17c826d8fc68e35f0e5ad6a"
+    },
+    "251": {
+      "entity": "rsi_zeus_es",
+      "bytes": 4202769,
+      "sha256": "f44bb2dfac6d17f60f4fa5b315422b33e15ef4dadcb8912c3cd471321ec01402"
+    },
+    "257": {
+      "entity": "rsi_zeus_cl",
+      "bytes": 4358717,
+      "sha256": "84a605ab110531e5a1cbe3494ed3be23c940f3f3be2837ca152f6ba767f5667b"
+    },
+    "259": {
+      "entity": "drak_cutter_scout",
+      "bytes": 4108540,
+      "sha256": "ca92250ab29b6a91ea61c8a3001c7c15d56b18ea1c756099967028c88221d781"
+    },
+    "261": {
+      "entity": "anvl_lightning_f8c",
+      "bytes": 2990713,
+      "sha256": "3da95dc077615a0ac4de67a0be7529c3ad915f535f695ac28e2e6f833b4c0ea4"
+    },
+    "263": {
+      "entity": "anvl_lightning_f8c_exec",
+      "bytes": 2990766,
+      "sha256": "75c77c3364cbfefdef35f8a32ca39895d033b0a60779906cbc8f4953a9e1fb6e"
+    },
+    "264": {
+      "entity": "tmbl_storm_aa",
+      "bytes": 5055116,
+      "sha256": "af88b7b7cb94c5a3e5639b280b67173e2305a21afd687cea3a47604bdfff2d7e"
+    },
+    "265": {
+      "entity": "gama_syulen",
+      "bytes": 3560702,
+      "sha256": "3234717fa319534a06d2552773eb44aa5df4d3c7b714272603ba6e35dded8dfa"
+    },
+    "266": {
+      "entity": "drak_cutter_rambler",
+      "bytes": 4295587,
+      "sha256": "a98225e95c19f9a16d2942b5956b97748a0a1099d2582d21c8a1085f3800849b"
+    },
+    "267": {
+      "entity": "aegs_sabre_firebird",
+      "bytes": 1564437,
+      "sha256": "22f1723cb61b9bbd4215557efcbe3315d3c803d0d2134203be4508b56f4effa0"
+    },
+    "268": {
+      "entity": "argo_mpuv_1t",
+      "bytes": 1789464,
+      "sha256": "ebb55d93a9c213d62d208bce32b683b9db0d8176686996ed3d3313fa6660bce8"
+    },
+    "269": {
+      "entity": "anvl_hornet_f7a_mk1",
+      "bytes": 2622749,
+      "sha256": "b6e0981c35bbfefd60b0747aeabb169d1a67c7e2cbc4781443f1d1de12031e81"
+    },
+    "270": {
+      "entity": "anvl_hornet_f7c_mk2",
+      "bytes": 1629488,
+      "sha256": "dae16d4a31b2f283f16265bbbdc03969acfa878663a372c5bc60b89d2c206ffd"
+    },
+    "271": {
+      "entity": "mrai_pulse",
+      "bytes": 1656903,
+      "sha256": "e574b315f27b81bf448da490a347ee13c08533986432d87ff3886e0b6f6c560d"
+    },
+    "272": {
+      "entity": "mrai_pulse_lx",
+      "bytes": 1595603,
+      "sha256": "d504b2dbd7a78c600766d7c33071846fc23213f0d7088f7e7e8f413a5d82780d"
+    },
+    "273": {
+      "entity": "rsi_ursa_medivac",
+      "bytes": 1600437,
+      "sha256": "7b55f50d1d0602e08728a42e648927359d754652c43467d8b3368bc74d790434"
+    },
+    "274": {
+      "entity": "drak_ironclad",
+      "bytes": 5572308,
+      "sha256": "8989b98d3dae47869df5c6dcb4439be7b8d41697b0bd9255addf90f043a7983f"
+    },
+    "275": {
+      "entity": "drak_ironclad_assault",
+      "bytes": 6927395,
+      "sha256": "4189513665a4408bdec84b7458e50181447d814f5bb4cf7be08ef785d580e374"
+    },
+    "276": {
+      "entity": "aegs_sabre_peregrine",
+      "bytes": 1518105,
+      "sha256": "a6c0b551ab700a58b74eb09c8faeda0e27df52eda112d8eade1def103cbfa10d"
+    },
+    "277": {
+      "entity": "argo_atls",
+      "bytes": 1935878,
+      "sha256": "84b034120541205afa8a4139404c717625da773750615225372253afaf7526cf"
+    },
+    "278": {
+      "entity": "misc_starlancer_max",
+      "bytes": 5083324,
+      "sha256": "76a4e6f11e7b952a13efce39ffa79b253347bf96223141dae4bd8612b701183d"
+    },
+    "279": {
+      "entity": "misc_starlancer_tac",
+      "bytes": 5197961,
+      "sha256": "8f7834acbf7d0ca71f3df679b31c2e7fe307bc0bc42443ad6352c0de3d22efc4"
+    },
+    "280": {
+      "entity": "crus_intrepid",
+      "bytes": 2836432,
+      "sha256": "420b78634bdb67afa87c1479704382769658a3c93f23ff8c36d8465ce8b453d1"
+    },
+    "281": {
+      "entity": "argo_csv_cargo",
+      "bytes": 2481506,
+      "sha256": "317ceeb3679167944a1e55ea1c598059e4b6750563c08fc1313556cb58ef7c36"
+    },
+    "282": {
+      "entity": "anvl_paladin",
+      "bytes": 4643697,
+      "sha256": "8b80c1e965209a8b5785e43e8198ac37f9670ac551ee5c57968bf07cd82c6b03"
+    },
+    "283": {
+      "entity": "anvl_terrapin_medic",
+      "bytes": 2568245,
+      "sha256": "6415c46e4df5afb9d07729ef45e8c445b263a329a68370732d2c6a817eb90428"
+    },
+    "284": {
+      "entity": "anvl_hornet_f7cr_mk2",
+      "bytes": 2006891,
+      "sha256": "57fe8aa4bfcb25d7a7a756355da67c1eec46c1e31e8d63cc07a6a98994f05bef"
+    },
+    "285": {
+      "entity": "anvl_hornet_f7cs_mk2",
+      "bytes": 1750117,
+      "sha256": "236c181be1f80823281886a5e0fe290dde8f9307f4f35766887328ac467d4c38"
+    },
+    "286": {
+      "entity": "mrai_guardian",
+      "bytes": 4690631,
+      "sha256": "d95e8a254a53377c1505e54dee7771201e17dfb1ea995be953f922247011a386"
+    },
+    "287": {
+      "entity": "mrai_guardian_qi",
+      "bytes": 4667369,
+      "sha256": "d74ee8ab9bf9835633e9f9aedfb39bd0c6f32c1e31d98df87a69b67191b6f65a"
+    },
+    "288": {
+      "entity": "misc_fortune",
+      "bytes": 3344238,
+      "sha256": "a32a43ee78b874de596e42b4f78eda8fbb83001638a9528aedc32dd6802aeb48"
+    },
+    "293": {
+      "entity": "anvl_hornet_f7cm_mk2",
+      "bytes": 2507341,
+      "sha256": "ebbfd20949a2c5eb3fa5e480976c8229ec4d15333279182660b1be5bacef8081"
+    },
+    "295": {
+      "entity": "drak_golem",
+      "bytes": 3383483,
+      "sha256": "2c3bb3dc46bf87ff718a92b605ccd5ce1267b605147275679a2a4e106cb29999"
+    },
+    "296": {
+      "entity": "argo_atls_geo",
+      "bytes": 2443233,
+      "sha256": "98536e3a87d3931b2646adea538556eedc5e144fd903cd2d6ef3c2d2ec522cd2"
+    },
+    "297": {
+      "entity": "grin_mtc",
+      "bytes": 2180187,
+      "sha256": "e36a7bf235c7b94301e222a4b8cfd8bd1adbbf4abc72c0b2cc240921e38ead06"
+    },
+    "298": {
+      "entity": "mrai_guardian_mx",
+      "bytes": 5171305,
+      "sha256": "9cf01dff855ffc03f4f9062d11a85d9597c43771c9b8443f53563ca824df150c"
+    },
+    "299": {
+      "entity": "anvl_asgard",
+      "bytes": 4067619,
+      "sha256": "cd3fb74cc030fbe3aaafcf8ddf4c89867fc9ce48f2348e6c02ba31bc2534e32f"
+    },
+    "300": {
+      "entity": "espr_prowler_utility",
+      "bytes": 4866519,
+      "sha256": "19420f4cf035ed47d1cf2e9602bfc0856dcec387d49dd86458c575ae2a3e026b"
+    },
+    "302": {
+      "entity": "krig_l21_wolf",
+      "bytes": 4040373,
+      "sha256": "d97c74c9b43cc0bbee6dfd8a5fe1a5c45f37b12a29778e5d7ef13fc64cd1823e"
+    },
+    "303": {
+      "entity": "vncl_stinger",
+      "bytes": 3372959,
+      "sha256": "ab08c0a5c00324887417e14d52877b1ab7f55e1cc5c6fe31e22b2d03922cd413"
+    },
+    "304": {
+      "entity": "glsn_shiv",
+      "bytes": 3636443,
+      "sha256": "acf6999eb5b2ef73aef6d2b0f2590e6be701d367f7e46436f6c34b63982c29e7"
+    },
+    "305": {
+      "entity": "krig_l22_alphawolf",
+      "bytes": 4660961,
+      "sha256": "8befb9a2f64b1428e34c004129149f107305072478732ebcc4076861700812e5"
+    },
+    "306": {
+      "entity": "grin_mdc",
+      "bytes": 2292074,
+      "sha256": "2ece439c009ada0abb8b8be456d26631cdf810257aae902819fc67ca3ea2bdfe"
+    },
+    "307": {
+      "entity": "rsi_salvation",
+      "bytes": 2752849,
+      "sha256": "9a5f552ea212e78570231a731b916813ab6b2c5836caa4970f3c42425cddb6b7"
+    },
+    "308": {
+      "entity": "drak_clipper",
+      "bytes": 4603193,
+      "sha256": "9a1551e0d8e74af2c526ced522b65fb77c4b51e5551235332558201b83c380ea"
+    },
+    "309": {
+      "entity": "drak_golem_ox",
+      "bytes": 3307653,
+      "sha256": "299da5994bf6e7e2e9dded0df750cb7ba518bd47caed5e64904843ad42663f25"
+    },
+    "310": {
+      "entity": "rsi_hermes",
+      "bytes": 5075710,
+      "sha256": "baca137fa00d7d6476f5d547c6b35aa18bc43097c9f35e9b546ef4688278227b"
+    },
+    "311": {
+      "entity": "argo_moth",
+      "bytes": 4479211,
+      "sha256": "2b37620c8d8e0fa4496709ab0147c233cbb4c66262043ecf94f71fb0b02658a9"
+    },
+    "312": {
+      "entity": "rsi_aurora_mk2",
+      "bytes": 4731710,
+      "sha256": "92571b82681d013abbd27be6e32840bcbbe322c6e891015d2a8fcee6c22d0d7e"
+    },
+    "313": {
+      "entity": "rsi_aurora_gs_se",
+      "bytes": 2115979,
+      "sha256": "69c375311e6c8b4953501434abb6e070223e1c804494bcd847db3f28ae9978e7"
+    },
+    "314": {
+      "entity": "grin_utv",
+      "bytes": 3016125,
+      "sha256": "bf9fa0afd7890a878810afffb764f232df90707ac7f2d08b95f9a0df51f41353"
+    },
+    "315": {
+      "entity": "orig_m80",
+      "bytes": 3017123,
+      "sha256": "3f861dcc73e21052b3fec6594a7b0d1f694cb53d0066ed5fc5258c3cd5a41409"
+    },
+    "316": {
+      "entity": "aegs_tiburon",
+      "bytes": 3731362,
+      "sha256": "27eb5078435d89ee1385aa77ea31ea78aaf6f95ae2d506662c0764370fa1664a"
+    },
+    "318": {
+      "entity": "drak_pitbull",
+      "bytes": 3737556,
+      "sha256": "357d94483222328d8624de66cfd7ce9645037bab2a0e595e00ce6594081aabfd"
+    },
+    "319": {
+      "entity": "misc_starlite",
+      "bytes": 4219049,
+      "sha256": "216194bfc5b0b624ddc10dea09802198517ef40f55528f353e24a9ce63361285"
+    },
+    "320": {
+      "entity": "gama_tyilui",
+      "bytes": 3947364,
+      "sha256": "f836f613812d0dc47e8b5afae3ea2281e94845027fcaefe14362c7ace4715dd9"
+    },
+    "321": {
+      "entity": "glsn_basher",
+      "bytes": 3450421,
+      "sha256": "1c5eb81c3a0061579b7f45b0dc0762ca146c6e1d36e1c462afcaa98eab74d88a"
+    },
+    "322": {
+      "entity": "krig_s65_stingray",
+      "bytes": 4230329,
+      "sha256": "cbb240d1d07ec84f0f7c43ab39254048a8ea2db14219829da4fcb6f57f908dc3"
+    },
+    "323": {
+      "entity": "anvl_auxilia",
+      "bytes": 2645985,
+      "sha256": "9c4d87d35bfeb5bddd61a754015a00bdb60e608a7a9b9ca605e0f4e7d7860661"
+    },
+    "324": {
+      "entity": "grin_mfc",
+      "bytes": 2580488,
+      "sha256": "e64f1ffab5f9027243c83985f0d63b794166a1fc41a64cee36bf591a4b54a259"
+    },
+    "325": {
+      "entity": "rsi_constellation_mk5_centaurus",
+      "bytes": 7907968,
+      "sha256": "7677c69f85d19a3fa250f1bf9abe91781147f53bb44efa90d4587a9fac143b4d"
+    },
+    "326": {
+      "entity": "rsi_skylark",
+      "bytes": 2748199,
+      "sha256": "ab5ea97c36055b9b89927f4be13607fb373a85346d6a01c13ad0f67e77f43c80"
+    },
+    "327": {
+      "entity": "argo_atls_geo_ikti_ntls",
+      "bytes": 2751578,
+      "sha256": "9d933ce80881eacb729f416841f1984baee0678a5f76f7f2b85c7da7c4db9a00"
+    },
+    "328": {
+      "entity": "aegs_sabre_raven_ex",
+      "bytes": 1928184,
+      "sha256": "b7ee5ff297cc5066b338988a1b54e17f4ff58d5ff0d016e26d45503aedaab2cf"
+    },
+    "329": {
+      "entity": "drak_marauder",
+      "bytes": 4780202,
+      "sha256": "bdd5795732c9a7566aae56f629c896945437a5bec9e17d9e866875db00f3a46e"
+    },
+    "330": {
+      "entity": "gama_hyun",
+      "bytes": 3060308,
+      "sha256": "36436554be3484fd90b0d24feac5dd6d37a5c9c1bfc46ae5ea521f615fe6953e"
+    },
+    "331": {
+      "entity": "orig_m60",
+      "bytes": 3346555,
+      "sha256": "beac3247b0d11d0ab4a0b5b135aeeb750c72b46c715f31a0b4c8bb9ec98550da"
+    },
+    "332": {
+      "entity": "misc_raptor",
+      "bytes": 1848395,
+      "sha256": "6f5e3488dc87f485ff53a4497658a33a65d9437928b68fef7af4f03bd9a813e8"
+    },
+    "500001": {
+      "entity": "aegs_idris_p_collector_military",
+      "bytes": 3658288,
+      "sha256": "dddb6f9f5b59107fe833181b926b6ed1c4f587f0e6479335e4120dee0239c7f5"
+    },
+    "500002": {
+      "entity": "aegs_sabre_firebird_collector_milt",
+      "bytes": 1555904,
+      "sha256": "dab1d37c17a289bb0a698439211181e6e910a9f9922cedfce237895fd82695f9"
+    },
+    "500003": {
+      "entity": "aegs_sabre_peregrine_collector_competition",
+      "bytes": 1519268,
+      "sha256": "4a052dbf4abdd3f7b402aab62e3ca775105513a7139a513b444afa655d969489"
+    },
+    "500004": {
+      "entity": "aegs_tiburon_collector_military",
+      "bytes": 4674457,
+      "sha256": "cd0a171374de07429537e0b4e02b215cd54656a73a25b7a0dcc6c845575a8a2f"
+    },
+    "500005": {
+      "entity": "anvl_asgard_collector_military",
+      "bytes": 4042081,
+      "sha256": "7acbe082bbf2d6bb5ba782120a04d31bfc1d8d08f8be51e12c10877974d07153"
+    },
+    "500006": {
+      "entity": "anvl_hornet_f7_mk2_collector_mod",
+      "bytes": 2464598,
+      "sha256": "1aa6efbe229f7e04bd9aa290c5c025e3eeed82cf3914469c378a127ca11fbec8"
+    },
+    "500007": {
+      "entity": "anvl_hornet_f7a_mk2_exec_military",
+      "bytes": 2229554,
+      "sha256": "11b62e6044d8d261009e57d74f97f9f78cdb388cbb56679f2c92eb3a198883fb"
+    },
+    "500008": {
+      "entity": "anvl_hornet_f7a_mk2_exec_stealth",
+      "bytes": 2229554,
+      "sha256": "b2175aaa02d8db5b46d5b1ba6a3a7cc766c43a41aa79caabd9fa57d99efbf285"
+    },
+    "500009": {
+      "entity": "anvl_hornet_f7cm_mk2_heartseeker",
+      "gallery": 177,
+      "bytes": 2294321,
+      "sha256": "0555d7f30d8ee44e929f4be5af6b55f9ac88a967b54ccf25512b325a9dcd633e"
+    },
+    "500010": {
+      "entity": "anvl_lightning_f8",
+      "gallery": 261,
+      "bytes": 3122561,
+      "sha256": "ba762619fc384b8ad9d45eb2434c1bfbdcb1fac9270b51da4f8bd0a9dbf7e049"
+    },
+    "500011": {
+      "entity": "anvl_lightning_f8c_collector_military",
+      "bytes": 2980135,
+      "sha256": "d7fae4be147a348148d44b87a1808f7b0aeb0ea48e47654dff3f8088e773ecee"
+    },
+    "500012": {
+      "entity": "anvl_lightning_f8c_collector_stealth",
+      "bytes": 2980135,
+      "sha256": "306de4d1aaefe29ddd14a2eb23f47b7ade84e3821d3830e2cf7edc356fc70374"
+    },
+    "500013": {
+      "entity": "anvl_lightning_f8c_exec_military",
+      "bytes": 3086061,
+      "sha256": "bd5de5c90706c929befe785cadcf8e09f482dd94494cedd8e26ed569f56982c9"
+    },
+    "500014": {
+      "entity": "anvl_lightning_f8c_exec_stealth",
+      "bytes": 3086061,
+      "sha256": "965c5885a45090ce5adde698a283d783b4f1b1d6e5b9282911702a4c49e7719f"
+    },
+    "500015": {
+      "entity": "anvl_terrapin_medic_collector_medic",
+      "bytes": 2559690,
+      "sha256": "be5fb2e637c85b579ca5e9358bd101131063df092f272e43fc2b7de920564771"
+    },
+    "500016": {
+      "entity": "argo_atls_geo_collector_grad01",
+      "gallery": 277,
+      "bytes": 2409867,
+      "sha256": "7248efbb7bb5d1b52e2818b5d044a96b671c4bb46bbbd725dcece9b31991be2b"
+    },
+    "500017": {
+      "entity": "argo_atls_geo_collector_grad02",
+      "bytes": 2417955,
+      "sha256": "3bfb2b7a5858ca6dd1bd4fe3374c146e0c55774b60bd5752a1dea48b4345d5cd"
+    },
+    "500018": {
+      "entity": "argo_atls_geo_collector_grad03",
+      "gallery": 277,
+      "bytes": 2393648,
+      "sha256": "a2531acf1f9e63b4ab92f878871baae2fee7a978699f8d755a99b59fbc8211ad"
+    },
+    "500019": {
+      "entity": "argo_atls_geo_ikti",
+      "bytes": 2782880,
+      "sha256": "24d43dfd8ed244a25c836c31d1b556da4f597f93ca2273e31f335bb05caacdd9"
+    },
+    "500020": {
+      "entity": "argo_atls_ikti",
+      "bytes": 2460223,
+      "sha256": "92312a5d4b78e7cd495f0cfd68e0bf030c66ddd3a5fe8ff4f74b6b08dc82013d"
+    },
+    "500021": {
+      "entity": "argo_atls_ikti_argos",
+      "bytes": 2760069,
+      "sha256": "35596f7ba85a2b752b34d99b2eb899c1a1a8944b5fc766d7a61a2924dd32a3b2"
+    },
+    "500022": {
+      "entity": "argo_mole_btala",
+      "bytes": 4051790,
+      "sha256": "04c35535c1fab952e11a06069401a56814c8287178d5fadfa6d09399e983e782"
+    },
+    "500025": {
+      "entity": "argo_raft_collector_indust",
+      "bytes": 2727164,
+      "sha256": "af407b8eeb7b308ed792c9136e1bfcc7e012f2280679b078b4a7f28133473b7f"
+    },
+    "500026": {
+      "entity": "crus_intrepid_collector_indust",
+      "bytes": 2839146,
+      "sha256": "c9a64100db70534d0c70ad3161752615eab48fb1489d98f05e55042ea93e5d92"
+    },
+    "500027": {
+      "entity": "crus_spirit_c1_civilian",
+      "bytes": 3475099,
+      "sha256": "307c6f6d620534ba1b545ab125eafcc321f209ba52895bc0390cb65882115f2b"
+    },
+    "500028": {
+      "entity": "crus_starfighter_inferno_collector_military",
+      "bytes": 2224147,
+      "sha256": "527a00ce2f1eb06c1cdab01a5ffb877bd6f7e922fd82adb568ba59758ffb65e1"
+    },
+    "500029": {
+      "entity": "crus_starfighter_ion_collector_stealth",
+      "bytes": 2264400,
+      "sha256": "d3f3725148154cda36e2c415150f7a279afecfaeee3de4b7abcdc53244008578"
+    },
+    "500030": {
+      "entity": "crus_starlifter_a2_collector_military",
+      "bytes": 2076565,
+      "sha256": "1c1c86d7f66c30b4de70a14ed173bc15dbaceabea7493d7a4ba1f2d193308548"
+    },
+    "500032": {
+      "entity": "drak_clipper_collector_military",
+      "bytes": 4261434,
+      "sha256": "33650b90e11594b85a1acc70b2f0f38cce3645b6118507c50c0c214f026b3d01"
+    },
+    "500033": {
+      "entity": "drak_command_module",
+      "bytes": 3453184,
+      "sha256": "10ba503972658bbd822bf2df7e6a0b01556d5290764f48845784f6436125a774"
+    },
+    "500034": {
+      "entity": "drak_command_module_collector_industrial",
+      "bytes": 3513445,
+      "sha256": "b3e30b94fe75b16748ce656672475aec28938414a0912235a5e12cf8281cb718"
+    },
+    "500035": {
+      "entity": "drak_corsair_exec_military",
+      "bytes": 4595808,
+      "sha256": "107f97c1d189d530a3a523b11cd6a0a3d225bcb3e61127939aa69adaea15bf50"
+    },
+    "500036": {
+      "entity": "drak_corsair_exec_stealthindustrial",
+      "bytes": 4593659,
+      "sha256": "cabd993a4e558025cd03c49fd07f66e2c1db9884b23337c4d378a3d807d6a761"
+    },
+    "500037": {
+      "entity": "drak_cutlass_black_exec_military",
+      "bytes": 3292015,
+      "sha256": "e67e3b13f667ca836eab577ed524161ea41dbe141d4917b75d2346656ee9de29"
+    },
+    "500038": {
+      "entity": "drak_cutlass_black_exec_stealth",
+      "bytes": 3292015,
+      "sha256": "45126668a4b04f0be98223524c0c284564c434c22dd407db8733890332fb2123"
+    },
+    "500039": {
+      "entity": "drak_dragonfly_pink",
+      "bytes": 1839415,
+      "sha256": "c45f0de46befd4ea7c574b2d28448a62ae1194ca2d74c0aa1099ea19d7556a5e"
+    },
+    "500040": {
+      "entity": "drak_golem_btala",
+      "bytes": 3366718,
+      "sha256": "6e6930cbad366115c05ba98c775cc4cf93d606dad757e2931b66b576251f14cc"
+    },
+    "500041": {
+      "entity": "drak_golem_collector_indust",
+      "bytes": 3363974,
+      "sha256": "84acb747344c1e0c32be96470130cea5573306da1b1839a551182c23fcd18a5c"
+    },
+    "500042": {
+      "entity": "drak_ironclad_assault_collector_military",
+      "bytes": 6855377,
+      "sha256": "80a0417891a531708218f72a8aa76ba945744a7e2e48700238b52d8e5a9666da"
+    },
+    "500043": {
+      "entity": "drak_ironclad_collector_industrial",
+      "bytes": 6721896,
+      "sha256": "432363413ea88057d08d08d8fe1dcad0c5b1cf573c5f4b50b336e8a3b0a10fe3"
+    },
+    "500044": {
+      "entity": "drak_pitbull_collector_stealth",
+      "bytes": 3683260,
+      "sha256": "22bc55ce5f2de489922defc0a91b85650e31491ea617280121ae7365084639db"
+    },
+    "500045": {
+      "entity": "espr_prowler_utility_collector_indust",
+      "bytes": 4815855,
+      "sha256": "eb1090f79ab9c20078e9ba5e4c182fa72cdcfa4a2a7cfdc4ffae5a8c07e9e885"
+    },
+    "500046": {
+      "entity": "gama_syulen_exec_military",
+      "bytes": 3593523,
+      "sha256": "02d086a07d343f30cf2cbe382b34c2ecc132f14e2928564f9f70e56d97613847"
+    },
+    "500047": {
+      "entity": "gama_syulen_exec_stealth",
+      "bytes": 3593661,
+      "sha256": "bb7bec8b6e2999d9689813eb117cff14f80dd9fc8c097f71984aee05458b2bc4"
+    },
+    "500049": {
+      "entity": "krig_l21_wolf_collector_military",
+      "bytes": 4061819,
+      "sha256": "0a35e07e4fa94ae7d0aebfa199405c2ccfbe3926df8c5aa92a0d703f0903c624"
+    },
+    "500050": {
+      "entity": "krig_l21_wolf_collector_stealth",
+      "bytes": 4072462,
+      "sha256": "df161fa275468f8f00c87bcf8fc74738bdc5b042ef6582d6343927b8e43b94b2"
+    },
+    "500051": {
+      "entity": "krig_l22_alphawolf_collector_military",
+      "bytes": 4712458,
+      "sha256": "bce6c17ecc1dbc9efbf107f1e10b558c67bcee2b10b99a0a077e476cfd616c14"
+    },
+    "500053": {
+      "entity": "misc_fortune_collector_industrial",
+      "bytes": 3310901,
+      "sha256": "ec461fd536a42efb386691457282e949670f5da7d90a85211f81d1c775880600"
+    },
+    "500054": {
+      "entity": "misc_prospector_btala",
+      "bytes": 3153330,
+      "sha256": "43df9e1eb103d6c6583af55cff21ba80278ec3582e71b0f167f68dd0e52c2df2"
+    },
+    "500055": {
+      "entity": "misc_prospector_collector_indust",
+      "bytes": 3155168,
+      "sha256": "4200d30550d407648c75ace38972b2b3a8d1169cd0206bb26e95ab1163317b94"
+    },
+    "500056": {
+      "entity": "misc_raptor_cargo",
+      "bytes": 1530408,
+      "sha256": "6fa7bec2464cd2d92c9e68397952b864a5bbf81a2f31487cfa2a5412ac49f78c"
+    },
+    "500057": {
+      "entity": "misc_starlancer_max_collector_indust",
+      "bytes": 5091858,
+      "sha256": "c6c6be14c46dca7e3ee4edefaf06acf953a7ed5beea6d96f438a92d8e3f0ff76"
+    },
+    "500058": {
+      "entity": "misc_starlancer_tac_collector_military",
+      "bytes": 6213331,
+      "sha256": "f08f5439d0d2b74eaf003c8e46eb776757011f24a0c1a851b2a32c3d86b8ec2d"
+    },
+    "500059": {
+      "entity": "misc_starlite_collector_industrial",
+      "bytes": 4234666,
+      "sha256": "1014d347c09ffbc116e0455a6353f34428b63341b42d4c91a6b123197cba7679"
+    },
+    "500060": {
+      "entity": "mrai_guardian_military",
+      "bytes": 4686925,
+      "sha256": "cc236de74cfeddb7a8c1c26b66a661fd0255c8aa089776edcd04a9c26187da5b"
+    },
+    "500061": {
+      "entity": "mrai_guardian_mx_collector_military",
+      "bytes": 5144547,
+      "sha256": "20bddb53b468291c43de121a7445c8a1af301b7f9c56e26821e1dd3dcf755a60"
+    },
+    "500062": {
+      "entity": "mrai_guardian_qi_collector_indust",
+      "bytes": 4685682,
+      "sha256": "20a8486375d6cbf14c59258f2a26a9b7931895277515b64c0f958e67ae8cdb65"
+    },
+    "500064": {
+      "entity": "orig_600i_executive_edition",
+      "bytes": 1828548,
+      "sha256": "aaf70dfb270666178db4dc0c35414fadd087ac9703d827e51a64359da98d6365"
+    },
+    "500066": {
+      "entity": "orig_m80_collector_stealth",
+      "bytes": 2989268,
+      "sha256": "0971d6e2f15e98f7355aa789c9a8bdf55495121a9789caa6a1a474689543510e"
+    },
+    "500067": {
+      "entity": "rsi_apollo_triage_collector_stealth",
+      "bytes": 5016380,
+      "sha256": "d0e41f1918a3309daefe12ad5e5129434cafdb0a3b3e5a6f76e1944d5ce4eee5"
+    },
+    "500068": {
+      "entity": "rsi_constellation_taurus_gs_military",
+      "bytes": 3926166,
+      "sha256": "9155fe5e8a041a45dfcb6ac773af3ab9f90443fba505148d8c9e91df0a619232"
+    },
+    "500069": {
+      "entity": "rsi_meteor_collector_military",
+      "bytes": 3041472,
+      "sha256": "016a7b0036c5aad30f8ed5a17a5a1a300f3e2aa8152617841d14a083ba43d171"
+    },
+    "500070": {
+      "entity": "rsi_meteor_collector_stealth",
+      "bytes": 2559975,
+      "sha256": "144f513e5c26d3e155a360447b96a9401c1617c5b7e6b38ae284d635bf723d1d"
+    },
+    "500071": {
+      "entity": "rsi_polaris_collector_military",
+      "bytes": 6364465,
+      "sha256": "9999fd0fe68cd6b3293ddbfa8dac9e05d0dd02f2527f22fb33b80f81bbc9c4ee"
+    },
+    "500072": {
+      "entity": "rsi_scorpius_stealth",
+      "bytes": 3569501,
+      "sha256": "cbdb449f9503a4371243475fb211672c5ef98d3f58f1a373c474f1df6c39cf82"
+    },
+    "500073": {
+      "entity": "rsi_ursa_medivac_stealth",
+      "bytes": 1616402,
+      "sha256": "a6597479bb8ea5b4055a45a3838df46c3db96da5ed7e3463d36d07be5ecaff67"
+    },
+    "500075": {
+      "entity": "rsi_zeus_cl_collector_indust",
+      "bytes": 4349068,
+      "sha256": "5b6a4b10984776ca88c2797da96fb3c228cca108f0928e3e00c6cb9fc6cd8a65"
+    },
+    "500076": {
+      "entity": "rsi_zeus_es_collector_indust",
+      "bytes": 4188299,
+      "sha256": "c0eca136137b8fcf90e7aa3541b9a2fc403dd9510e31ea06406624fe70848608"
+    },
+    "500077": {
+      "entity": "vncl_mauler",
+      "bytes": 3879820,
+      "sha256": "e49b0fdd2ca0b6b34e9c4ff975ade3f32819107b6dac68f3b2e1e715d60aed6f"
+    },
+    "500078": {
+      "entity": "xian_nox_collector_mod",
+      "bytes": 1734711,
+      "sha256": "de5d4829d741533fa545716d57ad2927ddc46e580342048dcc307882a4197a73"
+    },
+    "510046": {
+      "entity": "rsi_constellation_taurus",
+      "gallery": 46,
+      "bytes": 3562666,
+      "sha256": "436beb67eb69915666adfcaafb112117e24bbec56dde3c51b808b4439609565a"
+    },
+    "510049": {
+      "entity": "rsi_constellation_phoenix",
+      "gallery": 49,
+      "bytes": 3822622,
+      "sha256": "edf653f9a8a163a2f4e127243618033b8f248639dceaa22d909fd64a149a570c"
+    },
+    "510130": {
+      "entity": "aegs_eclipse_bis2950",
+      "gallery": 130,
+      "bytes": 1671593,
+      "sha256": "3a203eacf80f5823fc5f1df24bb0af9b576b55734277efecdfba2c3ace35094b"
+    },
+    "510139": {
+      "entity": "rsi_ursa_rover_survey",
+      "gallery": 139,
+      "bytes": 1555625,
+      "sha256": "46de19990e136377efa966435530654e0c911a1e68c49b61ad2b739ec9935768"
+    },
+    "510244": {
+      "entity": "rsi_galaxy_temp_cargo",
+      "gallery": 244,
+      "bytes": 4052515,
+      "sha256": "1461874fab1d39544bdd4fdc45b3b1f91fbdc1772e1b0ca7dbed06c7778a62e5"
+    },
+    "510245": {
+      "entity": "rsi_galaxy_temp_medical",
+      "gallery": 244,
+      "bytes": 3978281,
+      "sha256": "60b105d219555591ec565a87658ad1f28ff638f02b09081a6b706f838b363e1c"
+    },
+    "510261": {
+      "entity": "anvl_lightning_f8c_plat",
+      "gallery": 261,
+      "bytes": 2990367,
+      "sha256": "16ebd425d81d4b28afb780fc8dd9ccda837fb03b26393533ab158659d78e3b4b"
+    },
+    "510322": {
+      "entity": "krig_s65_stingray_ballistic",
+      "gallery": 322,
+      "bytes": 3731202,
+      "sha256": "a22b7664ab1c81d8602e9889e68f52ea7667b9b4915717285c8d1758cc520729"
+    }
+  },
+  "revision": "f1bbb70dcaf854fb7828e70d1dca5ce1e4832252"
+}

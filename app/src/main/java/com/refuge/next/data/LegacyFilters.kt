@@ -24,13 +24,7 @@ internal fun HangarItem.matchesLegacyFilters(filters: FacetSelection): Boolean {
             if (paid >= 50000) add("500+")
         }
     }
-    val lifetime = insurance.contains("LTI", true) || insurance.contains("永久")
-    val months = Regex("(\\d+)\\s*(?:month|个月|月)", RegexOption.IGNORE_CASE).find(insurance)?.groupValues?.get(1)?.toIntOrNull()
-    val years = Regex("(\\d+)\\s*(?:year|y|年)", RegexOption.IGNORE_CASE).find(insurance)?.groupValues?.get(1)?.toIntOrNull()
-    val insuranceValues = buildList {
-        if (lifetime) add("永久保险") else add("其他")
-        if ((months ?: 0) >= 120 || (years ?: 0) >= 10) add("10年及以上")
-    }
+    val insuranceValues = listOf(PledgeInsurance.group(withPledgeTerms().insurance))
     return filters.accepts("类型", types) && filters.accepts("价格", bands) &&
         filters.accepts("状态", listOf(when (status.lowercase()) { "gifted" -> "已礼物"; "attributed" -> "在库"; else -> status })) &&
         filters.accepts("保险", insuranceValues) &&

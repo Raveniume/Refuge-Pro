@@ -32,10 +32,17 @@ class ReferenceRefreshTest {
         assertEquals(setOf("162","163","164"),root.listFiles()!!.filter { it.name.endsWith(".uvmesh.gz") }.map { it.name.substringBefore(".") }.toSet())
         assertFalse(root.resolve("fleet").exists())
         assertTrue(root.resolve("underside/131.webp").isFile)
-        for (x in listOf("X1", "X1 Force", "X1 Velocity", "Origin X1")) {
-            assertEquals(listOf(5.19,1.87,1.55), hullMeasurements(x))
+        val frames = ShipFrames(JSONObject(File("src/main/assets/data/ship_frames.json").readText()))
+        val scenes = FlightScenes.parse(JSONObject(File("src/main/assets/data/flight_scenes.json").readText()))
+        fun dimensions(id: Int) = requireNotNull(frames.frame(id, scenes.forMatrix(id))?.dimensions())
+        val x1 = listOf(143, 145, 147).map { dimensions(it) }
+        assertEquals(3, x1.distinct().size)
+        for ((length, beam, height) in x1) {
+            assertTrue(length > beam && length > height)
         }
-        assertEquals(listOf(5.15,1.45,1.32),hullMeasurements("Nox Kue"))
+        assertEquals(listOf(5.16, 1.32, 1.43), dimensions(131))
+        assertEquals(dimensions(131), dimensions(132))
+        assertNull(scenes.forMatrix(510046))
     }
     private fun item() = TerminalItem("uuid","P4-AR Rifle","Behring",TerminalCategory.PERSONAL,
         emptyList(),"—","—","",className="behr_rifle_ballistic_01",sourceVersion="5.0.0-LIVE.13486822")

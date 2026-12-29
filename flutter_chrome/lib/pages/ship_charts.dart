@@ -7,37 +7,9 @@ List<Widget> _shipCharts(BuildContext c, RecordMap data) {
           .map((v) => _Carton.fromList(v))
           .toList() ??
       [];
-  final speed = (data['speed'] as List?)?.cast<num>() ?? [];
-  final cs = prism.Theme.of(c).colorScheme;
-  final accent = cs.primary;
-  final secondary = prism.Theme.of(c).brightness == Brightness.dark
-      ? const Color(0xffffae62)
-      : const Color(0xffb8550c);
-  Widget line(String title, num value, num max, Color color) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 5),
-    child: Row(
-      children: [
-        SizedBox(
-          width: 58,
-          child: RefugeText(title, style: const TextStyle(fontSize: 13)),
-        ),
-        Expanded(child: _Bar(value / max, color, cs.outlineVariant)),
-        const SizedBox(width: 10),
-        RefugeText(
-          '${value.round()} m/s',
-          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
-        ),
-      ],
-    ),
-  );
-  Widget card(Widget body) => inset(
-    DataGroup(
-      children: [Padding(padding: const EdgeInsets.all(16), child: body)],
-    ),
-    top: 2,
-  );
-  final acceleration = data['acceleration'] as List?;
-  final turn = data['turn'] as List?;
+  final speed = data['speed'] as List? ?? const [];
+  final acceleration = data['acceleration'] as List? ?? const [];
+  final turn = data['turn'] as List? ?? const [];
   return [
     if (boxes.isNotEmpty) ...[
       inset(
@@ -56,268 +28,478 @@ List<Widget> _shipCharts(BuildContext c, RecordMap data) {
         top: 14,
       ),
     ],
-    if (speed.length == 3 || acceleration != null || turn != null) ...[
+    if (speed.isNotEmpty || acceleration.isNotEmpty || turn.isNotEmpty) ...[
       inset(const SectionLabel('飞行包线')),
-      card(
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (speed.length == 3) ...[
-              for (int i = 0; i < 3; i++)
-                line(
-                  const ['SCM', '加力', 'NAV'][i],
-                  speed[i],
-                  speed.reduce(math.max),
-                  [accent, secondary, cs.onSurfaceVariant][i],
-                ),
-              const SizedBox(height: 16),
-            ],
-            if (acceleration != null || turn != null) ...[
-              Row(
-                children: [
-                  for (final pair in [('常规', accent), ('加力', secondary)]) ...[
-                    Container(
-                      width: 8,
-                      height: 8,
-                      decoration: BoxDecoration(
-                        color: pair.$2,
-                        shape: BoxShape.circle,
-                      ),
-                    ),
-                    const SizedBox(width: 5),
-                    RefugeText(
-                      pair.$1,
-                      style: TextStyle(
-                        color: cs.onSurfaceVariant,
-                        fontSize: 13,
-                      ),
-                    ),
-                    const SizedBox(width: 16),
-                  ],
-                ],
-              ),
-              if (acceleration != null)
-                _FlightDiagram(
-                  values: acceleration,
-                  rotation: false,
-                  accent: accent,
-                  boost: secondary,
-                ),
-              if (turn != null)
-                _FlightDiagram(
-                  values: turn,
-                  rotation: true,
-                  accent: accent,
-                  boost: secondary,
-                ),
-            ],
-          ],
-        ),
+      inset(
+        _FlightEnvelope(speed: speed, acceleration: acceleration, turn: turn),
+        top: 2,
       ),
     ],
   ];
 }
 
-class _Bar extends StatelessWidget {
-  const _Bar(this.value, this.tint, this.track);
-  final double value;
-  final Color tint, track;
-  @override
-  Widget build(BuildContext c) => Container(
-    height: 7,
-    clipBehavior: Clip.antiAlias,
-    decoration: BoxDecoration(
-      color: track.withValues(alpha: .5),
-      borderRadius: BorderRadius.circular(5),
-    ),
-    child: Align(
-      alignment: Alignment.centerLeft,
-      child: MeterEntrance(
-        child: FractionallySizedBox(
-          widthFactor: value.clamp(0, 1),
-          child: ColoredBox(color: tint, child: const SizedBox.expand()),
-        ),
-      ),
-    ),
-  );
-}
-
-class _FlightDiagram extends StatelessWidget {
-  const _FlightDiagram({
-    required this.values,
-    required this.rotation,
-    required this.accent,
-    required this.boost,
+// All axes in a group share a scale. Keep their labels and numbers fixed
+// while the two coloured traces grow from the same zero.
+class _FlightEnvelope extends StatelessWidget {
+  const _FlightEnvelope({
+    required this.speed,
+    required this.acceleration,
+    required this.turn,
   });
-  final List values;
-  final bool rotation;
-  final Color accent, boost;
+
+  final List speed, acceleration, turn;
+
   @override
-  Widget build(BuildContext c) {
-    final cs = prism.Theme.of(c).colorScheme;
-    final names = rotation
-        ? ['俯仰', '偏航', '滚转']
-        : ['主推', '反推', '左', '右', '上', '下'];
-    final limit = values
-        .whereType<List>()
-        .expand((r) => r.whereType<num>())
-        .fold<double>(.001, (a, v) => math.max(a, v.toDouble()));
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Padding(
-          padding: const EdgeInsets.only(top: 17, bottom: 10),
-          child: RefugeText(
-            rotation ? '角速度 (°/s)' : '各向加速度 (G)',
-            style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15),
-          ),
-        ),
-        LayoutBuilder(
-          builder: (c, box) {
-            final scale = MediaQuery.textScalerOf(c).scale(13) / 13;
-            final width = math.min(137.0, box.maxWidth * .40);
-            final diagram = SizedBox.square(
-              dimension: width,
-              child: CustomPaint(
-                painter: _Axes(
-                  values,
-                  rotation,
-                  limit,
-                  accent,
-                  boost,
-                  cs.outlineVariant,
+  Widget build(BuildContext context) {
+    final cs = prism.Theme.of(context).colorScheme;
+    final boost = prism.Theme.of(context).brightness == Brightness.dark
+        ? const Color(0xffffaf65)
+        : const Color(0xffab4d08);
+    final colors = [cs.primary, boost, cs.onSurfaceVariant];
+    final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
+    const digits = [ui.FontFeature.tabularFigures()];
+    final caption = TextStyle(
+      color: cs.onSurfaceVariant,
+      fontSize: 12,
+      fontWeight: FontWeight.w500,
+    );
+    Widget bar(num value, double max, Color tint, {double height = 3.2}) =>
+        ClipRRect(
+          borderRadius: BorderRadius.circular(height / 2),
+          child: ColoredBox(
+            color: cs.onSurface.withValues(alpha: .075),
+            child: SizedBox(
+              height: height,
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: FractionallySizedBox(
+                  widthFactor: (value / max).clamp(0.0, 1.0),
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: tint,
+                      borderRadius: BorderRadius.circular(height / 2),
+                    ),
+                    child: const SizedBox.expand(),
+                  ),
                 ),
               ),
-            );
-            final details = Column(
+            ),
+          ),
+        );
+
+    final speeds = <(String, num, Color)>[
+      for (var i = 0; i < math.min(3, speed.length); i++)
+        if (speed[i] case final num value when value.isFinite && value > 0)
+          (const ['SCM', '加力', 'NAV'][i], value, colors[i]),
+    ];
+    Widget speedStrip() {
+      final max = speeds.map((entry) => entry.$2.toDouble()).reduce(math.max);
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(14, 12, 14, 13),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            for (final (i, entry) in speeds.indexed) ...[
+              if (i > 0) const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    RefugeText(entry.$1, style: caption),
+                    const SizedBox(height: 2),
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text.rich(
+                        TextSpan(
+                          text: entry.$2.round().toString(),
+                          style: TextStyle(
+                            color: cs.onSurface,
+                            fontSize: 18,
+                            fontWeight: FontWeight.w600,
+                            fontFeatures: digits,
+                          ),
+                          children: [
+                            TextSpan(
+                              text: ' m/s',
+                              style: caption.copyWith(fontSize: 11),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    MeterEntrance(
+                      child: bar(entry.$2, max, entry.$3, height: 4),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ],
+        ),
+      );
+    }
+
+    Widget? axes(String title, List<String> names, List values) {
+      final rows = <(String, num, num?)>[];
+      for (var i = 0; i < math.min(names.length, values.length); i++) {
+        final raw = values[i];
+        if (raw is! List || raw.isEmpty) continue;
+        final base = raw.first, extra = raw.length > 1 ? raw[1] : null;
+        if (base is! num || !base.isFinite || base < 0) continue;
+        rows.add((
+          names[i],
+          base,
+          extra is num && extra.isFinite && extra >= 0 ? extra : null,
+        ));
+      }
+      if (rows.isEmpty) return null;
+      final max = rows.fold(
+        0.001,
+        (m, r) => math.max(m, math.max(r.$2, r.$3 ?? 0).toDouble()),
+      );
+      final columns = rows.any((r) => r.$3 != null) ? 2 : 1;
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(14, 9, 14, 9),
+        child: LayoutBuilder(
+          builder: (context, box) {
+            final columnWidth = math.min(57.0 * scale, box.maxWidth * .275);
+            final labelWidth = math.max(38.0, 36 * scale);
+            final space = box.maxWidth - columnWidth * columns;
+            final barsFit = space > labelWidth + 46;
+            final radar =
+                rows.length == 6 && scale <= 1.3 && box.maxWidth >= 245;
+            Widget numberCell(int i, String value, {bool header = false}) =>
+                SizedBox(
+                  width: columnWidth,
+                  child: Padding(
+                    padding: const EdgeInsets.only(left: 5),
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerRight,
+                      child: RefugeText(
+                        value,
+                        style: TextStyle(
+                          fontSize: header ? 12 : 14,
+                          color: value == '—' ? cs.onSurfaceVariant : colors[i],
+                          fontWeight: header
+                              ? FontWeight.w500
+                              : FontWeight.w600,
+                          fontFeatures: digits,
+                        ),
+                      ),
+                    ),
+                  ),
+                );
+            return Column(
               children: [
-                for (int i = 0; i < values.length; i++)
-                  if (values[i] case final List row)
+                Row(
+                  children: [
+                    Expanded(
+                      child: RefugeText(
+                        title,
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: cs.onSurface,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                    if (radar)
+                      for (var i = 0; i < columns; i++) ...[
+                        const SizedBox(width: 12),
+                        DecoratedBox(
+                          decoration: BoxDecoration(
+                            color: colors[i],
+                            shape: BoxShape.circle,
+                          ),
+                          child: const SizedBox.square(dimension: 6),
+                        ),
+                        const SizedBox(width: 4),
+                        RefugeText(i == 0 ? '常规' : '加力', style: caption),
+                      ]
+                    else ...[
+                      numberCell(0, '常规', header: true),
+                      if (columns == 2) numberCell(1, '加力', header: true),
+                    ],
+                  ],
+                ),
+                const SizedBox(height: 6),
+                if (radar)
+                  _ThrustPlot(rows, max, cs.primary, boost)
+                else
+                  for (final (name, normal, boosted) in rows)
                     Padding(
                       padding: const EdgeInsets.symmetric(vertical: 3),
                       child: Row(
                         children: [
-                          Expanded(
-                            flex: 4,
+                          SizedBox(
+                            width: barsFit ? labelWidth : space,
                             child: RefugeText(
-                              names[i],
-                              style: TextStyle(
-                                fontSize: 13,
-                                color: cs.onSurfaceVariant,
-                              ),
+                              name,
+                              style: caption.copyWith(fontSize: 13),
                             ),
                           ),
-                          for (int j = 0; j < 2; j++)
+                          if (barsFit)
                             Expanded(
-                              flex: 5,
-                              child: RefugeText(
-                                row[j] is num
-                                    ? (row[j] as num).toStringAsFixed(1)
-                                    : '—',
-                                textAlign: TextAlign.end,
-                                style: TextStyle(
-                                  fontSize: 14,
-                                  color: j == 0 ? accent : boost,
-                                  fontWeight: FontWeight.w600,
+                              child: Padding(
+                                padding: const EdgeInsets.only(right: 5),
+                                child: MeterEntrance(
+                                  child: Column(
+                                    children: [
+                                      bar(normal, max, colors[0]),
+                                      if (boosted != null) ...[
+                                        const SizedBox(height: 2),
+                                        bar(boosted, max, colors[1]),
+                                      ],
+                                    ],
+                                  ),
                                 ),
                               ),
                             ),
+                          numberCell(0, normal.toStringAsFixed(1)),
+                          if (columns == 2)
+                            numberCell(1, boosted?.toStringAsFixed(1) ?? '—'),
                         ],
                       ),
                     ),
               ],
             );
-            return box.maxWidth < 245 * scale
-                ? Column(children: [diagram, details])
-                : Row(
-                    children: [
-                      diagram,
-                      const SizedBox(width: 16),
-                      Expanded(child: details),
-                    ],
-                  );
           },
         ),
+      );
+    }
+
+    final accelerationRows = axes('各向加速度 (G)', const [
+      '主推',
+      '反推',
+      '左',
+      '右',
+      '上',
+      '下',
+    ], acceleration);
+    final turnRows = axes('角速度 (°/s)', const ['俯仰', '偏航', '滚转'], turn);
+    return DataGroup(
+      key: const ValueKey('flight-envelope'),
+      dividerInset: 14,
+      children: [
+        if (speeds.isNotEmpty) speedStrip(),
+        ?accelerationRows,
+        ?turnRows,
       ],
     );
   }
 }
 
-class _Axes extends CustomPainter {
-  _Axes(
-    this.values,
-    this.rotation,
-    this.limit,
-    this.accent,
-    this.boost,
-    this.line,
-  );
-  final List values;
-  final bool rotation;
+/// Opposite thrust directions share a diameter. The two sides of the graph
+/// show the exact value for each ray in the same order as its endpoints.
+class _ThrustPlot extends StatelessWidget {
+  const _ThrustPlot(this.axes, this.limit, this.normal, this.boost);
+
+  final List<(String, num, num?)> axes;
   final double limit;
-  final Color accent, boost, line;
+  final Color normal, boost;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = prism.Theme.of(context).colorScheme;
+    final scale = MediaQuery.textScalerOf(context).scale(13) / 13;
+    final boosted = axes.any((a) => a.$3 != null);
+    Widget side(List<int> indices) => Expanded(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          for (final i in indices)
+            Builder(
+              builder: (c) {
+                final (name, base, extra) = axes[i];
+                final direction = interfaceLabel(
+                  c,
+                  const ['前', '后', '左', '右', '上', '下'][i],
+                );
+                Widget value(num? n, Color color) => FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerRight,
+                  child: Text(
+                    n?.toStringAsFixed(1) ?? '—',
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: n == null ? cs.onSurfaceVariant : color,
+                      fontFeatures: const [ui.FontFeature.tabularFigures()],
+                    ),
+                  ),
+                );
+                return Semantics(
+                  label: [
+                    interfaceLabel(c, name),
+                    '${interfaceLabel(c, '常规')} ${base.toStringAsFixed(1)} G',
+                    if (extra != null)
+                      '${interfaceLabel(c, '加力')} ${extra.toStringAsFixed(1)} G',
+                  ].join(', '),
+                  excludeSemantics: true,
+                  child: Row(
+                    children: [
+                      Expanded(
+                        flex: direction.length > 1 ? 4 : 2,
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            direction,
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                              color: cs.onSurface,
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 3),
+                      Expanded(flex: 4, child: value(base, normal)),
+                      if (boosted) ...[
+                        const SizedBox(width: 5),
+                        Expanded(flex: 4, child: value(extra, boost)),
+                      ],
+                    ],
+                  ),
+                );
+              },
+            ),
+        ],
+      ),
+    );
+    Widget draw(double progress) => CustomPaint(
+      key: const ValueKey('flight-thrust-plot'),
+      painter: _ThrustPainter(
+        axes,
+        limit,
+        normal,
+        boost,
+        cs.onSurface,
+        progress,
+      ),
+    );
+    return LayoutBuilder(
+      builder: (c, bounds) {
+        final width = (bounds.maxWidth * .36).clamp(83.0, 128.0);
+        final height = (width * .82).clamp(82.0, 108.0) * scale.clamp(1.0, 1.2);
+        return SizedBox(
+          height: height,
+          child: Row(
+            children: [
+              side(const [0, 2, 5]),
+              SizedBox(
+                width: width,
+                height: height,
+                child: RepaintBoundary(
+                  child: MediaQuery.disableAnimationsOf(c)
+                      ? draw(1)
+                      : TweenAnimationBuilder<double>(
+                          tween: Tween(begin: 0.0, end: 1.0),
+                          duration: const Duration(milliseconds: 620),
+                          curve: Curves.easeOutCubic,
+                          builder: (_, progress, _) => draw(progress),
+                        ),
+                ),
+              ),
+              side(const [4, 3, 1]),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _ThrustPainter extends CustomPainter {
+  const _ThrustPainter(
+    this.axes,
+    this.limit,
+    this.normal,
+    this.boost,
+    this.ink,
+    this.progress,
+  );
+  final List<(String, num, num?)> axes;
+  final double limit, progress;
+  final Color normal, boost, ink;
+
+  // Clockwise from screen right: right / aft / down / left / forward / up.
+  static const order = [3, 1, 5, 2, 0, 4];
   @override
   void paint(Canvas canvas, Size size) {
-    final center = size.center(Offset.zero), r = size.width * .44;
-    final pen = Paint()
+    final center = size.center(Offset.zero);
+    final radius = math.min(
+      size.width / 2 - 8,
+      (size.height - 18) / math.sqrt(3),
+    );
+    Offset point(int i, double factor) =>
+        center + Offset.fromDirection(i * math.pi / 3, radius * factor);
+    final frame = Paint()
       ..style = PaintingStyle.stroke
-      ..strokeCap = StrokeCap.round;
-    for (final f in [.33, .67, 1.0])
-      canvas.drawCircle(
-        center,
-        r * f,
-        pen
-          ..color = line
-          ..strokeWidth = .7,
+      ..strokeWidth = .8
+      ..color = ink.withValues(alpha: .14);
+    for (final tick in const [1 / 3, 2 / 3, 1.0]) {
+      canvas.drawPath(
+        Path()..addPolygon([for (var i = 0; i < 6; i++) point(i, tick)], true),
+        frame,
       );
-    final axes = rotation
-        ? [-math.pi / 2, 0.0, math.pi / 2, math.pi]
-        : [-2.53, .611, 2.9, -.242, -math.pi / 2, math.pi / 2];
-    for (int i = 0; i < axes.length; i++) {
-      final index = rotation ? i % 2 : i;
-      final direction = Offset.fromDirection(axes[i]);
+    }
+    for (var i = 0; i < 3; i++) {
+      canvas.drawLine(point(i, 1), point(i + 3, 1), frame);
+    }
+    for (var i = 0; i < 6; i++) {
+      final tip = point(i, 1);
+      final side = tip.dx < center.dx ? 1.0 : -1.0;
       canvas.drawLine(
-        center,
-        center + direction * r,
-        pen
-          ..color = line
-          ..strokeWidth = 1,
+        tip,
+        Offset(side > 0 ? 4 : size.width - 4, tip.dy),
+        frame,
       );
-      if (values[index] case final List pair) {
-        for (final k in [1, 0]) {
-          if (pair[k] is! num) continue;
-          final at = center + direction * (r * (pair[k] as num) / limit);
-          canvas.drawLine(
-            center,
-            at,
-            pen
-              ..color = k == 0 ? accent : boost
-              ..strokeWidth = k == 0 ? 2 : 4,
-          );
-          canvas.drawCircle(at, k == 0 ? 2 : 2.5, Paint()..color = pen.color);
+    }
+    void series(bool afterburner, Color tint) {
+      final points = <Offset?>[];
+      for (var i = 0; i < 6; i++) {
+        final row = axes[order[i]];
+        final value = afterburner ? row.$3 : row.$2;
+        points.add(value == null ? null : point(i, progress * value / limit));
+      }
+      final pen = Paint()
+        ..color = tint
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round
+        ..strokeWidth = 1.55;
+      if (!points.contains(null)) {
+        final path = Path()..addPolygon(points.cast<Offset>(), true);
+        canvas.drawPath(path, Paint()..color = tint.withValues(alpha: .13));
+        canvas.drawPath(path, pen..style = PaintingStyle.stroke);
+      } else {
+        // Missing thrust measurements are gaps, never zero-length vectors.
+        for (var i = 0; i < 6; i++) {
+          final a = points[i], b = points[(i + 1) % 6];
+          if (a != null && b != null) canvas.drawLine(a, b, pen);
         }
       }
-    }
-    if (rotation)
-      for (final j in [1, 0]) {
-        final v = values[2][j];
-        if (v is num)
-          canvas.drawArc(
-            Rect.fromCircle(center: center, radius: r + 4),
-            -math.pi / 2,
-            math.pi * 1.96 * v / limit,
-            false,
-            pen
-              ..color = j == 1 ? boost : accent
-              ..strokeWidth = 3,
-          );
+      pen.style = PaintingStyle.fill;
+      for (final p in points.whereType<Offset>()) {
+        canvas.drawCircle(p, 2.05 * progress, pen);
       }
-    canvas.drawCircle(center, 4, Paint()..color = accent);
+    }
+
+    series(true, boost);
+    series(false, normal);
   }
 
   @override
-  bool shouldRepaint(_Axes old) =>
-      old.values != values || old.accent != accent || old.line != line;
+  bool shouldRepaint(_ThrustPainter old) =>
+      old.progress != progress ||
+      old.axes != axes ||
+      old.limit != limit ||
+      old.normal != normal ||
+      old.boost != boost ||
+      old.ink != ink;
 }
 
 // Width, length and height are measured in 1.25 m grid cells. One object is

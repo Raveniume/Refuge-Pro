@@ -18,8 +18,10 @@ import '../network_photo.dart';
 import '../page_header.dart';
 import '../refuge_preferences.dart';
 import '../root_tab_actions.dart';
+import 'secondary_pages.dart' show RecordDetailPage;
 
 part 'hangar_detail.dart';
+part 'hangar_reclaim.dart';
 part 'hangar_fleet.dart';
 part 'hangar_planner.dart';
 part 'hangar_logs.dart';
@@ -344,7 +346,7 @@ class _HangarPageState extends State<HangarPage>
     }
   }
 
-  Future<void> _displayCached(int section) async {
+  Future<void> _displayCached(int section, {bool allowEmpty = false}) async {
     final request = (cacheRequests[section] ?? 0) + 1;
     cacheRequests[section] = request;
     try {
@@ -353,7 +355,13 @@ class _HangarPageState extends State<HangarPage>
         'translate': translated,
       });
       if (!mounted || cacheRequests[section] != request) return;
-      if (_rows(value[section == 1 ? 'items' : 'groups']).isEmpty) return;
+      if (!allowEmpty &&
+          _rows(value[section == 1 ? 'items' : 'groups']).isEmpty)
+        return;
+      if (allowEmpty &&
+          (value['account'] != inventory['account'] ||
+              value['groups'] is! List))
+        return;
       setState(() {
         _apply(section, value);
         ready.add(section);
@@ -408,6 +416,13 @@ class _HangarPageState extends State<HangarPage>
         });
     }
     if (mounted && section == 0) markFirstContentReady();
+  }
+
+  Future<void> _afterPledge() async {
+    // Apply the confirmed snapshot even when the last item left the hangar.
+    // A slow inventory refresh should not leave a stale exchange button.
+    await _displayCached(0, allowEmpty: true);
+    if (mounted) await _refresh();
   }
 
   Future<void> _refresh() async {
@@ -713,6 +728,29 @@ class _HangarPageState extends State<HangarPage>
                   ),
                 ),
               ),
+              if (tab == 0 && filters.isNotEmpty)
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
+                    child: RefugeActiveFilters(
+                      values: {
+                        for (final text in filters)
+                          text:
+                              text.startsWith('起始舰船/') ||
+                                  text.startsWith('目标舰船/')
+                              ? "${interfaceLabel(c, text.startsWith('起始舰船/') ? '从' : '到')}  ${text.substring(text.indexOf('/') + 1)}"
+                              : text.substring(text.indexOf('/') + 1),
+                      },
+                      onRemove: (key) => setState(() {
+                        if (key == null) {
+                          filters.clear();
+                        } else {
+                          filters.remove(key);
+                        }
+                      }),
+                    ),
+                  ),
+                ),
               if (initial)
                 const SliverToBoxAdapter(
                   child: Center(child: CupertinoActivityIndicator()),
@@ -843,14 +881,14 @@ class _HangarPageState extends State<HangarPage>
       context,
       _PledgeForm(
         r: selected,
-        members: [selected],
+        members: action == 'reclaim' ? eligible : [selected],
         account: inventory['account'],
         action: action == 'gift' && selected['status'] == 'Gifted'
             ? 'recall'
             : action,
       ),
     );
-    if (mounted && changed == true) await _refresh();
+    if (mounted && changed == true) unawaited(_afterPledge());
   }
 
   Future<void> _detail(_Row r, _Row g) async {
@@ -869,7 +907,7 @@ class _HangarPageState extends State<HangarPage>
               g)['members'],
         ),
         account: inventory['account'],
-        after: _refresh,
+        after: _afterPledge,
       ),
     );
   }
@@ -931,9 +969,7 @@ class _HangarPageState extends State<HangarPage>
     '目标舰船',
   ];
   Set<String> _tags(_Row r) {
-    final p = _price(r['price']),
-        ins = _s(r['insurance'], '').toLowerCase(),
-        name = _s(r['original'], '').toLowerCase();
+    final p = _price(r['price']), name = _s(r['original'], '').toLowerCase();
     return {
       '类型/${r['upgrade'] == true
           ? '升级'
@@ -945,11 +981,7 @@ class _HangarPageState extends State<HangarPage>
           ? '订阅'
           : '其他'}',
       if (r['status'] == 'Gifted') '状态/已赠送',
-      '保险/${ins.contains('lti') || ins.contains('lifetime') || ins.contains('永久')
-          ? '永久保险'
-          : ins.contains('120') || ins.contains('10 year')
-          ? '10年及以上'
-          : '其他'}',
+      "保险/${r['insuranceGroup'] ?? '其他'}",
       if (p > 0) '价格/非零价格',
       if (p < 100) '价格/0–100',
       if (p >= 100 && p < 500) '价格/100–500',

@@ -37,7 +37,8 @@ class CatalogPageState extends ChangeNotifier {
     metadata = {};
     final generation = _generation + 1;
     await _fetch(refresh: false, append: false);
-    if (revalidate && generation == _generation) await refresh();
+    if (revalidate && generation == _generation)
+      await _fetch(refresh: true, append: false, automatic: true);
   }
 
   Future<void> relabel() =>
@@ -55,6 +56,7 @@ class CatalogPageState extends ChangeNotifier {
     required bool refresh,
     required bool append,
     bool keepPageCount = false,
+    bool automatic = false,
   }) async {
     final generation = ++_generation;
     busy = true;
@@ -62,14 +64,33 @@ class CatalogPageState extends ChangeNotifier {
     refreshed = false;
     notifyListeners();
     try {
+      void checkPage(
+        RecordMap source,
+        List<RecordMap> previous,
+        List<RecordMap> page,
+      ) {
+        if (source['pageToken'] == null) return;
+        final ids = previous.map((entry) => entry['id']).toSet();
+        if (page.any((entry) => entry['id'] == null || !ids.add(entry['id']))) {
+          throw StateError('蓝图列表已变更，请重试');
+        }
+      }
+
       final result = await appMap(method, {
         ..._args,
+        if (automatic) 'automatic': true,
+        if (append && metadata['pageToken'] != null)
+          'pageToken': metadata['pageToken'],
         'offset': append ? rows.length : 0,
         'limit': 40,
         'refresh': refresh,
       });
       if (generation != _generation) return;
       final page = records(result['rows']);
+      if (append && metadata['pageToken'] != result['pageToken']) {
+        throw StateError('蓝图列表已变更，请重试');
+      }
+      checkPage(result, append ? rows : const [], page);
       if (append && page.isEmpty && rows.length < (result['total'] ?? 0)) {
         throw StateError('来源没有返回下一页，请刷新后重试');
       }
@@ -80,12 +101,17 @@ class CatalogPageState extends ChangeNotifier {
             refreshedRows.length < size) {
           final tail = await appMap(method, {
             ..._args,
+            if (result['pageToken'] != null) 'pageToken': result['pageToken'],
             'offset': refreshedRows.length,
             'limit': 40,
             'refresh': false,
           });
           if (generation != _generation) return;
+          if (tail['pageToken'] != result['pageToken']) {
+            throw StateError('蓝图列表已变更，请重试');
+          }
           final next = records(tail['rows']);
+          checkPage(tail, refreshedRows, next);
           if (next.isEmpty) throw StateError('列表已变更，请重试');
           refreshedRows.addAll(next);
         }
@@ -94,7 +120,7 @@ class CatalogPageState extends ChangeNotifier {
         rows = append ? [...rows, ...page] : page;
       }
       metadata = result;
-      refreshed = refresh;
+      refreshed = refresh && !automatic;
     } catch (e) {
       if (generation == _generation) error = errorText(e);
     } finally {

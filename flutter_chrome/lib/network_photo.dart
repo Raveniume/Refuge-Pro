@@ -110,6 +110,83 @@ Widget networkPhoto(
   );
 }
 
+// A CDN may send a 200 + image/webp header with a diagnostic HTML body.
+// Check the first twelve bytes before CacheManager replaces a usable file.
+bool _looksLikePicture(List<int> b) {
+  if (b.length < 12) return false;
+  bool has(int start, String tag) {
+    for (var i = 0; i < tag.length; i++) {
+      if (b[start + i] != tag.codeUnitAt(i)) return false;
+    }
+    return true;
+  }
+
+  return (b[0] == 0xff && b[1] == 0xd8 && b[2] == 0xff) ||
+      (b[0] == 0x89 && has(1, 'PNG\r\n\u001a\n')) ||
+      has(0, 'GIF87a') ||
+      has(0, 'GIF89a') ||
+      (has(0, 'RIFF') && has(8, 'WEBP')) ||
+      has(4, 'ftyp') ||
+      has(0, 'BM') ||
+      (b[0] == 0 && b[1] == 0 && b[2] == 1 && b[3] == 0);
+}
+
+Future<FileServiceResponse> checkedPhotoResponse(
+  FileServiceResponse reply,
+) async {
+  if (reply.statusCode != 200 && reply.statusCode != 202) return reply;
+  final it = StreamIterator(reply.content.timeout(const Duration(seconds: 24)));
+  final chunks = <List<int>>[];
+  final prefix = <int>[];
+  try {
+    while (prefix.length < 12 && await it.moveNext()) {
+      final chunk = it.current;
+      if (chunk.isEmpty) continue;
+      prefix.addAll(chunk.take(12 - prefix.length));
+      chunks.add(chunk);
+    }
+    if (!_looksLikePicture(prefix)) throw const FormatException('图片无法读取');
+    return _PictureResponse(reply, it, chunks);
+  } catch (_) {
+    await it.cancel();
+    rethrow;
+  }
+}
+
+class _BadPicture implements Exception {
+  const _BadPicture();
+}
+
+class _PictureResponse implements FileServiceResponse {
+  const _PictureResponse(this.source, this.it, this.buffered);
+  final FileServiceResponse source;
+  final StreamIterator<List<int>> it;
+  final List<List<int>> buffered;
+  @override
+  int? get contentLength => source.contentLength;
+  @override
+  int get statusCode => source.statusCode;
+  @override
+  String get fileExtension => source.fileExtension;
+  @override
+  DateTime get validTill => source.validTill;
+  @override
+  String? get eTag => source.eTag;
+  @override
+  Stream<List<int>> get content async* {
+    try {
+      for (final bytes in buffered) {
+        yield bytes;
+      }
+      while (await it.moveNext()) {
+        yield it.current;
+      }
+    } finally {
+      await it.cancel();
+    }
+  }
+}
+
 // Resolve Android's configured route for public illustration CDNs only.
 // Keep the normal file service for RSI, user avatars and all other hosts.
 class _PhotoService extends HttpFileService {
@@ -128,6 +205,10 @@ class _PhotoService extends HttpFileService {
           'scorg.tools',
           'storage.ko-fi.com',
           'media.starcitizen.tools',
+          'cdn2.flowcld.com',
+          'img.flowcld.com',
+          'star.lglrxg.com',
+          'loot-verse.com',
         }.contains(uri.host)) {
       final route = await appCall<String?>('terminal.imageProxy', {
         'host': uri.host,
@@ -139,10 +220,10 @@ class _PhotoService extends HttpFileService {
             httpClient: IOClient(HttpClient()..findProxy = (_) => route),
           ),
         );
-        return service.get(url, headers: headers);
+        return checkedPhotoResponse(await service.get(url, headers: headers));
       }
     }
-    return super.get(url, headers: headers);
+    return checkedPhotoResponse(await super.get(url, headers: headers));
   }
 }
 
@@ -201,6 +282,34 @@ class RefugePhotoCache extends CacheManager with ImageCacheManager {
     }
   }
 
+  final _verified = <String>{};
+  Future<bool> _storedPhoto(FileInfo info, String key) async {
+    if (info.source == FileSource.Online || _verified.contains(info.file.path))
+      return true;
+    try {
+      final head = <int>[];
+      await for (final chunk in info.file.openRead(0, 12)) {
+        head.addAll(chunk);
+      }
+      if (_looksLikePicture(head)) {
+        if (_verified.length >= maxObjects * 2)
+          _verified.remove(_verified.first);
+        _verified.add(info.file.path);
+        return true;
+      }
+    } on FileSystemException {
+      // A concurrent trim may already have removed it.
+    }
+    await _invalidate(info, key);
+    return false;
+  }
+
+  Future<void> _invalidate(FileInfo info, String key) async {
+    _verified.remove(info.file.path);
+    final current = await getFileFromCache(key);
+    if (current?.file.path == info.file.path) await removeFile(key);
+  }
+
   Stream<FileResponse> _files(
     String url, {
     String? key,
@@ -212,30 +321,53 @@ class RefugePhotoCache extends CacheManager with ImageCacheManager {
     final thumbnail = scaledKey == null
         ? null
         : await getFileFromCache(scaledKey);
-    if (thumbnail != null) {
+    final hasThumb =
+        thumbnail != null &&
+        scaledKey != null &&
+        await _storedPhoto(thumbnail, scaledKey);
+    if (hasThumb) {
       if (!_checkedDisk) _scheduleTrim();
       yield thumbnail;
       if (thumbnail.validTill.isAfter(DateTime.now())) return;
     }
-    await for (final response in getFileStream(
-      url,
-      key: baseKey,
-      withProgress: withProgress,
-    )) {
-      if (response is FileInfo &&
-          response.source == FileSource.Cache &&
-          thumbnail != null)
-        continue;
-      if (response is FileInfo &&
-          (!_checkedDisk || response.source == FileSource.Online)) {
-        _scheduleTrim();
+    // Repair just one corrupt key, once. Concurrent readers still share
+    // the download and valid offline thumbnails are always served first.
+    for (var attempt = 0; attempt < 2; attempt++) {
+      var corrupt = false;
+      await for (final response in getFileStream(
+        url,
+        key: baseKey,
+        withProgress: withProgress,
+      )) {
+        if (response is! FileInfo) {
+          yield response;
+          continue;
+        }
+        if (response.source == FileSource.Cache && hasThumb) continue;
+        if (!await _storedPhoto(response, baseKey)) {
+          corrupt = true;
+          continue;
+        }
+        if (!_checkedDisk || response.source == FileSource.Online)
+          _scheduleTrim();
+        if (scaledKey != null && maxWidth != null) {
+          try {
+            final scaled = await _thumbnail(response, scaledKey, maxWidth);
+            yield scaled;
+          } on _BadPicture {
+            await _invalidate(response, baseKey);
+            if (response.source == FileSource.Online) rethrow;
+            corrupt = true;
+            continue;
+          }
+        } else {
+          yield response;
+        }
+        corrupt = false;
       }
-      if (response is FileInfo && scaledKey != null && maxWidth != null) {
-        yield await _thumbnail(response, scaledKey, maxWidth);
-      } else {
-        yield response;
-      }
+      if (!corrupt) return;
     }
+    throw const FormatException('图片无法读取');
   }
 
   void _scheduleTrim() {
@@ -254,7 +386,12 @@ class RefugePhotoCache extends CacheManager with ImageCacheManager {
       return source;
     final buffer = await ui.ImmutableBuffer.fromFilePath(source.file.path);
     try {
-      final descriptor = await ui.ImageDescriptor.encoded(buffer);
+      late ui.ImageDescriptor descriptor;
+      try {
+        descriptor = await ui.ImageDescriptor.encoded(buffer);
+      } on Exception {
+        throw const _BadPicture();
+      }
       try {
         if (descriptor.width <= pixels) return source;
         final codec = await descriptor.instantiateCodec(targetWidth: pixels);
@@ -373,6 +510,7 @@ class RefugePhotoCache extends CacheManager with ImageCacheManager {
     _trimTimer = null;
     await _trimming;
     await super.emptyCache();
+    _verified.clear();
     await _removeOrphans();
   }
 

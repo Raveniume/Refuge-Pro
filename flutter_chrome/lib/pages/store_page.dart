@@ -391,6 +391,9 @@ class _StorePageState extends State<StorePage> {
     listenable: vm,
     builder: (c, _) => RootTabActions(
       onRefresh: () => vm.load(refresh: true),
+      onReturn: () async {
+        if (!vm.loading) await vm.load(refresh: vm.manualFailed);
+      },
       child: CupertinoPageScaffold(
         backgroundColor: _paper(c),
         child: SafeArea(
@@ -447,7 +450,40 @@ class _StorePageState extends State<StorePage> {
                         overflowAlignment: OverflowBarAlignment.end,
                         spacing: 4,
                         children: [
-                          if (vm.products.isNotEmpty ||
+                          if (vm.manualFailed && vm.products.isNotEmpty)
+                            Semantics(
+                              liveRegion: true,
+                              label: interfaceLabel(
+                                c,
+                                vm.throttled ? '商店请求过于频繁，稍后再试' : '商品未更新，轻点刷新',
+                              ),
+                              child: CupertinoButton(
+                                padding: EdgeInsets.zero,
+                                minimumSize: const Size.square(44),
+                                onPressed: vm.throttled
+                                    ? () => _notice(c, '商品未更新', '商店请求过于频繁，稍后再试')
+                                    : () => vm.load(refresh: true),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(
+                                      vm.throttled
+                                          ? CupertinoIcons.clock
+                                          : CupertinoIcons.refresh,
+                                      size: 14,
+                                      color: vm.throttled
+                                          ? _muted(c)
+                                          : prism.Theme.of(
+                                              c,
+                                            ).colorScheme.primary,
+                                    ),
+                                    const SizedBox(width: 4),
+                                    _tag('未更新', c),
+                                  ],
+                                ),
+                              ),
+                            )
+                          else if (vm.products.isNotEmpty ||
                               (!vm.loading && vm.error == null))
                             _tag('${vm.visible.length} 项', c)
                           else
@@ -503,7 +539,25 @@ class _StorePageState extends State<StorePage> {
               CupertinoSliverRefreshControl(
                 onRefresh: () => vm.load(refresh: true),
               ),
-              if (vm.error != null && vm.products.isEmpty && !vm.throttled)
+              if (vm.warbondOnly || vm.band != '全部')
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
+                    child: RefugeActiveFilters(
+                      values: {
+                        if (vm.warbondOnly) 'wb': '战争债券',
+                        if (vm.band != '全部') 'price': 'USD ${vm.band}',
+                      },
+                      onRemove: (key) => vm.filter(
+                        band: key == null || key == 'price' ? '全部' : vm.band,
+                        warbond: key == null || key == 'wb'
+                            ? false
+                            : vm.warbondOnly,
+                      ),
+                    ),
+                  ),
+                ),
+              if (vm.error != null && vm.products.isEmpty)
                 SliverToBoxAdapter(
                   child: _info(
                     vm.error!,

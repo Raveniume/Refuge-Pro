@@ -12,21 +12,26 @@ Color _modelPaint(RecordMap visuals) {
   };
 }
 
-Widget _modelButton(BuildContext c, RecordMap visuals) {
+Widget _modelButton(
+  BuildContext c, {
+  required VoidCallback onOpen,
+  required bool waiting,
+  required bool retry,
+}) {
   return CupertinoButton(
     padding: const EdgeInsets.symmetric(horizontal: 8),
-    onPressed: () => _fullScreen(
-      c,
-      _HoloView(visuals['modelId'] as int, _modelPaint(visuals)),
-    ),
+    onPressed: onOpen,
     child: Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(
-          CupertinoIcons.cube,
-          size: 18,
-          color: prism.Theme.of(c).colorScheme.primary,
-        ),
+        if (waiting)
+          const CupertinoActivityIndicator(radius: 9)
+        else
+          Icon(
+            retry ? CupertinoIcons.refresh : CupertinoIcons.cube,
+            size: 18,
+            color: prism.Theme.of(c).colorScheme.primary,
+          ),
         const SizedBox(width: 4),
         RefugeText(
           '3D',
@@ -217,10 +222,6 @@ List<Widget> _wikiOverview(
       inset(_RelatedRows(rows: variants, kind: 'variant'), top: 2),
     ],
     if (data['charts'] case final RecordMap info) ..._shipCharts(c, info),
-    if (equipment.isNotEmpty) ...[
-      inset(const SectionLabel('原厂配置')),
-      inset(_RelatedRows(rows: equipment, kind: 'equipment'), top: 2),
-    ],
     if (!hideStats && stats.isNotEmpty)
       inset(
         DataGroup(
@@ -242,6 +243,10 @@ List<Widget> _wikiOverview(
         ArmorPanel(profile, key: ValueKey((data['id'], profile['version']))),
         top: 14,
       ),
+    if (equipment.isNotEmpty) ...[
+      inset(const SectionLabel('原厂配置')),
+      inset(_RelatedRows(rows: equipment, kind: 'equipment'), top: 2),
+    ],
     if (stock.isNotEmpty) ...[
       inset(const SectionLabel('原厂搭载舰船')),
       inset(_RelatedRows(rows: stock, kind: 'ships'), top: 2),

@@ -11,6 +11,7 @@ import android.view.accessibility.AccessibilityWindowInfo
 import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
 import com.refuge.next.MainActivity
+import io.flutter.view.TextureRegistry
 import com.refuge.next.data.PreferencesSettingsRepository
 import com.refuge.next.data.RsiAuthDataSource
 import com.refuge.next.data.accountSnapshotFile
@@ -299,6 +300,45 @@ class FlutterMobileUiTest {
             } else null
         }.toSet()
 
+    @Test fun pendingAndWarmTexturesReleaseBeforeEngineDetaches() {
+        var released = 0
+        ActivityScenario.launch(MainActivity::class.java).use { host ->
+            host.onActivity { activity ->
+                val hostFragment = activity.supportFragmentManager.fragments
+                    .filterIsInstance<io.flutter.embedding.android.FlutterFragment>().single()
+                val engine = requireNotNull(hostFragment.flutterEngine).renderer
+                val registry = object : TextureRegistry by engine {
+                    override fun createSurfaceTexture(): TextureRegistry.SurfaceTextureEntry {
+                        val entry = engine.createSurfaceTexture()
+                        return object : TextureRegistry.SurfaceTextureEntry by entry {
+                            override fun release() {
+                                released++
+                                entry.release()
+                            }
+                        }
+                    }
+                }
+                val scene = ShipSurface(activity.applicationContext, registry)
+                val replies = object : io.flutter.plugin.common.MethodChannel.Result {
+                    override fun success(result: Any?) = error("Disposed texture must not open")
+                    override fun error(code: String, message: String?, details: Any?) {
+                        assertTrue(code == "preview")
+                    }
+                    override fun notImplemented() = error("Missing viewer")
+                }
+                // A second detail route replaces the first even when a late
+                // close arrives. Neither pending frame can reach detached JNI.
+                scene.open(1L, 244, 0, .45f, null, 2.29f, .57f, replies)
+                scene.open(2L, 301, 0, .45f, null, 2.29f, .57f, replies)
+                scene.close(1L)
+                scene.dispose()
+                assertTrue("Both textures must unregister while attached", released == 2)
+            }
+        }
+        instrumentation.waitForIdleSync()
+        assertTrue("Late GL callbacks must not release textures twice", released == 2)
+    }
+
     @Test fun storePullRefreshKeepsProductsOfflineAndRetriesOnline() {
         assumeTrue(RsiAuthDataSource(context).session()?.isAuthenticated == true)
         val wifi = shell("settings get global wifi_on").toIntOrNull() ?: error("无法读取 Wi-Fi 状态")
@@ -341,11 +381,152 @@ class FlutterMobileUiTest {
             val display = context.resources.displayMetrics
             val swipeX = display.widthPixels / 2
             shell("input swipe $swipeX " + (display.heightPixels*.38).toInt() + " $swipeX " + (display.heightPixels*.78).toInt() + " 610")
+            var lastState = ""
             awaitAppState("在线重试提交新目录", timeout = 75_000) { nodes ->
                 val audience = store.catalogAudience()
-                accountSnapshotFile(context.filesDir, "store_products_usd_v3", audience).lastModified() > before.getValue(audience) &&
-                    nodes.none { "重试" in names(it) } && visibleProducts(nodes).isNotEmpty()
+                val updated = accountSnapshotFile(context.filesDir, "store_products_usd_v3", audience)
+                    .lastModified() > before.getValue(audience)
+                val retry = nodes.any { "重试" in names(it) }
+                val visible = visibleProducts(nodes).isNotEmpty()
+                val state = "newSnapshot=$updated retry=$retry pricedRows=$visible " +
+                    "inStore=${nodes.any { "搜索商品" in names(it) }} vehicle=${nodes.any { "载具详情" in names(it) }}"
+                if (state != lastState) {
+                    android.util.Log.i("RefugeStoreTest", state)
+                    lastState = state
+                }
+                updated && !retry && visible
             }
+        }
+    }
+
+    @Test fun wolfBayStaysOnScreenAcrossOrbitPinchAndReturn() {
+        assumeTrue(RsiAuthDataSource(context).session()?.isAuthenticated == true)
+        ActivityScenario.launch(MainActivity::class.java).use {
+            tapRouteControl("终端", true)
+            tapRouteControl("搜索终端")
+            awaitAppState("终端输入焦点") { rows -> rows.any { it.isEditable && it.isFocused } }
+            shell("input text L22")
+            val tile = Rect()
+            awaitAppState("L-22 载具结果") { nodes ->
+                val row = nodes.firstOrNull { node ->
+                    val parts = names(node)
+                    parts.any { "L-22" in it } && parts.any { "载具" in it }
+                } ?: return@awaitAppState false
+                row.getBoundsInScreen(tile)
+                !tile.isEmpty
+            }
+            shell("input tap ${tile.centerX()} ${tile.centerY()}")
+            val display = context.resources.displayMetrics
+            val w = display.widthPixels
+            val h = display.heightPixels
+            routeControl("3D")
+            if (appNodes().none { "侧视" in names(it) }) {
+                shell("input swipe ${w/2} ${h*3/4} ${w/2} ${h/2} 520")
+            }
+            tapRouteControl("侧视")
+            val panel = Rect(w/8, routeControl("3D").bottom, w*7/8, routeControl("侧视").top)
+            assertTrue(panel.height() > h/14)
+            SystemClock.sleep(680)
+            val side = stableFrame("wolf-side", listOf(panel))
+            tapRouteControl("3D")
+            awaitAppState("全屏") { nodes -> nodes.any { names(it).any { label -> "拖动旋转" in label } } }
+            val centre = Rect(w/14,h/2-w/5,w*13/14,h/2+w/5)
+            SystemClock.sleep(520)
+            val full = stableFrame("wolf-full", listOf(centre))
+            shell("input swipe ${w/2} ${h/2} ${w*46/100} ${h/2+w/14} 480")
+            routeControl("复位")
+            val down = SystemClock.uptimeMillis()
+            val y = h*.5f
+            val x = w*.47f
+            val initial = w*.091f
+            fun twoFingers(action: Int, radius: Float) {
+                val props = Array(2) { index ->
+                    MotionEvent.PointerProperties().apply { id = index; toolType = MotionEvent.TOOL_TYPE_FINGER }
+                }
+                val points = Array(2) { index ->
+                    MotionEvent.PointerCoords().apply {
+                        this.x = if (index == 0) x - radius else x + radius
+                        this.y = y
+                        size = 1f
+                        pressure = 1f
+                    }
+                }
+                val event = MotionEvent.obtain(down, SystemClock.uptimeMillis(), action, 2, props, points,
+                    0, 0, 1f, 1f, 0, 0, InputDevice.SOURCE_TOUCHSCREEN, 0)
+                try { assertTrue(ui.injectInputEvent(event, true)) } finally { event.recycle() }
+            }
+            motion(down, MotionEvent.ACTION_DOWN, x-initial, y)
+            var released = false
+            try {
+                val second = 1 shl MotionEvent.ACTION_POINTER_INDEX_SHIFT
+                twoFingers(MotionEvent.ACTION_POINTER_DOWN or second, initial)
+                val finalRadius = w*.39f
+                repeat(22) { i ->
+                    SystemClock.sleep(20)
+                    twoFingers(MotionEvent.ACTION_MOVE, initial+(finalRadius-initial)*(i+1)/22)
+                }
+                twoFingers(MotionEvent.ACTION_POINTER_UP or second, finalRadius)
+                motion(down, MotionEvent.ACTION_UP, x-finalRadius, y)
+                released = true
+            } finally {
+                if (!released) motion(down, MotionEvent.ACTION_CANCEL, x, y)
+            }
+            stableFrame("wolf-bay", listOf(centre)) { it.changed(full, centre, 18) > .28 }
+            tapRouteControl("关闭")
+            routeControl("侧视")
+            stableFrame("wolf-return", listOf(panel)) { it.changed(side, panel, 14) < .035 }
+        }
+    }
+
+    @Test fun terminalSearchCrossesVehicleTabAndReturnsToIt() {
+        assumeTrue("需要已登录的共享设备", RsiAuthDataSource(context).session()?.isAuthenticated == true)
+        ActivityScenario.launch(MainActivity::class.java).use {
+            tapRouteControl("终端",true)
+            routeControl("搜索终端")
+            awaitAppState("载具分类") { nodes -> nodes.any { "载具资料" in names(it) } }
+            val times = mutableListOf<Long>()
+            val dark = settings.load().darkTheme
+            for (term in listOf("P4AR","P4-AR")) {
+                tapRouteControl("搜索终端")
+                awaitAppState("终端输入焦点") { nodes -> nodes.any { it.isEditable && it.isFocused } }
+                val start = SystemClock.elapsedRealtime()
+                shell("input text $term")
+                val tile = Rect()
+                val blueprint = Rect()
+                awaitAppState("同屏显示单兵结果和制造蓝图",timeout=60_000) { nodes ->
+                    val weapon = nodes.firstOrNull { node ->
+                        val parts = names(node)
+                        parts.any { "P4-AR" in it } && parts.any { "单兵" in it }
+                    } ?: return@awaitAppState false
+                    val recipe = nodes.firstOrNull { node ->
+                        val parts = names(node)
+                        parts.any { "P4-AR" in it } && parts.any { "蓝图" in it }
+                    } ?: return@awaitAppState false
+                    weapon.getBoundsInScreen(tile)
+                    recipe.getBoundsInScreen(blueprint)
+                    !tile.isEmpty && !blueprint.isEmpty && !Rect.intersects(tile, blueprint)
+                }
+                // Two identical frames of the empty viewport can precede
+                // the first results, even after both semantics nodes exist.
+                val rows = listOf(tile, blueprint)
+                var presented = 0L
+                stableFrame("terminal-search-$term", rows) { frame ->
+                    val visible = rows.all { frame.hasText(it, dark) }
+                    if (visible && presented == 0L) presented = SystemClock.elapsedRealtime()
+                    visible
+                }
+                times.add(presented - start)
+                if (term == "P4AR") {
+                    tapRouteControl("清空搜索")
+                    awaitAppState("清空后恢复载具列表") { nodes -> nodes.any { "载具资料" in names(it) } }
+                }
+                tapRouteControl("关闭搜索")
+                awaitAppState("关闭后恢复原分类") { nodes ->
+                    nodes.any { "载具资料" in names(it) } && nodes.none { "搜索结果" in names(it) }
+                }
+            }
+            val dir = File(context.filesDir, "qa").apply { mkdirs() }
+            File(dir,"terminal-search-times.txt").writeText(times.joinToString(" "))
         }
     }
 

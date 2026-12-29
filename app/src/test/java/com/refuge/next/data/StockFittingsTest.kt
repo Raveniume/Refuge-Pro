@@ -16,6 +16,88 @@ class StockFittingsTest {
         emptyList(), "—", "—", "", className = getString("className"),
     )
 
+    @Test fun fixedDefensesUsePerProjectileDamageInOneExactBuild() = checkCatalog { stock ->
+        val src = JSONObject(java.io.File("src/main/assets/data/defense_turrets.json").readText())
+        val rows = defenseEmplacements(src,stock.version,true)
+        assertEquals(10,rows.size)
+        assertEquals(4, rows.count { it["site"] == "nyx1" })
+        assertTrue(rows.filter { it["model"].toString().startsWith("FOS-") }.all { it["site"] == "nyx1" })
+        assertEquals(setOf("station","outpost"),rows.filter { it["model"]=="PTS-4R" }.map { it["site"] }.toSet())
+        assertEquals(6,rows.count { it["ground"] == true })
+        assertTrue(defenseEmplacements(src,"5.0.0-PTU.13486822",false).isEmpty())
+        assertTrue(defenseEmplacements(src,stock.version + "1",false).isEmpty())
+        val pair = rows.filter { it["model"] == "PTS-4R" }
+        assertEquals(2,pair.size)
+        assertEquals(367.5,pair.single { it["channel"] == "energy" }["hit"])
+        assertEquals(95.7,pair.single { it["channel"] == "physical" }["hit"])
+        assertTrue(pair.all { it["barrels"] == 2 })
+        assertEquals(setOf(61250.0,4178.48),rows.filter { it["model"] == "AOD-LX" }.map { it["hit"] }.toSet())
+        assertTrue(rows.none { it["id"].toString() in stock.catalog.components.keys })
+    }
+
+    @Test fun meteorMainCannonsOnlyAcceptTheirOwnPairIncludingBatchAndRestoredDrafts() = checkCatalog { stock ->
+        val catalog = stock.catalog
+        val ship = stock.vessel("rsi_meteor")
+        val slots = resolveErkulSlots(ship, catalog, JSONObject())
+        val cannons = slots.filter { "main_cannon_" in it.path && it.item?.optString("type") == "WeaponGun" }
+        val alternatives = setOf("rsi_ballisticcannon_s5_meteor_bespoke", "rsi_meteor_laserrepeater_s5")
+        val laser = catalog.components.getValue("rsi_meteor_laserrepeater_s5")
+        val generic = catalog.components.getValue("behr_lasercannon_s5")
+        assertEquals(2, cannons.size)
+        for (slot in cannons) {
+            assertTrue(erkulSlotHasChoice(slot, catalog))
+            assertFalse(erkulSlotCanRemove(slot))
+            assertEquals(alternatives, catalog.components.filterValues { erkulSlotAccepts(slot, it) }.keys)
+        }
+        assertEquals(cannons, matchingSockets(slots, cannons.first(), laser))
+        assertThrows(IllegalArgumentException::class.java) { changeLoadoutAssembly(JSONObject(), cannons, "remove", null) }
+        assertThrows(IllegalArgumentException::class.java) { changeLoadoutAssembly(JSONObject(), cannons, "equip", generic) }
+        val draft = changeLoadoutAssembly(JSONObject(), cannons, "equip", laser)
+        val updated = resolveErkulSlots(ship, catalog, draft.obj("overrides"))
+        assertEquals(2, updated.count { it.item == laser })
+        assertTrue(updated.filter { it.item == laser }.all { erkulSlotAccepts(it, it.original!!) })
+        val broken = JSONObject().put(cannons[0].path, generic.getString("className")).put(cannons[1].path, "")
+        val recovered = resolveErkulSlots(ship, catalog, broken)
+        assertEquals(2, recovered.count { it.item?.itemName() == "Leonids Cannon" })
+        assertTrue(recovered.all { it.item === it.original })
+        val s3 = recovered.filter { it.item?.optString("type") == "WeaponGun" && it.item.optInt("size") == 3 }
+        assertEquals(4, s3.size)
+        assertTrue(s3.all { erkulSlotAccepts(it, catalog.components.getValue("klwe_laserrepeater_s3")) })
+    }
+
+    @Test fun dedicatedGunsNeverCrossFamiliesInEitherDirection() = checkCatalog { stock ->
+        val catalog = stock.catalog
+        val guns = stock.weapons
+        var checked = 0
+        val families = mutableSetOf<String>()
+        for (summary in stock.summaries) {
+            val ship = stock.vessel(summary.getString("className"))
+            for (slot in resolveErkulSlots(ship, catalog, JSONObject())) {
+                val gun = slot.original?.takeIf { it.optString("type") == "WeaponGun" } ?: continue
+                val family = gun.strings("requiredTags").toSet()
+                if (slot.fixed || slot.port.obj("flags").optBoolean("uneditable")) {
+                    assertFalse(erkulSlotCanEdit(slot))
+                    assertFalse(erkulSlotCanRemove(slot))
+                    assertFalse(erkulSlotAccepts(slot, gun))
+                    continue
+                }
+                if (!erkulSlotCanEdit(slot)) continue
+                if (family.isNotEmpty()) {
+                    families += family
+                    assertTrue("${summary.optString("className")} ${slot.path}", erkulSlotAccepts(slot, gun))
+                }
+                for (part in guns) {
+                    if (part.optInt("size") != gun.optInt("size")) continue
+                    if (part.strings("requiredTags").toSet() == family) continue
+                    assertFalse("${slot.path} ${part.itemName()}", erkulSlotAccepts(slot, part))
+                    checked++
+                }
+            }
+        }
+        assertTrue(checked > 200)
+        assertTrue(families.containsAll(listOf("RSI_Meteor", "Wolf_Gun", "Merlin_Nose", "VanguardNose")))
+    }
+
     @Test fun allBundledShipsResolveByIdAndHaveUniqueSlotPaths() = checkCatalog { stock ->
         val catalog = stock.catalog
         assertTrue(catalog.offline && catalog.bundled && catalog.ships.size >= 230)
@@ -60,6 +142,10 @@ class StockFittingsTest {
         assertEquals(weaponsBurst(changed), metrics.burst, .01)
         assertNotEquals(11024.0, metrics.burst, .1)
         assertNotNull(changed.single { it.path == front.path }.item)
+        val shopping = fittingNeeds(slots,changed)
+        assertEquals(1,shopping.size)
+        assertEquals(m7a.getString("ref").lowercase(),shopping.single().id)
+        assertEquals(1,shopping.single().quantity)
         assertEquals(3, changed.count { it.item?.optString("type") == "WeaponGun" && it.item !== m7a })
         val retired = resolveErkulSlots(ship, catalog, JSONObject().put(gun.path, "removed-component"))
         assertEquals(gun.item, retired.single { it.path == gun.path }.item)

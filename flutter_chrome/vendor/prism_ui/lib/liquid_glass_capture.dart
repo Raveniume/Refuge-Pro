@@ -325,7 +325,7 @@ class _LiquidGlassHostBox extends SingleChildRenderObjectWidget {
   }
 }
 
-class _RenderLiquidGlassHost extends RenderProxyBox {
+class _RenderLiquidGlassHost extends RenderProxyBox with WidgetsBindingObserver {
   _RenderLiquidGlassHost({
     required bool enabled,
     required double devicePixelRatio,
@@ -335,6 +335,25 @@ class _RenderLiquidGlassHost extends RenderProxyBox {
        _quality = quality;
 
   final _layer = LayerHandle<_LiquidGlassHostLayer>();
+
+  @override
+  void attach(PipelineOwner owner) {
+    super.attach(owner);
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void detach() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.detach();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && _layer.layer?.deferred == true) {
+      markNeedsPaint();
+    }
+  }
 
   bool _enabled;
   set enabled(bool value) {
@@ -399,6 +418,7 @@ class _RenderLiquidGlassHost extends RenderProxyBox {
 
 class _LiquidGlassHostLayer extends ContainerLayer {
   static int _pass = 0;
+  bool deferred = false;
 
   double devicePixelRatio = 1;
   LiquidGlassQuality quality = LiquidGlassQuality.ultra;
@@ -412,8 +432,13 @@ class _LiquidGlassHostLayer extends ContainerLayer {
 
   @override
   void addToScene(ui.SceneBuilder builder) {
+    // Android may deliver one more catalog frame during surface shutdown.
+    // Keep the last glass pane until focus returns. A new toImageSync here
+    // can queue an image upload after the final on-screen GPU submission.
+    final state = WidgetsBinding.instance.lifecycleState;
     if (!_hasHostAbove) {
-      _capture();
+      deferred = state != null && state != AppLifecycleState.resumed;
+      if (!deferred) _capture();
     }
     super.addToScene(builder);
   }
@@ -481,20 +506,48 @@ class _LiquidGlassHostLayer extends ContainerLayer {
     }
     var snapshots = 0;
     var keptBands = 0;
+    // Capture neighbouring controls together. A scroll changes the dock
+    // independently from the toolbar, so keep those regions in separate
+    // textures. The full-resolution lens still samples its own tile.
+    final active = <_LiquidGlassLayer>{};
     for (var level = 0; level < levels; level++) {
-      // A scrolling list changes the dock's backdrop every frame. A separate
-      // texture lets the stationary header and its lens retain their pictures.
-      for (final entry in placed.where((entry) => entry.level == level)) {
-        final (:atlas, :taken, :kept) = _snapshot(entry.pane, [entry, ?entry.haze]);
-        if (taken) {
-          snapshots++;
-          keptBands += kept;
+      final regions = <(ContainerLayer, int), List<_Behind>>{};
+      for (final entry in placed) {
+        if (entry.level == level) {
+          final region = (entry.root, (entry.device.center.dy / 220).floor());
+          (regions[region] ??= []).add(entry);
         }
-        entry.atlas = atlas;
-        _publish(entry, atlas);
+      }
+      for (final group in regions.values) {
+        var offset = 0;
+        while (offset < group.length) {
+          final start = offset;
+          var height = 0.0;
+          while (offset < group.length) {
+            final entry = group[offset];
+            final next = height + entry.texels.height +
+                (entry.haze?.texels.height ?? 0) + _atlasStep * 2;
+            if (offset != start && next > _maxCaptureSide) break;
+            height = next;
+            offset++;
+          }
+          final members = group.sublist(start, offset);
+          final pane = members.first.pane;
+          active.add(pane);
+          final (:atlas, :taken, :kept) = _snapshot(pane, [
+            for (final item in members) ...[item, ?item.haze],
+          ]);
+          if (taken) {
+            snapshots++;
+            keptBands += kept;
+          }
+          for (final item in members) {
+            item.atlas = atlas;
+            _publish(item, atlas);
+          }
+        }
       }
     }
-    final active = {for (final entry in placed) entry.pane};
     _atlases.removeWhere((pane, atlas) {
       if (active.contains(pane)) return false;
       atlas.image.dispose();

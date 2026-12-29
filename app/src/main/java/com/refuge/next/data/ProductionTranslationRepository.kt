@@ -44,7 +44,23 @@ internal fun displayName(
         val translated = repository.translateGameItem(key)
         if (translated != key) return translated
     }
-    return repository.translateGameItem(value)
+    val translated = repository.translateGameItem(value)
+    if (translated != value) return translated
+    when (value) {
+        "Flight Blade" -> return "飞控刀片"
+        "Manned Turret" -> return "有人炮塔"
+        "Remote Turret" -> return "遥控炮塔"
+        "RSI Medusa Cannon" -> return "RSI 美杜莎加农炮"
+        "M2C \"Swarm\"" -> return "M2C “蜂群”"
+    }
+    if (key.equals("rsi_ballisticcannon_s5_meteor_bespoke", true) && value == "Leonids Cannon")
+        return "狮子座加农炮"
+    if (key?.startsWith("mount_gimbal_s", true) == true && value.startsWith("VariPuck S") &&
+        value.endsWith(" Gimbal Mount")) {
+        val size = value.removePrefix("VariPuck S").removeSuffix(" Gimbal Mount").toIntOrNull()
+        if (size != null && size > 0) return "变化圆盘 S$size 可动挂点"
+    }
+    return value
 }
 
 /**
@@ -142,6 +158,7 @@ class ProductionTranslationRepository(context: Context, private val onUpdated: (
         JSONObject(requireNotNull(it.body).string())
     }
 
+    internal val revision get() = (downloaded ?: saved).version
     override fun translate(value: String): String = (downloaded ?: saved).translator.translate(value)
     internal fun translatePassage(value: String): String = (downloaded ?: saved).translator.translatePassage(value)
     override fun translateGameItem(value: String): String = (downloaded ?: saved).translator.translateGameItem(value)
@@ -154,7 +171,7 @@ class ProductionTranslationRepository(context: Context, private val onUpdated: (
     }.onFailure { Log.w("RefugeTranslation", "Failed to load $path", it) }.getOrDefault(emptyMap())
 }
 
-private const val bundledTranslationVersion = 62
+internal const val bundledTranslationVersion = 62
 
 /** Pure lookup over the legacy tables. Never write its output back into source models. */
 internal class LegacyNameTranslator(

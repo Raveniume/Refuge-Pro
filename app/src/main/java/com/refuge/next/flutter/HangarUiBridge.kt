@@ -193,6 +193,13 @@ internal class HangarUiBridge(private val data: RefugeData) {
                 verifyOwner()
                 mapOf("items" to entries.map { row(it, translate) })
             }
+            "hangar.reclaimAccess" -> {
+                require(owner != null && args["account"] == owner) { "账户已切换，请重新选择物品" }
+                val session = checkNotNull(data.auth.session()) { "请先登录 RSI" }
+                val saved = data.auth.remembersPassword()
+                verifyOwner()
+                mapOf("saved" to saved, "generation" to session.generation)
+            }
             "hangar.submit" -> submit(args, owner)
             "hangar.gameOpen", "hangar.gamePage", "hangar.gameClose" -> game(method, args)
             else -> error("Unknown hangar action")
@@ -206,14 +213,16 @@ internal class HangarUiBridge(private val data: RefugeData) {
             "type" to item.typeLabel, "price" to item.price,
             "hasShip" to isHeroShipCandidate(item),
             "shipNames" to item.ownedShips().flatMap { listOf(it.name, data.translation.translate(it.name)) }.distinct(), "current" to item.currentValue, "savings" to item.savings,
-            "insurance" to item.insurance, "status" to item.status, "gift" to item.isGiftable, "reclaim" to item.isReclaimable,
+            "insurance" to item.insurance, "insuranceGroup" to PledgeInsurance.group(item.insurance),
+            "status" to item.status, "gift" to item.isGiftable, "reclaim" to item.isReclaimable,
             "upgrade" to item.isUpgrade, "canApply" to item.canUpgrade, "page" to item.page, "image" to item.displayImageUrl,
             "from" to item.upgradeFrom?.let(translate), "to" to item.upgradeTo?.let(translate),
             "aliasFrom" to item.upgradeFrom?.let(data.translation::translate), "aliasTo" to item.upgradeTo?.let(data.translation::translate),
             "rawFrom" to item.upgradeFrom, "rawTo" to item.upgradeTo,
             "fromPrice" to item.upgradeFromPrice, "toPrice" to item.upgradeToPrice,
             "contains" to item.includedItems.filterNot { it in illustratedTitles || item.isUpgradeRouteEntry(it) }.map(translate),
-            "entries" to item.includedEntries.map { mapOf("title" to translate(it.title), "kind" to translate(it.kind),
+            "entries" to item.includedEntries.map { mapOf("title" to translate(it.title),
+                "vehicle" to it.title.takeIf { _ -> it.kind.equals("ship",true) || it.kind=="舰船" }, "kind" to translate(it.kind),
                 "upgradeModule" to item.isUpgradeRouteEntry(it.title), "subtitle" to translate(it.subtitle), "value" to it.value, "image" to it.imageUrl) })
     }
 
@@ -242,20 +251,30 @@ internal class HangarUiBridge(private val data: RefugeData) {
         }
         if (action == "reclaim") {
             val available = stack.reclaimFrom(item)
-            val request = HangarReclaimRequest.prepare(args.getValue("quantity").toString(), available.quantity,
-                available.idList, item.isReclaimable, password, owner)
+            val generation = (args["generation"] as? Number)?.toLong() ?: error("请重新打开回收页面")
             val reviewed = (args["ids"] as? List<*>)?.map { (it as Number).toLong() }.orEmpty()
-            require(request.pledgeIds == reviewed) { "机库编号已变化，请重新核对" }
-            val verified = withContext(Dispatchers.Main) { data.authorizePledge() }
-            check(verified) { "未通过设备验证，未提交回收" }
-            val outcome = data.hangar.reclaim(request, true)
-            val status = when {
-                outcome.uncertainId != null -> "UNCERTAIN"
-                outcome.complete -> "CONFIRMED"
-                outcome.confirmedIds.isNotEmpty() -> "PARTIAL"
-                else -> "REJECTED"
+            val quantity = (args["quantity"] as? Number)?.toInt()
+            require(quantity != null && quantity in 1..available.quantity && item.isReclaimable &&
+                available.idList.take(quantity) == reviewed && item.price == args["price"] &&
+                sourceName(item.title, item.originalName) == args["original"]) { "所选物品已变化，请重新选择" }
+            return authorizeReclaim(
+                saved = args["useSaved"] == true, manual = password,
+                stillCurrent = { data.hangar.mutationAccountKey() == owner && data.auth.session()?.generation == generation },
+                unlock = { data.authorizePledge(reclaim = true) },
+                openSaved = { data.auth.rememberedReclaimPassword(owner, generation) },
+            ) { secret ->
+                val request = HangarReclaimRequest.prepare(quantity.toString(), available.quantity,
+                    available.idList, true, secret, owner, generation, item.price, item.originalName)
+                data.reclaimProgress(id, 0)
+                val outcome = data.hangar.reclaim(request, true) { data.reclaimProgress(id, it) }
+                val status = when {
+                    outcome.uncertainId != null -> "UNCERTAIN"
+                    outcome.complete -> "CONFIRMED"
+                    outcome.confirmedIds.isNotEmpty() -> "PARTIAL"
+                    else -> "REJECTED"
+                }
+                mapOf("status" to status, "message" to outcome.message)
             }
-            return mapOf("status" to status, "message" to outcome.message)
         }
         val request = when (action) {
             "gift" -> PledgeActionRequest.gift(id, item.status, item.isGiftable, args["email"] as String, args["name"] as String, password)

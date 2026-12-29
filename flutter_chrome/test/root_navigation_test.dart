@@ -151,6 +151,37 @@ void main() {
     expect(calls.where((c) => c.method == 'app.openUrl' || c.method == 'settings.install'), isEmpty);
   });
 
+  testWidgets('a tab return keeps a recent store snapshot and reselect refreshes it', (t) async {
+    await start(t);
+    var reads = 0;
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(refugeApi, (call) async {
+      if (call.method == 'store.products') {
+        if (call.arguments['mode'] == 'refresh') reads++;
+        return {
+          'audience': 'fixture',
+          'recentlyChecked': true,
+          'categories': ['舰船', '涂装'],
+          'products': [
+            {'id': '101', 'name': 'Aurora', 'title': 'Aurora', 'metadata': '单船',
+             'price': 3000, 'category': '舰船', 'warbond': false, 'image': ''},
+          ],
+        };
+      }
+      return <String,dynamic>{};
+    });
+    for (final tab in [1, 0, 1]) {
+      await t.tapAt(point(t,tab));
+      await settle(t);
+    }
+    expect(find.text('Aurora'), findsOneWidget);
+    expect(reads, 0);
+    await t.tapAt(point(t,1));
+    await settle(t);
+    expect(reads, 1);
+    expect(t.takeException(), isNull);
+  });
+
   testWidgets('root contents slide on tap and keep the same terminal state', (t) async {
     await start(t);
     await t.tapAt(point(t,2));
@@ -266,7 +297,8 @@ void main() {
     expect(find.textContaining('4.4.0'), findsNothing);
     expect(find.text('任务语言'), findsOneWidget);
     expect(t.getTopLeft(find.text('25000 UEC')).dy, lessThan(t.getTopLeft(brief).dy));
-    expect(t.getTopLeft(find.text('接取与执行')).dy, greaterThan(t.getTopLeft(brief).dy));
+    expect(t.getTopLeft(find.text('接取与执行')).dy, lessThan(t.getTopLeft(brief).dy));
+    expect(t.getTopLeft(find.text('任务原文')).dy, greaterThan(t.getTopLeft(find.text('冷却时间')).dy));
     expect(t.getTopLeft(find.text('最低声望')).dy,t.getTopLeft(find.text('最高声望')).dy);
     expect(t.getTopLeft(find.text('15 分钟')).dy,t.getTopLeft(find.text('1 分钟')).dy);
     expect(find.text('放弃或失败后不可重接'),findsOneWidget);

@@ -86,15 +86,42 @@ python scripts/store_frames.py compare inventory-final inventory-tuned
 
 ## 5.1 舰船材质和武器数据
 
-使用与 ship_views.json 中编号一致的顶视和侧视原图，以 <编号>-top.image 和 <编号>-side.image 放在构建临时目录。运行 `python scripts/bake_ship_paint.py <原图目录> app/src/main/assets/ships/paint` 生成按飞行网格轮廓校正的贴图和 crop.json。327 无对应视图，使用 StarBreaker 导出的 argo_atls_ikti.glb 运行 bake_underbody.py 的 --angle top 和 --angle side，目标表的键分别为 327-top 和 327-side。300 系列直接引用 model_data 中已提交的网格，Gradle 通过 stageCabinAssets 打包。运行 review_ship_models.py --personal 或 --fleet 检查桌面渲染，--ids 可指定少量编号。
+备用模型的顶视和侧视图与 `ship_views.json` 共用编号。用 `<编号>-top.image`、`<编号>-side.image` 和 `python scripts/bake_ship_paint.py <原图目录> app/src/main/assets/ships/paint` 生成贴图和 `crop.json`。5.6 使用下文的分层模型，300 系列首次查看时按型号获取详情。
 
 用 StarBreaker 的 dcb query 导出 AmmoParams 为 ammo.log，EntityClassDefinition 分别以 *_rifle_*、*_pistol_*、*_smg_*、*_lmg_*、*_shotgun_*、*_hmg_*、*_sniper_*、*_special_*、*_crossbow_*、*_medgun_* 和 *_glauncher_* 过滤成 dcb-类型.txt。工作目录和原始游戏文件不提交。用 export_armory.py 建立渲染目录 arms，补充导出 asad_rifle_energy_01、ksar_lmg_energy_01 和 ksar_pistol_energy_01 到 arms/fixed。将各物品的库存预览按小写 class_name 保存为 WebP，使用 [Loot Verse](https://loot-verse.com/) 的同款预览图。运行 `python scripts/build_fps.py <工作目录> <武器 JSON> <arms> <库存图目录>` 生成资料及 enhanced.json，再运行 render_armory.py 及 bake_armory.py，后者使用 enhanced.json。渲染输出和 arms 应放在同一父目录。核验新索引和关联图片后替换生成文件。
 
 光束只计持续直接伤害，不合并眩晕和畸变。射击参数优先取同一 DataCore 构建中的武器、弹匣、弹药和发射器记录。以 [Star Citizen Wiki](https://starcitizen.tools/Parallax_Energy_Assault_Rifle) 核对装备和配件，以 [StoppingPower](https://stoppingpower.io/w/parallax-energy-assault-rifle/) 核对视差的热量切换。游戏版本变更后重新核对这些记录和构建号。
 
-## 5.5 离线飞行模型
+## 5.6 交易、采矿和制造资料
 
-1. 安装 NumPy、ModernGL、Pillow、SciPy 和 meshoptimizer 0.2.30a0。用 StarBreaker 导出 302、305 的 GLB，选项为 `--materials colors --no-interior --no-lights --lod 1`。运行 `python scripts/bake_flight_hulls.py <GLB目录> <预检目录>`。默认只构建两款 Wolf。L-21 左炮管来自同船右炮管镜像。检查机炮的开合与几何层级。更新对应的 flight 文件后，`python scripts/review_ship_models.py --views flutter_chrome/assets/flight_views` 只写入这两款的五向预览。
-2. 35、174、265 用仓库中的 StarBreaker 飞行姿态。若要重新导出，先用上一步命令附加 `--ids 35 174 265` 生成几何，核对后放到 ships/flight 中作为供体。222、244、301 用 ship_models.json 指向的压缩网格。为这六款下载 ship_views.json 的 views 中 oblique、top、side、front、back 至输入目录，命名为 `<id>-<angle>.image`。流星与银河沿用安装包原有顶面和侧面。从 [Hangar Link](https://hangar.link/ships.json) 同型号默认公开版本取得 174、222、265 的 top_l 和 profile_l，在输入目录的 starjump 子目录中保存为 <id>-top.image 和 <id>-side.image。在线文件会变，先对照 RSI 标准涂装。
-3. 运行 `python scripts/bake_registered_hulls.py <输入目录> <预检目录>`。检查输出的逐向轮廓交并比和贴图。检查通过后将 flight、paint 放入 app/src/main/assets/ships 对应子目录，flight_views 放入 flutter_chrome/assets/flight_views。不要用材料名配色的中间网格覆盖发布资产。
-4. 用 `python scripts/review_ship_models.py --fleet --out <QA目录>` 对照渲染。另用 `--personal` 复核座舱与大力神。检查阴影、座舱下方、翼间遮挡、机腹和选中型号。包内检查还会核对实际视图字节和索引范围。
+普通构建使用已提交的 `app/src/main/assets/data`。重新导入时，先核对 Wiki、Erkul LIVE、SCM 与 SCMDB 的游戏版本。在 `qa/current/field` 准备同一版本的 `missions.json`、`language.json` 和 `blueprints.json`。如果蓝图目录与版本不变，第一条可以加 `--missions-only` 复用现有蓝图。使用 Python 3 和 requests 执行以下命令。
+
+```powershell
+python scripts/project_references.py qa/current/field
+python scripts/project_wiki.py qa/current/field/wiki --fetch --dest qa/current/field/preview-wiki.json
+python scripts/project_wiki.py qa/current/field/wiki
+python scripts/project_field_guide.py qa/current/field --fetch --dest qa/current/field/preview
+python scripts/project_field_guide.py qa/current/field
+python scripts/project_loot.py qa/current/field --fetch --dest qa/current/field/loot-preview.json
+python scripts/project_loot.py qa/current/field
+python scripts/refresh_armory.py qa/current/field/wiki qa/current/field --fetch
+python scripts/refresh_armory.py qa/current/field/wiki qa/current/field --write
+.\gradlew.bat :app:projectReferenceIndex
+.\gradlew.bat :app:testDeviceTestUnitTest
+```
+
+带 `--fetch` 的命令只将响应与预览写到本地。核对页数、版本、标识和行数后，再从同一批原始数据生成正式文件。Wiki 分类各占一个 JSON 行，保留脚本的 UTF-8 和 LF。任务投影会把相同声望、前置任务和地点表合并，重复的英文说明按原文键读取，生成时核对每条还原结果。
+
+武器导入脚本对照 Wiki 的实体编号、游戏内类名、配件尺寸和各射击模式中的最高 DPS，保留 StarBreaker 渲染的挂点坐标。新增外观要先检查弹药、各射击模式、厂商、尺寸和挂点完全相同，再复用标准版的结构示意图。每种颜色仍使用自身的库存图片。刷新武器前须准备同版本的射击模式数据。外观的图鉴来自 Loot Verse 的公开缩略图，导入脚本会核对游戏编号，拒绝重复图片。
+
+最后两条命令从公开资源创建并复核 `reference_search.tsv`。生成器与应用使用相同 Kotlin 代码，不读取设备、凭据、玩家资料或在线缓存。需要更新的输入包括名称、图片目录、挂点分类、任务、蓝图、商品、矿物、Erkul 或 Wiki 投影。校验会逐一比较中英文结果、目标页面和常用关键词的顺序。构建后用 `python scripts/verify_ship_assets.py app/build/outputs/apk/review/app-review.apk` 核对实际打包内容。原始响应、日志和第三方数据目录保留在忽略提交的工作区。
+
+## 5.6 舰船模型与光照
+
+1. 使用 Python 3、NumPy、SciPy、ModernGL、PyOpenGL、Pillow、meshoptimizer 0.2.30a0 与 StarBreaker CLI 0.4.0。原始资料与候选包留在忽略提交的 `qa/` 或 `build/` 目录。按 `scripts/flight_sources.json` 的游戏类名导出同构建 GLB。使用 `--materials all --mip 3 --no-interior --no-lights` 并保留附件。通常使用 `--lod 0`，大型舰船按三角面预算保留完整外形。将可动部件所用的 CAF 和 DBA 按 `Data/Animations/Spaceships/Ships` 下的原目录展开到工作区。
+2. 运行 `python scripts/bake_studio_light.py` 生成压缩环境贴图和 BRDF 查找表。桌面预检与安卓使用同一个 `ShipSurface.kt` 材质和 `lighting/studio.bin`。调整时要比较五视图、机腹、侧面近景和反光边缘。保留独立参考图。
+3. L-21 和 L-22 的 GLB 分别命名为 `krig_l21_wolf.glb`、`krig_l22_alphawolf.glb`。用 `python scripts/bake_wolves.py <机炮预检目录> --glbs <GLB目录> --clips <解包目录>/Data/Animations/Spaceships/Ships/krig --full-detail`。脚本检查关节、展开炮口数量、朝向、左右间距和前伸量。逐项检查 `views` 里的炮尾护罩、滑轨和盖板。两款的高清模型按步骤 6 发布。
+4. 运行 `python scripts/bake_flight_materials.py <本地预检目录> --glbs <GLB目录> --detail-limit 275000` 核对银河和流星，将两套核对过的 `flight` 文件放进 `app/src/main/assets/ships/flight/`。记录控制台输出的两组 `extent`，以型号编号为键写入比例 JSON。保留 `flutter_chrome/assets/flight_views/` 的参考视图。
+5. 其余型号按 `python scripts/review_flight_sources.py <GLB目录> --ids <编号列表>` 比对轮廓，再运行 `python scripts/project_flight_scenes.py <GLB目录> --out <预检目录> --flight-clips <解包目录> --detail-limit 315000 --review --ids <编号列表>`。原始模型未带齐枪管时，将脚本点名的同型号独立武器导出至 `<GLB目录>/modules/`。检查总览、顶部、侧面、正面、后面与机腹，核对机翼和炮管的展开姿态、引擎数量、颜色和舱门位置。
+6. 对审核通过的编号运行 `python scripts/select_flight_scenes.py --stage <预检目录> --ids <编号列表>`。提交并推送 `model_data/flight` 后执行 `python scripts/select_flight_scenes.py --pin <完整提交号>` 和 `python scripts/select_flight_scenes.py --verify`。逐个读回公开文件并核对长度及摘要。以 `python scripts/ship_frames.py --sources <预检目录> <机炮预检目录> --scale-file <比例JSON>` 构建取景和尺寸索引。重建备用型号时，`--ctm` 指向按下载地址摘要存储的本地原件目录。
+7. 使用 Node.js 和 `meshoptimizer@1.3.0`。运行 `python scripts/generate_ship_preview.py --optimizer <模块目录>/index.js --out <首屏预检目录> --faces 48000 --review --ids <编号列表>`，通过后将新摘要对应的 `.hull` 放入 `app/src/main/assets/flight_previews/`。逐个确认新文件后清理同型号的旧摘要。执行 `python scripts/verify_ship_assets.py <APK路径>` 逐一比对包内数据、顶点、贴图和重复资源。最后在共享设备上核对首次下载、缓存、断网和全屏切换。

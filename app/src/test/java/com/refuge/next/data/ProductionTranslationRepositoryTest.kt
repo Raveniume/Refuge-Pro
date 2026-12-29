@@ -116,6 +116,9 @@ class ProductionTranslationRepositoryTest {
     @Test
     fun classLookupNeverReplacesEnglishDisplayNameWhenDisabledOrMissing() {
         assertEquals("光束枪", displayName("Beam Gun", true, translator, true, "BeamGun_SCItem"))
+        assertEquals("狮子座加农炮", displayName("Leonids Cannon", true, translator, true, "rsi_ballisticcannon_s5_meteor_bespoke"))
+        assertEquals("Leonids Cannon", displayName("Leonids Cannon", false, translator, true, "rsi_ballisticcannon_s5_meteor_bespoke"))
+        assertEquals("变化圆盘 S5 可动挂点", displayName("VariPuck S5 Gimbal Mount", true, translator, true, "mount_gimbal_s5"))
         assertEquals("Beam Gun", displayName("Beam Gun", false, translator, true, "BeamGun_SCItem"))
         assertEquals("Beam Gun", displayName("Beam Gun", true, translator, true, "Missing_SCItem"))
         assertEquals("极光 MR", displayName("Aurora MR", true, translator, true, "Missing_SCItem"))

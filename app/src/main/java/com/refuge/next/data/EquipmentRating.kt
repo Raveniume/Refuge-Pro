@@ -39,7 +39,8 @@ internal class RatingQuery(text: String) {
     val rating = match?.let { m -> EquipmentClass.from(m.groupValues[1])?.let {
         EquipmentRating(it,m.groupValues[2].uppercase())
     } }
-    val words = BilingualQuery(if (match == null) text else text.removeRange(match.range))
+    val remainder = if (match == null) text else text.removeRange(match.range)
+    val words = BilingualQuery(remainder)
 
     companion object {
         private val ratingTerm = Regex(

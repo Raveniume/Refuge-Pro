@@ -5,7 +5,10 @@ import 'package:flutter/widgets.dart';
 class RootTabController {
   ScrollPosition? position;
   Future<void> Function()? refresh;
+  Future<void> Function()? onReturn;
   Future<void>? _refreshing;
+
+  void revisit() => unawaited((onReturn ?? refresh)?.call());
 
   void reselect({required bool reduceMotion}) {
     final scroll = position;
@@ -44,9 +47,12 @@ class RootTabActions extends StatefulWidget {
   const RootTabActions({
     super.key,
     required this.onRefresh,
+    this.onReturn,
     required this.child,
   });
   final Future<void> Function() onRefresh;
+  // A switch back to this tab, distinct from reselecting it or pulling down.
+  final Future<void> Function()? onReturn;
   final Widget child;
   @override
   State<RootTabActions> createState() => _RootTabActionsState();
@@ -60,18 +66,26 @@ class _RootTabActionsState extends State<RootTabActions> {
     _owner = context
         .dependOnInheritedWidgetOfExactType<RootTabScope>()
         ?.controller;
+    _bind();
+  }
+
+  void _bind() {
     _owner?.refresh = widget.onRefresh;
+    _owner?.onReturn = widget.onReturn;
   }
 
   @override
   void didUpdateWidget(RootTabActions old) {
     super.didUpdateWidget(old);
-    _owner?.refresh = widget.onRefresh;
+    _bind();
   }
 
   @override
   void dispose() {
-    if (_owner?.refresh == widget.onRefresh) _owner?.refresh = null;
+    if (_owner?.refresh == widget.onRefresh) {
+      _owner?.refresh = null;
+      _owner?.onReturn = null;
+    }
     super.dispose();
   }
 

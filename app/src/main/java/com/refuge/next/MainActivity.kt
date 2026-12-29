@@ -22,10 +22,25 @@ class MainActivity : FlutterFragmentActivity() {
     private val data by lazy {
         RefugeData(this,
             onDictionaryUpdated = { version -> runOnUiThread { api?.invokeMethod("dictionary.updated", version) } },
-            onPublicCatalog = { owner -> runOnUiThread { api?.invokeMethod("store.publicCatalog", owner) } })
+            onPublicCatalog = { owner -> runOnUiThread { api?.invokeMethod("store.publicCatalog", owner) } },
+            reclaimProgress = { id, step -> runOnUiThread { api?.invokeMethod("hangar.reclaimProgress", listOf(id, step)) } })
     }
     private var scene: com.refuge.next.flutter.ShipSurface? = null
     private var api: MethodChannel? = null
+
+    override fun onCreate(savedInstanceState: android.os.Bundle?) {
+        // The pinned engine uses GLES on translated graphics and on devices
+        // without Vulkan 1.1. Avoid its per-draw GL submission overhead there.
+        // Leave renderer selection on Vulkan-capable handsets to Flutter.
+        val translated = android.os.Build.HARDWARE in setOf("ranchu", "goldfish")
+        val vulkan = packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_VULKAN_HARDWARE_VERSION, 0x00401000)
+        if (translated || !vulkan) {
+            val loader = io.flutter.FlutterInjector.instance().flutterLoader()
+            loader.startInitialization(applicationContext)
+            loader.ensureInitializationComplete(applicationContext, arrayOf("--enable-impeller=false"))
+        }
+        super.onCreate(savedInstanceState)
+    }
 
     override fun getDartEntrypointArgs(): List<String> {
         val initial = data.initial()
@@ -59,17 +74,30 @@ class MainActivity : FlutterFragmentActivity() {
                         .also { scene = it }
                     fun arg(k: String) = arguments[k] as Number
                     when (call.method) {
-                        "terminal.model.prepare" -> {
-                            view.prepare(arg("id").toInt(),arg("color").toInt(),arg("aspect").toFloat())
+                        "terminal.model.open" -> {
+                            val id = arg("id").toInt()
+                            val entity = arguments["flightClass"] as? String
+                            val source = entity?.let {
+                                com.refuge.next.data.FlightScenes.read(applicationContext)
+                                    .approved(id, it, arguments["flightBuild"] as? String)
+                            }
+                            if (id <= 0 || (entity != null && source == null)) {
+                                result.error("preview_missing", "没有对应的预览", null)
+                            } else {
+                                view.open(arg("request").toLong(), id, arg("color").toInt(), arg("aspect").toFloat(),
+                                    source, arg("yaw").toFloat(), arg("pitch").toFloat(), result)
+                            }
+                        }
+                        "terminal.model.detail" -> {
+                            view.detail(arg("texture").toLong())
                             result.success(null)
                         }
-                        "terminal.model" -> view.open(arg("id").toInt(),arg("color").toInt(),arg("aspect").toFloat(),result)
                         "terminal.model.turn" -> {
                             view.rotate(arg("texture").toLong(),arg("yaw").toFloat(),arg("pitch").toFloat(),arg("zoom").toFloat(),arg("aspect").toFloat(),
                                 arg("dx").toFloat(),arg("dy").toFloat())
                             result.success(null)
                         }
-                        "terminal.model.close" -> { view.close(arg("texture").toLong()); result.success(null) }
+                        "terminal.model.close" -> { view.close(arg("request").toLong()); result.success(null) }
                         else -> result.notImplemented()
                     }
                     return@setMethodCallHandler
@@ -89,7 +117,10 @@ class MainActivity : FlutterFragmentActivity() {
                             Log.i("RefugeStartup", "cacheLoadMs=${ready - received} replyMs=${encoded - ready}")
                         }
                     } catch (cancelled: CancellationException) {
-                        throw cancelled
+                        // Cancellation of a child read (including its timeout) need
+                        // not mean that the channel's Activity has gone away.
+                        ensureActive()
+                        result.error("request_cancelled", "操作中断", null)
                     } catch (error: Exception) {
                         val code = when (error) {
                             is RsiWebSessionExpired -> "rsi_session_expired"

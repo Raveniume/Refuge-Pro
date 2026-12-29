@@ -20,8 +20,6 @@ HULLS = {
     174: "xnaa_santokyai",
     222: "gama_railen",
     265: "gama_syulen",
-    301: "rsi_meteor",
-    244: "rsi_galaxy",
 }
 
 
@@ -124,12 +122,6 @@ def paint(code, name, mat, rgb, gun):
             return (91, 142, 125)
         if "paint_secondary" in mat:
             return (153, 158, 142)
-    if code == 301:
-        if "hull" in mat or "paint" in mat:
-            return (87, 101, 119)
-    if code == 244:
-        if "paint" in mat:
-            return (63, 71, 82)
     if "paint" in mat and 0.006 < max(rgb) < 0.68:
         return tuple(np.clip(255 * np.array(rgb) ** 0.455, 25, 178))
     return (64, 69, 80) if "metal" in mat else (56, 61, 72)
@@ -174,6 +166,8 @@ def visible(ctx, xyz, tri):
 def bake(folder, dest, code):
     import gc
 
+    if code in (302,305):
+        raise ValueError("L-21 and L-22 use the deployed assemblies in bake_wolves.py")
     src = folder / (HULLS[code] + ".glb")
     blocks = []
     indices = []
@@ -319,7 +313,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("folder", type=Path)
     parser.add_argument("dest", type=Path)
-    parser.add_argument("--ids", nargs="+", type=int, default=[302,305])
+    parser.add_argument("--ids", nargs="+", type=int, choices=[35,174,222,265], default=[35,174,222,265])
     args = parser.parse_args()
     args.dest.mkdir(exist_ok=True, parents=True)
     for code in args.ids:

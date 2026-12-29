@@ -16,7 +16,7 @@ class ModelReviewTest {
             if (keys != null && file.nameWithoutExtension !in keys) continue
             val target = File(root,file.nameWithoutExtension+".bin")
             if (target.exists() && target.lastModified()>maxOf(file.lastModified(),File("src/main/java/com/refuge/next/data/HoloMesh.kt").lastModified())) continue
-            val model = try { HoloMesh.decode(file.readBytes()) } catch (e: Exception) {
+            val model = try { OpenCtm.decode(file.readBytes()) } catch (e: Exception) {
                 throw AssertionError("Could not decode ${file.name}",e)
             }
             val vertices = model.vertices

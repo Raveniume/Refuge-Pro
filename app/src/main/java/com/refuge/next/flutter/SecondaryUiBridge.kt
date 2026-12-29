@@ -1,6 +1,7 @@
 package com.refuge.next.flutter
 
 import com.refuge.next.BuildConfig
+import org.json.JSONObject
 import com.refuge.next.data.*
 import android.content.Intent
 import android.net.Uri
@@ -50,31 +51,84 @@ internal class SecondaryUiBridge(private val data: RefugeData) {
     private val illustrations by lazy { ShipGallery.read(data.context) }
     private val guide by lazy { StarGuide(data.context) }
     private val acquisition by lazy { Acquisition(data.context) }
+    private val defenses by lazy {
+        data.context.assets.open("data/defense_turrets.json").bufferedReader().use { JSONObject(it.readText()) }
+    }
     private val armory by lazy { WeaponViews(data.context) }
     private val charts by lazy { ShipCharts(data.context) }
+    private val field by lazy { FieldUiBridge(data, armory, charts, illustrations) }
     private val knowledge by lazy { KnowledgeUiBridge(data) }
+    private val references by lazy { ReferenceUiBridge(data, guide, armory, illustrations) }
     private val erkul by lazy { ErkulUiBridge(data) }
     private val updater by lazy { GitHubUpdateRepository(data.context) }
     suspend fun call(method: String, a: Args): Any? = when (method) {
         "terminal.imageProxy" -> withContext(Dispatchers.IO) {
             // Dart IO does not inherit the Android network's proxy selector.
             val host = a.string("host")
-            require(host in setOf("preview.redd.it", "cdn1.fleetviewer.link", "scorg.tools", "storage.ko-fi.com", "media.starcitizen.tools"))
+            require(host in setOf("preview.redd.it", "cdn1.fleetviewer.link", "scorg.tools", "storage.ko-fi.com", "media.starcitizen.tools",
+                "cdn2.flowcld.com","img.flowcld.com","star.lglrxg.com","loot-verse.com"))
             val route = java.net.ProxySelector.getDefault()?.select(java.net.URI("https://$host/"))?.firstOrNull()
             val address = route?.address() as? java.net.InetSocketAddress
             if (route?.type() == java.net.Proxy.Type.HTTP && address != null)
                 "PROXY ${address.hostString}:${address.port}" else null
         }
-        "terminal.warmModel" -> {
+        "terminal.shipPlate" -> withContext(Dispatchers.IO) {
             val id = a.int("id")
-            id > 0 && HoloMesh.warm(data.context, id)
+            val angle = a.string("angle")
+            require(id > 0 && angle in setOf("top", "side"))
+            try {
+                val directory = HoloMesh.plateDirectory(id)
+                data.context.assets.open("$directory/$id-$angle.webp").use { it.readBytes() }
+            } catch (_: java.io.FileNotFoundException) { null }
+        }
+        "terminal.vehicleLinks" -> {
+            val names = (a["names"] as? List<*>).orEmpty().filterIsInstance<String>()
+                .filter(String::isNotBlank).distinct().take(160)
+            val index = if (names.isEmpty()) emptyMap() else storeVehicleIndex(
+                data.terminal.awaitCategory(TerminalCategory.VEHICLES),
+                ErkulLoadoutRepository.shared(data.context)::hasLoadout,
+            )
+            names.mapNotNull { key -> index[key.storeVehicleKey()]?.let { id -> key to id } }.toMap()
+        }
+        // Resolve the same vehicle record used by the full article, before
+        // indexing weapons, shops and factory loadouts. Never open a surface
+        // on the bridge side. Its lifetime belongs to the visible Flutter card.
+        "terminal.shipCard" -> withContext(Dispatchers.IO) {
+            val key = a.string("id")
+            val vehicles = data.terminal.awaitCategory(TerminalCategory.VEHICLES)
+            val record = vehicles.firstOrNull { it.id == key }
+                ?: vehicles.singleOrNull { it.className?.equals(key, true) == true }
+                ?: return@withContext emptyMap<String, Any?>()
+            val chinese = a["chinese"] as? Boolean ?: false
+            val offers = data.market.offers()[record.id]
+            mapOf(
+                "id" to record.id, "className" to record.className,
+                "category" to record.category.name, "originalName" to record.wikiName(false),
+                "title" to record.localizedNames(chinese, data.translation).wikiName(chinese),
+                "imageUrl" to illustrations.hero(record),
+                "visuals" to illustrations.forShip(record),
+                "hasShopTab" to offers.isNotEmpty(), "gameOffers" to offers.map { it.card(chinese) },
+                "cargoCapacity" to StockFittings.shared(data.context).summary(record)?.number("cargo")?.toInt()?.takeIf { it > 0 },
+            )
         }
         "terminal.gallery" -> illustrations.gallery(data.translation::translate)
         "terminal.region" -> withContext(Dispatchers.IO) {
             GalleryRegion.read(data.context.cacheDir, a.string("file"), a["area"] as? List<*> ?: emptyList<Any>())
         }
         "terminal.list", "terminal.detail" -> terminal(method, a)
-        "knowledge.list", "knowledge.detail" -> knowledge.call(method, a)
+        "terminal.search", "terminal.library", "terminal.bookmark", "terminal.visit", "terminal.clearRecent" -> references.call(method, a)
+        "knowledge.list", "knowledge.detail", "knowledge.calculate" -> knowledge.call(method, a)
+        "market.supply" -> {
+            val fitting = a["fitting"] as? Map<*,*>
+            if (fitting == null) field.call(method,a)
+            else {
+                val args = fitting.entries.associate { it.key.toString() to it.value }
+                val needs = erkul.call("erkul.shopping",args)
+                field.call(method, a + ("needs" to needs))
+            }
+        }
+        "market.routes", "market.options", "market.goods", "market.retail", "market.article", "market.cargo", "market.refresh", "market.offers",
+        "mining.list", "mining.ore", "mining.refineries", "mining.equipment", "mining.recipes" -> field.call(method, a)
         "erkul.get", "erkul.options", "erkul.change", "erkul.component" -> erkul.call(method, a)
         "profile.get" -> {
             val p = when {
@@ -147,17 +201,25 @@ internal class SecondaryUiBridge(private val data: RefugeData) {
         val repo = ErkulLoadoutRepository.shared(data.context)
         val (wiki, catalog) = coroutineScope {
             val erkulIndex = async { if (equipment) repo.equipmentCatalog("LIVE", refresh) else null }
-            val wikiRows = if (refresh && !detail) data.terminal.refreshItems()
-                else data.terminal.awaitCachedItems().ifEmpty { data.terminal.items() }
+            val wikiRows = when {
+                !detail && cat != null && refresh -> data.terminal.refreshCategory(cat,a["automatic"] == true)
+                // Ship details resolve their installed equipment across categories.
+                // A weapon or component and its variants all live in its own category.
+                cat != null && (!detail || cat != TerminalCategory.VEHICLES) -> data.terminal.awaitCategory(cat)
+                !detail && refresh -> data.terminal.refreshItems()
+                else -> data.terminal.awaitCachedItems().ifEmpty { data.terminal.items() }
+            }
             wikiRows.filterNot { it.isWikeloEdition() } to erkulIndex.await()
         }
-        val directory = canonicalDirectory(wiki)
+        val directory = canonicalDirectory(wiki, repo::hasLoadout)
         val rows = if (catalog == null) directory else directory.map(catalog::currentEquipment) + additionalErkulEquipment(directory, catalog)
         if (detail) {
             val key = a.string("id")
             val source = rows.firstOrNull { it.id == key } ?: wiki.firstOrNull { it.id == key } ?: rows.singleOrNull { it.className?.equals(key, true) == true }
                 ?: error("百科暂无此组件")
-            val canHaveShops = source.category !in setOf(TerminalCategory.VEHICLES, TerminalCategory.PERSONAL, TerminalCategory.ATTACHMENTS)
+            val gameOffers = data.market.offers()[source.id]
+            val hasPrices = gameOffers.any { it.type != "rent" }
+            val canHaveShops = !hasPrices && source.category !in setOf(TerminalCategory.VEHICLES, TerminalCategory.PERSONAL, TerminalCategory.ATTACHMENTS)
             val (record, shops) = coroutineScope {
                 val snapshot = async { if (canHaveShops) repo.prices(refresh) else null }
                 val raw = wiki.firstOrNull { it.id == source.id }
@@ -168,7 +230,7 @@ internal class SecondaryUiBridge(private val data: RefugeData) {
             val item = record.localizedNames(chinese, data.translation)
             val part = catalog?.referenceEquipment(record)
             val rating = if (equipment) EquipmentRating.read(part,record) else null
-            val quotes = equipmentPurchaseSections(shops, record.id, "LIVE", if (part != null) catalog.version else record.sourceVersion, item.shops)
+            val quotes = if (hasPrices) emptyList() else equipmentPurchaseSections(shops, record.id, "LIVE", if (part != null) catalog.version else record.sourceVersion, item.shops)
             val description = if (data.settings.load().english) item.englishDescription ?: item.description else item.description
             val (facts, prose) = terminalIntroduction(description)
             val overview = buildList {
@@ -176,13 +238,14 @@ internal class SecondaryUiBridge(private val data: RefugeData) {
                 if (facts.none { it.first in setOf("制造商", "厂商", "Manufacturer") }) add("厂商" to item.manufacturer)
                 if (facts.none { it.first in setOf("物品类型", "类型", "Item type", "Type") }) add("类型" to item.category.label)
                 if (item.usd != "—") add("价格" to item.usd)
-                val cheapest = item.shops.minOfOrNull { it.price }
+                val cheapest = gameOffers.firstOrNull { it.type != "rent" }?.price ?: item.shops.minOfOrNull { it.price }
                 if (cheapest != null)
                     add("游戏内最低价" to (java.text.NumberFormat.getNumberInstance(java.util.Locale.US).format(cheapest) + " aUEC"))
                 else if (item.value != "—") add("游戏内价格" to item.value)
             }
-            val visuals = if (record.category == TerminalCategory.VEHICLES)
-                illustrations.forShip(record, shipDimensionsFor(record, data.context)) else null
+            val visuals = if (record.category == TerminalCategory.VEHICLES) {
+                illustrations.forShip(record, shipDimensionsFor(record, data.context))
+            } else null
             val variants = if (visuals != null) wiki.filter {
                 it.wikiFamilyKey() == record.wikiFamilyKey() && !it.className.orEmpty().endsWith("_Display", true)
             }.distinctBy { it.className ?: it.id } else emptyList()
@@ -195,9 +258,9 @@ internal class SecondaryUiBridge(private val data: RefugeData) {
             val falloff = loot?.optJSONArray("falloff")?.let { curve ->
                 (0 until curve.length()).map { curve.getDouble(it) }
             }
-            val weapon = armory.view(record)
+            val weapon = if (visuals == null) armory.view(record) else null
             fun family(v: TerminalItem) = armory.family(v) ?: gunFamily(v)
-            val group = family(record)
+            val group = if (visuals == null) family(record) else null
             fun recipes(v: TerminalItem) =
                 TerminalKnowledgeRepository.shared(data.context).blueprintFor(v.className.orEmpty()).map {
                     mapOf("id" to it.getLong("id").toString(), "name" to armory.blueprintName(it,chinese),
@@ -213,8 +276,8 @@ internal class SecondaryUiBridge(private val data: RefugeData) {
                         "imageUrl" to (guide.image(skin) ?: skin.imageUrl ?: "https://cdn2.flowcld.com/uifimages/${skin.id}.png?size=preview"))
                 }
             val plans = if (visuals == null) recipes(item) else emptyList()
-            val baseGroups = if (loot == null) emptyList() else acquisition.groups(loot,chinese,data.translation::translate,quotes.isEmpty())
-            val places = (if (chinese && visuals == null) guide.supplement(record,baseGroups,quotes.isEmpty()) else baseGroups)
+            val baseGroups = if (loot == null) emptyList() else acquisition.groups(loot,chinese,data.translation::translate,quotes.isEmpty() && !hasPrices)
+            val places = (if (chinese && visuals == null) guide.supplement(record,baseGroups,quotes.isEmpty() && !hasPrices) else baseGroups)
                 .map { group -> mapOf("title" to group.name,"rows" to group.rows.map {
                     mapOf("label" to it.first, "value" to it.second)
                 }) }
@@ -222,10 +285,13 @@ internal class SecondaryUiBridge(private val data: RefugeData) {
                 "rating" to (rating?.label(data.settings.load().english) ?: armamentMark(part, data.settings.load().english)), "size" to (item.size ?: part?.number("size")?.toInt()),
                 "imageUrl" to if (record.category == TerminalCategory.VEHICLES) illustrations.hero(record) else guide.image(record) ?: item.imageUrl,
                 "fallbackImage" to item.imageUrl,
-                "category" to item.category.name, "photo" to armory.photo(item), "images" to item.imageUrls,
+                "category" to item.category.name, "photo" to if (visuals == null) armory.photo(item) else null, "images" to item.imageUrls,
                 "visuals" to visuals, "weaponView" to weapon,
                 "lowestPrice" to overview.firstOrNull { it.first == "游戏内最低价" || it.first == "游戏内价格" }?.second,
                 "charts" to chartData,
+                "gameOffers" to gameOffers.map { it.card(chinese) },
+                "cargoCapacity" to StockFittings.shared(data.context).summary(record)?.number("cargo")?.toInt()?.takeIf { it > 0 },
+                "maxBox" to (chartData?.get("capacity") as? Int)?.let { charts.largestBox(record,it) },
                 "variants" to if (variants.size <= 1) emptyList() else variants.map {
                     mapOf("id" to it.id, "name" to it.variantLabel(!data.settings.load().english),
                         "imageUrl" to illustrations.hero(it, preview = true), "selected" to (it.id == record.id))
@@ -237,9 +303,9 @@ internal class SecondaryUiBridge(private val data: RefugeData) {
                         ?: ErkulLoadoutRepository.shared(data.context).cachedCatalog("LIVE")
                     val hull = live?.ships?.singleOrNull { it.optString("ref").equals(record.id, true) }
                     val current = if (live == null || hull == null) null
-                        else armorProfile(hull, live.version, live.components.values, chinese, data.translation)
+                        else armorProfile(hull, live.version, live.components.values, chinese, data.translation, defenses)
                     current ?: StockFittings.shared(data.context).let { stock ->
-                        stock.summary(record)?.let { armorProfile(it, stock.version, stock.weapons, chinese, data.translation) }
+                        stock.summary(record)?.let { armorProfile(it, stock.version, stock.weapons, chinese, data.translation, defenses) }
                     }
                 },
                 "offers" to if (visuals == null) emptyList() else data.store.awaitCachedProducts().filter {
@@ -249,7 +315,7 @@ internal class SecondaryUiBridge(private val data: RefugeData) {
                     "paint" to (it.category == StoreCategory.PAINTS)) },
                 "className" to item.className, "source" to if (part == null) "Star Citizen Wiki" else "Erkul",
                 "version" to item.sourceVersion,
-                "hasShopTab" to (canHaveShops || quotes.isNotEmpty() || places.isNotEmpty() || plans.isNotEmpty()),
+                "hasShopTab" to (gameOffers.isNotEmpty() || canHaveShops || quotes.isNotEmpty() || places.isNotEmpty() || plans.isNotEmpty()),
                 "skins" to skins, "plans" to plans, "falloff" to falloff,
                 "acquisition" to places, "lootVersion" to loot?.let { acquisition.version },
                 "finderUrl" to if (canHaveShops) erkulFinderUrl(part?.optString("className") ?: item.className) else null,
@@ -257,6 +323,7 @@ internal class SecondaryUiBridge(private val data: RefugeData) {
                 "sections" to specs.mapNotNull { group ->
                     val fields = (group["rows"] as List<*>).filterNot { row ->
                         val label = (row as Map<*, *>)["label"]
+                        (gameOffers.isNotEmpty() && label in setOf("游戏内价格","游戏内最低价")) ||
                         (falloff != null && label in listOf("物理初始伤害","物理衰减起点","物理最低伤害","最低物理伤害","每米衰减","伤害衰减")) ||
                         (rating != null && (label in setOf("厂商","分类","等级","规格","类别") ||
                             label == "尺寸" && (item.size != null || part?.number("size") != null))) ||
@@ -299,13 +366,19 @@ internal class SecondaryUiBridge(private val data: RefugeData) {
                 })
         }.sortedWith(if (a["descending"] == true) compareByDescending { it.name } else compareBy { it.name })
         val visible = if (cat == TerminalCategory.PERSONAL) displayWeaponRows(matches) else matches
+        val money = java.text.NumberFormat.getNumberInstance(java.util.Locale.US)
+        val inGame = if (cat != TerminalCategory.VEHICLES) data.market.offers() else null
         return mapOf("rows" to visible.page(a).map { original ->
             val it = original.localizedNames(chinese, data.translation)
             val part = if (equipment) catalog?.referenceEquipment(original) else null
-            mapOf("id" to it.id, "name" to it.wikiName(chinese), "manufacturer" to it.manufacturer,
+            mapOf("id" to it.id, "category" to original.category.name,
+            "name" to it.wikiName(chinese), "manufacturer" to it.manufacturer,
             "rating" to (ratings[it.id]?.label(english) ?: armamentMark(part, english)), "size" to it.size,
             "metrics" to part?.let { moduleMetrics(it, english) },
-            "gun" to armory.summary(original), "photo" to armory.photo(original), "imageUrl" to if (original.category == TerminalCategory.VEHICLES) illustrations.hero(original, preview = true) else guide.image(original) ?: it.imageUrl, "fallbackImage" to it.imageUrl, "className" to it.className, "tags" to it.tags, "value" to it.value, "usd" to it.usd) }, "total" to visible.size,
+            "gun" to armory.summary(original), "photo" to armory.photo(original), "imageUrl" to if (original.category == TerminalCategory.VEHICLES) illustrations.hero(original, preview = true) else guide.image(original) ?: it.imageUrl, "fallbackImage" to it.imageUrl, "className" to it.className, "tags" to it.tags,
+            "value" to (inGame?.get(it.id)?.firstOrNull { row -> row.type == "item" }?.let { price ->
+                money.format(price.price) + " aUEC"
+            } ?: it.value), "usd" to it.usd) }, "total" to visible.size,
             "version" to subset.firstOrNull()?.sourceVersion, "facets" to keys.map { key ->
                 val values = subset.mapNotNull { facet(it,key) }.filter(String::isNotBlank).distinct().sorted()
                 mapOf("id" to key, "label" to key, "values" to values.map { value ->
@@ -320,7 +393,7 @@ internal class SecondaryUiBridge(private val data: RefugeData) {
     }
 }
 
-private fun TerminalItem.wikiName(chinese: Boolean) =
+internal fun TerminalItem.wikiName(chinese: Boolean) =
     if (category == TerminalCategory.VEHICLES && name.equals("600i", true))
         (if (chinese) "600i 探索版" else "600i Explorer") else name
 

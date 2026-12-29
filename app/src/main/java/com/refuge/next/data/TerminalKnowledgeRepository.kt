@@ -33,6 +33,7 @@ internal class TerminalKnowledgeRepository(context: Context) {
 
     fun currentMissionCatalog(): MissionCatalog? = missionSnapshot
 
+    val craftDirectory by lazy { CraftDirectory(readFieldAsset(context.applicationContext, "recipes")) }
     private val assets = context.assets
     private val blueprints by lazy {
         assets.open("data/blueprints_live.json").bufferedReader().use { JSONObject(it.readText()) }
@@ -44,7 +45,7 @@ internal class TerminalKnowledgeRepository(context: Context) {
         val guid=option.opt("materialGuid") as? String ?: return null
         return if (icons.optString("version")==version) icons.obj("icons").opt(guid) as? String else null
     }
-    private val blueprintRecords by lazy { blueprints.objects("rows") }
+    internal val blueprintRecords by lazy { blueprints.objects("rows") }
     private val byGuid by lazy { blueprintRecords.associateBy { it.optString("recordGuid").lowercase() } }
     private val byClass by lazy { blueprintRecords.groupBy { it.optString("internalName").lowercase() } }
     private val byId by lazy { blueprintRecords.associateBy { it.getLong("id") } }
@@ -56,8 +57,12 @@ internal class TerminalKnowledgeRepository(context: Context) {
 
     @Synchronized fun cachedMissionCatalog(): MissionCatalog? {
         missionSnapshot?.let { return it }
-        val saved = savedMissions()
-        if (saved != null && buildNumber(saved.version) >= buildNumber(bundledBuild)) return saved
+        // A matching APK already contains the full localized projection. Avoid
+        // decoding a large raw snapshot again for every search / category.
+        updatedMissions?.let { saved ->
+            missionSnapshot = saved
+            return saved
+        }
         val bundled = assets.open("data/missions_live.json").bufferedReader().use { JSONObject(it.readText()) }
         val game = bundled.getJSONObject("game")
         return MissionCatalog(game.getString("version"),game,bundled.getJSONObject("language")).also { missionSnapshot = it }
@@ -67,12 +72,20 @@ internal class TerminalKnowledgeRepository(context: Context) {
         assets.open("data/reference_build.txt").bufferedReader().use { it.readText().trim() }
     }
 
+    private val updatedMissions by lazy { savedMissions() }
+
+    internal fun hasNewerMissions(): Boolean {
+        val current = missionSnapshot ?: updatedMissions ?: return false
+        return buildNumber(current.version) > buildNumber(bundledBuild)
+    }
+
     private fun savedMissions(): MissionCatalog? = runCatching {
         val versionsFile = File(directory, "mission-versions.json")
         if (!versionsFile.isFile) return@runCatching null
         val versions = JSONArray(versionsFile.readText())
         val selected = versions.objects().firstOrNull { it.optString("version").contains("-live.", true) } ?: return@runCatching null
         val version = selected.optString("version")
+        if (buildNumber(version) <= buildNumber(bundledBuild)) return@runCatching null
         val filename = selected.optString("file")
         if (!validMissionFilename(filename)) return@runCatching null
         val sourceFile = File(directory, filename)
@@ -86,13 +99,35 @@ internal class TerminalKnowledgeRepository(context: Context) {
     fun cachedBlueprintPage(query: String, category: String, page: Int, rewardOnly: Boolean): BlueprintPage {
         val saved = savedBlueprintPage(query,category,page,rewardOnly)
         val version = blueprints.getString("version")
-        if (saved != null && !isNewerRelease(version,saved.version)) return saved
+        if (saved != null && isNewerRelease(saved.version, version)) return saved
+        return packagedPage(query, category, page, rewardOnly)
+    }
+
+    private fun packagedPage(query: String, category: String, page: Int, rewardOnly: Boolean): BlueprintPage {
+        val version = blueprints.getString("version")
         val terms = BilingualQuery(query)
         val rows = blueprintRecords.filter { row ->
             (category.isEmpty() || row.optString("categoryName")==category) && (!rewardOnly || row.optBoolean("isReward")) &&
                 (terms.empty || terms.matches(listOf(row.optString("blueprintName"),row.optString("blueprintNameCn"),row.optString("internalName"))))
         }
-        return BlueprintPage(rows.drop((page-1).coerceAtLeast(0)*40).take(40),rows.size,version)
+        return BlueprintPage(rows.drop((page-1).coerceAtLeast(0)*40).take(40),rows.size,version,localOrder = true)
+    }
+
+    /** A page boundary must not change from server order to APK order. If the
+     * first slice matches exactly, serve following pages from disk offline. */
+    suspend fun blueprintListing(
+        query: String, category: String, page: Int, rewardOnly: Boolean, refresh: Boolean, token: String,
+    ): BlueprintPage {
+        if (token.isNotEmpty()) {
+            val continuation = if (token.startsWith("local/")) packagedPage(query,category,page,rewardOnly)
+                else savedBlueprintPage(query,category,page,rewardOnly)?.takeIf { it.pageToken == token }
+                    ?: blueprints(query,category,page,rewardOnly,refresh = true)
+            check(continuation.pageToken == token) { "蓝图列表已变更，请重试" }
+            return continuation
+        }
+        if (!refresh) return cachedBlueprintPage(query,category,page,rewardOnly)
+        val updated = blueprints(query,category,page,rewardOnly,refresh = true)
+        return updated.withLocalContinuation(packagedPage(query,category,page,rewardOnly))
     }
 
     private fun savedBlueprintPage(query: String, category: String, page: Int, rewardOnly: Boolean): BlueprintPage? = runCatching {
@@ -108,10 +143,20 @@ internal class TerminalKnowledgeRepository(context: Context) {
     private fun blueprintListFile(query: String, category: String, page: Int, rewardOnly: Boolean): File =
         File(directory, "blueprints-${cacheKey("$query|$category|$page|$rewardOnly")}.json")
 
-    fun cachedBlueprint(id: Long): JSONObject? = runCatching {
-        File(directory, "blueprint-$id.json").takeIf { it.isFile }?.let { JSONObject(it.readText()) }
-            ?.takeUnless { isNewerRelease(blueprints.getString("version"),it.optString("_cacheVersion")) }
-    }.getOrNull()
+
+    fun cachedBlueprint(id: Long): JSONObject? {
+        val version = blueprints.getString("version")
+        val stub = byId[id]
+        val disk = runCatching {
+            val file = File(directory, "blueprint-$id.json")
+            if (!file.isFile || file.length() !in 1L..2_000_000L) return@runCatching null
+            val saved = JSONObject(file.readText())
+            val revision = saved.getString("_cacheVersion")
+            if (isNewerRelease(version, revision)) return@runCatching null
+            checkedBlueprint(saved, id, revision, stub)
+        }.getOrNull()
+        return disk ?: stub?.let { craftDirectory.detail(it, version) }
+    }
 
     private fun readFresh(url: String): String = client.newCall(Request.Builder().url(url).build()).execute().use {
         check(it.isSuccessful) { "资料服务暂时不可用（${it.code}）" }
@@ -143,6 +188,7 @@ internal class TerminalKnowledgeRepository(context: Context) {
             val selected = versions.objects().firstOrNull { it.optString("version").contains("-live.", true) }
                 ?: error("暂无 LIVE 任务")
             val version = selected.getString("version")
+            check(buildNumber(version) >= buildNumber(cached?.version)) { "任务服务版本较旧" }
             val filename = selected.getString("file")
             require(validMissionFilename(filename))
             val matching = cached?.takeIf { it.version.equals(version, true) }
@@ -183,6 +229,7 @@ internal class TerminalKnowledgeRepository(context: Context) {
         if (category.isNotBlank()) params["categoryName"] = category
         if (rewardOnly) params["isReward"] = "true"
         val version = blueprintVersion()
+        check(!isNewerRelease(blueprints.getString("version"),version)) { "蓝图服务版本较旧" }
         if (!refresh) cachedBlueprintPage(query, category, page, rewardOnly).takeIf { it.version == version }
             ?.let { return@withContext it }
         val terms = BilingualQuery(query)
@@ -213,6 +260,10 @@ internal class TerminalKnowledgeRepository(context: Context) {
         val data = scm("product/blueprint/page", params)
         val rows = data.getJSONArray("list")
         val total = data.getInt("total")
+        check(total >= 0 && rows.length() == (total - (page-1)*40).coerceIn(0,40) &&
+            rows.objects().map { it.getLong("id") }.distinct().size == rows.length()) {
+            "蓝图列表已变更，请重试"
+        }
         blueprintListFile(query, category, page, rewardOnly).replaceReferenceSnapshot(
             JSONObject().put("version", version).put("total", total).put("rows", rows).toString()
         )
@@ -221,12 +272,10 @@ internal class TerminalKnowledgeRepository(context: Context) {
 
     suspend fun blueprint(id: Long, refresh: Boolean = false): JSONObject = withContext(Dispatchers.IO) {
         val version = blueprintVersion()
+        check(!isNewerRelease(blueprints.getString("version"),version)) { "蓝图服务版本较旧" }
         if (!refresh) cachedBlueprint(id)?.takeIf { it.optString("_cacheVersion") == version }?.let { return@withContext it }
         val data = scm("product/blueprint/get-detail", mapOf("id" to "$id"))
-        check(data.getLong("id") == id) { "蓝图编号不一致" }
-        check(data.optString("dataVersion",version)==version) { "蓝图版本已更新，请刷新" }
-        data.getJSONArray("slots")
-        data.put("_cacheVersion", version)
+        checkedBlueprint(data, id, version, byId[id])
         File(directory, "blueprint-$id.json").replaceReferenceSnapshot(data.toString())
         data
     }
@@ -256,11 +305,57 @@ internal fun matchingKnowledgeVersions(scm: String, db: String): Boolean {
     return if ('-' in scm) sameEquipmentBuild(scm,db) else scm.isNotBlank() && scm == db.lowercase().substringBefore("-live.")
 }
 
-internal data class BlueprintPage(val rows: List<JSONObject>, val total: Int, val version: String = "")
+internal data class BlueprintPage(
+    val rows: List<JSONObject>, val total: Int, val version: String = "", val localOrder: Boolean = false,
+) {
+    val pageToken get() = (if (localOrder) "local/" else "online/") + "$version/$total"
+    fun withLocalContinuation(packaged: BlueprintPage) = copy(localOrder =
+        version == packaged.version && total == packaged.total &&
+            rows.map { it.getLong("id") } == packaged.rows.map { it.getLong("id") })
+}
+
+/**
+ * Only packaged contracts have shared values. Keep the immutable arrays and
+ * reputation objects shared after decoding, including for repeated missions.
+ * Downloaded source records still use the original schema.
+ */
+private fun missionRecords(game: JSONObject, language: JSONObject?):List<JSONObject> {
+    val rows = game.objects("contracts")
+    val shared = game.optJSONObject("_shared") ?: return rows
+    val tables = shared.keys().asSequence().associateWith { shared.getJSONArray(it) }
+    for (row in rows) {
+        for ((key, table) in tables) {
+            val index = row.opt(key) as? Number ?: continue
+            row.put(key, table.get(index.toInt()))
+        }
+        if (row.opt("description") == true) {
+            val key = row.optString("descriptionLocKey").ifBlank { row.getString("descriptionKey") }.removePrefix("@")
+            row.put("description", requireNotNull(language).getJSONObject("keys").getJSONObject(key).getString("en"))
+        }
+    }
+    return rows
+}
 
 internal class MissionCatalog(val version: String, val source: JSONObject, val language: JSONObject?) {
-    val missions = source.objects("contracts")
+    val missions = missionRecords(source,language)
     private val keys = language?.optJSONObject("keys") ?: JSONObject()
+    private val targetNames by lazy {
+        missions.associate { row ->
+            row.optString("id") to (systems(row)+locations(row,"locations")+locations(row,"destinations")+
+                locations(row,"locations",true)+locations(row,"destinations",true)+
+                shipments(row).flatten().flatMap { listOf(it.name,it.translation) }+
+                row.objects("itemRewards").map { it.optString("name") }).distinct()
+        }
+    }
+    fun objectiveTerms(row:JSONObject) = targetNames[row.optString("id")].orEmpty()
+    private val rewarded by lazy {
+        source.obj("blueprintPools").let { pools->pools.keys().asSequence().filter { key->
+            pools.obj(key).objects("blueprints").any { (it.number("weight") ?: 0.0)>0 }
+        }.toSet() }
+    }
+    fun hasBlueprintReward(row:JSONObject) = row.objects("blueprintRewards").any {
+        (it.number("chance") ?: 0.0)>0 && it.optString("blueprintPool") in rewarded
+    }
     private val markup = Regex("</?[^>]+>")
     private val sameBuild = version.equals(language?.optString("version"), true)
     // Language packs can lag a LIVE release. Reuse only unchanged strings,
@@ -281,9 +376,15 @@ internal class MissionCatalog(val version: String, val source: JSONObject, val l
         localized(key, fallback, chinese).replace(markup, "")
     fun text(row: JSONObject, field: String, chinese: Boolean = true) = translated(
         row.optString("${field}LocKey").ifBlank { row.optString("${field}Key") }, row.optString(field), chinese)
-    fun locations(row: JSONObject, field: String): List<String> = row.strings(field).mapNotNull {
-        source.obj("locationPools").optJSONObject(it)?.optString("name")?.takeIf(String::isNotBlank)
-    }.distinct()
+    private val placeNames by lazy {
+        val pools=source.obj("locationPools")
+        pools.keys().asSequence().associateWith { key ->
+            val place=pools.optJSONObject(key)
+            place?.missionLocation(false) to place?.missionLocation(true)
+        }
+    }
+    fun locations(row: JSONObject, field: String, zh: Boolean = false): List<String> =
+        row.strings(field).mapNotNull { key -> placeNames[key]?.let { if (zh) it.second else it.first } }.distinct()
     fun rewards(row: JSONObject): List<Pair<JSONObject,Double>> = row.objects("blueprintRewards").flatMap { award ->
         val pool = source.obj("blueprintPools").obj(award.optString("blueprintPool")).objects("blueprints")
         val total = pool.sumOf { it.number("weight") ?: 0.0 }
@@ -318,18 +419,5 @@ internal class MissionCatalog(val version: String, val source: JSONObject, val l
 }
 
 internal fun JSONObject.blueprintTitle(chinese: Boolean = true): String = if (chinese) optString("blueprintNameCn").ifBlank { optString("blueprintName") } else optString("blueprintName").ifBlank { optString("blueprintNameCn") }
-internal fun blueprintModifiers(option: JSONObject, quality: Int, chinese: Boolean = true): List<Pair<String, Double>> {
-    val rows = when (val raw = option.opt("modifiers")) {
-        is JSONArray -> raw.objects()
-        is String -> runCatching { JSONArray(raw).objects() }.getOrDefault(emptyList())
-        else -> emptyList()
-    }
-    return rows.groupBy { it.optString("property") }.mapNotNull { (_, ranges) ->
-        val range = ranges.firstOrNull { quality in it.optInt("startQuality")..it.optInt("endQuality") } ?: return@mapNotNull null
-        val start = range.optInt("startQuality"); val end = range.optInt("endQuality")
-        val fraction = if (end == start) 0.0 else (quality - start).toDouble() / (end - start)
-        val value = range.optDouble("modifierAtStart") + fraction * (range.optDouble("modifierAtEnd") - range.optDouble("modifierAtStart"))
-        val delta = if (range.optString("modifierType") == "multiplicative") (value - 1.0) * 100 else value * 100
-        (if (chinese) range.optString("property_cn").ifBlank { range.optString("property") } else range.optString("property")) to delta
-    }
-}
+internal fun blueprintModifiers(option: JSONObject, quality: Int, chinese: Boolean = true) =
+    craftEffects(option, quality, chinese).map { it.name to it.delta }

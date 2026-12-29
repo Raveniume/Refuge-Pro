@@ -206,7 +206,6 @@ class _ProductPageState extends State<_ProductPage> {
               final specs = (data['details'] as Map? ?? const {}).entries
                   .where((entry) => _productText(entry.value).isNotEmpty)
                   .toList();
-              final alternate = _productText(p['name']);
               final target = data['upgradeTargetId'];
               final art = _productText(p['hero']).isEmpty
                   ? _productText(p['image'])
@@ -235,14 +234,12 @@ class _ProductPageState extends State<_ProductPage> {
                   18 + MediaQuery.paddingOf(context).bottom,
                 ),
                 children: [
-                  if (art.startsWith('https://'))
-                    _StoreArtwork(
-                      product: p,
-                      child: ClipRSuperellipse(
-                        borderRadius: BorderRadius.circular(18),
-                        child: AspectRatio(
-                          aspectRatio: 2,
-                          child: networkPhoto(
+                  _ProductHeader(
+                    product: p,
+                    ships: storeRows(data['wikiShips']),
+                    target: target is int ? target : null,
+                    picture: art.startsWith('https://')
+                        ? networkPhoto(
                             art,
                             fit: BoxFit.cover,
                             cacheWidth:
@@ -252,118 +249,9 @@ class _ProductPageState extends State<_ProductPage> {
                                     .clamp(1, 1600),
                             placeholder: preview(),
                             errorBuilder: (_, _, _) => preview(failed: true),
-                          ),
-                        ),
-                      ),
-                    ),
-                  Padding(
-                    padding: const EdgeInsets.only(top: 12),
-                    child: Wrap(
-                      spacing: 8,
-                      runSpacing: 4,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        _tag(p['category'], c),
-                        if (p['warbond'] == true)
-                          const RefugeText(
-                            '战争债券',
-                            style: TextStyle(
-                              color: CupertinoColors.systemOrange,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        if (p['stockLimited'] == true) _tag('限量', c),
-                        if (p['vip'] == true && !art.startsWith('https://'))
-                          _tag('礼宾', c),
-                        for (final tag in _storeTags(p))
-                          if (!art.startsWith('https://') ||
-                              tag != _featuredStoreTag(_storeTags(p)))
-                            _tag(tag, c),
-                      ],
-                    ),
+                          )
+                        : null,
                   ),
-                  const SizedBox(height: 4),
-                  RefugeText(
-                    p['title'],
-                    style: const TextStyle(
-                      fontSize: 24,
-                      height: 1.22,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  if (alternate.isNotEmpty && alternate != p['title'])
-                    Padding(
-                      padding: const EdgeInsets.only(top: 2),
-                      child: _tag(alternate, c),
-                    ),
-                  const SizedBox(height: 6),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: RefugeText(
-                          storeMoney(p['price']),
-                          style: TextStyle(
-                            color: colors.primary,
-                            fontSize: 22,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ),
-                      if (target is int)
-                        _action(
-                          '选择升级',
-                          () => _open<void>(
-                            c,
-                            _UpgradeStorePage(initialTargetId: target),
-                          ),
-                          icon: CupertinoIcons.arrow_up_right,
-                        ),
-                    ],
-                  ),
-                  for (final ship in storeRows(data['wikiShips']))
-                    CupertinoButton(
-                      padding: const EdgeInsets.symmetric(vertical: 10),
-                      onPressed: () => _open<void>(
-                        c,
-                        RecordDetailPage(
-                          kind: 'terminal',
-                          id: ship['id'],
-                          title: ship['name'],
-                          seed: const {'category': 'VEHICLES'},
-                        ),
-                      ),
-                      child: Row(
-                        children: [
-                          Icon(
-                            CupertinoIcons.cube,
-                            size: 19,
-                            color: colors.primary,
-                          ),
-                          const SizedBox(width: 9),
-                          Expanded(
-                            child: RefugeText(
-                              ship['name'],
-                              style: TextStyle(
-                                color: colors.primary,
-                                fontSize: 16,
-                              ),
-                            ),
-                          ),
-                          RefugeText(
-                            '载具资料',
-                            style: TextStyle(
-                              color: colors.onSurfaceVariant,
-                              fontSize: 13,
-                            ),
-                          ),
-                          Icon(
-                            CupertinoIcons.chevron_right,
-                            size: 14,
-                            color: colors.onSurfaceVariant,
-                          ),
-                        ],
-                      ),
-                    ),
                   if (description.isNotEmpty &&
                       description != _productText(p['metadata'])) ...[
                     const SizedBox(height: 18),
@@ -409,24 +297,30 @@ class _ProductPageState extends State<_ProductPage> {
                       ),
                     ),
                     const SizedBox(height: 8),
-                    RefugeChoiceGroup(
-                      children: [
-                        if (manufacturer.isNotEmpty)
-                          _ProductSpec('厂商', manufacturer),
-                        for (final entry in specs)
-                          _ProductSpec(
-                            entry.key.toString(),
-                            _productText(entry.value),
-                          ),
-                      ],
-                    ),
+                    _ProductSpecs([
+                      if (manufacturer.isNotEmpty) ('厂商', manufacturer),
+                      for (final entry in specs)
+                        (entry.key.toString(), _productText(entry.value)),
+                    ]),
                   ],
                 ],
               );
             },
           ),
-          bottomNavigationBar: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+          bottomNavigationBar: Container(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                stops: const [0, .31, 1],
+                colors: [
+                  colors.surfaceContainer.withValues(alpha: 0),
+                  colors.surfaceContainer.withValues(alpha: .98),
+                  colors.surfaceContainer,
+                ],
+              ),
+            ),
+            padding: const EdgeInsets.fromLTRB(16, 19, 16, 8),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
@@ -475,25 +369,314 @@ String _productText(Object? value) {
   return text.toLowerCase() == 'null' || text == '—' ? '' : text;
 }
 
-class _ProductSpec extends StatelessWidget {
-  const _ProductSpec(this.label, this.value);
-  final String label, value;
+class _ProductHeader extends StatelessWidget {
+  const _ProductHeader({
+    required this.product,
+    required this.picture,
+    required this.ships,
+    required this.target,
+  });
+  final StoreRow product;
+  final Widget? picture;
+  final List<StoreRow> ships;
+  final int? target;
+
+  void openShip(BuildContext c, StoreRow ship) {
+    _open<void>(
+      c,
+      RecordDetailPage(
+        kind: 'terminal',
+        id: ship['id'],
+        title: ship['name'],
+        seed: const {'category': 'VEHICLES'},
+      ),
+    );
+  }
+
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 12),
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Expanded(child: _tag(label, context)),
-        Flexible(
-          flex: 2,
+  Widget build(BuildContext c) {
+    final cs = prism.Theme.of(c).colorScheme;
+    final title = _productText(product['title']);
+    final alternate = _productText(product['name']);
+    final tags = _storeTags(product);
+    final accent = cs.brightness == Brightness.dark
+        ? const Color(0xffffb55f)
+        : const Color(0xff994400);
+    final background = cs.surface;
+    final single = ships.length == 1;
+    final hasLinks = ships.isNotEmpty || target != null;
+    Widget label(String text, {bool offer = false}) {
+      final color = offer ? accent : cs.onSurfaceVariant;
+      return DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(6),
+          color: color.withValues(alpha: offer ? .14 : .09),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 3, horizontal: 7),
           child: RefugeText(
-            value,
-            textAlign: TextAlign.end,
-            style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15),
+            text,
+            style: TextStyle(
+              color: color,
+              fontSize: 12,
+              height: 1.2,
+              fontWeight: FontWeight.w600,
+            ),
           ),
         ),
-      ],
-    ),
+      );
+    }
+
+    Widget link(
+      String text,
+      IconData icon,
+      VoidCallback tap, {
+      bool named = false,
+    }) => CupertinoButton(
+      minimumSize: const Size(44, 46),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+      onPressed: tap,
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(icon, size: 18, color: cs.primary),
+          const SizedBox(width: 6),
+          Flexible(
+            child: RefugeText(
+              text,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: cs.primary,
+                fontWeight: FontWeight.w600,
+                fontSize: 15,
+              ),
+            ),
+          ),
+          if (named) ...[
+            const SizedBox(width: 4),
+            Icon(CupertinoIcons.chevron_right, color: cs.primary, size: 12),
+          ],
+        ],
+      ),
+    );
+    final actions = <Widget>[
+      if (single)
+        link('载具资料', CupertinoIcons.cube, () => openShip(c, ships.single)),
+      if (target != null)
+        link(
+          '选择升级',
+          CupertinoIcons.arrow_up_right,
+          () => _open<void>(c, _UpgradeStorePage(initialTargetId: target!)),
+        ),
+    ];
+    final rule = ColoredBox(
+      color: cs.onSurface.withValues(alpha: .10),
+      child: const SizedBox(height: .65, width: double.infinity),
+    );
+    return ClipRSuperellipse(
+      borderRadius: BorderRadius.circular(21),
+      child: ColoredBox(
+        color: background,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (picture != null)
+              _StoreArtwork(
+                product: product,
+                child: AspectRatio(
+                  aspectRatio: 2.08,
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      picture!,
+                      DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            stops: const [.63, .78, .90, 1],
+                            colors: [
+                              background.withValues(alpha: 0),
+                              background.withValues(alpha: .14),
+                              background.withValues(alpha: .65),
+                              background,
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            Padding(
+              padding: EdgeInsets.fromLTRB(
+                15,
+                picture == null ? 16 : 1,
+                15,
+                14,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 5,
+                    children: [
+                      if (_productText(product['category']).isNotEmpty)
+                        label(_productText(product['category'])),
+                      if (product['warbond'] == true)
+                        label('战争债券', offer: true),
+                      if (product['stockLimited'] == true)
+                        label('限量', offer: true),
+                      if (product['vip'] == true && picture == null)
+                        label('礼宾', offer: true),
+                      for (final tag in tags.toSet())
+                        if (picture == null || tag != _featuredStoreTag(tags))
+                          label(tag, offer: true),
+                    ],
+                  ),
+                  const SizedBox(height: 7),
+                  LayoutBuilder(
+                    builder: (c, box) {
+                      final price = storeMoney(product['price']);
+                      final large = MediaQuery.textScalerOf(c).scale(22);
+                      final separate =
+                          box.maxWidth < large * (8 + price.length * .63);
+                      final names = Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          RefugeText(
+                            title,
+                            style: TextStyle(
+                              color: cs.onSurface,
+                              fontSize: 22,
+                              height: 1.2,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          if (alternate.isNotEmpty && alternate != title)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 3),
+                              child: _tag(alternate, c),
+                            ),
+                        ],
+                      );
+                      final amount = RefugeText(
+                        price,
+                        textDirection: TextDirection.ltr,
+                        style: TextStyle(
+                          color: cs.primary,
+                          fontSize: 22,
+                          height: 1.2,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      );
+                      if (separate)
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [names, const SizedBox(height: 6), amount],
+                        );
+                      return Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(child: names),
+                          const SizedBox(width: 10),
+                          amount,
+                        ],
+                      );
+                    },
+                  ),
+                ],
+              ),
+            ),
+            if (hasLinks) ...[
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 15),
+                child: rule,
+              ),
+              if (actions.isNotEmpty)
+                LayoutBuilder(
+                  builder: (c, box) {
+                    if (box.maxWidth <
+                            MediaQuery.textScalerOf(c).scale(15) * 19 &&
+                        actions.length > 1) {
+                      return Column(children: actions);
+                    }
+                    return Row(
+                      children: [
+                        for (final (i, action) in actions.indexed) ...[
+                          if (i > 0)
+                            Container(
+                              height: 19,
+                              width: .65,
+                              color: cs.onSurface.withValues(alpha: .13),
+                            ),
+                          Expanded(child: action),
+                        ],
+                      ],
+                    );
+                  },
+                ),
+              if (!single)
+                for (final ship in ships)
+                  link(
+                    ship['name'],
+                    CupertinoIcons.cube,
+                    () => openShip(c, ship),
+                    named: true,
+                  ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ProductSpecs extends StatelessWidget {
+  const _ProductSpecs(this.specs);
+  final List<(String, String)> specs;
+  @override
+  Widget build(BuildContext c) => RefugeChoiceGroup(
+    children: [
+      LayoutBuilder(
+        builder: (c, box) {
+          final half = (box.maxWidth - 16) / 2;
+          final unit = MediaQuery.textScalerOf(c).scale(15);
+          return Padding(
+            padding: const EdgeInsets.symmetric(vertical: 13),
+            child: Wrap(
+              spacing: 16,
+              runSpacing: 14,
+              children: [
+                for (final (label, value) in specs)
+                  SizedBox(
+                    width:
+                        half < 7 * unit ||
+                            value.runes.length * unit * .66 > half * 1.8
+                        ? box.maxWidth
+                        : half,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _tag(label, c),
+                        const SizedBox(height: 3),
+                        RefugeText(
+                          value,
+                          style: const TextStyle(
+                            fontSize: 15,
+                            height: 1.28,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
+          );
+        },
+      ),
+    ],
   );
 }

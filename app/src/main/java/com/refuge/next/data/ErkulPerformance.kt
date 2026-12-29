@@ -7,7 +7,7 @@ internal data class ErkulMetrics(
     val burst: Double, val sustained: Double, val pilotBurst: Double, val shield: Double,
     val shieldRegen: Double, val power: Double, val powerUsed: Double, val cooling: Double,
     val coolingUsed: Double, val mass: Double, val quantumSpeed: Double?, val quantumRange: Double?,
-    val weaponPool: Double, val weaponDemand: Double,
+    val weaponPool: Double, val weaponDemand: Double, val guns: Map<String, GunOutput>,
 )
 
 /** Public ship data contains an array of root parts, each with child parts. */
@@ -23,7 +23,7 @@ internal fun erkulHullPartCounts(ship: JSONObject): Map<String, Int> {
 }
 
 internal fun resourceUnits(item: JSONObject, output: Boolean, resource: String, unit: String? = null): Double {
-    val online = item.obj("resource").objects("states").firstOrNull { it.optString("name") == "Online" } ?: return 0.0
+    val online = onlineResource(item)
     return online.objects("flows").flatMap { it.objects(if (output) "produces" else "consumes") }
         .filter { it.optString("resource") == resource && (unit == null || it.optString("unitKind") == unit) }
         .sumOf { it.number("units") ?: 0.0 }
@@ -65,6 +65,25 @@ internal fun fireRateHz(fire: JSONObject): Double = when (fire.optString("kind")
     else -> 0.0
 }
 
+/** A firing sequence has its own timing. For example the Wolf has two
+ * alternating actions, while the Meteor's long and short intervals differ.
+ * Per-action fireRate alone is not the cyclic rate of the assembly. */
+internal fun weaponRateHz(weapon: JSONObject): Double {
+    val actions = weapon.objects("fireActions")
+    val first = actions.firstOrNull() ?: return 0.0
+    val mode = first.optString("mode")
+    if (actions.size > 1 || mode.isNotBlank() && mode != "Looping") {
+        val intervals = actions.sumOf { it.number("delay")?.takeIf { rpm -> rpm > 0 }?.let { rpm -> 60 / rpm } ?: 0.0 }
+        if (intervals > 0.0) {
+            val cycle = actions.maxOf { action ->
+                action.number("fireRate")?.takeIf { rpm -> rpm > 0 }?.let { rpm -> 60 / rpm } ?: 0.0
+            }
+            return actions.size / max(cycle, intervals)
+        }
+    }
+    return fireRateHz(first)
+}
+
 // Schema 8 can encode a beam as a scalar or a per-damage-type breakdown.
 private fun beamDps(fire: JSONObject): Double {
     fire.number("damagePerSecond")?.let { return it }
@@ -77,17 +96,37 @@ internal fun weaponBurst(item: JSONObject): Double {
     val fire = weapon.objects("fireActions").firstOrNull() ?: return 0.0
     if (fire.optString("kind") == "beam") return beamDps(fire)
     val alpha = weaponAlphaMax(item) ?: return 0.0
-    return alpha * fireRateHz(fire)
+    return alpha * weaponRateHz(weapon)
 }
 
-internal fun weaponForMode(item: JSONObject, draft: JSONObject): JSONObject {
-    if (draft.optString("gimbalMode") != "GIMBAL") return item
-    val multiplier = item.objects("gimbalModes").firstOrNull()?.number("fireRateMultiplier") ?: 1.0
-    return JSONObject(item.toString()).apply {
-        obj("weapon").objects("fireActions").forEach { fire ->
-            fire.number("fireRate")?.let { fire.put("fireRate", it * multiplier) }
-        }
+/** Apply the selected gimbal penalty to computed DPS. It does not alter
+ * the gun's heat thresholds or the order of its firing sequence. */
+internal data class GunOutput(val alpha: Double?, val burst: Double, val sustained: Double)
+
+private fun gunOutput(part: JSONObject, gimbal: Boolean, ratio: Double, capacitor: WeaponCapacitor): GunOutput {
+    val factor = if (gimbal && part.obj("weapon").objects("fireActions").firstOrNull()?.optString("kind") != "beam")
+        part.objects("gimbalModes").firstOrNull()?.number("fireRateMultiplier") ?: 1.0 else 1.0
+    return GunOutput(weaponAlphaMax(part), weaponBurst(part) * factor,
+        weaponSustained(part, ratio, capacitor) * factor)
+}
+
+/** Engineering modules on capital ships change energy magazines and refill
+ * rate. They are part of the assembled ship, not the gun catalog. */
+internal data class WeaponCapacitor(
+    val capacity: Double = 1.0, val recharge: Double = 1.0, val power: Double = 1.0,
+)
+
+internal fun shipCapacitor(active: List<ErkulSlot>): WeaponCapacitor {
+    for (slot in active) {
+        val utility = slot.item ?: continue
+        if (!slot.fixed || utility.optString("category") != "Utility") continue
+        val buff = utility.objects("modifiers").firstOrNull {
+            it.optString("targetItemType") == "WeaponGun" && it.has("weaponBuff")
+        }?.optJSONObject("weaponBuff") ?: continue
+        return WeaponCapacitor(buff.number("regenMaxAmmoLoadMultiplier") ?: 1.0,
+            buff.number("regenMaxRegenPerSecMultiplier") ?: 1.0, buff.number("regenPowerRatioMultiplier") ?: 1.0)
     }
+    return WeaponCapacitor()
 }
 
 /**
@@ -96,19 +135,38 @@ internal fun weaponForMode(item: JSONObject, draft: JSONObject): JSONObject {
  * weapons use net heat per shot and count complete shots before overheat;
  * treating both as one continuous cycle was the source of the old DPS drift.
  */
-internal fun weaponSustained(item: JSONObject, poolRatio: Double): Double {
+internal fun weaponSustained(
+    item: JSONObject, poolRatio: Double, capacitor: WeaponCapacitor = WeaponCapacitor(),
+): Double {
     val weapon = item.obj("weapon")
     val fire = weapon.objects("fireActions").firstOrNull() ?: return 0.0
-    val rate = fireRateHz(fire)
-    val alpha = weaponAlphaMax(item) ?: return if (fire.optString("kind") == "beam") {
-        beamDps(fire)
-    } else 0.0
+    if (fire.optString("kind") == "beam") {
+        if (poolRatio <= 0.0) return 0.0
+        val heat = weapon.obj("connection").obj("heat")
+        val seconds = fire.number("heatPerSecond")?.takeIf { it > 0 }?.let { rate ->
+            ((heat.number("overheatTemperature") ?: 0.0) - (heat.number("temperatureAfterOverheatFix") ?: 0.0)) / rate
+        } ?: 0.0
+        val cooling = heat.number("overheatFixTime") ?: 0.0
+        val heatDuty = if (seconds > 0) seconds / (seconds + cooling) else 1.0
+        val regen = weapon.obj("regen")
+        val capacity = floor((regen.number("maxAmmoLoad") ?: 0.0) * poolRatio + .5)
+        val draw = fire.number("maxEnergyDraw") ?: 0.0
+        val rate = (regen.number("maxRegenPerSec") ?: 0.0) * poolRatio
+        val energyDuty = if (draw > 0 && capacity > 0 && rate > 0) {
+            val duration = capacity / draw
+            duration / (duration + (regen.number("regenerationCooldown") ?: 0.0) + capacity / rate)
+        } else 1.0
+        return beamDps(fire) * min(heatDuty, energyDuty)
+    }
+    val rate = weaponRateHz(weapon)
+    val alpha = weaponAlphaMax(item) ?: return 0.0
     if (rate <= 0.0 || alpha <= 0.0) return 0.0
 
     val regen = weapon.optJSONObject("regen")
     if (regen != null) {
-        val pool = kotlin.math.round((regen.number("maxAmmoLoad") ?: 0.0) * poolRatio)
-        val refill = (regen.number("maxRegenPerSec") ?: 0.0) * poolRatio
+        val powered = (poolRatio * capacitor.power).coerceIn(0.0, 1.0)
+        val pool = floor((regen.number("maxAmmoLoad") ?: 0.0) * powered * capacitor.capacity + .5)
+        val refill = (regen.number("maxRegenPerSec") ?: 0.0) * powered * capacitor.recharge
         if (pool <= 0.0 || refill <= 0.0) return 0.0
         val recharge = (regen.number("regenerationCooldown") ?: 0.0) + pool / refill
         val continuous = pool / rate
@@ -172,7 +230,10 @@ internal fun erkulCoolingDemand(active: List<ErkulSlot>, allocation: PowerAlloca
         resourceUnits(slot.item!!, false, "Power") * powerOutputRatio(slot.item, allocation.supplied(slot.path))
     }
 
-internal data class ErkulSignatures(val infrared: Double, val electromagnetic: Double, val crossSectionZ: Double)
+internal data class ErkulSignatures(
+    val infrared: Double, val electromagnetic: Double, val crossSectionZ: Double,
+    val largestAxis: String, val largestSection: Double,
+)
 
 internal fun erkulSignatures(ship: JSONObject, active: List<ErkulSlot>, allocation: PowerAllocation,
     cooling: Double, coolingUsed: Double): ErkulSignatures {
@@ -182,22 +243,24 @@ internal fun erkulSignatures(ship: JSONObject, active: List<ErkulSlot>, allocati
     val infrared = active.filter { it.item!!.optString("type") == "Cooler" }.sumOf {
         nominal(it.item!!, "ir") * powerOutputRatio(it.item, allocation.supplied(it.path))
     } * heatRatio * (armor.number("signalInfrared") ?: 1.0)
-    val plants = active.filter { it.item!!.optString("type") == "PowerPlant" }
+    val plants = active.filter { it.item!!.optString("type") == "PowerPlant" && !it.path.substringAfterLast('/').contains("batter",true) }
     val load = if (allocation.capacity > 0) (erkulPowerDraw(active, allocation) / allocation.capacity).coerceIn(0.0, 1.0) else 0.0
     val plantSegments = if (plants.isEmpty()) 0.0 else floor(allocation.capacity * load + .5) / plants.size
-    val weapons = active.filter { it.item!!.optString("type") == "WeaponGun" }
-    val weaponBlocks = ceil(weapons.sumOf { resourceUnits(it.item!!, false, "Power") }).coerceAtLeast(1.0)
+    val weaponBlocks = allocation.consumers.firstOrNull { it.path == "weapons" }?.maximum?.toDouble() ?: 1.0
     val electromagnetic = active.sumOf { slot ->
         val item = slot.item!!
         val ratio = when (item.optString("type")) {
-            "PowerPlant" -> load * powerRangeModifier(item, plantSegments)
+            "PowerPlant" -> if (slot in plants) load * powerRangeModifier(item, plantSegments) else 0.0
             "WeaponGun" -> allocation.supplied("weapons") / weaponBlocks * powerRangeModifier(item, allocation.supplied("weapons").toDouble())
             else -> if (resourceUnits(item, false, "Power") > 0) powerOutputRatio(item, allocation.supplied(slot.path)) else 0.0
         }
         nominal(item, "em") * ratio
     } * (armor.number("signalElectromagnetic") ?: 1.0)
-    return ErkulSignatures(infrared, electromagnetic,
-        (ship.obj("vehicle").obj("crossSection").number("z") ?: 0.0) * (armor.number("signalCrossSection") ?: 1.0))
+    val section = ship.obj("vehicle").obj("crossSection")
+    val multiplier = armor.number("signalCrossSection") ?: 1.0
+    fun area(axis: String) = (section.number(axis) ?: 0.0) * multiplier
+    val axis = listOf("x","y","z").maxBy(::area)
+    return ErkulSignatures(infrared, electromagnetic, area("z"), axis.uppercase(), area(axis))
 }
 
 /** Coolant generated by a powered convert flow, in Erkul's rating units. */
@@ -207,18 +270,23 @@ internal fun coolingGenerationPerSecond(item: JSONObject, powerRatio: Double): D
     return generated * powerRatio
 }
 
-internal fun calculateErkulMetrics(ship: JSONObject, slots: List<ErkulSlot>, draft: JSONObject): ErkulMetrics {
+internal fun calculateErkulMetrics(
+    ship: JSONObject, slots: List<ErkulSlot>, draft: JSONObject,
+    allocation: PowerAllocation = allocateErkulPower(ship, slots, draft),
+): ErkulMetrics {
     val active = activeErkulSlots(slots, draft)
-    val allocation = allocateErkulPower(ship, slots, draft)
+    val capacitor = shipCapacitor(active)
     val weapons = active.filter { it.item!!.optString("type") == "WeaponGun" && draft.optString("flightMode") != "NAV" }
     // The rendered capacity follows Erkul's multi-generator distribution
     // model, rather than summing the raw output of every generator.
     val power = allocation.capacity.toDouble()
     val fixedPool = ship.obj("vehicle").obj("powerPools").objects("pools")
         .firstOrNull { it.optString("itemType") == "WeaponGun" }?.number("poolSize") ?: 0.0
-    val demand = ceil(weapons.sumOf { resourceUnits(it.item!!, false, "Power") })
+    // Only the interaction blocks are integer pips. Capacitor charging uses
+    // fractional power consumption before rounding the ammunition count.
+    val demand = weapons.sumOf { resourceUnits(it.item!!, false, "Power") }
     val pool = allocation.supplied("weapons").toDouble()
-    val ratio = if (demand <= 0) 1.0 else min(1.0, pool / demand)
+    val ratio = if (demand <= 0 || fixedPool <= 0) 1.0 else min(1.0, pool / demand)
     val cooling = active.sumOf { slot ->
         val item = slot.item!!
         val itemRatio = if (item.optString("type") == "WeaponGun") ratio
@@ -232,28 +300,16 @@ internal fun calculateErkulMetrics(ship: JSONObject, slots: List<ErkulSlot>, dra
     val burn = quantumItem?.let(::quantumFuelPerGm)
     val nav = draft.optString("flightMode") == "NAV"
     val factorySlots = if (draft.obj("overrides").length() > 0) resolveErkulSlots(ship, null, JSONObject()) else slots
-    val originalGuns = factorySlots.filter { it.original?.optString("type") == "WeaponGun" }
-    // Erkul accounts for bespoke firing modes in its vessel-level burst figures.
-    // Use those figures only while every original gun is active in its original slot.
-    val factoryDps = ship.obj("precomputed").obj("dps").takeIf {
-        !nav && draft.optString("gimbalMode") != "GIMBAL" &&
-            weapons.size == originalGuns.size && weapons.zip(originalGuns).all { (gun, original) ->
-                gun.path == original.path && gun.item?.optString("className") == original.original?.optString("className")
-            }
+    val guns = if (ratio <= 0) emptyMap() else weapons.associate { slot ->
+        slot.path to gunOutput(slot.item!!, draft.optString("gimbalMode") == "GIMBAL", ratio, capacitor)
     }
-    // Catalog DPS is rounded to a whole unit. Retain the exact gun total
-    // when it agrees at that precision so gimbal scaling stays continuous.
-    fun burstFor(key: String, guns: List<ErkulSlot>): Double {
-        val measured = guns.sumOf { weaponBurst(weaponForMode(it.item!!, draft)) }
-        val published = factoryDps?.number(key) ?: return measured
-        return if (kotlin.math.abs(published - measured) <= .500001) measured else published
-    }
-    val shieldSlots = active.filter { !nav && it.item?.optString("type") == "Shield" &&
-        (!draft.has("powerSegments") && draft.strings("disabled").isEmpty() || allocation.supplied(it.path) > 0) }
+    // Shield reserves still contribute HP when the vehicle only powers the
+    // first two emitters for regeneration. Explicit power-off removes the item.
+    val shieldSlots = active.filter { !nav && it.item?.optString("type") == "Shield" }
     return ErkulMetrics(
-        burst = burstFor("burst", weapons),
-        sustained = weapons.sumOf { weaponSustained(weaponForMode(it.item!!, draft), ratio) },
-        pilotBurst = burstFor("pilotBurst", weapons.filter { erkulWeaponLocation(it) == "pilot" }),
+        burst = guns.values.sumOf { it.burst },
+        sustained = guns.values.sumOf { it.sustained },
+        pilotBurst = weapons.filter { erkulWeaponLocation(it) == "pilot" }.sumOf { guns[it.path]?.burst ?: 0.0 },
         shield = shieldSlots.sumOf { it.item!!.obj("shield").number("maxShieldHealth") ?: 0.0 },
         shieldRegen = shieldSlots.sumOf { (it.item!!.obj("shield").number("maxShieldRegen") ?: 0.0) * powerOutputRatio(it.item, allocation.supplied(it.path)) },
         power = power,
@@ -266,6 +322,45 @@ internal fun calculateErkulMetrics(ship: JSONObject, slots: List<ErkulSlot>, dra
             factorySlots.sumOf { it.original?.number("mass") ?: 0.0 },
         quantumSpeed = quantum?.obj("params")?.number("driveSpeed"),
         quantumRange = if (fuel != null && burn != null && burn > 0) fuel / burn else null,
-        weaponPool = fixedPool, weaponDemand = demand,
+        weaponPool = fixedPool, weaponDemand = demand, guns = guns,
     )
+}
+
+/** Local comparison on the open version. Only the affected leaf guns change
+ * while browsing, so there is no need to copy the vehicle JSON or run a
+ * complete power and flight simulation for every line of the picker. */
+internal class GunComparison(
+    ship: JSONObject, slots: List<ErkulSlot>, private val draft: JSONObject,
+) {
+    private val supply = allocateErkulPower(ship, slots, draft)
+    private val active = activeErkulSlots(slots, draft)
+    private val capacitor = shipCapacitor(active)
+    private val guns = active.filter { it.item?.optString("type") == "WeaponGun" }
+    private val gimbal = draft.optString("gimbalMode") == "GIMBAL"
+    private val limited = ship.obj("vehicle").obj("powerPools").objects("pools").any {
+        it.optString("itemType") == "WeaponGun" && it.optString("kind") == "Fixed" && it.optInt("poolSize") > 0
+    }
+    private val pips = supply.supplied("weapons").takeIf { supply.consumers.any { c -> c.path == "weapons" } }
+        ?: min(1, supply.capacity - supply.used)
+    private val disabled = draft.strings("disabled")
+    private val demand = guns.associate { it.path to resourceUnits(it.item!!, false, "Power") }
+    private val byGun = guns.groupBy { it.item!!.optString("className") }
+    val current = calculateErkulMetrics(ship, slots, draft, supply).sustained
+
+    fun sustained(part: JSONObject, sockets: List<ErkulSlot>): Double {
+        val replaced = sockets.filter { socket ->
+            !socket.item?.optString("className").equals(part.optString("className"), true) &&
+                disabled.none { it == "weapons" || socket.path.startsWith("$it/") }
+        }
+        if (replaced.isEmpty()) return current
+        val paths = replaced.mapTo(hashSetOf()) { it.path }
+        val units = demand.entries.sumOf { if (it.key in paths) 0.0 else it.value } +
+            replaced.size * resourceUnits(part,false,"Power")
+        val ratio = if (limited && units > 0.0) min(1.0, pips / units) else 1.0
+        if (ratio == 0.0) return 0.0
+        return byGun.values.sumOf { existing ->
+            val n = existing.count { it.path !in paths }
+            if (n == 0) 0.0 else n * gunOutput(existing.first().item!!,gimbal,ratio,capacitor).sustained
+        } + replaced.size * gunOutput(part,gimbal,ratio,capacitor).sustained
+    }
 }

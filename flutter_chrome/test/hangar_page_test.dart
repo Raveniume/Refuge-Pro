@@ -15,6 +15,8 @@ import 'package:refuge_chrome/strings.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   final calls = <MethodCall>[];
+  late Completer<Map<String, dynamic>> exchange;
+  var savedPassword = true;
   var logCount = 1;
   var logFailure = false;
   final fixture = <String, dynamic>{
@@ -30,6 +32,7 @@ void main() {
     'reclaim': true,
     'upgrade': false,
     'insurance': 'LTI',
+    'insuranceGroup': '永久保险',
     'entries': [
       {'title': '测试涂装', 'kind': '涂装', 'image': 'local-fixture'},
     ],
@@ -60,12 +63,16 @@ void main() {
     },
   ];
   setUp(() {
+    savedPassword = true;
     calls.clear();
     logCount = 1;
     logFailure = false;
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(refugeApi, (call) async {
           calls.add(call);
+          if (call.method == 'hangar.reclaimAccess')
+            return {'generation': 6, 'saved': savedPassword};
+          if (call.method == 'hangar.submit') return exchange.future;
           if (call.method == 'hangar.logs' &&
               call.arguments['cacheOnly'] == false &&
               logFailure) {
@@ -459,6 +466,104 @@ void main() {
     expect(find.text('请重新登录 RSI'), findsNothing);
   });
 
+  for (final count in [1, 8, 47]) {
+    testWidgets(
+      'fleet shows right edge dots only during a swipe ($count ships)',
+      (t) async {
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(refugeApi, (call) async {
+              if (call.method != 'hangar.list') return <String, dynamic>{};
+              return {
+                'groups': [
+                  {
+                    'quantity': 1,
+                    'members': [
+                      {...fixture, 'id': 100},
+                    ],
+                  },
+                ],
+                'heroes': [
+                  for (var i = 0; i < count; i++)
+                    {
+                      'id': 100,
+                      'heroKey': 'ship-$i',
+                      'name': 'Vehicle $i',
+                      'package': '舰船 / 游戏包',
+                      'current': r'$240',
+                      'price': r'$195',
+                      'insurance': 'LTI',
+                    },
+                ],
+              };
+            });
+        await open(t);
+        final fleet = find.bySemanticsLabel('Vehicle 0');
+        final card = t.getRect(fleet);
+        final dots = find.byKey(const ValueKey('fleet-page-dots'));
+        expect(find.text('1/$count'), findsNothing);
+        expect(dots, findsNothing);
+        final surface = find.byKey(const ValueKey('fleet-shell-ship-0'));
+        final initialSurface = t.getRect(surface);
+        expect(initialSurface.height, closeTo(124, .1));
+        final drag = await t.startGesture(card.center);
+        await drag.moveBy(const Offset(0, -23));
+        await drag.moveBy(const Offset(0, -44));
+        await t.pump();
+        await t.pump(const Duration(milliseconds: 115));
+        if (count == 1) {
+          expect(dots, findsNothing);
+          await drag.cancel();
+          await t.pumpAndSettle();
+          return;
+        }
+        expect(dots, findsOneWidget);
+        final incoming = find.byKey(const ValueKey('fleet-shell-ship-1'));
+        expect(t.getRect(surface).top, lessThan(initialSurface.top - 35));
+        expect(t.getRect(incoming).top, greaterThan(t.getRect(surface).bottom));
+        expect(t.getRect(incoming).top, lessThan(initialSurface.bottom));
+        expect(
+          t.widget<DecoratedBox>(surface).decoration,
+          isA<ShapeDecoration>(),
+        );
+        expect(t.getCenter(dots).dx, closeTo(card.right - 12, 1));
+        expect(t.getCenter(dots).dy, closeTo(card.center.dy, 2));
+        expect(
+          dots,
+          paintsExactlyCountTimes(#drawCircle, count > 9 ? 9 : count),
+        );
+        await drag.up();
+        await t.pump();
+        await t.pump(const Duration(milliseconds: 235));
+        expect(dots, findsOneWidget);
+        await t.pumpAndSettle();
+        expect(dots, findsNothing);
+        expect(find.bySemanticsLabel('Vehicle 1'), findsOneWidget);
+        expect(
+          t.getSemantics(find.bySemanticsLabel('Vehicle 1')).value,
+          contains('2 / $count'),
+        );
+        await t.drag(find.bySemanticsLabel('Vehicle 1'), const Offset(0, 70));
+        await t.pumpAndSettle();
+        expect(fleet, findsOneWidget, reason: 'reverse swipe');
+        final cancel = await t.startGesture(card.center);
+        await cancel.moveBy(const Offset(0, 25));
+        await cancel.moveBy(const Offset(0, 32));
+        await t.pump();
+        await t.pump(const Duration(milliseconds: 110));
+        expect(dots, findsOneWidget);
+        await cancel.cancel();
+        await t.pumpAndSettle();
+        expect(fleet, findsOneWidget, reason: 'pointer cancellation');
+        expect(dots, findsNothing);
+        await t.drag(fleet, const Offset(0, 70));
+        await t.pumpAndSettle();
+        expect(find.bySemanticsLabel('Vehicle ${count - 1}'), findsOneWidget);
+        expect(dots, findsNothing);
+        expect(t.takeException(), isNull);
+      },
+    );
+  }
+
   testWidgets(
     'fleet swipes vertically and list actions review the exact pledge',
     (t) async {
@@ -520,6 +625,52 @@ void main() {
       expect(find.text('收件人邮箱'), findsOneWidget);
     },
   );
+  testWidgets('use the same insurance groups in the filter and the list', (
+    t,
+  ) async {
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(refugeApi, (call) async {
+          if (call.method != 'hangar.list') return <String, dynamic>{};
+          return {
+            'groups': [
+              {
+                'quantity': 1,
+                'members': [
+                  {...fixture, 'id': 201},
+                ],
+              },
+              {
+                'quantity': 1,
+                'members': [
+                  {
+                    ...fixture,
+                    'name': 'Galaxy 600i CCU',
+                    'original': 'Galaxy 600i CCU',
+                    'upgrade': true,
+                    'insurance': '10Y',
+                    'insuranceGroup': '10年及以上',
+                    'type': '升级',
+                    'id': 202,
+                  },
+                ],
+              },
+            ],
+            'heroes': [],
+          };
+        });
+    await open(t);
+    await t.tap(find.text('筛选').hitTestable());
+    await t.pumpAndSettle();
+    expect(find.text('永久保险'), findsOneWidget);
+    await t.tap(find.text('10年及以上'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('完成'));
+    await t.pumpAndSettle();
+    expect(find.text('RSI Aurora'), findsNothing);
+    expect(find.text('Galaxy 600i CCU'), findsOneWidget);
+    expect(t.takeException(), isNull);
+  });
+
   testWidgets(
     'CCU sheet aligns both ships and prices beside the module artwork',
     (t) async {
@@ -537,6 +688,9 @@ void main() {
           ...(fixture['entries'] as List),
         ],
         'contains': ['120月保险'],
+        'type': '升级',
+        'insurance': '10Y',
+        'insuranceGroup': '10年及以上',
         'upgrade': true,
         'from': '银河',
         'to': '600i 旅行版',
@@ -571,6 +725,9 @@ void main() {
       expect(find.text('升级 - 银河 To 600i Touring'), findsNothing);
       expect(find.text('测试涂装'), findsOneWidget);
       expect(find.text('120月保险'), findsOneWidget);
+      expect(find.text('10Y'), findsOneWidget);
+      expect(find.text('在库'), findsOneWidget);
+      expect(find.text('Attributed'), findsNothing);
       final image = t.getRect(photo.first);
       expect(t.getRect(find.text('升级包含')).bottom, lessThanOrEqualTo(image.top));
       expect(t.getRect(photo.last).top, greaterThan(image.bottom));
@@ -772,6 +929,112 @@ void main() {
       );
     },
   );
+  Future<void> reclaim(WidgetTester t) async {
+    exchange = Completer();
+    await open(t);
+    await t.tap(find.text('RSI Aurora'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('#105'));
+    await t.pumpAndSettle();
+    await t.tap(find.bySemanticsLabel('回收').last);
+    await t.pumpAndSettle();
+  }
+
+  testWidgets(
+    'saved exchange opens at review, binds exact IDs and ignores a second press',
+    (t) async {
+      await reclaim(t);
+      expect(find.byType(CupertinoTextField), findsNothing);
+      expect(find.text(r'$30.00'), findsOneWidget);
+      await t.tap(find.bySemanticsLabel('增加数量'));
+      await t.pump();
+      expect(find.text(r'$60.00'), findsOneWidget);
+      await t.tap(find.text('确认回收'));
+      await t.tap(find.text('确认回收'));
+      await t.pump();
+      expect(find.text('正在验证…'), findsOneWidget);
+      final submit =
+          calls.singleWhere((e) => e.method == 'hangar.submit').arguments
+              as Map;
+      expect(submit.containsKey('password'), isFalse);
+      expect(submit['ids'], [105, 101]);
+      expect(submit['useSaved'], true);
+      expect(submit['generation'], 6);
+      reclaimProgress.value = (id: 105, step: 0);
+      await t.pump();
+      expect(find.text('正在核对物品…'), findsOneWidget);
+      reclaimProgress.value = (id: 105, step: 1);
+      await t.pump();
+      expect(find.text('正在回收 1/2'), findsOneWidget);
+      exchange.complete({'status': 'PARTIAL', 'message': '已回收 1 件'});
+      await t.pumpAndSettle();
+      expect(find.text('已回收 1 件'), findsOneWidget);
+      expect(find.text('确认回收'), findsNothing);
+      await t.tap(find.text('返回机库'));
+      await t.pumpAndSettle();
+      expect(find.text('物品详情'), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'cancel unlock and a lost saved credential both leave a working form',
+    (t) async {
+      await reclaim(t);
+      exchange.complete({'status': 'CANCELLED'});
+      await t.tap(find.text('确认回收'));
+      await t.pumpAndSettle();
+      expect(find.text('确认回收'), findsOneWidget);
+      exchange = Completer()..complete({'status': 'PASSWORD_REQUIRED'});
+      await t.tap(find.text('确认回收'));
+      await t.pumpAndSettle();
+      expect(find.byType(CupertinoTextField), findsOneWidget);
+      expect(find.text('请输入当前 RSI 密码'), findsOneWidget);
+      expect(calls.where((e) => e.method == 'hangar.submit'), hasLength(2));
+      await t.binding.handlePopRoute();
+      await t.pumpAndSettle();
+      expect(find.text('物品详情'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'manual exchange clears the field and cannot repeat a timed out submission',
+    (t) async {
+      savedPassword = false;
+      await reclaim(t);
+      await t.tap(find.text('确认回收'));
+      await t.pumpAndSettle();
+      expect(calls.where((e) => e.method == 'hangar.submit'), isEmpty);
+      await t.enterText(
+        find.byType(CupertinoTextField),
+        'Mixed local fixture 67',
+      );
+      await t.tap(find.text('确认回收'));
+      await t.pump();
+      final submit =
+          calls.singleWhere((e) => e.method == 'hangar.submit').arguments
+              as Map;
+      expect(submit['password'], 'Mixed local fixture 67');
+      expect(submit['ids'], [105]);
+      expect(
+        t
+            .widget<CupertinoTextField>(find.byType(CupertinoTextField))
+            .controller!
+            .text,
+        isEmpty,
+      );
+      await t.pump(const Duration(seconds: 131));
+      await t.pumpAndSettle();
+      expect(find.textContaining('连接超时'), findsOneWidget);
+      expect(find.text('确认回收'), findsNothing);
+      exchange.complete({'status': 'CONFIRMED'});
+      await t.pumpAndSettle();
+      await t.binding.handlePopRoute();
+      await t.pumpAndSettle();
+      expect(find.text('返回机库'), findsNothing);
+      expect(calls.where((e) => e.method == 'hangar.submit'), hasLength(1));
+    },
+  );
+
   testWidgets(
     'a stacked pledge opens the selected copy with five non-overlapping actions',
     (t) async {

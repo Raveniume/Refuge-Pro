@@ -10,18 +10,27 @@ internal class ErkulUiBridge(private val data: RefugeData) {
     private val repo = ErkulLoadoutRepository.shared(data.context)
     private val references = ShipReferenceCatalog.shared(data.context)
     private val draftLock = Mutex()
+    private val history = LoadoutHistory()
+    private val lastPicked = java.util.concurrent.ConcurrentHashMap<Pair<String?,String>,String>()
+
 
     suspend fun call(method: String, a: Args): Any {
         val branch = a.string("branch").ifEmpty { "LIVE" }
         require(branch in listOf("LIVE","PTU"))
+        val owner = data.auth.currentAccountSnapshotKey()
+        val key = owner to branch
+        val requested = a.string("ship")
+        val shipId = requested.ifEmpty { lastPicked[key].orEmpty() }
         val cat = if (method == "erkul.component") repo.equipmentCatalog(branch, a["refresh"] == true)
             ?: error("无法读取 Erkul 组件目录")
-            else if (a["refresh"] == true) repo.catalog(branch, refresh = true).also { check(!it.offline) { "无法连接 Erkul" } }
+            else if (a["refresh"] == true) repo.catalog(branch, refresh = true, currentShip = shipId).also { check(!it.offline) { "无法连接 Erkul" } }
             else repo.cachedCatalog(branch) ?: repo.restoreCatalog(branch) ?: run {
                 check(a["cacheOnly"] != true) { "Erkul 本地目录为空" }
                 repo.catalog(branch)
             }
-        val shipId = a.string("ship")
+        if (method in setOf("erkul.options", "erkul.change", "erkul.shopping")) {
+            check(a.string("knownRevision").let { it.isBlank() || it == cat.revision }) { "配装数据已更新，请刷新" }
+        }
         val selectable = cat.ships.filterNot { isWikeloVehicle(it.itemName(), it.optString("className")) }
         val summary = (if (shipId.isEmpty()) selectable.firstOrNull() else cat.ships.firstOrNull {
             it.optString("ref").equals(shipId,true) || it.optString("className").equals(shipId,true) || it.itemName().equals(shipId,true)
@@ -34,19 +43,48 @@ internal class ErkulUiBridge(private val data: RefugeData) {
         val wikiShip = data.terminal.cachedItems().firstOrNull {
             it.category == TerminalCategory.VEHICLES && it.id.equals(summary.optString("ref"), true)
         }
-        fun name(item: JSONObject) = displayName(item.itemName(), chinese, data.translation, gameItem = true, className = item.optString("className"))
+        fun name(item: JSONObject): String {
+            val cls = item.optString("className")
+            if (item.itemName() == cls && item.optString("type") == "MissileLauncher") {
+                val torpedo = cls.contains("torpedo",true)
+                return if (chinese) (if (torpedo) "鱼雷架" else "导弹架") else (if (torpedo) "Torpedo rack" else "Missile rack")
+            }
+            return displayName(item.itemName(), chinese, data.translation, gameItem = true, className = cls)
+        }
         fun selection(i: JSONObject) = option(i.getString("className"),name(i)) + mapOf("originalName" to i.itemName(),
             "alias" to displayName(i.itemName(), true,data.translation,true,i.optString("className")),
             "subtitle" to i.optString("manufacturerName").takeIf(String::isNotBlank)
                 ?.let { if (chinese) data.translation.translate(it) else it })
         val finderPrices = if (method == "erkul.component") repo.prices(refresh = a["cacheOnly"] != true) else null
         // Read the remote manifest and ship before locking the editable draft.
+        val includeShips = method == "erkul.get" ||
+            (method=="erkul.change" && (a.string("knownVersion")!=cat.version || a["keepShips"]!=true))
+        val owned = if(!includeShips || owner == null) emptySet() else {
+            val ships = data.hangar.awaitCachedInventory().flatMap { it.ownedShips() }
+            if (owner != data.auth.currentAccountSnapshotKey()) emptySet() else
+                ships.mapTo(hashSetOf()) { it.name.storeVehicleKey() }
+        }
         val result = draftLock.withLock {
+            check(owner==data.auth.currentAccountSnapshotKey()) { "账户已切换" }
             val build = a.int("slot").coerceIn(0,3)
             var draft = repo.loadDraft(branch,cat.version,id,build)
+            val before = draft.toString()
+            val scope = LoadoutHistory.Key(owner,branch,cat.revision,id,build)
             var slots = resolveErkulSlots(ship,cat,draft.obj("overrides"))
+            if (method == "erkul.shopping") {
+                check(branch == "LIVE" && sameEquipmentBuild(cat.version,a.string("knownVersion")) &&
+                    sameEquipmentBuild(cat.version,data.market.minerals.getString("version"))) {
+                    "配装与商店版本不同"
+                }
+                val original = resolveErkulSlots(ship,cat,JSONObject())
+                return@withLock fittingNeeds(original,slots).associate { part ->
+                    part.id to mapOf("name" to name(part.item), "quantity" to part.quantity)
+                }
+            }
             val path = a.string("path")
             val target = slots.find { it.path == path }
+            val expansion = a["expansion"] as? Map<*, *> ?: emptyMap<String, Boolean>()
+            fun localTargets(slot: ErkulSlot) = selectedSockets(slots, slot, draft, a["members"] as? List<*>, expansion)
             if (method == "erkul.component") {
                 val part = checkNotNull(target?.item) { "该挂点没有安装组件" }
                 return@withLock mapOf(
@@ -55,7 +93,7 @@ internal class ErkulUiBridge(private val data: RefugeData) {
                     "description" to part.obj("i18n").optString("description"),
                     "blueprint" to (part.has("craftingBlueprint") && !part.isNull("craftingBlueprint")),
                     "finderUrl" to erkulFinderUrl(part.optString("className")),
-                    "canReplace" to erkulSlotCanEdit(target),
+                    "canReplace" to erkulSlotHasChoice(target, cat),
                     "size" to part.number("size")?.toInt(), "grade" to part.optString("grade"), "rating" to EquipmentRating.read(part)?.label(settings.english),
                     "shopSections" to erkulPurchaseSections(finderPrices, part.optString("ref"), branch, cat.version),
                     "sections" to listOf(section("Erkul", erkulComponentRows(part))),
@@ -63,36 +101,60 @@ internal class ErkulUiBridge(private val data: RefugeData) {
             }
             if (method == "erkul.options") {
                 requireNotNull(target) { "挂点已变更" }
-                val targets = loadoutTargets(slots,target)
+                val targets = localTargets(target)
+                val simulation = if (draft.optString("flightMode") != "NAV" &&
+                    (target.item ?: target.original)?.optString("type") == "WeaponGun")
+                    GunComparison(ship,slots,draft) else null
                 return@withLock mapOf("localCount" to targets.size, "rows" to cat.components.values.filter { part ->
                     targets.all { erkulSlotAccepts(it,part) }
                 }.sortedBy { it.itemName() }.map {
                     val rating = EquipmentRating.read(it)
+                    val compatible = matchingSockets(slots, target, it)
+                    val metrics = moduleMetrics(it, settings.english)
+                    val compared = if (simulation != null && it.optString("type") == "WeaponGun") {
+                        val local = simulation.sustained(it, targets)
+                        val all = if (compatible.size == targets.size) local else simulation.sustained(it, compatible)
+                        listOf(mapOf("key" to "全舰持续 DPS", "name" to if (settings.english) "Ship" else "全舰持续",
+                            "unit" to "DPS", "value" to local.display(), "bulk" to all.display(),
+                            "baseline" to simulation.current.display())) + metrics.filter { m -> m["key"] == "射程" }
+                    } else metrics
                     (selection(it) - "subtitle") + mapOf(
-                        "compatible" to matchingSockets(slots,target,it).size,
+                        "compatible" to compatible.size,
                         "component" to true, "type" to it.optString("type"), "size" to it.number("size")?.toInt(),
                         "rating" to (rating?.label(settings.english) ?: armamentMark(it, settings.english)), "ratingTerms" to rating?.terms,
-                        "metrics" to moduleMetrics(it, settings.english))
+                        "metrics" to compared)
                 })
             }
             if (method == "erkul.change") {
+                check(a.string("knownVersion").let { it.isEmpty() || it==cat.version }) { "配装数据已更新，请刷新" }
                 when (a.string("op")) {
+                    "fold" -> Unit // Presentation only. No draft or history write.
+                    "undo","redo" -> {
+                        val next=history.target(scope,before,a.string("op")=="redo") ?: error("配装已变更，请刷新")
+                        draft=JSONObject(next)
+                    }
                     "equip","remove","stock","restoreSlot" -> {
                         requireNotNull(target) { "挂点已变更" }
                         val part = if (a.string("op") == "equip") {
                             cat.components[a.string("item").lowercase()] ?: error("未找到部件")
                         } else null
+                        val local = localTargets(target)
                         val targets = if (part != null && a["all"] == true) {
                             val peers = matchingSockets(slots,target,part)
-                            check(peers.size == a.int("count")) { "挂点已变更，请重新选择" }
+                            check(peers.size == a.int("count") && peers.containsAll(local)) { "挂点已变更，请重新选择" }
                             peers.filterNot { it.item?.optString("className").equals(part.optString("className"), true) }
-                        } else loadoutTargets(slots,target)
-                        if (targets.isNotEmpty()) draft = changeLoadoutAssembly(draft,targets,a.string("op"),part)
+                        } else local
+                        if (targets.isNotEmpty()) draft = changeFitting(ship,slots,draft,targets,a.string("op"),part)
                     }
                     "reset" -> draft = JSONObject()
                     "save" -> { val name = a.string("name").trim(); require(name.isNotEmpty()); repo.savePlan(branch,cat.version,id,name,draft) }
                     "restore" -> draft = repo.savedPlans(branch,cat.version,id).firstOrNull { it.first == a.string("plan") }?.second ?: error("未找到方案")
-                    "toggle" -> { requireNotNull(target); draft = togglePowerSlot(draft,path,path !in draft.strings("disabled")) }
+                    "toggle" -> {
+                        requireNotNull(target)
+                        val disable = path !in draft.strings("disabled")
+                        val affected = if (a["members"] == null) listOf(target) else localTargets(target)
+                        for (socket in affected) draft = togglePowerSlot(draft, socket.path, disable)
+                    }
                     "flightMode" -> {
                         val mode = a.string("value")
                         require(mode in setOf("SCM", "NAV"))
@@ -120,18 +182,17 @@ internal class ErkulUiBridge(private val data: RefugeData) {
                     }
                     else -> error("未知的配装操作")
                 }
-                repo.saveDraft(branch,cat.version,id,build,draft)
                 slots = resolveErkulSlots(ship,cat,draft.obj("overrides"))
             }
-            val m = calculateErkulMetrics(ship,slots,draft)
             val power = allocateErkulPower(ship,slots,draft)
+            val m = calculateErkulMetrics(ship,slots,draft,power)
             fun metric(n: Double?) = n?.let { String.format(Locale.US,"%,.1f",it) }
             val active = activeErkulSlots(slots, draft)
+            val capacitor = shipCapacitor(active)
             val disabled = draft.strings("disabled")
             val signatures = erkulSignatures(ship,active,power,m.cooling,m.coolingUsed)
             val modes = draft.optString("flightMode","SCM") to draft.optString("gimbalMode","LOCK")
-            val weapons = active.filter { it.item?.optString("type") == "WeaponGun" && modes.first != "NAV" }
-            val ratio = if (m.weaponDemand > 0.0) (power.supplied("weapons") / m.weaponDemand).coerceIn(0.0,1.0) else 1.0
+            val weapons = active.filter { it.path in m.guns }
             val locations = mapOf("pilot" to "驾驶员", "mannedTurret" to "有人炮塔", "remoteOperator" to "遥控炮塔", "pdc" to "点防御")
             val hp = ship.obj("precomputed").obj("hp")
             val hullCounts = erkulHullPartCounts(ship)
@@ -142,7 +203,7 @@ internal class ErkulUiBridge(private val data: RefugeData) {
                 it.optString("type") == "FlightController" && erkulSlotAccepts(slot,it)
             }.sortedBy { it.itemName() }.map { selection(it) } }.orEmpty()
             val overrides = draft.obj("overrides")
-            mapOf("version" to cat.version,"branch" to branch, "offline" to cat.offline, "ship" to id, "name" to name(summary), "originalName" to summary.itemName(), "slot" to build,
+            val computed = mapOf("version" to cat.version, "revision" to cat.revision, "branch" to branch, "offline" to cat.offline, "ship" to id, "name" to name(summary), "originalName" to summary.itemName(), "slot" to build,
                 "photo" to (wikiShip?.imageUrl ?: shipReference?.images?.firstOrNull()),
                 "manufacturer" to (wikiShip?.manufacturer ?: shipReference?.manufacturer ?: summary.optString("manufacturerName"))
                     .let { if (chinese) data.translation.translate(it) else it },
@@ -171,16 +232,24 @@ internal class ErkulUiBridge(private val data: RefugeData) {
                         "max" to member.maximum, "threshold" to member.minimum,
                         "value" to power.supplied(member.path))
                 },
-                "ships" to selectable.map { selection(it) },
-                "slots" to slots.filter { it.item != null || erkulSlotCanEdit(it) && it.port.objects("accepts").isNotEmpty() }
-                    .groupBy { missileRackKey(it) ?: it.path }.values.map { assembly ->
+                "slots" to fittingRows(slots, draft, expansion).map { row ->
+                    val assembly = row.members
                     val s = assembly.firstOrNull { it.item != null } ?: assembly.first()
-                    val mixed = assembly.any { it.item?.optString("className") != s.item?.optString("className") }
+                    val mixed = missileRackKey(s) != null &&
+                        assembly.any { it.item?.optString("className") != s.item?.optString("className") }
+                    val isGun = s.item?.optString("type") == "WeaponGun"
                     mapOf("id" to s.path, "label" to erkulPortLabel(s, !settings.english),
-                        "control" to erkulWeaponLocation(s), "editable" to erkulSlotCanEdit(s), "removable" to assembly.all(::erkulSlotCanRemove),
+                        "control" to erkulWeaponLocation(s), "editable" to assembly.all { erkulSlotHasChoice(it, cat) }, "removable" to assembly.all(::erkulSlotCanRemove),
                         "quantity" to assembly.size, "mixed" to mixed,
-                        "changed" to assembly.any { overrides.has(it.path) }, "depth" to s.depth,
-                        "metrics" to s.item?.let { moduleMetrics(it, settings.english) },
+                        "foldKey" to row.foldKey, "expanded" to row.expanded,
+                        "members" to if (assembly.size > 1) assembly.map { it.path } else null,
+                        "positions" to if (row.foldKey != null) assembly.map { erkulPortLabel(it,!settings.english) } else null,
+                        "changed" to assembly.any { overrides.has(it.path) && it.item !== it.original }, "depth" to s.depth,
+                        "metrics" to s.item?.let { part ->
+                            if (!isGun) moduleMetrics(part, settings.english)
+                            else moduleMetrics(part, settings.english,
+                                assembly.sumOf { m.guns[it.path]?.sustained ?: 0.0 })
+                        },
                         "grade" to s.item?.optString("grade"),
                         "rating" to (EquipmentRating.read(s.item)?.label(settings.english) ?: armamentMark(s.item, settings.english)),
                         "ratingTerms" to EquipmentRating.read(s.item)?.terms,
@@ -196,16 +265,16 @@ internal class ErkulUiBridge(private val data: RefugeData) {
                 "signatures" to listOf(
                     mapOf("name" to "红外", "icon" to "infra_red", "value" to metric(signatures.infrared)),
                     mapOf("name" to "电磁", "icon" to "electromagnetic", "value" to metric(signatures.electromagnetic)),
-                    mapOf("name" to "截面 Z", "icon" to "cross_section", "value" to metric(signatures.crossSectionZ))),
+                    mapOf("name" to "截面 ${signatures.largestAxis}", "icon" to "cross_section", "value" to metric(signatures.largestSection))),
                 "flightController" to controller?.path, "flightOptions" to availableFlight,
                 "flightItem" to controller?.item?.optString("className"),
                 "weapons" to weapons.groupBy(::erkulWeaponLocation).map { (location, group) ->
-                    val parts = group.map { weaponForMode(it.item!!,draft) }
-                    val alphas = parts.mapNotNull(::weaponAlphaMax)
+                    val parts = group.map { m.guns.getValue(it.path) }
+                    val alphas = parts.mapNotNull { it.alpha }
                     mapOf("name" to (locations[location] ?: location), "count" to parts.size,
                         "alpha" to metric(alphas.takeIf { it.size == parts.size }?.sum()),
-                        "sustained" to metric(parts.sumOf { weaponSustained(it,ratio) }),
-                        "burst" to metric(parts.sumOf(::weaponBurst)))
+                        "sustained" to metric(parts.sumOf { it.sustained }),
+                        "burst" to metric(parts.sumOf { it.burst }))
                 },
                 "plans" to repo.savedPlans(branch,cat.version,id).map { option(it.first) },
                 "controls" to groupedPowerColumns(power),
@@ -213,7 +282,13 @@ internal class ErkulUiBridge(private val data: RefugeData) {
                     "驾驶员 DPS" to metric(m.pilotBurst), "护盾" to metric(m.shield), "护盾恢复" to metric(m.shieldRegen))),
                     section("能源与航行",listOf("供电" to metric(m.power),"用电" to metric(m.powerUsed),"散热" to metric(m.cooling),
                         "热负荷" to metric(m.coolingUsed),"质量 (kg)" to metric(m.mass),"量子速度 (km/s)" to metric(m.quantumSpeed?.div(1000)),"量子航程 (Gm)" to metric(m.quantumRange))),
-                    section("武器电容",listOf("电容池 (格)" to metric(m.weaponPool),"需电 (格)" to metric(m.weaponDemand),"供电 (格)" to power.supplied("weapons"))),
+                    section("武器电容",buildList {
+                        add("电容池 (格)" to metric(m.weaponPool))
+                        add("需电 (格)" to metric(m.weaponDemand))
+                        add("供电 (格)" to power.supplied("weapons"))
+                        if (capacitor.capacity != 1.0) add("能量弹容" to "×${capacitor.capacity.display()}")
+                        if (capacitor.recharge != 1.0) add("弹容恢复" to "×${capacitor.recharge.display()}")
+                    }),
                     section("船体",buildList {
                         add("总耐久 (HP)" to metric(hp.number("total")))
                         for ((key,name) in listOf("vital" to "关键部件","secondary" to "次要部件","breakable" to "可破坏部件","subpart" to "子部件")) {
@@ -227,20 +302,44 @@ internal class ErkulUiBridge(private val data: RefugeData) {
                         "偏航 (°/s)" to metric(flightParams.obj("maxAngularVelocity").number("z") ?: flight.number("yaw")),
                         "滚转 (°/s)" to metric(flightParams.obj("maxAngularVelocity").number("y") ?: flight.number("roll"))))
                 ) + defensiveSections(ship, active, power))
+            check(owner==data.auth.currentAccountSnapshotKey()) { "账户已切换" }
+            val after=draft.toString()
+            if (method == "erkul.change" && before!=after) {
+                repo.saveDraft(branch,cat.version,id,build,draft)
+                history.record(scope,before,after,a.string("op"))
+            }
+            if(method=="erkul.get" && a["remember"]==true && requested.isNotEmpty())lastPicked[key]=id
+            val stack=history.view(scope,after)
+            val options = if (!includeShips) emptyMap() else {
+                val labels = selectable.groupingBy { it.itemName().storeVehicleKey() }.eachCount()
+                fun inHangar(v:JSONObject):Boolean {
+                    val model=v.itemName().storeVehicleKey()
+                    return model in owned && labels[model]==1
+                }
+                val ships=selectable.map { v ->
+                    val option=selection(v)
+                    if(inHangar(v))option + mapOf("owned" to true, "subtitle" to
+                        listOf(if(chinese) "机库中" else "In hangar",option["subtitle"]).filterNotNull().joinToString("  "))
+                    else option
+                }.sortedBy { it["owned"]!=true }
+                mapOf("ships" to ships)
+            }
+            computed + options + mapOf("canUndo" to stack.undo, "canRedo" to stack.redo)
         }
         return result
     }
 }
 
-private fun equipmentGroup(slot: ErkulSlot): String = when (
+private fun equipmentGroup(slot: ErkulSlot): String = if (erkulWeaponLocation(slot) == "pdc") "pdc" else when (
     slot.rootItem?.optString("type") ?: slot.item?.optString("type") ?: slot.port.objects("accepts").firstOrNull()?.optString("type")
 ) {
     "WeaponGun", "Turret", "TurretBase", "WeaponMount" -> "armament"
     "Missile", "MissileLauncher", "GroundVehicleMissileLauncher", "Bomb", "BombLauncher" -> "ordnance"
+    "MiningLaser", "WeaponMining", "TractorBeam", "MiningArm", "SalvageHead", "EMP", "QuantumInterdictionGenerator" -> "utility"
     "Shield" -> "shields"
     "PowerPlant" -> "power"
     "Cooler" -> "coolers"
-    "QuantumDrive", "JumpDrive", "FlightController", "Engine" -> "flight"
+    "QuantumDrive", "JumpDrive", "FlightController", "WheeledController", "Engine" -> "flight"
     "Radar" -> "radar"
     "LifeSupport", "LifeSupportGenerator" -> "life"
     else -> "other"
@@ -355,11 +454,11 @@ internal fun erkulComponentRows(item: JSONObject): List<Pair<String, String>> = 
             value(label, ammo.obj("damage"), key)
         fire?.obj("spread")?.number("max")?.let { add("散布" to it.display("°")) }
         val pool = weapon.obj("regen").number("maxAmmoLoad")
-        val rate = fire?.let(::fireRateHz)
+        val rate = fire?.let { weaponRateHz(weapon) }
         if (pool != null && rate != null && rate > 0) add("持续射击" to (pool / rate).display(" s"))
         add("爆发 DPS" to weaponBurst(item).display())
         add("持续 DPS（额定）" to weaponSustained(item, 1.0).display())
-        value("射速", weapon.objects("fireActions").firstOrNull() ?: JSONObject(), "fireRate", " RPM")
+        if (rate != null && rate > 0) add("射速" to (rate * 60).display(" RPM"))
         value("弹速", ammo, "speed", " m/s")
         val speed = ammo.number("speed"); val life = ammo.number("lifetime")
         if (speed != null && life != null) add("射程" to (speed * life).display(" m"))
@@ -409,7 +508,7 @@ internal fun armamentMark(item: JSONObject?, english: Boolean): String? {
     }
 }
 
-internal fun moduleMetrics(item: JSONObject, english: Boolean): List<Map<String,String>> {
+internal fun moduleMetrics(item: JSONObject, english: Boolean, sustained: Double? = null): List<Map<String,String>> {
     val fields = when (item.optString("type")) {
         "WeaponGun" -> listOf("爆发 DPS","射程")
         "Shield" -> listOf("护盾容量","护盾回复")
@@ -424,9 +523,10 @@ internal fun moduleMetrics(item: JSONObject, english: Boolean): List<Map<String,
     val stats = if (fields.first() == "SCM") mapOf("SCM" to item.obj("params").number("scmSpeed")?.display(" m/s"))
         else erkulComponentRows(item).toMap()
     return fields.mapNotNull { key ->
-        val value = stats[key]?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
+        val value = if (key == "爆发 DPS" && sustained != null) sustained.display()
+            else stats[key]?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
         val name = when(key) {
-            "爆发 DPS" -> "DPS"
+            "爆发 DPS" -> if (sustained != null) (if (english) "Sust." else "持续") else "DPS"
             "发电量" -> if (english) "Power" else "发电"
             "冷却能力" -> if (english) "Cooling" else "冷却"
             "单枚伤害" -> if (english) "DMG" else "伤害"
@@ -450,6 +550,8 @@ internal fun moduleMetrics(item: JSONObject, english: Boolean): List<Map<String,
             return@mapNotNull mapOf("key" to key, "name" to name, "value" to short, "unit" to "")
         }
         val unit = value.substringAfter(" ", "").let { if (it == "格" && english) "pips" else it }
-        mapOf("key" to key,"name" to name,"value" to value.substringBefore(" "),"unit" to unit)
+        val dps = key == "爆发 DPS" && sustained != null
+        mapOf("key" to if (dps) "持续 DPS" else key, "name" to name,
+            "value" to value.substringBefore(" "), "unit" to if (dps) "DPS" else unit)
     }
 }

@@ -70,6 +70,15 @@ class RsiAuthDataSource(context: Context) : RsiAuthRepository, CatalogCartGatewa
         private set
 
     fun remembersPassword() = prefs.contains(KEY_SECRET) && session() != null
+    internal fun rememberedReclaimPassword(account: String, generation: Long): String? {
+        val active = session()?.takeIf { it.isAuthenticated && it.generation == generation &&
+            accountSnapshotKey(it.email) == account } ?: return null
+        val envelope = prefs.getString(KEY_SECRET, null) ?: return null
+        val value = try { vault.open(active.email, envelope) } catch (_: Exception) { return null }
+        return value.takeIf { it.isNotBlank() && session()?.generation == generation &&
+            currentAccountSnapshotKey() == account && prefs.getString(KEY_SECRET, null) == envelope }
+    }
+
     fun rememberForDraft(): Boolean = remembersPassword() &&
         session()?.email?.equals(loginEmailDraft(), ignoreCase = true) == true
 
@@ -796,7 +805,8 @@ class RsiAuthDataSource(context: Context) : RsiAuthRepository, CatalogCartGatewa
             .header("Cookie", cookies).header("User-Agent", USER_AGENT).header("Referer", BASE_URL + "account/pledges")
             .header("x-rsi-token", active.token).header("x-rsi-device", active.device).header("x-csrf-token", active.csrf)
             .build()
-        return client.newBuilder().cookieJar(CookieJar.NO_COOKIES).retryOnConnectionFailure(false)
+        return client.newBuilder().callTimeout(20, java.util.concurrent.TimeUnit.SECONDS)
+            .cookieJar(CookieJar.NO_COOKIES).retryOnConnectionFailure(false)
             .followRedirects(false).followSslRedirects(false).build().newCall(call).execute().use { response ->
                 check(response.isSuccessful) { "RSI 请求出错（HTTP ${response.code}）" }
                 JSONObject(response.body?.string().orEmpty()).also {
@@ -1210,8 +1220,6 @@ class RsiAuthDataSource(context: Context) : RsiAuthRepository, CatalogCartGatewa
         }
     }
 
-    private val publicGraphqlRetryAt = java.util.concurrent.atomic.AtomicLong()
-
     private fun publicGraphql(query: String, variables: JSONObject): JSONObject {
         if (System.currentTimeMillis() < publicGraphqlRetryAt.get()) throw RsiStoreThrottled()
         return executeGraphql(query, variables, null)
@@ -1410,6 +1418,9 @@ class RsiAuthDataSource(context: Context) : RsiAuthRepository, CatalogCartGatewa
         .apply()
 
     companion object {
+        // Reopening an Activity must not reset RSI's Retry-After for catalog reads.
+        private val publicGraphqlRetryAt = java.util.concurrent.atomic.AtomicLong()
+
         // Old screen jobs can finish after Activity recreation. All hosts in this
         // process must serialize challenges, account removal and credential recovery.
         private val signInLock = Mutex()

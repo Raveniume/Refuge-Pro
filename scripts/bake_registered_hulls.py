@@ -15,7 +15,7 @@ root = Path(__file__).resolve().parents[1]
 assets = root / "app/src/main/assets"
 gallery = json.loads((assets / "data/ship_models.json").read_bytes())
 ships = assets / "ships"
-ids = (35, 174, 222, 265, 301, 244)
+ids = (35, 174, 222, 265)
 ctx = gl.create_standalone_context()
 ctx.enable(gl.DEPTH_TEST)
 prg = ctx.program(
@@ -188,15 +188,10 @@ def bake(i, folder, output):
     n = arr["n"].astype("f4") / 127.0
     previews = output / "flight_views"
     previews.mkdir(exist_ok=True, parents=True)
-    # Preserve the fleet's approved paint for the two RSI ships. The online
-    # plates currently show a different edition under the very same URL.
     plates = {}
     matched = i in (174, 222, 265)
     for view in ("oblique", "top", "side", "front", "back"):
-        if i in (301, 244) and view in ("top", "side"):
-            path = ships / "paint" / f"{i}-{view}.webp"
-        else:
-            path = folder / f"{i}-{view}.image"
+        path = folder / f"{i}-{view}.image"
         im = Image.open(path).convert("RGBA")
         if matched and view in ("top", "side"):
             im = flight_plate(
@@ -208,12 +203,7 @@ def bake(i, folder, output):
             if view == "front":
                 lut = material_lut(folder, i, plates)
             im = registered_end(im, lut)
-        if view in ("top", "side") and i not in (301, 244):
-            im.save(output / "paint" / f"{i}-{view}.webp", quality=88, method=5)
-        if i in (301, 244) and view in ("top", "side"):
-            (previews / f"{i}-{view}.webp").write_bytes(path.read_bytes())
-        else:
-            im.save(previews / f"{i}-{view}.webp", quality=88, method=5)
+        im.save(previews / f"{i}-{view}.webp", quality=88, method=5)
         plates[view] = im
     # Compare camera-depth at the actual vertex. Do not sample through an
     # upper wing, cockpit, or engine on the far side of the ship.
@@ -268,8 +258,7 @@ def bake(i, folder, output):
 
 if __name__ == "__main__":
     folder, output = map(Path, sys.argv[1:3])
-    for name in ("paint", "flight"):
-        (output / name).mkdir(exist_ok=True, parents=True)
+    (output / "flight").mkdir(exist_ok=True, parents=True)
     for code in tuple(map(int, sys.argv[3:])) or ids:
         if code not in ids:
             raise ValueError(code)

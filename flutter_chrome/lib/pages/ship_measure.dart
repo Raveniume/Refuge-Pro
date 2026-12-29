@@ -5,19 +5,32 @@ String _metres(double v) =>
 
 /// The diagram, the render and the rulers share a projection. Never skew the
 /// artwork to force a ship silhouette to fill its bounding volume.
-class _MeasuredShip extends StatelessWidget {
+class _MeasuredShip extends StatefulWidget {
   const _MeasuredShip({
     required this.dims,
     required this.render,
     required this.alternate,
     required this.expanded,
+    this.gridOnly = false,
+    this.hull,
   });
   final List<double> dims;
   final RecordMap? render, alternate;
-  final bool expanded;
+  final bool expanded, gridOnly;
+  final List<double>? hull;
 
   @override
+  State<_MeasuredShip> createState() => _MeasuredShipState();
+}
+
+class _MeasuredShipState extends State<_MeasuredShip> {
+  int attempt = 0;
+  @override
   Widget build(BuildContext context) {
+    final dims = widget.dims,
+        render = widget.render,
+        alternate = widget.alternate,
+        expanded = widget.expanded;
     final theme = prism.Theme.of(context);
     final dark = expanded || theme.brightness == Brightness.dark;
     final tint = Color.lerp(
@@ -37,9 +50,10 @@ class _MeasuredShip extends StatelessWidget {
             dims,
             scale,
             (render?['isoToTop'] as num?)?.toDouble(),
+            hull: widget.hull,
           );
           Widget scene(Widget? image) {
-            final empty = image == null;
+            final empty = image == null && !widget.gridOnly;
             return Stack(
               fit: StackFit.expand,
               children: [
@@ -80,6 +94,28 @@ class _MeasuredShip extends StatelessWidget {
             );
           }
 
+          Widget placeholder({bool retry = false}) => Stack(
+            fit: StackFit.expand,
+            children: [
+              scene(null),
+              Center(
+                child: retry
+                    ? CupertinoButton(
+                        onPressed: () async {
+                          for (final row in [render, alternate]) {
+                            if (row == null) continue;
+                            final url = field(row, 'preview');
+                            if (url.startsWith('https://'))
+                              await photoProvider(url, 1000).evict();
+                          }
+                          if (mounted) setState(() => attempt++);
+                        },
+                        child: const RefugeText('重新加载'),
+                      )
+                    : const PhotoLoading(),
+              ),
+            ],
+          );
           Widget load(RecordMap? record, {RecordMap? fallback}) {
             final url = record == null ? '' : field(record, 'preview');
             if (url.isEmpty)
@@ -89,13 +125,17 @@ class _MeasuredShip extends StatelessWidget {
               cacheWidth: 1000,
               fit: BoxFit.contain,
               frameBuilder: (_, child, frame, sync) =>
-                  scene(frame == null && !sync ? null : child),
+                  frame == null && !sync ? placeholder() : scene(child),
               errorBuilder: (_, _, _) =>
-                  fallback == null ? scene(null) : load(fallback),
+                  fallback == null ? placeholder(retry: true) : load(fallback),
             );
           }
 
-          return load(render, fallback: alternate);
+          if (widget.gridOnly) return scene(null);
+          return KeyedSubtree(
+            key: ValueKey(attempt),
+            child: load(render, fallback: alternate),
+          );
         },
       ),
     );
@@ -133,9 +173,9 @@ class _MeasuredShip extends StatelessWidget {
             ),
             const SizedBox(height: 2),
             RefugeText(
-              _metres(dims[i]),
+              _metres(widget.dims[i]),
               style: TextStyle(
-                fontSize: expanded ? 16 : 14,
+                fontSize: widget.expanded ? 16 : 14,
                 height: 1.16,
                 color: ink,
                 fontWeight: FontWeight.w700,
@@ -154,14 +194,19 @@ class _ShipProjection {
     this.size,
     List<double> dimensions,
     double textScale,
-    double? isoToTop,
-  ) {
-    final [length, width, height] = dimensions;
+    double? isoToTop, {
+    List<double>? hull,
+  }) {
+    // The label values are the catalog measurements. Fit the guides to
+    // the actual deployed hull and its XYZ extents in the same camera.
+    final [length, width, height] = hull == null
+        ? dimensions
+        : [hull[2], hull[0], hull[1]];
     final scale = textScale.clamp(1.0, 1.4);
     labelWidth = math.min(size.width * .265, 76 * scale);
     heightLabelWidth = math.min(
       labelWidth,
-      math.max(48.0, _metres(height).length * 9.5) * scale,
+      math.max(48.0, _metres(dimensions[2]).length * 9.5) * scale,
     );
     // Symmetric ground axes match the bow-left fleet illustrations. Leave
     // room for the measurement at the right edge and below both floor axes.
@@ -170,10 +215,10 @@ class _ShipProjection {
     final w = (length + width) * groundX;
     final h = (length + width) * groundY + height * up;
     final available = Rect.fromLTRB(
-      20,
-      13,
-      size.width - heightLabelWidth - 22,
-      size.height - 46 * scale,
+      18,
+      14,
+      size.width - heightLabelWidth - 30,
+      size.height - 47 * scale - 6,
     );
     final unit = math.min(available.width / w, available.height / h);
     along = Offset(groundX, -groundY) * length * unit;
@@ -193,22 +238,28 @@ class _ShipProjection {
         : frame.width;
     artwork = Rect.fromCenter(
       center: frame.center,
-      width: math.min(span, frame.width),
-      height: frame.height,
+      width: math.min(span, frame.width) * .96,
+      height: frame.height * .96,
     );
     final corner = base + across;
     final far = corner + along;
-    final gap = 30 * scale;
+    final gap = 31 * scale;
     final left = (base + across * .5 + Offset(-10, gap));
     final right = (corner + along * .5 + Offset(13, gap));
     Offset safe(Offset p) => Offset(
       p.dx.clamp(labelWidth * .5 + 2, size.width - labelWidth * .5 - 2),
       p.dy.clamp(19 * scale, size.height - 19 * scale - 2),
     );
+    final a = safe(left), b = safe(right);
+    final extra = math.max(0.0, (labelWidth + 4 - (b.dx - a.dx)) * .5);
+    final heightX = math.min(
+      far.dx + 17 + heightLabelWidth / 2,
+      size.width - heightLabelWidth / 2 - 12,
+    );
     labels = [
-      safe(right),
-      safe(left),
-      Offset(far.dx + 17 + heightLabelWidth / 2, safe(far + rise * .5).dy),
+      safe(b + Offset(extra, 0)),
+      safe(a - Offset(extra, 0)),
+      Offset(heightX, safe(far + rise * .5).dy),
     ];
   }
   final Size size;

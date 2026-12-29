@@ -11,11 +11,14 @@ import '../network_photo.dart';
 import '../catalog_controls.dart';
 import '../page_header.dart';
 import 'secondary_components.dart';
+import 'secondary_pages.dart' show fittingSupplyPage;
 import 'secondary_data.dart';
 import 'erkul_detail.dart';
 
 const _groups = {
   'armament': ('武器', 'weapons'),
+  'pdc': ('点防御', 'weapons'),
+  'utility': ('作业设备', 'mounts'),
   'ordnance': ('弹药', 'missiles'),
   'shields': ('护盾', 'shields'),
   'power': ('供电', 'power_plant_output'),
@@ -61,12 +64,30 @@ class _LoadoutPageState extends State<LoadoutPage> {
   RecordMap data = {};
   String? error;
   String? retrySource;
-  final collapsed = <String>{'other'};
+  final collapsed = <String>{'life', 'other'};
   final mountVisibility = <String, bool>{};
+  Map<String, bool> expansion = {};
+
+  RecordMap socket(RecordMap row) => {
+    'path': row['id'],
+    if (row['members'] != null) 'members': row['members'],
+  };
+
+  Future<void> fold(RecordMap row) async {
+    if (mutating || busy) return;
+    final key = field(row, 'foldKey');
+    if (key.isEmpty) return;
+    await change('fold', {
+      'expansion': {...expansion, key: row['expanded'] != true},
+    });
+  }
+
   RecordMap get args => {
     'branch': branch,
     if (ship != null) 'ship': ship,
     'slot': slot,
+    if (expansion.isNotEmpty) 'expansion': expansion,
+    if (data['revision'] != null) 'knownRevision': data['revision'],
   };
   (bool, int)? _language;
   @override
@@ -87,6 +108,7 @@ class _LoadoutPageState extends State<LoadoutPage> {
     String? nextShip,
     String? source,
     int? nextSlot,
+    bool remember = false,
   }) async {
     if (refresh && mutating) return;
     final serial = ++generation;
@@ -94,6 +116,10 @@ class _LoadoutPageState extends State<LoadoutPage> {
     final switching = source != null;
     final firstRead = revalidate && data.isEmpty && !switching;
     final target = nextShip ?? ship;
+    final keepGroups =
+        requested == branch &&
+        target == ship &&
+        (nextSlot == null || nextSlot == slot);
     setState(() {
       busy = switching || data.isEmpty || nextShip != null || nextSlot != null;
       error = null;
@@ -106,12 +132,15 @@ class _LoadoutPageState extends State<LoadoutPage> {
         if (switching && field(data, 'originalName').isNotEmpty)
           'shipName': field(data, 'originalName'),
         'allowDefaultShip': target == null || target.isEmpty,
+        if (remember) 'remember': true,
         'slot': nextSlot ?? slot,
+        if (keepGroups && expansion.isNotEmpty) 'expansion': expansion,
         if (firstRead && requested == 'LIVE') 'cacheOnly': true,
         'refresh': refresh,
       });
       if (mounted && serial == generation)
         setState(() {
+          if (!keepGroups) expansion = {};
           branch = requested;
           data = result;
           if (nextSlot != null) slot = nextSlot;
@@ -120,7 +149,9 @@ class _LoadoutPageState extends State<LoadoutPage> {
     } catch (e) {
       if (mounted && serial == generation) {
         if (firstRead && requested == 'LIVE' && e is PlatformException) {
-          await load(nextShip: target);
+          // Deep links for a newly released ship must reach the network
+          // even if the previously cached index cannot resolve it yet.
+          await load(nextShip: target, refresh: true);
         } else if (!quiet || data.isEmpty) {
           setState(() {
             error = errorText(e);
@@ -143,10 +174,30 @@ class _LoadoutPageState extends State<LoadoutPage> {
       error = null;
     });
     try {
-      final next = await appMap('erkul.change', {...args, 'op': op, ...fields});
-      if (mounted) setState(() => data = next);
+      final next = await appMap('erkul.change', {
+        ...args,
+        'op': op,
+        ...fields,
+        'knownVersion': data['version'],
+        'keepShips': data['ships'] is List,
+      });
+      if (mounted)
+        setState(() {
+          if (op == 'fold')
+            expansion = Map<String, bool>.from(fields['expansion'] as Map);
+          data = {
+            if (!next.containsKey('ships') &&
+                next['version'] == data['version'])
+              'ships': data['ships'],
+            ...next,
+          };
+        });
     } catch (e) {
-      if (mounted) setState(() => error = errorText(e));
+      if (mounted && errorText(e) == '配装数据已更新，请刷新') {
+        await load();
+      } else if (mounted) {
+        setState(() => error = errorText(e));
+      }
     } finally {
       if (mounted) setState(() => mutating = false);
     }
@@ -160,16 +211,16 @@ class _LoadoutPageState extends State<LoadoutPage> {
       ship,
     );
     if (mounted && value != null && value != ship) {
-      await load(nextShip: value);
+      await load(nextShip: value, remember: true);
     }
   }
 
   Future<void> pickComponent(RecordMap row) async {
     if (busy || mutating) return;
-    final requestedShip = ship, path = field(row, 'id');
+    final requestedShip = ship;
     setState(() => mutating = true);
     try {
-      final options = await appMap('erkul.options', {...args, 'path': path});
+      final options = await appMap('erkul.options', {...args, ...socket(row)});
       if (!mounted || requestedShip != ship) return;
       final choices = records(options['rows']);
       if (choices.isEmpty) {
@@ -186,7 +237,10 @@ class _LoadoutPageState extends State<LoadoutPage> {
         onScope: choices.any((v) => (v['compatible'] as int? ?? 1) > local)
             ? (v) => all = v
             : null,
-        currentLabel: field(row, 'value'),
+        localCount: local,
+        currentLabel: local > 1
+            ? "${field(row, 'value')} ×$local"
+            : field(row, 'value'),
       );
       if (!mounted ||
           item == null ||
@@ -194,7 +248,7 @@ class _LoadoutPageState extends State<LoadoutPage> {
         return;
       setState(() => mutating = false);
       await change('equip', {
-        'path': path,
+        ...socket(row),
         'item': item,
         if (all) ...{
           'all': true,
@@ -223,6 +277,8 @@ class _LoadoutPageState extends State<LoadoutPage> {
       context,
       quantity > 1 ? "${field(row, 'value')} ×$quantity" : field(row, 'label'),
       [
+        if (field(row, 'foldKey').isNotEmpty)
+          {'id': 'fold', 'name': row['expanded'] == true ? '合并相同挂点' : '分别调整'},
         if (row['item'] != null && row['mixed'] != true)
           {'id': 'component', 'name': '组件详情'},
         if (row['editable'] != false) {'id': 'equip', 'name': '更换组件'},
@@ -237,12 +293,13 @@ class _LoadoutPageState extends State<LoadoutPage> {
       null,
     );
     if (!mounted || action == null) return;
+    if (action == 'fold') return fold(row);
     if (action == 'component') return componentDetails(row);
     if (action == 'equip') {
       await pickComponent(row);
       return;
     }
-    await change(action, {'path': row['id']});
+    await change(action, socket(row));
   }
 
   Future<void> componentDetails(RecordMap row) async {
@@ -279,6 +336,8 @@ class _LoadoutPageState extends State<LoadoutPage> {
               field(part, 'alias'),
               field(part, 'originalName'),
               field(part, 'id'),
+              ...?((part['members'] as List?)?.whereType<String>()),
+              ...?((part['positions'] as List?)?.whereType<String>()),
               field(part, 'label'),
               field(part, 'value'),
               field(part, 'type'),
@@ -299,34 +358,72 @@ class _LoadoutPageState extends State<LoadoutPage> {
       final mount = path.split('/').first;
       ((groups[group] ??= {})[mount] ??= []).add(part);
     }
+    int partsCount(String group) {
+      final rows = groups[group]!.values.expand((v) => v);
+      final types = switch (group) {
+        'armament' => const {'WeaponGun'},
+        'pdc' => const {'Turret', 'TurretBase'},
+        'life' => const {'LifeSupport', 'LifeSupportGenerator'},
+        'ordnance' => const {'Bomb', 'Missile'},
+        _ => const <String>{},
+      };
+      return rows
+          .where(
+            (row) =>
+                types.isEmpty ||
+                (types.contains(row['type']) && row['item'] != null),
+          )
+          .fold<int>(0, (n, row) => n + (row['quantity'] as int? ?? 1));
+    }
+
     final cs = prism.Theme.of(context).colorScheme;
     Widget summary(String name, String value) => Expanded(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          RefugeText(
-            name,
-            style: TextStyle(color: cs.onSurfaceVariant, fontSize: 12),
-          ),
-          const SizedBox(height: 3),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(
-              value,
-              style: TextStyle(
-                color: cs.onSurface,
-                fontWeight: FontWeight.w600,
-                fontSize: 17,
+      child: Padding(
+        padding: const EdgeInsetsDirectional.only(end: 6),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            RefugeText(
+              name,
+              style: TextStyle(color: cs.onSurfaceVariant, fontSize: 12),
+            ),
+            const SizedBox(height: 3),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                value.endsWith('.0') && value.length > 6
+                    ? value.substring(0, value.length - 2)
+                    : value,
+                style: TextStyle(
+                  color: cs.onSurface,
+                  fontWeight: FontWeight.w600,
+                  fontSize: 16,
+                ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
     return SecondaryPage(
       title: '改船',
       back: true,
       refresh: () => load(refresh: true),
+      onHour: () => load(refresh: true, quiet: true),
+      actions: [
+        if (data['canUndo'] == true)
+          PageAction(
+            label: '撤销',
+            icon: 'undo',
+            onPressed: enabled ? () => change('undo') : null,
+          ),
+        if (data['canRedo'] == true)
+          PageAction(
+            label: '重做',
+            icon: 'redo',
+            onPressed: enabled ? () => change('redo') : null,
+          ),
+      ],
       menu: [
         PageMenuItem(
           label: '配装设置',
@@ -336,7 +433,17 @@ class _LoadoutPageState extends State<LoadoutPage> {
               PageMenuItem(
                 label: 'Erkul  $b',
                 checked: b == branch,
-                onPressed: enabled ? () => load(source: b) : null,
+                onPressed: enabled
+                    ? () => load(source: b, revalidate: true)
+                    : null,
+              ),
+            for (var i = 0; i < 4; i++)
+              PageMenuItem(
+                label: "${interfaceLabel(context, '配装位')} ${i + 1}",
+                checked: i == slot,
+                onPressed: enabled && ship != null
+                    ? () => load(nextSlot: i)
+                    : null,
               ),
           ],
         ),
@@ -359,6 +466,24 @@ class _LoadoutPageState extends State<LoadoutPage> {
                 }
               : null,
         ),
+        if (branch == 'LIVE' && ship != null && data['version'] != null)
+          PageMenuItem(
+            label: '配装采购单',
+            icon: 'cart',
+            onPressed: enabled
+                ? () => openPage(
+                    context,
+                    fittingSupplyPage(
+                      fitting: {
+                        ...args,
+                        'knownVersion': data['version'],
+                        'cacheOnly': true,
+                      },
+                      vessel: name,
+                    ),
+                  )
+                : null,
+          ),
         PageMenuItem(
           label: '恢复原厂配装',
           icon: 'reset',
@@ -382,7 +507,13 @@ class _LoadoutPageState extends State<LoadoutPage> {
             name: name,
             manufacturer: field(data, 'manufacturer'),
             photo: field(data, 'photo'),
-            channel: data['offline'] == true ? '离线配装' : branch,
+            channel: [
+              if (data['offline'] == true)
+                interfaceLabel(context, '离线配装')
+              else
+                branch,
+              if (slot > 0) "${interfaceLabel(context, '配装位')} ${slot + 1}",
+            ].join('  '),
             onTap: enabled && ships.isNotEmpty ? pickShip : null,
           ),
         ),
@@ -532,12 +663,7 @@ class _LoadoutPageState extends State<LoadoutPage> {
                           ),
                         ),
                         Text(
-                          groups[group]!.values
-                              .fold<int>(
-                                0,
-                                (total, slots) => total + slots.length,
-                              )
-                              .toString(),
+                          partsCount(group).toString(),
                           style: TextStyle(
                             fontSize: 13,
                             color: prism.Theme.of(
@@ -627,8 +753,7 @@ class _LoadoutPageState extends State<LoadoutPage> {
     );
   }
 
-  // Keep the catalogue's port order within a control role. Only identical
-  // assemblies collapse together. Every edit still addresses one full path.
+  // The native layout keeps every mount together in calculator order.
   List<Widget> groupRows(
     BuildContext c,
     String group,
@@ -636,84 +761,21 @@ class _LoadoutPageState extends State<LoadoutPage> {
     bool enabled,
     bool searching,
   ) {
-    final buckets = <String, List<MapEntry<String, List<RecordMap>>>>{};
-    const roles = ['pilot', 'mannedTurret', 'remoteOperator', 'pdc'];
-    final sorted = group == 'armament'
-        ? [
-            for (final role in [...roles, 'other'])
-              for (final m in mounts.entries)
-                if ((roles.contains(m.value.first['control'])
-                        ? m.value.first['control']
-                        : 'other') ==
-                    role)
-                  m,
-          ]
-        : mounts.entries;
-    for (final m in sorted) {
-      final root = m.value.first;
-      final merge =
-          group == 'armament' &&
-          (root['control'] == 'pdc' ||
-              {'Turret', 'TurretBase'}.contains(root['type']) &&
-                  root['control'] != 'pilot') &&
-          root['item'] != null;
-      final signature = merge
-          ? m.value
-                .map(
-                  (p) => [
-                    field(p, 'id').substring(m.key.length),
-                    p['control'],
-                    p['type'],
-                    p['item'],
-                    p['size'],
-                    p['editable'],
-                    p['enabled'],
-                    p['changed'],
-                  ].join(':'),
-                )
-                .join('|')
-          : m.key;
-      (buckets[signature] ??= []).add(m);
-    }
-    final result = <Widget>[];
-    for (final list in buckets.values) {
-      if (list.length > 1) {
-        final root = list.first.value.first;
-        final key = '$branch/$ship/group/${list.first.key}';
-        final open = mountVisibility[key] ?? false;
-        result.add(
-          DataRowItem(
-            "${field(root, 'value')}  ×${list.length}",
-            leading: _equipmentIcon(c, _groups[group]?.$2),
-            trailing: Icon(
-              open ? CupertinoIcons.chevron_down : CupertinoIcons.chevron_right,
-              size: 16,
-            ),
-            onTap: () => setState(() => mountVisibility[key] = !open),
-          ),
-        );
-        if (!open) continue;
-      }
-      for (final m in list) {
-        result.addAll(
-          mountRows(
-            c,
-            group,
-            m.key,
-            m.value,
-            enabled: enabled,
-            searching: searching,
-          ),
-        );
-      }
-    }
-    return result;
+    return [
+      for (final mount in mounts.entries)
+        ...mountRows(
+          c,
+          group,
+          mount.value,
+          enabled: enabled,
+          searching: searching,
+        ),
+    ];
   }
 
   List<Widget> mountRows(
     BuildContext context,
     String group,
-    String mount,
     List<RecordMap> rows, {
     required bool enabled,
     required bool searching,
@@ -724,9 +786,15 @@ class _LoadoutPageState extends State<LoadoutPage> {
     for (final p in rows) {
       final path = field(p, 'id');
       if (hidden.any((prefix) => path.startsWith(prefix))) continue;
-      final key = '$branch/$ship/$path';
+      final key = '$branch/$ship/$slot/$path';
       final parent = rows.any((row) => field(row, 'id').startsWith('$path/'));
-      final expanded = searching || (mountVisibility[key] ?? rows.length <= 4);
+      final expanded =
+          searching ||
+          (mountVisibility[key] ??
+              (group == 'armament' ||
+                  group == 'pdc' ||
+                  group == 'utility' ||
+                  rows.length <= 4));
       if (parent && !expanded) hidden.add('$path/');
       void toggle() => setState(() => mountVisibility[key] = !expanded);
       final depth =
@@ -734,19 +802,28 @@ class _LoadoutPageState extends State<LoadoutPage> {
       final editable = p['editable'] != false;
       final installed = p['item'] != null;
       final count = p['quantity'] as int? ?? 1;
+      final foldable = field(p, 'foldKey').isNotEmpty;
       final mixed = p['mixed'] == true;
       final title = mixed
           ? interfaceLabel(context, '混装导弹')
           : field(p, 'value', '空挂点');
       final label = count > 1 ? '$title ×$count' : field(p, 'label');
       final subtitle = [
-        if (count == 1 && label.isNotEmpty) interfaceLabel(context, label),
+        if (count == 1 &&
+            label.isNotEmpty &&
+            label != '武器' &&
+            label != 'Weapon')
+          interfaceLabel(context, label),
         if (field(p, 'location').isNotEmpty && field(p, 'location') != label)
           interfaceLabel(context, field(p, 'location')),
         if (p['enabled'] == false) interfaceLabel(context, '已断电'),
       ].join('  ');
       final metrics = mixed ? <RecordMap>[] : records(p['metrics']);
       final rating = field(p, 'rating');
+      final narrow =
+          MediaQuery.sizeOf(context).width < 364 ||
+          MediaQuery.textScalerOf(context).scale(16) > 18;
+      final inlineMetrics = narrow && metrics.isNotEmpty && !parent;
       final size = p['size'];
       final icon = size == null
           ? _equipmentIcon(context, _groups[group]?.$2)
@@ -778,7 +855,7 @@ class _LoadoutPageState extends State<LoadoutPage> {
           expanded: parent && !searching ? expanded : null,
           child: Padding(
             padding: EdgeInsetsDirectional.only(
-              start: depth.clamp(0, 3) * 14.0,
+              start: depth.clamp(0, 3) * (narrow ? 8.0 : 12.0),
             ),
             child: Row(
               children: [
@@ -786,59 +863,32 @@ class _LoadoutPageState extends State<LoadoutPage> {
                   Container(width: 2, height: 34, color: colors.outlineVariant),
                 Expanded(
                   child: DataRowItem(
-                    count > 1 ? label : title,
-                    leading: Container(
-                      width: 36,
-                      height: 36,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: p['changed'] == true
-                            ? CupertinoColors.systemGreen
-                                  .resolveFrom(context)
-                                  .withValues(alpha: .14)
-                            : editable
-                            ? colors.primary.withValues(alpha: .12)
-                            : colors.surfaceContainerHigh,
-                        borderRadius: BorderRadius.circular(11),
-                      ),
-                      child: Stack(
-                        clipBehavior: Clip.none,
-                        alignment: Alignment.center,
-                        children: [
-                          if (icon != null)
-                            Center(
-                              child: FittedBox(
-                                fit: BoxFit.scaleDown,
-                                child: icon,
-                              ),
-                            ),
-                          if (p['changed'] == true)
-                            Positioned(
-                              right: -4,
-                              bottom: -4,
-                              child: Icon(
-                                CupertinoIcons.check_mark_circled_solid,
-                                size: 14,
-                                semanticLabel: interfaceLabel(context, '已更换'),
-                                color: CupertinoColors.systemGreen.resolveFrom(
-                                  context,
-                                ),
-                              ),
-                            ),
-                        ],
-                      ),
+                    title,
+                    compact: true,
+                    titleSuffix: foldable || count > 1
+                        ? _HardpointCount(
+                            count: count,
+                            foldable: foldable,
+                            expanded: p['expanded'] == true,
+                            onFold: enabled ? () => fold(p) : null,
+                          )
+                        : null,
+                    leading: _HardpointTile(
+                      icon: icon,
+                      changed: p['changed'] == true,
+                      editable: editable,
                     ),
-                    subtitle: rating.isEmpty ? subtitle : null,
-                    caption: rating.isEmpty
+                    caption:
+                        rating.isEmpty && subtitle.isEmpty && !inlineMetrics
                         ? null
                         : Padding(
-                            padding: const EdgeInsets.only(top: 3),
+                            padding: EdgeInsets.only(top: foldable ? 0 : 3),
                             child: Wrap(
                               spacing: 6,
                               runSpacing: 3,
                               crossAxisAlignment: WrapCrossAlignment.center,
                               children: [
-                                EquipmentMark(rating),
+                                if (rating.isNotEmpty) EquipmentMark(rating),
                                 if (subtitle.isNotEmpty)
                                   RefugeText(
                                     subtitle,
@@ -847,6 +897,18 @@ class _LoadoutPageState extends State<LoadoutPage> {
                                       color: colors.onSurfaceVariant,
                                     ),
                                   ),
+                                if (inlineMetrics)
+                                  for (final metric in metrics)
+                                    RefugeText(
+                                      metricValue(metric),
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        color: colors.onSurfaceVariant,
+                                        fontFeatures: const [
+                                          FontFeature.tabularFigures(),
+                                        ],
+                                      ),
+                                    ),
                               ],
                             ),
                           ),
@@ -866,6 +928,8 @@ class _LoadoutPageState extends State<LoadoutPage> {
                               ),
                             ),
                           )
+                        : inlineMetrics
+                        ? const SizedBox.shrink()
                         : metrics.isNotEmpty
                         ? SizedBox(
                             width: MediaQuery.sizeOf(context).width * .23,
@@ -907,6 +971,121 @@ class _LoadoutPageState extends State<LoadoutPage> {
       );
     }
     return result;
+  }
+}
+
+class _HardpointTile extends StatelessWidget {
+  const _HardpointTile({
+    required this.icon,
+    required this.changed,
+    required this.editable,
+  });
+  final Widget? icon;
+  final bool changed, editable;
+  @override
+  Widget build(BuildContext context) {
+    final colors = prism.Theme.of(context).colorScheme;
+    final green = CupertinoColors.systemGreen.resolveFrom(context);
+    return Container(
+      width: 36,
+      height: 36,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: changed
+            ? green.withValues(alpha: .14)
+            : editable
+            ? colors.primary.withValues(alpha: .12)
+            : colors.surfaceContainerHigh,
+        borderRadius: BorderRadius.circular(11),
+      ),
+      child: Stack(
+        clipBehavior: Clip.none,
+        alignment: Alignment.center,
+        children: [
+          if (icon != null)
+            Center(
+              child: FittedBox(fit: BoxFit.scaleDown, child: icon),
+            ),
+          if (changed)
+            Positioned(
+              right: -4,
+              top: -4,
+              child: Icon(
+                CupertinoIcons.check_mark_circled_solid,
+                size: 14,
+                semanticLabel: interfaceLabel(context, '已更换'),
+                color: green,
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A separate action beside the part name. The size tile is never a target
+/// for folding and keeps the same footprint at every level of the tree.
+class _HardpointCount extends StatelessWidget {
+  const _HardpointCount({
+    required this.count,
+    required this.expanded,
+    required this.foldable,
+    required this.onFold,
+  });
+  final int count;
+  final bool expanded, foldable;
+  final VoidCallback? onFold;
+  @override
+  Widget build(BuildContext context) {
+    final colors = prism.Theme.of(context).colorScheme;
+    final tint = foldable ? colors.primary : colors.onSurfaceVariant;
+    final badge = DecoratedBox(
+      decoration: BoxDecoration(
+        color: tint.withValues(alpha: foldable ? .13 : .09),
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+        child: expanded
+            ? Icon(
+                CupertinoIcons.arrow_down_right_arrow_up_left,
+                size: 14,
+                color: tint,
+              )
+            : Text(
+                '×$count',
+                textScaler: MediaQuery.textScalerOf(
+                  context,
+                ).clamp(maxScaleFactor: 1.25),
+                style: TextStyle(
+                  fontSize: 12,
+                  height: 1.15,
+                  color: tint,
+                  fontWeight: FontWeight.w600,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
+      ),
+    );
+    if (!foldable)
+      return Padding(
+        padding: const EdgeInsetsDirectional.only(start: 7),
+        child: badge,
+      );
+    final action = interfaceLabel(context, expanded ? '合并相同挂点' : '分别调整');
+    return Semantics(
+      button: true,
+      expanded: expanded,
+      label: expanded ? action : '×$count  $action',
+      excludeSemantics: true,
+      onTap: onFold,
+      child: CupertinoButton(
+        padding: const EdgeInsets.symmetric(horizontal: 6),
+        minimumSize: const Size(44, 44),
+        onPressed: onFold,
+        child: badge,
+      ),
+    );
   }
 }
 
@@ -1147,7 +1326,7 @@ class _PowerBank extends StatelessWidget {
           value: "${interfaceLabel(c, '剩余')} $available / ${data['capacity']}",
         ),
         if (data['coolingRatio'] case final num cooling)
-          meter('冷却负载', '${(cooling * 100).round()}%', cooling.toDouble()),
+          meter('冷却负载', '${(cooling * 100).floor()}%', cooling.toDouble()),
         if (aim is Map && (aim['max'] as num) > 0)
           meter(
             '瞄准辅助',

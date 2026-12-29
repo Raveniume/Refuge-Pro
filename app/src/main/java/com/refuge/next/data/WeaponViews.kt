@@ -4,15 +4,23 @@ import android.content.Context
 import org.json.JSONObject
 
 /** The artwork follows the entity class, while the port list belongs to a specific item/build. */
-internal class WeaponViews(private val context: Context) {
+internal class WeaponViews(
+    private val armory: (String)->java.io.InputStream,
+    private val names: ()->List<String> = { emptyList() },
+) {
+    constructor(context:Context):this(
+        { context.assets.open("armory/$it") },
+        { context.assets.list("armory").orEmpty().toList() }
+    )
+
     private val index by lazy {
-        context.assets.open("armory/index.json").bufferedReader().use { JSONObject(it.readText()) }
+        armory("index.json").bufferedReader().use { JSONObject(it.readText()) }
     }
     private val photos by lazy {
-        context.assets.open("armory/photos.json").bufferedReader().use { JSONObject(it.readText()) }
+        armory("photos.json").bufferedReader().use { JSONObject(it.readText()) }
     }
     private val profiles by lazy {
-        context.assets.open("armory/modes.json").bufferedReader().use { JSONObject(it.readText()) }
+        armory("modes.json").bufferedReader().use { JSONObject(it.readText()) }
     }
     fun photo(item: TerminalItem): String? = if (item.category == TerminalCategory.PERSONAL)
         photos.optString(item.id.lowercase()).takeIf { it.isNotBlank() } else null
@@ -23,7 +31,7 @@ internal class WeaponViews(private val context: Context) {
     }
 
     private val localizedWeapons by lazy {
-        context.assets.open("armory/extra.json").bufferedReader().use { stream ->
+        armory("extra.json").bufferedReader().use { stream ->
             org.json.JSONArray(stream.readText()).objects().associate {
                 it.getString("class_name").lowercase() to it.getString("cn")
             }
@@ -47,8 +55,8 @@ internal class WeaponViews(private val context: Context) {
         return photos.optString(id).takeIf { it.isNotBlank() }
     }
 
-    private val logos by lazy { context.assets.list("armory").orEmpty().filter { it.endsWith(".png") }.toSet() }
-    private fun read(name: String) = context.assets.open("armory/$name").use { it.readBytes() }
+    private val logos by lazy { names().filter { it.endsWith(".png") }.toSet() }
+    private fun read(name: String) = armory("$name").use { it.readBytes() }
     private fun entry(item: TerminalItem): JSONObject? {
         if (item.category != TerminalCategory.PERSONAL) return null
         return index.optJSONObject(item.id)?.takeIf { it.optString("class").equals(item.className,true) }

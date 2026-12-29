@@ -2,6 +2,13 @@ package com.refuge.next.flutter
 
 import android.app.Activity
 import android.app.KeyguardManager
+import android.hardware.biometrics.BiometricManager
+import android.hardware.biometrics.BiometricPrompt
+import android.os.Build
+import android.os.CancellationSignal
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.coroutines.resume
 import android.content.Intent
 import android.net.Uri
 import androidx.activity.result.ActivityResult
@@ -14,7 +21,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-internal class RefugeData(val activity: FlutterFragmentActivity, onDictionaryUpdated: (Int) -> Unit, onPublicCatalog: (String) -> Unit) {
+internal class RefugeData(val activity: FlutterFragmentActivity, onDictionaryUpdated: (Int) -> Unit, onPublicCatalog: (String) -> Unit, val reclaimProgress: (Long, Int) -> Unit) {
     val context = activity.applicationContext
     val game = GameTelemetry()
     val auth = RsiAuthDataSource(context)
@@ -29,6 +36,7 @@ internal class RefugeData(val activity: FlutterFragmentActivity, onDictionaryUpd
     val ccu by lazy { RsiLiveCcuRepository(context, auth, hangar, ProductionCcuRepository(cache, hero, placeholder), placeholder) }
     val store by lazy { RsiLiveStoreRepository(context, auth, ProductionCatalogStoreRepository(cache), translation, onPublicCatalog = onPublicCatalog) }
     val purchases by lazy { RsiLiveCcuPurchaseRepository(context, auth) }
+    val market by lazy { MarketRepository(context) }
     val terminal by lazy { WikiTerminalRepository(context, translation, ProductionTerminalRepository(cache)) }
     val profile by lazy { RsiLiveProfileRepository(context, auth, ProductionProfileRepository(cache), hangar) }
     private val friends by lazy { SpectrumFriends(auth) }
@@ -49,12 +57,13 @@ internal class RefugeData(val activity: FlutterFragmentActivity, onDictionaryUpd
     private val storeUi by lazy { StoreUiBridge(this) }
     private val secondary by lazy { SecondaryUiBridge(this) }
     private var pending: CompletableDeferred<ActivityResult>? = null
+    private var checkingDevice = false
     private val systemUi = activity.registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
         pending?.complete(it)
     }
 
     private suspend fun launch(intent: Intent): ActivityResult = withContext(Dispatchers.Main.immediate) {
-        check(pending == null) { "请先完成当前操作" }
+        check(pending == null && !checkingDevice) { "请先完成当前操作" }
         val request = CompletableDeferred<ActivityResult>()
         pending = request
         try { systemUi.launch(intent); request.await() } finally { pending = null }
@@ -68,11 +77,42 @@ internal class RefugeData(val activity: FlutterFragmentActivity, onDictionaryUpd
     ).takeIf { it.resultCode == Activity.RESULT_OK }?.data?.data
 
     @Suppress("DEPRECATION")
-    suspend fun authorizePledge(): Boolean {
-        val guard = context.getSystemService(KeyguardManager::class.java)
-        check(guard.isDeviceSecure) { "请先设置设备锁屏密码" }
-        val intent = guard.createConfirmDeviceCredentialIntent("确认机库操作", null) ?: return false
-        return launch(intent).resultCode == Activity.RESULT_OK
+    suspend fun authorizePledge(reclaim: Boolean = false): Boolean = withContext(Dispatchers.Main.immediate) {
+        check(!checkingDevice && pending == null) { "请先完成当前操作" }
+        check(context.getSystemService(KeyguardManager::class.java).isDeviceSecure) { "请先设置设备锁屏密码" }
+        val en = settings.load().english
+        val title = if (reclaim) {
+            if (en) "Confirm exchange" else "确认回收"
+        } else if (en) "Confirm hangar action" else "确认机库操作"
+        val prompt = BiometricPrompt.Builder(activity).setTitle(title).apply {
+            if (Build.VERSION.SDK_INT >= 30) {
+                setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG or
+                    BiometricManager.Authenticators.DEVICE_CREDENTIAL)
+            } else {
+                setDeviceCredentialAllowed(true)
+            }
+        }.build()
+        checkingDevice = true
+        try {
+            // A late result belongs only to this attempt, never to a document
+            // picker, another pledge, or a subsequent account.
+            withTimeoutOrNull(65_000) {
+                suspendCancellableCoroutine<Boolean> { reply ->
+                    val signal = CancellationSignal()
+                    reply.invokeOnCancellation { signal.cancel() }
+                    prompt.authenticate(signal, activity.mainExecutor, object : BiometricPrompt.AuthenticationCallback() {
+                        override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
+                            if (reply.isActive) reply.resume(true)
+                        }
+                        override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
+                            if (reply.isActive) reply.resume(false)
+                        }
+                    })
+                }
+            } ?: false
+        } finally {
+            checkingDevice = false
+        }
     }
 
     fun initial(): Map<String, Any?> {

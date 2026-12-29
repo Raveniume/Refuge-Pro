@@ -191,6 +191,12 @@ class _RefugeShellState extends State<RefugeShell> {
     persistedAccent = accent;
     persistedPalette = customColors;
     refugeApi.setMethodCallHandler((call) async {
+      if ((call.method, call.arguments) case (
+        'hangar.reclaimProgress',
+        [final int id, final int step],
+      )) {
+        reclaimProgress.value = (id: id, step: step);
+      }
       if (call.method == 'store.publicCatalog' && call.arguments is String) {
         StoreController.restrictToPublic(call.arguments as String);
       }
@@ -517,7 +523,7 @@ class _RootTabsState extends State<_RootTabs>
       current = index;
     });
     if (outgoing != null) slide.forward(from: 0);
-    if (returning) unawaited(controllers[index].refresh?.call());
+    if (returning) controllers[index].revisit();
   }
 
   @override

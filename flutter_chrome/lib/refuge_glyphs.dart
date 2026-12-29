@@ -2,6 +2,28 @@ import 'package:prism_ui/icons/icons.dart';
 
 // Canonical 24 px Material Icons Outlined contours. Source and license in NOTICE.md.
 abstract final class RefugeGlyphs {
+  // Open paths must stay strokes when the toolbar switches to the filled style.
+  static const undo = Glyph([
+    GlyphPath(
+      'M8 3.5L3 8.5L8 13.5M3 8.5H15.5A5.5 5.5 0 0 1 15.5 19.5H7',
+      role: GlyphRole.line,
+    ),
+  ]);
+  static const redo = Glyph([
+    GlyphPath(
+      'M16 3.5L21 8.5L16 13.5M21 8.5H8.5A5.5 5.5 0 0 0 8.5 19.5H17',
+      role: GlyphRole.line,
+    ),
+  ]);
+  static const bookmark = Glyph([
+    GlyphPath(
+      'M5 4Q5 2 7 2H17Q19 2 19 4V22L12 18L5 22ZM7 4V18.55L12 15.7L17 18.55V4Z',
+      solid: true,
+    ),
+  ]);
+  static const bookmarked = Glyph([
+    GlyphPath('M5 4Q5 2 7 2H17Q19 2 19 4V22L12 18L5 22Z', solid: true),
+  ]);
   static const home = Glyph([
     GlyphPath(
       'M12 5.69l5 4.5V18h-2v-6H9v6H7v-7.81l5-4.5M12 3L2 12h3v8h6v-6h2v6h6v-8h3L12 3z',

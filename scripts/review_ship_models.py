@@ -9,12 +9,14 @@ import json
 from pathlib import Path
 import io
 import struct
+import tempfile
 import gzip
 from zipfile import ZipFile
 
 import moderngl as gl
 import numpy as np
 from PIL import Image, ImageDraw
+from bake_flight_materials import preview, studio
 
 ROOT = Path(__file__).resolve().parents[1]
 CACHE = ROOT / 'qa/current/meshcheck'
@@ -39,7 +41,11 @@ def sources(models, personal):
                 if name.endswith('.uvmesh'):
                     textures = [apk.read(f'assets/ships/hercules_{layer}.webp')
                                 for layer in ('paint','normals','finish')]
-                    yield str(model_id), [model], apk.read(name), textures, None
+                    from starlifter_mesh import restore
+                    mesh = apk.read(name)
+                    if model_id != 164:
+                        mesh = restore(mesh, apk.read("assets/ships/164.uvmesh"))
+                    yield str(model_id), [model], mesh, textures, None
                 else:
                     panes = name[:-5] + '.panes'
                     faces = apk.read(panes) if panes in apk.namelist() else None
@@ -60,18 +66,6 @@ def packed_sources(models):
     for model in models:
         key = hashlib.sha256(model['url'].encode()).hexdigest()[:18]
         groups.setdefault(key, []).append(model)
-    flight = ROOT / 'app/src/main/assets/ships/flight'
-    for file in sorted(flight.glob('*.hull')):
-        raw = gzip.decompress(file.read_bytes())
-        count, length = struct.unpack_from('<II',raw)
-        t = np.frombuffer(raw,dtype=[('pos','<i2',3),('norm','i1',3),('rgb','u1',3)],offset=8,count=count)
-        out = np.zeros(count,dtype=[('pos','<f4',3),('norm','i1',4),('color','u1',4)])
-        out['pos'] = t['pos']/64000
-        out['norm'][:,:3] = t['norm']
-        out['color'][:,:3] = t['rgb']
-        idx = np.frombuffer(raw,dtype='u4',offset=8+count*12).cumsum(dtype='u4')
-        assert len(idx) == length and idx.max() < count
-        yield 'flight-'+file.stem, [m for m in models if m['id']==int(file.stem)], struct.pack('<I',count)+out.tobytes()+idx.tobytes(),None,None
     for path in sorted(directory.glob('*.pack')):
         buf = gzip.decompress(path.read_bytes())
         count, indices = struct.unpack_from('<II', buf)
@@ -84,7 +78,7 @@ def packed_sources(models):
         out['color'][:,:3] = verts['ao'][:,None]
         for model in groups[path.stem]:
             code = str(model["id"])
-            if not (flight/(code+'.hull')).exists() and not (directory.parent/(code+'.mesh.gz')).exists():
+            if not (directory.parent/(code+'.mesh.gz')).exists():
                 yield code, [model], struct.pack('<I',count) + out.tobytes() + buf[8+count*10:], None, None
 
 
@@ -143,7 +137,8 @@ def render(ctx, prog, fb, size, raw, textures, faces, belly=None, intrinsic=Fals
     va = ctx.vertex_array(prog, streams, ib)
     prog['lower'].value = tuple(pts.min(0))
     prog['span'].value = tuple(np.maximum(.001, np.ptp(pts, axis=0)))
-    fit = min(1, .52 / np.linalg.norm(pts, axis=1).max())
+    offset = np.linalg.norm((pts.min(0) + pts.max(0)) * .5)
+    fit = min(1, .52 / (np.linalg.norm(pts, axis=1).max() + offset))
     depth=ctx.depth_texture((1536,3072))
     depth.compare_func=''
     depth.filter=(gl.NEAREST,gl.NEAREST)
@@ -171,11 +166,10 @@ def render(ctx, prog, fb, size, raw, textures, faces, belly=None, intrinsic=Fals
         prog['windowPass'].value=0.
         va.render(vertices=len(indices)-glass)
         if glass:
-            ctx.enable(gl.BLEND)
-            ctx.blend_func=gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA
+            ctx.depth_func = '<='
             prog['windowPass'].value=1.
             va.render(first=len(indices)-glass, vertices=glass)
-            ctx.disable(gl.BLEND)
+            ctx.depth_func = '<'
         frame = Image.frombytes('RGBA', (size, size), fb.read(components=4))
         assert frame.getchannel('A').getbbox()
         if views and j != 3:
@@ -209,6 +203,9 @@ def main():
     parser.add_argument('--size', type=int)
     parser.add_argument('--out', type=Path)
     args = parser.parse_args()
+    for folder in (args.views, args.out):
+        if folder and not any(folder.resolve().is_relative_to(ROOT / parent) for parent in ("qa", "build")):
+            parser.error("Use a QA or build directory for review output")
     if args.views:
         args.fleet = True
         args.size = args.size or 2048
@@ -216,12 +213,54 @@ def main():
     output = args.out or CACHE / ('personal' if args.personal else 'fleet' if args.fleet else 'public')
     output.mkdir(exist_ok=True, parents=True)
     models = json.loads((ROOT/'app/src/main/assets/data/holoviews.json').read_bytes())['models']
+    results = []
+    size = args.size or (864 if args.personal else 360)
+    layered = ROOT / 'app/src/main/assets/ships/flight'
+    scenes = json.loads((ROOT/'app/src/main/assets/data/flight_scenes.json').read_bytes())['scenes']
+    if args.fleet or args.personal:
+        for code in sorted(map(int,scenes)):
+            if args.ids and code not in args.ids:continue
+            if args.views and code not in (302,305):continue
+            angles = ('side','front','oblique','bottom','back','top')
+            target = args.views or output
+            with tempfile.TemporaryDirectory(dir=output) as staging:
+                provider = layered
+                entry = scenes[str(code)]
+                if 'bytes' in entry:
+                    source = ROOT / f'model_data/flight/{code}.flight'
+                    assert hashlib.sha256(source.read_bytes()).hexdigest() == entry['sha256']
+                    provider = Path(staging)
+                    with ZipFile(source) as z:
+                        for suffix in ('.hull', '-seams.webp', '-marks.webp', '-logo.webp'):
+                            item = f'{code}{suffix}'
+                            (provider/item).write_bytes(z.read(item))
+                preview(code, provider, target, angles, size, 1)
+                if args.views:continue
+                raw = gzip.decompress((provider/f'{code}.hull').read_bytes())
+            magic, count, *layers = struct.unpack_from('<4sI5I',raw)
+            assert magic==b'RFU3' and sum(layers)*4+count*16+28==len(raw)
+            normals = np.ndarray((count,3),dtype='i1',buffer=raw,offset=34,strides=(16,1))
+            lengths = np.linalg.norm(normals.astype('f4')/127,axis=1)
+            assert np.all((lengths>.98)&(lengths<1.02))
+            sheet = Image.new('RGB',(size*3,size*2),'#101823')
+            for i, angle in enumerate(angles):
+                with Image.open(output/f'review-{code}-{angle}.webp') as tile:
+                    im = tile.convert('RGBA')
+                    im.thumbnail((size-8,size-8),Image.Resampling.LANCZOS)
+                    sheet.paste(im,(i%3*size+(size-im.width)//2,i//3*size+(size-im.height)//2),im)
+            key = f'flight-{code}'
+            sheet.save(output / (key+'.png'))
+            results.append(dict(key=key,models=[m['name'] for m in models if m['id']==code] or [entry['entity']],
+                                triangles=sum(layers)//3,shortNormals=0))
+    if args.views:return
     ctx = gl.create_standalone_context()
     src = (ROOT/'app/src/main/java/com/refuge/next/flutter/ShipSurface.kt').read_text('utf8')
-    shaders = src.replace('#version 300 es', '#version 330').replace('precision highp float;', '').split('"""')
+    shaders = src.replace('#version 300 es', '#version 330').replace('precision highp float;', '').replace('highp ','').split('"""')
     prog = ctx.program(vertex_shader=shaders[1], fragment_shader=shaders[3])
     ctx.enable(gl.DEPTH_TEST)
-    size = args.size or (864 if args.personal else 360)
+    lighting = studio(ctx, prog)
+    prog['materialPass'].value=0.0
+    prog['matchedPaint'].value=0.0
     fb = ctx.simple_framebuffer((size, size), components=4)
     fb.use()
     # Start with a transparent texel for channels that have no projection.
@@ -230,10 +269,9 @@ def main():
     prog['aspect'].value = 1.0
     prog['base'].value = (.79, .84, .9)
     prog['baked'].value = int(args.personal)
-    results = []
     stream = packed_sources(models) if args.fleet else sources(models, args.personal)
     for key, entries, raw, textures, faces in stream:
-        if args.views and key not in ('flight-302', 'flight-305'):continue
+        if (args.fleet or args.personal) and str(entries[0]["id"]) in scenes:continue
         if args.ids and entries[0]["id"] not in args.ids:continue
         for i,keyName in enumerate(('plan','profile','finish')):
             prog[keyName].value=i
@@ -244,6 +282,8 @@ def main():
         if not textures and not intrinsic:
             for unit,angle in enumerate(('top','side')):
                 path=ROOT/'app/src/main/assets/ships/paint'/f"{entries[0]['id']}-{angle}.webp"
+                if not path.exists():
+                    path=ROOT/'flutter_chrome/assets/flight_views'/path.name
                 if not path.exists():continue
                 img=Image.open(path).convert("RGBa")
                 layer=ctx.texture(img.size,4,img.tobytes())
@@ -260,11 +300,11 @@ def main():
         file = output / (key + '.png')
         sheet.save(file)
         results.append(dict(key=key, models=[e['name'] for e in entries], **info))
-    if args.views:
+    for texture in lighting:texture.release()
+    assert results
+    if args.ids:
         ctx.release()
         return
-    assert results
-    if args.ids:return
     (output/'review.json').write_text(json.dumps(results, indent=2), encoding='utf8')
     for offset in range(0, len(results), 24):
         page = Image.new('RGB', (1440, 6*264), '#0e1624')

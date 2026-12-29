@@ -17,67 +17,130 @@ class _ShipViews extends StatefulWidget {
 }
 
 class _ShipViewsState extends State<_ShipViews> {
-  String angle = '';
-  String? _preloadKey;
+  String angle = 'size';
+  static int _nextTicket = 0;
+  final _deck = GlobalKey<_FlightDeckState>();
+  _FlightTexture? _live;
+  int? _ticket;
+  bool _openWhenReady = false;
+  bool _failed = false;
+
+  void _release() {
+    final ticket = _ticket;
+    _ticket = null;
+    _live = null;
+    _openWhenReady = false;
+    _failed = false;
+    if (ticket != null) {
+      unawaited(
+        refugeApi.invokeMethod<void>('terminal.model.close', {
+          'request': ticket,
+        }),
+      );
+    }
+  }
+
+  @override
+  void dispose() {
+    _release();
+    super.dispose();
+  }
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _warm();
+    _prepare();
   }
 
   @override
   void didUpdateWidget(_ShipViews old) {
     super.didUpdateWidget(old);
-    _warm();
+    if (old.visuals['modelId'] != widget.visuals['modelId'] ||
+        old.visuals['flightClass'] != widget.visuals['flightClass'] ||
+        old.visuals['flightBuild'] != widget.visuals['flightBuild']) {
+      _release();
+      angle = 'size';
+    }
+    _prepare();
   }
 
-  void _warm() {
-    final urls = records(widget.visuals['views'])
-        .where(
-          (r) => const {'top', 'side', 'front', 'back'}.contains(r['angle']),
-        )
-        .map((r) => field(r, 'preview'))
-        .where((url) => url.startsWith('https://'))
-        .toSet();
-    final key = "${widget.visuals['modelId']}|${urls.join('|')}";
-    if (_preloadKey == key) return;
-    _preloadKey = key;
+  // The card owns the only request from the first frame until this route
+  // leaves. A tap on a loading card joins it instead of starting a viewer.
+  void _prepare() {
+    if (_deck.currentState?.expanded == true) return;
+    if (ModalRoute.isCurrentOf(context) == false) {
+      _release();
+      return;
+    }
     final model = widget.visuals['modelId'];
-    if (model is int) {
-      Future<void>.delayed(const Duration(milliseconds: 80), () async {
-        if (!mounted ||
-            _preloadKey != key ||
-            ModalRoute.of(context)?.isCurrent != true)
-          return;
-        try {
-          final canPrepare = await refugeApi.invokeMethod<Object?>(
-            'terminal.warmModel',
-            {'id': model},
-          );
-          if (!mounted ||
-              _preloadKey != key ||
-              canPrepare != true ||
-              ModalRoute.of(context)?.isCurrent != true)
-            return;
-          await refugeApi.invokeMethod<void>('terminal.model.prepare', {
-            'id': model,
-            'color': _modelPaint(widget.visuals).toARGB32(),
-            'aspect': MediaQuery.sizeOf(context).aspectRatio,
-          });
-        } on Exception {
-          /* Demand loading retains its own retry control. */
-        }
+    if (model is! int || _ticket != null || _failed) return;
+    final ticket = _ticket = ++_nextTicket;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _ticket == ticket) unawaited(_load(model, ticket));
+    });
+  }
+
+  Future<void> _load(int model, int ticket) async {
+    final viewport = MediaQuery.sizeOf(context);
+    final aspect = viewport.shortestSide / viewport.longestSide;
+    final pose = _FlightPose.forView(angle);
+    final visuals = widget.visuals;
+    try {
+      final data = await appMap('terminal.model.open', {
+        'request': ticket,
+        'id': model,
+        if (visuals['flightClass'] != null) ...{
+          'flightClass': visuals['flightClass'],
+          'flightBuild': visuals['flightBuild'],
+        },
+        'color': _modelPaint(visuals).toARGB32(),
+        'yaw': pose.yaw,
+        'pitch': pose.pitch,
+        'aspect': aspect,
+      });
+      if (!mounted || _ticket != ticket) return;
+      final id = data['texture'];
+      final span = (data['frame'] as List? ?? const [])
+          .whereType<num>()
+          .map((v) => v.toDouble())
+          .toList();
+      if (id is! int ||
+          span.length != 4 ||
+          span.any((n) => n <= 0 || !n.isFinite)) {
+        throw const FormatException('Invalid ship preview');
+      }
+      final texture = _FlightTexture(id, span, aspect);
+      final current = _FlightPose.forView(angle);
+      if (pose.yaw != current.yaw || pose.pitch != current.pitch) {
+        texture.turn(current);
+      }
+      setState(() => _live = texture);
+      if (_openWhenReady) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted || _ticket != ticket || !_openWhenReady) return;
+          _openWhenReady = false;
+          _deck.currentState?.enlarge();
+        });
+      }
+    } on Exception {
+      if (!mounted || _ticket != ticket) return;
+      setState(() {
+        _release();
+        _failed = true;
       });
     }
-    WidgetsBinding.instance.addPostFrameCallback((_) async {
-      for (final url in urls) {
-        if (!mounted || _preloadKey != key) return;
-        await precacheImage(
-          photoProvider(url, 700),
-          context,
-          onError: (_, _) {},
-        );
-      }
+  }
+
+  void _open() {
+    final deck = _deck.currentState;
+    if (deck != null) {
+      unawaited(deck.enlarge());
+      return;
+    }
+    setState(() {
+      _openWhenReady = !_openWhenReady;
+      _failed = false;
+      _prepare();
     });
   }
 
@@ -94,21 +157,19 @@ class _ShipViewsState extends State<_ShipViews> {
       for (final photo in records(data['views'])) field(photo, 'angle'): photo,
     };
     final render = angles['oblique'] ?? angles['iso'];
+    final live = _live;
+    final modelId = data['modelId'];
     final entries = <String, RecordMap>{
-      if (measured) 'size': render ?? const {},
-      for (final entry in angles.entries)
-        if (entry.key != 'oblique' && entry.key != 'iso' ||
-            !measured && entry.value == render)
-          entry.key: entry.value,
+      if (modelId is int || measured || render != null)
+        'size': render ?? const {},
+      for (final key in ['top', 'side', 'front', 'back'])
+        if (modelId is int || angles.containsKey(key))
+          key: angles[key] ?? const {},
     };
-    if (entries.isEmpty)
-      return data['modelId'] is int
-          ? _modelButton(context, data)
-          : const SizedBox.shrink();
+    if (entries.isEmpty) return const SizedBox.shrink();
     final current = entries.containsKey(angle) ? angle : entries.keys.first;
     final photo = entries[current]!;
-    final size = current == 'size';
-    final modelId = data['modelId'];
+    final size = current == 'size' && measured;
     Widget diagram({bool expanded = false}) => _MeasuredShip(
       dims: dims,
       render: render,
@@ -116,6 +177,7 @@ class _ShipViewsState extends State<_ShipViews> {
       expanded: expanded,
     );
     void enlarge() {
+      if (modelId is int) return _open();
       if (size) {
         _fullScreen(
           context,
@@ -134,192 +196,221 @@ class _ShipViewsState extends State<_ShipViews> {
       }
     }
 
-    return ClipRSuperellipse(
-      borderRadius: BorderRadius.circular(20),
-      child: ColoredBox(
-        color: cs.surfaceContainer,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(14, 4, 4, 0),
-              child: Row(
-                children: [
+    final legend = measured
+        ? Padding(
+            padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
+            child: Row(
+              children: [
+                for (final (i, k) in ['长', '宽', '高'].indexed)
                   Expanded(
-                    child: RefugeText(
-                      '舰船视图',
-                      style: TextStyle(
-                        fontSize: 17,
-                        fontWeight: FontWeight.w700,
-                        color: cs.onSurface,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        RefugeText(
+                          k,
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: cs.onSurfaceVariant,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        RefugeText(
+                          _metres(dims[i]),
+                          style: TextStyle(
+                            fontSize: 15,
+                            color: cs.onSurface,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
+          )
+        : const SizedBox.shrink();
+    return PopScope(
+      canPop: !_openWhenReady || live != null,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && mounted && _openWhenReady && _live == null) {
+          setState(() => _openWhenReady = false);
+        }
+      },
+      child: ClipRSuperellipse(
+        borderRadius: BorderRadius.circular(20),
+        child: ColoredBox(
+          color: cs.surfaceContainer,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(14, 4, 4, 0),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: RefugeText(
+                        '舰船视图',
+                        style: TextStyle(
+                          fontSize: 17,
+                          fontWeight: FontWeight.w700,
+                          color: cs.onSurface,
+                        ),
                       ),
                     ),
-                  ),
-                  if (modelId is int) _modelButton(context, data),
-                  CupertinoButton(
-                    padding: EdgeInsets.zero,
-                    onPressed: enlarge,
-                    child: Icon(
-                      CupertinoIcons.arrow_up_left_arrow_down_right,
-                      size: 18,
-                      color: cs.primary,
-                      semanticLabel: interfaceLabel(context, '查看大图'),
+                    if (modelId is int)
+                      _modelButton(
+                        context,
+                        onOpen: _open,
+                        waiting: _openWhenReady && live == null,
+                        retry: _failed,
+                      ),
+                    CupertinoButton(
+                      padding: EdgeInsets.zero,
+                      onPressed: enlarge,
+                      child: Icon(
+                        CupertinoIcons.arrow_up_left_arrow_down_right,
+                        size: 18,
+                        color: cs.primary,
+                        semanticLabel: interfaceLabel(context, '查看大图'),
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
-            GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: enlarge,
-              onHorizontalDragEnd: (details) {
-                final speed = details.primaryVelocity ?? 0;
-                if (speed.abs() < 40) return;
-                final index = entries.keys.toList().indexOf(current);
-                final next = index + (speed < 0 ? 1 : -1);
-                if (next >= 0 && next < entries.length) {
-                  setState(() => angle = entries.keys.elementAt(next));
-                }
-              },
-              child: AspectRatio(
-                aspectRatio: measured ? 1.38 : 1.85,
-                child: AnimatedSwitcher(
-                  duration: MediaQuery.disableAnimationsOf(context)
-                      ? Duration.zero
-                      : const Duration(milliseconds: 180),
-                  child: SizedBox.expand(
-                    key: ValueKey(current),
-                    child: size
-                        ? diagram()
-                        : Column(
-                            children: [
-                              Expanded(
-                                child: Padding(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 18,
-                                    vertical: 4,
-                                  ),
-                                  child: _preview(
-                                    photo,
-                                    fit: BoxFit.contain,
-                                    width: 700,
-                                  ),
-                                ),
-                              ),
-                              if (measured)
-                                Padding(
-                                  padding: const EdgeInsets.fromLTRB(
-                                    14,
-                                    10,
-                                    14,
-                                    12,
-                                  ),
-                                  child: Row(
+              GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: enlarge,
+                onHorizontalDragEnd: (details) {
+                  final speed = details.primaryVelocity ?? 0;
+                  if (speed.abs() < 40) return;
+                  final index = entries.keys.toList().indexOf(current);
+                  final next = index + (speed < 0 ? 1 : -1);
+                  if (next >= 0 && next < entries.length) {
+                    setState(() => angle = entries.keys.elementAt(next));
+                  }
+                },
+                child: AspectRatio(
+                  aspectRatio: measured ? 1.38 : 1.85,
+                  child: live != null
+                      ? _FlightDeck(
+                          key: _deck,
+                          texture: live,
+                          view: current,
+                          dims: measured ? dims : const [],
+                          legend: legend,
+                          grid: measured
+                              ? _MeasuredShip(
+                                  dims: dims,
+                                  render: null,
+                                  alternate: null,
+                                  expanded: false,
+                                  gridOnly: true,
+                                  hull: live.span,
+                                )
+                              : const SizedBox.shrink(),
+                        )
+                      : AnimatedSwitcher(
+                          duration: MediaQuery.disableAnimationsOf(context)
+                              ? Duration.zero
+                              : const Duration(milliseconds: 180),
+                          child: SizedBox.expand(
+                            key: ValueKey(current),
+                            child:
+                                modelId is int &&
+                                    field(photo, 'preview').isEmpty
+                                ? Center(
+                                    child: _failed
+                                        ? CupertinoButton(
+                                            onPressed: _open,
+                                            child: const RefugeText('重新加载'),
+                                          )
+                                        : const PhotoLoading(),
+                                  )
+                                : size
+                                ? diagram()
+                                : Column(
                                     children: [
-                                      for (final (i, k) in [
-                                        '长',
-                                        '宽',
-                                        '高',
-                                      ].indexed)
-                                        Expanded(
-                                          child: Column(
-                                            children: [
-                                              RefugeText(
-                                                k,
-                                                style: TextStyle(
-                                                  fontSize: 12,
-                                                  color: cs.onSurfaceVariant,
-                                                ),
-                                              ),
-                                              const SizedBox(height: 2),
-                                              RefugeText(
-                                                _metres(dims[i]),
-                                                style: TextStyle(
-                                                  fontSize: 15,
-                                                  color: cs.onSurface,
-                                                  fontWeight: FontWeight.w600,
-                                                ),
-                                              ),
-                                            ],
+                                      Expanded(
+                                        child: Padding(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 18,
+                                            vertical: 4,
+                                          ),
+                                          child: _preview(
+                                            photo,
+                                            fit: BoxFit.contain,
+                                            width: 700,
                                           ),
                                         ),
+                                      ),
+                                      if (measured) legend,
                                     ],
                                   ),
-                                ),
-                            ],
                           ),
-                  ),
+                        ),
                 ),
               ),
-            ),
-            if (size && data['measuredHull'] == true)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(14, 0, 14, 5),
-                child: Center(
-                  child: RefugeText(
-                    '按 RSI 模型外廓测量',
-                    style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant),
-                  ),
-                ),
-              ),
-            if (entries.length > 1)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(10, 6, 10, 0),
-                child: LayoutBuilder(
-                  builder: (ctx, b) {
-                    final narrow =
-                        b.maxWidth / entries.length <
-                        MediaQuery.textScalerOf(ctx).scale(14) *
-                            (Localizations.localeOf(ctx).languageCode == "en"
-                                ? 4.8
-                                : 3.3);
-                    final labels = [
-                      for (final name in entries.keys) _viewNames[name] ?? '总览',
-                    ];
-                    final picker = RefugeSegments(
-                      labels: labels,
-                      value: entries.keys.toList().indexOf(current),
-                      onChanged: (n) =>
-                          setState(() => angle = entries.keys.elementAt(n)),
-                    );
-                    if (!narrow) return picker;
-                    return Wrap(
-                      spacing: 4,
-                      runSpacing: 4,
-                      alignment: WrapAlignment.center,
-                      children: [
-                        for (final (index, label) in labels.indexed)
-                          CupertinoButton(
-                            padding: EdgeInsets.zero,
-                            minimumSize: const Size(44, 44),
-                            onPressed: () => picker.onChanged(index),
-                            child: RefugeControlCapsule(
-                              child: Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 10,
-                                  vertical: 6,
-                                ),
-                                child: RefugeText(
-                                  label,
-                                  style: TextStyle(
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.w600,
-                                    color:
-                                        current == entries.keys.elementAt(index)
-                                        ? cs.primary
-                                        : cs.onSurfaceVariant,
+              if (entries.length > 1)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(10, 6, 10, 0),
+                  child: LayoutBuilder(
+                    builder: (ctx, b) {
+                      final narrow =
+                          b.maxWidth / entries.length <
+                          MediaQuery.textScalerOf(ctx).scale(14) *
+                              (Localizations.localeOf(ctx).languageCode == "en"
+                                  ? 4.8
+                                  : 3.3);
+                      final labels = [
+                        for (final name in entries.keys)
+                          _viewNames[name] ?? '总览',
+                      ];
+                      final picker = RefugeSegments(
+                        labels: labels,
+                        value: entries.keys.toList().indexOf(current),
+                        onChanged: (n) =>
+                            setState(() => angle = entries.keys.elementAt(n)),
+                      );
+                      if (!narrow) return picker;
+                      return Wrap(
+                        spacing: 4,
+                        runSpacing: 4,
+                        alignment: WrapAlignment.center,
+                        children: [
+                          for (final (index, label) in labels.indexed)
+                            CupertinoButton(
+                              padding: EdgeInsets.zero,
+                              minimumSize: const Size(44, 44),
+                              onPressed: () => picker.onChanged(index),
+                              child: RefugeControlCapsule(
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                    vertical: 6,
+                                  ),
+                                  child: RefugeText(
+                                    label,
+                                    style: TextStyle(
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w600,
+                                      color:
+                                          current ==
+                                              entries.keys.elementAt(index)
+                                          ? cs.primary
+                                          : cs.onSurfaceVariant,
+                                    ),
                                   ),
                                 ),
                               ),
                             ),
-                          ),
-                      ],
-                    );
-                  },
+                        ],
+                      );
+                    },
+                  ),
                 ),
-              ),
-            const SizedBox(height: 12),
-          ],
+              const SizedBox(height: 12),
+            ],
+          ),
         ),
       ),
     );
@@ -352,14 +443,24 @@ Widget _preview(
         ),
       );
   if (url.isEmpty) return blank;
+  final id = row['plate'] as int?;
+  final local = id == null
+      ? null
+      : _LocalPlate(
+          key: ValueKey('$id/${row["angle"]}'),
+          id: id,
+          angle: field(row, 'angle'),
+          fallback: blank,
+          fit: fit,
+        );
   return networkPhoto(
     url,
     width: double.infinity,
     height: double.infinity,
     fit: fit,
     cacheWidth: width,
-    placeholder: const Center(child: CupertinoActivityIndicator()),
-    errorBuilder: (_, _, _) => blank,
+    placeholder: local ?? const PhotoLoading(),
+    errorBuilder: (_, _, _) => local ?? blank,
   );
 }
 
@@ -385,7 +486,12 @@ Future<void> _fullScreen(
 /// Rotate just the preview, including its hit testing and safe insets. The
 /// surrounding route keeps its original orientation and scroll position.
 class _PreviewStage extends StatefulWidget {
-  const _PreviewStage({required this.child, required this.animateTurn});
+  const _PreviewStage({
+    required this.child,
+    required this.animateTurn,
+    this.progress,
+  });
+  final Animation<double>? progress;
   final Widget child;
   final bool animateTurn;
   @override
@@ -442,42 +548,47 @@ class _PreviewStageState extends State<_PreviewStage>
           ),
         );
     return ColoredBox(
-      color: CupertinoColors.black,
+      color: widget.progress == null
+          ? CupertinoColors.black
+          : const Color(0x00000000),
       child: ClipRect(
         child: LayoutBuilder(
           builder: (context, constraints) {
             final screen = constraints.biggest;
             return AnimatedBuilder(
-              animation: turn,
+              animation: Listenable.merge([turn, ?widget.progress]),
               child: Stack(
                 fit: StackFit.expand,
                 children: [
                   widget.child,
-                  SafeArea(
-                    child: Align(
-                      alignment: AlignmentDirectional.topEnd,
-                      child: Padding(
-                        padding: const EdgeInsetsDirectional.only(
-                          top: 6,
-                          end: 14,
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            action(
-                              landscape ? '切换到竖屏' : '切换到横屏',
-                              rotated
-                                  ? CupertinoIcons.rotate_left
-                                  : CupertinoIcons.rotate_right,
-                              toggle,
-                            ),
-                            const SizedBox(width: 6),
-                            action(
-                              '关闭',
-                              CupertinoIcons.xmark,
-                              () => Navigator.pop(c),
-                            ),
-                          ],
+                  FadeTransition(
+                    opacity: widget.progress ?? kAlwaysCompleteAnimation,
+                    child: SafeArea(
+                      child: Align(
+                        alignment: AlignmentDirectional.topEnd,
+                        child: Padding(
+                          padding: const EdgeInsetsDirectional.only(
+                            top: 6,
+                            end: 14,
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              action(
+                                landscape ? '切换到竖屏' : '切换到横屏',
+                                rotated
+                                    ? CupertinoIcons.rotate_left
+                                    : CupertinoIcons.rotate_right,
+                                toggle,
+                              ),
+                              const SizedBox(width: 6),
+                              action(
+                                '关闭',
+                                CupertinoIcons.xmark,
+                                () => Navigator.pop(c),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     ),
@@ -485,7 +596,7 @@ class _PreviewStageState extends State<_PreviewStage>
                 ],
               ),
               builder: (c, child) {
-                final t = turn.value;
+                final t = turn.value * (widget.progress?.value ?? 1);
                 final size = Size.lerp(screen, screen.flipped, t)!;
                 EdgeInsets insets(EdgeInsets e) => EdgeInsets.lerp(
                   e,
@@ -617,36 +728,36 @@ class _PhotoCanvasState extends State<_PhotoCanvas> {
         child: field(widget.row, 'url').startsWith('assets/flight_views/')
             ? preview
             : FutureBuilder<File>(
-          future: file,
-          builder: (c, snap) {
-            if (snap.hasError) return failed();
-            if (!snap.hasData)
-              return Stack(
-                fit: StackFit.expand,
-                children: [
-                  preview,
-                  const Align(
-                    alignment: Alignment.bottomCenter,
-                    child: SafeArea(
-                      child: Padding(
-                        padding: EdgeInsets.all(18),
-                        child: CupertinoActivityIndicator(
-                          color: CupertinoColors.white,
+                future: file,
+                builder: (c, snap) {
+                  if (snap.hasError) return failed();
+                  if (!snap.hasData)
+                    return Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        preview,
+                        const Align(
+                          alignment: Alignment.bottomCenter,
+                          child: SafeArea(
+                            child: Padding(
+                              padding: EdgeInsets.all(18),
+                              child: CupertinoActivityIndicator(
+                                color: CupertinoColors.white,
+                              ),
+                            ),
+                          ),
                         ),
-                      ),
-                    ),
-                  ),
-                ],
-              );
-            return _ZoomLayers(
-              file: snap.requireData,
-              transform: transform,
-              preview: preview,
-              title: field(widget.row, 'title'),
-              failure: failed(),
-            );
-          },
-        ),
+                      ],
+                    );
+                  return _ZoomLayers(
+                    file: snap.requireData,
+                    transform: transform,
+                    preview: preview,
+                    title: field(widget.row, 'title'),
+                    failure: failed(),
+                  );
+                },
+              ),
       ),
     );
   }
@@ -1043,5 +1154,47 @@ class _ZoomLayersState extends State<_ZoomLayers> {
           ),
         ),
     ],
+  );
+}
+
+/// The same bundled top/profile plates used by this hull's shader are a
+/// useful offline fallback. Never substitute another variant or angle.
+class _LocalPlate extends StatefulWidget {
+  const _LocalPlate({
+    required this.id,
+    required this.angle,
+    required this.fit,
+    required this.fallback,
+    super.key,
+  });
+  final int id;
+  final String angle;
+  final BoxFit fit;
+  final Widget fallback;
+  @override
+  State<_LocalPlate> createState() => _LocalPlateState();
+}
+
+class _LocalPlateState extends State<_LocalPlate> {
+  late final Future<Uint8List?> bytes = refugeApi.invokeMethod<Uint8List>(
+    'terminal.shipPlate',
+    {'id': widget.id, 'angle': widget.angle},
+  );
+  @override
+  Widget build(BuildContext context) => FutureBuilder<Uint8List?>(
+    future: bytes,
+    builder: (c, snap) {
+      if (snap.connectionState != ConnectionState.done)
+        return const PhotoLoading();
+      if (!snap.hasData) return widget.fallback;
+      return Image.memory(
+        snap.requireData!,
+        width: double.infinity,
+        height: double.infinity,
+        fit: widget.fit,
+        filterQuality: FilterQuality.medium,
+        errorBuilder: (_, _, _) => widget.fallback,
+      );
+    },
   );
 }

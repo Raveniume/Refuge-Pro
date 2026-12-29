@@ -9,6 +9,52 @@ import 'package:refuge_chrome/strings.dart';
 /// Rasterize the actual FlClash dock at the same held pointer on contrasting
 /// page contents. A solid white/gray pressed capsule fails this test.
 void main() {
+  testWidgets('an inactive viewport suspends captures and resumes on focus', (
+    t,
+  ) async {
+    final page = ValueNotifier(const Color(0xff156858));
+    addTearDown(page.dispose);
+    addTearDown(
+      () => t.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed),
+    );
+    await t.pumpWidget(
+      prism.PrismApp(
+        liquidGlass: prism.LiquidGlassQuality.standard,
+        localizationsDelegates: const [RefugeStringsDelegate()],
+        home: Stack(
+          fit: StackFit.expand,
+          children: [
+            ValueListenableBuilder(
+              valueListenable: page,
+              builder: (_, color, _) => ColoredBox(color: color),
+            ),
+            Align(
+              alignment: Alignment.bottomCenter,
+              child: prism.NavigationDock(
+                destinations: refugeDestinations,
+                selectedIndex: 0,
+                onSelected: (_) {},
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+    await t.pumpAndSettle();
+    final count = prism.LiquidGlassHost.debugCaptures;
+    expect(count, greaterThan(0));
+    expect(prism.LiquidGlassHost.debugHeldCaptures, greaterThan(0));
+    t.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    page.value = const Color(0xffaf266e);
+    await t.pump();
+    expect(prism.LiquidGlassHost.debugCaptures, count);
+    t.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await t.pumpAndSettle();
+    expect(prism.LiquidGlassHost.debugCaptures, greaterThan(count));
+    await t.pumpWidget(const SizedBox());
+    expect(prism.LiquidGlassHost.debugHeldCaptures, 0);
+  });
+
   for (final dark in [false, true]) {
     for (final ultra in [false, true]) {
       testWidgets(

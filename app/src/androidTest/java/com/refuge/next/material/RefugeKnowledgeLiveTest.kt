@@ -7,6 +7,34 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class RefugeKnowledgeLiveTest {
+    @Test fun marketQuotesAndRentalCountersRevalidateAndReopen() = runBlocking {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val market = MarketRepository(context)
+        val packaged = market.prices()
+        val cached = market.offers()
+        val fresh = market.checkPrices(force = true)
+        val shops = market.checkOffers(force = true)
+        assertNotSame(packaged, fresh)
+        assertNotSame(cached, shops)
+        assertTrue(fresh.latest >= packaged.latest)
+        assertTrue(fresh.trips(CargoSelection(capacity = 32)).isNotEmpty())
+        val counts = shops.byId.values.flatten().groupingBy { it.type }.eachCount()
+        assertEquals(setOf("buy", "rent", "item"), counts.keys)
+        val rifle = market.retail.bySourceId.getValue(1597)
+        val individual = market.checkOffers(force = true,vehicles = false,items = true,itemId = rifle.id)
+        assertNotSame(shops, individual)
+        assertTrue(individual[rifle.id].isNotEmpty())
+        assertEquals(shops.byId - rifle.id, individual.byId - rifle.id)
+        val reopened = MarketRepository(context)
+        assertEquals(fresh.quotes, reopened.prices().quotes)
+        assertEquals(individual.byId, reopened.offers().byId)
+        assertSame(reopened.offers(), reopened.checkOffers(force = false))
+        assertSame(reopened.prices(), reopened.checkPrices(force = false))
+        evidenceFile("live-markets.txt").writeText(
+            listOf(market.directory.version, fresh.latest, fresh.quotes.size, counts).joinToString("  ")
+        )
+    }
+
     @Test fun publicEquipmentPricesResolveByUuid() = runBlocking {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val repository = WikiTerminalRepository(context, ProductionTranslationRepository(context))
@@ -14,12 +42,21 @@ class RefugeKnowledgeLiveTest {
             "f72ca643-b48c-4f6e-abb7-d5bc8eb261aa" to TerminalCategory.SHIP_COMPONENTS,
             "a7dd60d3-10bf-473d-9de5-747071885573" to TerminalCategory.SHIELDS,
         )
+        // Check both live endpoints used on the item page. The Wiki 5.0 response
+        // for these two UUIDs has an empty uex_prices.purchase array.
+        val market = MarketRepository(context)
         val evidence = samples.map { (id, category) ->
             val response = repository.detail(TerminalItem(id, "", "", category, emptyList(), "", "", ""))
-            val listing = response.shops.first { it.price > 0 && it.terminal.isNotBlank() }
             assertEquals(id, response.id)
-            assertTrue(response.name.isNotBlank())
-            "${response.name}  ${listing.terminal}  ${listing.price} aUEC  ${listing.version}"
+            assertEquals(market.retail.items.getValue(id).name, response.name)
+            assertTrue(matchingKnowledgeVersions(market.directory.version, response.sourceVersion.orEmpty()))
+            val before = market.offers()
+            val prices = market.checkOffers(force = true, vehicles = false, items = true, itemId = id)
+            assertNotSame(before, prices)
+            val listing = prices[response.id].first {
+                it.uuid == id && it.type == "item" && it.price > 0 && it.port.name.isNotBlank()
+            }
+            "${response.name}  ${listing.port.name}  ${listing.price} aUEC  ${response.sourceVersion}  Wiki rows ${response.shops.size}"
         }
         evidenceFile("live-component-shops.txt").writeText(evidence.joinToString("\n"))
     }

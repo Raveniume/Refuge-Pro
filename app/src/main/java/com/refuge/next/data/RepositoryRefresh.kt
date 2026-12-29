@@ -42,7 +42,9 @@ internal class RepositoryRefresh<T>(
                     ?.let { CompletableDeferred(it.value) }
                 ?: scope.async {
                     val value = load()
-                    mutex.withLock {
+                    // Coalescing-only callers can have an unbounded stream of
+                    // distinct keys. With no TTL these results can never be reused.
+                    if (minimumIntervalMillis > 0L) mutex.withLock {
                         completed[key] = Completed(value, nowMillis())
                     }
                     value

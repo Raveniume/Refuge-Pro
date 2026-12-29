@@ -20,6 +20,13 @@ import 'fire_profile.dart';
 import '../page_header.dart';
 import '../refuge_preferences.dart';
 import '../root_tab_actions.dart';
+import '../refuge_dialogs.dart';
+import 'package:flutter/services.dart'
+    show
+        FilteringTextInputFormatter,
+        LengthLimitingTextInputFormatter,
+        Clipboard,
+        ClipboardData;
 import 'store_page.dart' show openCatalogProduct;
 import 'secondary_components.dart';
 import 'game_dashboard.dart';
@@ -29,9 +36,17 @@ import 'secondary_loadout.dart';
 export 'secondary_account.dart' show ProfilePage, SettingsPage, ToolsPage;
 
 part 'ship_visuals.dart';
+part 'flight_scene.dart';
 part 'ship_measure.dart';
 part 'holo_view.dart';
 part 'wiki_overview.dart';
+part 'reference_search.dart';
+part 'field_guide.dart';
+part 'trade.dart';
+part 'retail.dart';
+part 'supply.dart';
+part 'mining.dart';
+part 'crafting.dart';
 part 'armor_panel.dart';
 part 'item_acquisition.dart';
 part 'ballistics.dart';
@@ -69,6 +84,21 @@ class _TerminalPageState extends State<TerminalPage> {
   late final catalog = CatalogPageState(
     widget.kind == 'terminal' ? 'terminal.list' : 'knowledge.list',
   );
+  final ScrollController _scroll = ScrollController();
+  double _previous = 0;
+  void _start() {
+    if (_scroll.hasClients && _scroll.offset > 0) _scroll.jumpTo(0);
+  }
+
+  final discovery = CatalogPageState('terminal.search');
+  late final feeds = Listenable.merge([catalog, discovery]);
+  bool get searching => wiki && widget.root && query.trim().isNotEmpty;
+  String scope = '';
+  Future<void> _discover() => discovery.select({
+    'query': query.trim(),
+    'scope': scope,
+    'chinese': chinese,
+  });
   late String category = widget.initialCategory;
   late String query = widget.initialQuery;
   bool descending = false;
@@ -92,31 +122,58 @@ class _TerminalPageState extends State<TerminalPage> {
     final next = preferences.values['translation'];
     if (chinese == next && changed && wiki) {
       catalog.relabel();
+      if (searching) _discover();
     }
     if (chinese != next) {
       final first = chinese == null;
       chinese = next;
       _select(revalidate: first);
+      if (searching) _discover();
     }
   }
 
   Future<void> _select({bool revalidate = false}) => catalog.select({
     if (wiki) 'category': category,
     if (!wiki) 'kind': widget.kind,
-    'query': query,
+    'query': wiki && widget.root ? '' : query,
     'descending': descending,
     'filters': {...filters},
     'chinese': widget.kind == 'missions' ? missionChinese : chinese,
   }, revalidate: revalidate);
   void search(String value) {
-    query = value;
     debounce?.cancel();
-    debounce = Timer(const Duration(milliseconds: 200), _select);
+    debounce = Timer(Duration(milliseconds: value.isEmpty ? 0 : 155), () {
+      if (!mounted) return;
+      final hadSearch = searching;
+      if (!hadSearch && _scroll.hasClients) _previous = _scroll.offset;
+      query = value;
+      _start();
+      if (wiki && widget.root) {
+        scope = '';
+        if (searching) {
+          _discover();
+        } else {
+          setState(() {});
+          if (hadSearch && _previous > 0)
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (mounted && !searching && _scroll.hasClients) {
+                _scroll.jumpTo(
+                  _previous.clamp(0.0, _scroll.position.maxScrollExtent),
+                );
+              }
+            });
+        }
+      } else {
+        _select();
+      }
+    });
   }
 
   @override
   void dispose() {
     debounce?.cancel();
+    _scroll.dispose();
+    discovery.dispose();
     catalog.dispose();
     super.dispose();
   }
@@ -142,12 +199,22 @@ class _TerminalPageState extends State<TerminalPage> {
       for (final (key, label)
           in widget.kind == 'blueprints'
               ? [('rewardOnly', '只显示任务奖励蓝图')]
-              : [('rewardSort', '按报酬排序')])
+              : [
+                  ('rewardSort', '按报酬排序'),
+                  ('schematics', '有蓝图奖励'),
+                  ('cargo', '有交货要求'),
+                  ('share', '仅可共享'),
+                ])
         PageMenuItem(
           label: label,
           checked: filters[key] == true,
           onPressed: () {
-            filters[key] = filters[key] != true;
+            if (filters[key] == true) {
+              filters.remove(key);
+            } else {
+              filters[key] = true;
+            }
+            _start();
             _select();
           },
         ),
@@ -168,6 +235,7 @@ class _TerminalPageState extends State<TerminalPage> {
               label: field(option, 'name'),
               checked: filters[facet['id']] == option['id'],
               onPressed: () {
+                _start();
                 filters[field(facet, 'id')] = option['id'];
                 _select();
               },
@@ -214,334 +282,327 @@ class _TerminalPageState extends State<TerminalPage> {
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-    listenable: catalog,
+    listenable: feeds,
     builder: (context, _) {
       final page = SecondaryPage(
         title: _titles[widget.kind]!,
         root: widget.root,
+        controller: _scroll,
         back: !widget.root,
         searchLabel: wiki ? '搜索终端' : '搜索${_titles[widget.kind]}',
+        initialQuery: widget.initialQuery,
         onQuery: search,
-        menu: wiki ? const [] : options,
-        refresh: catalog.refresh,
-        slivers: [
-          if (wiki) ...[
-            inset(
-              LayoutBuilder(
-                builder: (context, c) {
-                  final boxes = [
-                    (
-                      '改船',
-                      RefugeGlyphs.loadout,
-                      () => openPage(context, const LoadoutPage()),
-                    ),
-                    (
-                      '制造蓝图',
-                      RefugeGlyphs.tools,
-                      () => openPage(
-                        context,
-                        const TerminalPage(kind: 'blueprints', root: false),
-                      ),
-                    ),
-                    (
-                      '任务数据库',
-                      RefugeGlyphs.terminal,
-                      () => openPage(
-                        context,
-                        const TerminalPage(kind: 'missions', root: false),
-                      ),
-                    ),
-                    (
-                      '手机互联',
-                      RefugeGlyphs.terminal,
-                      () => openPage(context, const GameDashboard()),
-                    ),
-                  ];
-                  return Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      for (final (i, box) in boxes.indexed) ...[
-                        if (i > 0) const SizedBox(width: 8),
-                        Expanded(
-                          child: prism.Card(
-                            onPressed: box.$3,
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 5,
-                              vertical: 14,
-                            ),
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                if (box.$1 == '手机互联')
-                                  Icon(
-                                    CupertinoIcons
-                                        .antenna_radiowaves_left_right,
-                                    color: prism.Theme.of(
-                                      context,
-                                    ).colorScheme.primary,
-                                  )
-                                else
-                                  GlyphIcon(
-                                    box.$2,
-                                    color: prism.Theme.of(
-                                      context,
-                                    ).colorScheme.primary,
-                                  ),
-                                const SizedBox(height: 8),
-                                FittedBox(
-                                  fit: BoxFit.scaleDown,
-                                  child: RefugeText(
-                                    box.$1,
-                                    maxLines: 1,
-                                    textAlign: TextAlign.center,
-                                    style: const TextStyle(fontSize: 13),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ],
-                    ],
-                  );
-                },
-              ),
+        actions: [
+          if (wiki && widget.root)
+            PageAction(
+              label: '资料夹',
+              icon: 'bookmark',
+              onPressed: () => openPage(context, const _LibraryPage()),
             ),
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.only(top: 16),
-                child: RefugeCategoryStrip(
-                  items: _categories.values.toList(),
-                  selected: _categories[category]!,
-                  onSelect: (label) {
-                    category = _categories.entries
-                        .firstWhere((e) => e.value == label)
-                        .key;
-                    filters.clear();
-                    _select();
+        ],
+        menu: wiki ? const [] : options,
+        refresh: searching ? null : catalog.refresh,
+        slivers: searching
+            ? [
+                _DiscoveryResults(
+                  state: discovery,
+                  scope: scope,
+                  onScope: (next) {
+                    _start();
+                    scope = next;
+                    _discover();
                   },
                 ),
-              ),
-            ),
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 24),
-                child: Wrap(
-                  alignment: WrapAlignment.spaceBetween,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    RefugeText(
-                      '${_categories[category]}资料',
-                      style: const TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700,
+              ]
+            : [
+                if (wiki) ...[
+                  inset(const _TerminalTools()),
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.only(top: 16),
+                      child: RefugeCategoryStrip(
+                        items: _categories.values.toList(),
+                        selected: _categories[category]!,
+                        onSelect: (label) {
+                          category = _categories.entries
+                              .firstWhere((e) => e.value == label)
+                              .key;
+                          filters.clear();
+                          _select(revalidate: true);
+                        },
                       ),
                     ),
-                    Wrap(
-                      spacing: 6,
+                  ),
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 24),
+                      child: Wrap(
+                        alignment: WrapAlignment.spaceBetween,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          RefugeText(
+                            '${_categories[category]}资料',
+                            style: const TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          Wrap(
+                            spacing: 6,
+                            children: [
+                              refugeCatalogTool(
+                                context,
+                                filters.isEmpty ? '筛选' : '已筛选',
+                                RefugeGlyphs.filter,
+                                chooseFilter,
+                              ),
+                              refugeCatalogTool(
+                                context,
+                                descending ? '排序：Z-A' : '排序：默认',
+                                descending
+                                    ? RefugeGlyphs.down
+                                    : RefugeGlyphs.up,
+                                () {
+                                  descending = !descending;
+                                  _select();
+                                },
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+                inset(
+                  RequestStatus(
+                    error: catalog.error,
+                    busy: catalog.busy,
+                    empty: catalog.rows.isEmpty,
+                    refreshed: catalog.refreshed,
+                    onRetry: catalog.refresh,
+                  ),
+                ),
+                if (widget.kind == 'missions')
+                  inset(
+                    _MissionLanguageBar(
+                      caption: [
+                        if (catalog.total > 0) '${catalog.total} 条任务',
+                        if (missionChinese &&
+                            catalog.metadata['hasChinese'] == false)
+                          '中文包未载入',
+                      ].join('  '),
+                      chinese: missionChinese,
+                      onChanged: setMissionLanguage,
+                    ),
+                    top: 0,
+                    bottom: 6,
+                  )
+                else if (!wiki &&
+                    (catalog.rows.isNotEmpty || filters.isNotEmpty))
+                  inset(
+                    Row(
                       children: [
+                        Expanded(child: SectionLabel('${catalog.total} 项')),
                         refugeCatalogTool(
                           context,
                           filters.isEmpty ? '筛选' : '已筛选',
                           RefugeGlyphs.filter,
                           chooseFilter,
                         ),
-                        refugeCatalogTool(
-                          context,
-                          descending ? '排序：Z-A' : '排序：默认',
-                          descending ? RefugeGlyphs.down : RefugeGlyphs.up,
-                          () {
-                            descending = !descending;
-                            _select();
-                          },
-                        ),
                       ],
                     ),
-                  ],
-                ),
-              ),
-            ),
-          ],
-          inset(
-            RequestStatus(
-              error: catalog.error,
-              busy: catalog.busy,
-              empty: catalog.rows.isEmpty,
-              refreshed: catalog.refreshed,
-              onRetry: catalog.refresh,
-            ),
-          ),
-          if (widget.kind == 'missions')
-            inset(
-              _MissionLanguageBar(
-                caption: [
-                  if (catalog.total > 0) '${catalog.total} 条任务',
-                  if (missionChinese && catalog.metadata['hasChinese'] == false)
-                    '中文包未载入',
-                ].join('  '),
-                chinese: missionChinese,
-                onChanged: setMissionLanguage,
-              ),
-              top: 0,
-              bottom: 6,
-            )
-          else if (!wiki && catalog.rows.isNotEmpty)
-            inset(
-              Row(
-                children: [
-                  Expanded(child: SectionLabel('${catalog.total} 项')),
-                  refugeCatalogTool(
-                    context,
-                    filters.isEmpty ? '筛选' : '已筛选',
-                    RefugeGlyphs.filter,
-                    chooseFilter,
+                    top: 0,
+                    bottom: 6,
                   ),
-                ],
-              ),
-              top: 0,
-              bottom: 6,
-            ),
-          SliverPadding(
-            padding: EdgeInsets.symmetric(horizontal: wiki ? 24 : 16),
-            sliver: SliverList.builder(
-              itemCount: catalog.rows.length,
-              itemBuilder: (context, index) {
-                if (catalog.hasMore &&
-                    !catalog.busy &&
-                    catalog.error == null &&
-                    index == math.max(0, catalog.rows.length - 6)) {
-                  final snapshot = catalog.rows;
-                  WidgetsBinding.instance.addPostFrameCallback((_) {
-                    if (mounted &&
-                        identical(snapshot, catalog.rows) &&
-                        catalog.error == null) {
-                      unawaited(catalog.next());
-                    }
-                  });
-                }
-                final r = catalog.rows[index],
-                    name = field(r, 'name', field(r, 'title'));
-                final metadata = [
-                  field(r, 'manufacturer'),
-                  _blueprintCategory(field(r, 'subtitle')),
-                  if (r['tags'] is List)
-                    ...(r['tags'] as List).whereType<String>().take(3),
-                ].where((s) => s.isNotEmpty && s != name).toSet().join('  ');
-                final image = field(r, 'imageUrl');
-                void openRecord() => openPage(
-                  context,
-                  RecordDetailPage(
-                    kind: widget.kind,
-                    id: field(r, 'id'),
-                    title: name,
-                    missionChinese: widget.kind == 'missions'
-                        ? missionChinese
-                        : null,
-                    onMissionLanguage: widget.kind == 'missions'
-                        ? setMissionLanguage
-                        : null,
-                    seed: {...r, if (wiki) 'category': category},
+                if (filters.isNotEmpty)
+                  inset(
+                    _ActiveFilters(
+                      filters: filters,
+                      facets: records(catalog.metadata['facets']),
+                      remove: (key) {
+                        if (key == null) {
+                          filters.clear();
+                        } else {
+                          filters.remove(key);
+                        }
+                        _select();
+                      },
+                    ),
+                    top: 0,
+                    bottom: 6,
                   ),
-                );
-                if (wiki)
-                  return _TerminalCatalogRow(
-                    record: r,
-                    first: index == 0,
-                    last: index == catalog.rows.length - 1,
-                    onTap: openRecord,
-                  );
-                if (widget.kind == 'missions') {
-                  final colors = prism.Theme.of(context).colorScheme;
-                  final textScale =
-                      MediaQuery.textScalerOf(context).scale(14) / 14;
-                  final reward = field(r, 'reward');
-                  final tail = Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      if (reward.isNotEmpty && textScale < 1.4)
-                        RefugeText(
-                          reward,
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: colors.onSurfaceVariant,
-                          ),
+                SliverPadding(
+                  padding: EdgeInsets.symmetric(horizontal: wiki ? 24 : 16),
+                  sliver: SliverList.builder(
+                    itemCount: catalog.rows.length,
+                    itemBuilder: (context, index) {
+                      if (catalog.hasMore &&
+                          !catalog.busy &&
+                          catalog.error == null &&
+                          index == math.max(0, catalog.rows.length - 6)) {
+                        final snapshot = catalog.rows;
+                        WidgetsBinding.instance.addPostFrameCallback((_) {
+                          if (mounted &&
+                              identical(snapshot, catalog.rows) &&
+                              catalog.error == null) {
+                            unawaited(catalog.next());
+                          }
+                        });
+                      }
+                      final r = catalog.rows[index],
+                          name = field(r, 'name', field(r, 'title'));
+                      final metadata =
+                          [
+                                field(r, 'manufacturer'),
+                                _blueprintCategory(field(r, 'subtitle')),
+                                if (r['tags'] is List)
+                                  ...(r['tags'] as List)
+                                      .whereType<String>()
+                                      .take(3),
+                              ]
+                              .where((s) => s.isNotEmpty && s != name)
+                              .toSet()
+                              .join('  ');
+                      final image = field(r, 'imageUrl');
+                      void openRecord() => openPage(
+                        context,
+                        RecordDetailPage(
+                          kind: widget.kind,
+                          id: field(r, 'id'),
+                          title: name,
+                          missionChinese: widget.kind == 'missions'
+                              ? missionChinese
+                              : null,
+                          onMissionLanguage: widget.kind == 'missions'
+                              ? setMissionLanguage
+                              : null,
+                          seed: {...r, if (wiki) 'category': category},
                         ),
-                      const SizedBox(width: 6),
-                      Icon(
-                        CupertinoIcons.chevron_forward,
-                        size: 14,
-                        color: colors.onSurfaceVariant,
-                      ),
-                    ],
-                  );
-                  return _ReferenceListRow(
-                    first: index == 0,
-                    last: index == catalog.rows.length - 1,
-                    dividerInset: 13,
-                    child: CupertinoButton(
-                      onPressed: openRecord,
-                      padding: const EdgeInsets.only(left: 13, right: 12),
-                      minimumSize: const Size.fromHeight(48),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 7),
-                        child: Row(
+                      );
+                      if (wiki)
+                        return _TerminalCatalogRow(
+                          record: r,
+                          first: index == 0,
+                          last: index == catalog.rows.length - 1,
+                          onTap: openRecord,
+                        );
+                      if (widget.kind == 'missions') {
+                        final colors = prism.Theme.of(context).colorScheme;
+                        final textScale =
+                            MediaQuery.textScalerOf(context).scale(14) / 14;
+                        final reward = field(r, 'reward');
+                        final tail = Row(
+                          mainAxisSize: MainAxisSize.min,
                           children: [
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
+                            if (r['blueprint'] == true) ...[
+                              Icon(
+                                CupertinoIcons.hammer,
+                                semanticLabel: interfaceLabel(context, '有蓝图奖励'),
+                                size: 15,
+                                color: _gain(context),
+                              ),
+                              const SizedBox(width: 5),
+                            ],
+                            if (reward.isNotEmpty && textScale < 1.4)
+                              RefugeText(
+                                reward,
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                  color: colors.onSurfaceVariant,
+                                ),
+                              ),
+                            const SizedBox(width: 6),
+                            Icon(
+                              CupertinoIcons.chevron_forward,
+                              size: 14,
+                              color: colors.onSurfaceVariant,
+                            ),
+                          ],
+                        );
+                        return _ReferenceListRow(
+                          first: index == 0,
+                          last: index == catalog.rows.length - 1,
+                          dividerInset: 13,
+                          child: CupertinoButton(
+                            onPressed: openRecord,
+                            padding: const EdgeInsets.only(left: 13, right: 12),
+                            minimumSize: const Size.fromHeight(48),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 7),
+                              child: Row(
                                 children: [
-                                  _MissionText(
-                                    field(r, 'titleMarkup', name),
-                                    style: TextStyle(
-                                      fontSize: 15,
-                                      height: 1.2,
-                                      fontWeight: FontWeight.w600,
-                                      color: colors.onSurface,
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        _MissionText(
+                                          field(r, 'titleMarkup', name),
+                                          style: TextStyle(
+                                            fontSize: 15,
+                                            height: 1.2,
+                                            fontWeight: FontWeight.w600,
+                                            color: colors.onSurface,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 3),
+                                        RefugeText(
+                                          [
+                                                metadata,
+                                                if (textScale >= 1.4) reward,
+                                              ]
+                                              .where((s) => s.isNotEmpty)
+                                              .join('  '),
+                                          style: TextStyle(
+                                            fontSize: 12,
+                                            height: 1.15,
+                                            color: colors.onSurfaceVariant,
+                                          ),
+                                        ),
+                                        if (field(r, 'hint').isNotEmpty) ...[
+                                          const SizedBox(height: 4),
+                                          Text(
+                                            field(r, 'hint'),
+                                            maxLines: 2,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: _small(context).copyWith(
+                                              fontSize: 12,
+                                              color: colors.primary,
+                                            ),
+                                          ),
+                                        ],
+                                      ],
                                     ),
                                   ),
-                                  const SizedBox(height: 3),
-                                  RefugeText(
-                                    [
-                                      metadata,
-                                      if (textScale >= 1.4) reward,
-                                    ].where((s) => s.isNotEmpty).join('  '),
-                                    style: TextStyle(
-                                      fontSize: 12,
-                                      height: 1.15,
-                                      color: colors.onSurfaceVariant,
-                                    ),
-                                  ),
+                                  const SizedBox(width: 6),
+                                  tail,
                                 ],
                               ),
                             ),
-                            const SizedBox(width: 6),
-                            tail,
-                          ],
+                          ),
+                        );
+                      }
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: 10),
+                        child: CupertinoButton(
+                          padding: EdgeInsets.zero,
+                          onPressed: openRecord,
+                          child: _BlueprintCard(
+                            title: name,
+                            subtitle: metadata,
+                            photo: field(r, "photo"),
+                            image: image,
+                          ),
                         ),
-                      ),
-                    ),
-                  );
-                }
-                return Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
-                  child: CupertinoButton(
-                    padding: EdgeInsets.zero,
-                    onPressed: openRecord,
-                    child: _BlueprintCard(
-                      title: name,
-                      subtitle: metadata,
-                      photo: field(r, "photo"),
-                      image: image,
-                    ),
+                      );
+                    },
                   ),
-                );
-              },
-            ),
-          ),
-          if (catalog.hasMore && catalog.busy)
-            inset(const Center(child: CupertinoActivityIndicator())),
-        ],
+                ),
+                if (catalog.hasMore && catalog.busy)
+                  inset(const Center(child: CupertinoActivityIndicator())),
+              ],
       );
       return widget.root
           ? RootTabActions(onRefresh: catalog.refresh, child: page)
@@ -605,6 +666,7 @@ class _TerminalCatalogRow extends StatelessWidget {
     final colors = prism.Theme.of(context).colorScheme;
     final image = field(record, 'imageUrl');
     const fallback = PhotoLoading(pending: false);
+    final isShip = record['category'] == 'VEHICLES';
     final gun = record['gun'] as RecordMap?;
     final maker = field(record, 'manufacturer');
     final manufacturer = gun != null && (maker.length > 23 || maker == '—')
@@ -780,10 +842,10 @@ class _TerminalCatalogRow extends StatelessWidget {
                             : networkPhoto(
                                 image,
                                 fallbackUrl: field(record, 'fallbackImage'),
-                                fit: BoxFit.contain,
+                                fit: isShip ? BoxFit.cover : BoxFit.contain,
                                 placeholder: const PhotoLoading(),
                                 cacheWidth:
-                                    (92 *
+                                    ((isShip ? 164 : 92) *
                                             MediaQuery.devicePixelRatioOf(
                                               context,
                                             ))
@@ -906,7 +968,8 @@ class _MissionLanguageBar extends StatelessWidget {
 }
 
 class _MissionText extends StatelessWidget {
-  const _MissionText(this.text, {required this.style});
+  const _MissionText(this.text, {required this.style, this.maxLines});
+  final int? maxLines;
   final String text;
   final TextStyle style;
   static final _markers = RegExp(r'<[^>]+>|\[[^\[\]\n]+\]');
@@ -950,7 +1013,12 @@ class _MissionText extends StatelessWidget {
       start = marker.end;
     }
     add(text.substring(start));
-    return Text.rich(TextSpan(children: spans), style: style);
+    return Text.rich(
+      TextSpan(children: spans),
+      style: style,
+      maxLines: maxLines,
+      overflow: maxLines == null ? TextOverflow.visible : TextOverflow.ellipsis,
+    );
   }
 }
 
@@ -972,13 +1040,42 @@ class RecordDetailPage extends StatefulWidget {
   State<RecordDetailPage> createState() => _RecordDetailPageState();
 }
 
-class _RecordDetailPageState extends State<RecordDetailPage> {
+class _RecordDetailPageState extends State<RecordDetailPage>
+    with _SavedReference<RecordDetailPage> {
   late RecordMap data = widget.seed;
+  late bool articleReady = widget.seed.containsKey('sections');
   final materials = <String, RecordMap>{};
+  int count = 1;
+  int editing = 0;
+  Future<void> calculate({int? quantity}) async {
+    final current = ++editing;
+    if (quantity != null) setState(() => count = quantity.clamp(1, 999));
+    try {
+      final next = await appMap('knowledge.calculate', {
+        'kind': 'blueprints',
+        'id': field(data, 'id', widget.id),
+        'count': count,
+        'materials': {...materials},
+        'chinese': chinese,
+      });
+      if (!mounted || current != editing) return;
+      setState(() {
+        data = {...data, ...next};
+      });
+    } catch (e) {
+      if (mounted && current == editing) {
+        setState(() => count = data['count'] as int? ?? 1);
+        await notice(context, '计算失败', errorText(e));
+      }
+    }
+  }
+
   String? error;
   bool busy = false;
   int generation = 0;
   bool buying = false;
+  @override
+  String get libraryKind => widget.kind;
   bool? chinese;
   int dictionaryVersion = 0;
   late bool? missionLanguage = widget.missionChinese;
@@ -995,13 +1092,34 @@ class _RecordDetailPageState extends State<RecordDetailPage> {
     }
   }
 
-  Future<void> load({bool refresh = false, bool revalidate = false}) async {
+  Future<void> load({
+    bool refresh = false,
+    bool revalidate = false,
+    bool quiet = false,
+  }) async {
     final serial = ++generation;
+    final initialEdit = editing;
     setState(() {
       busy = data.isEmpty;
       error = null;
     });
     try {
+      if (revalidate &&
+          widget.kind == 'terminal' &&
+          data['category'] == 'VEHICLES' &&
+          data['visuals'] == null) {
+        try {
+          final card = await appMap('terminal.shipCard', {
+            'id': widget.id,
+            'chinese': chinese,
+          });
+          if (!mounted || serial != generation) return;
+          if (card.isNotEmpty) setState(() => data = {...data, ...card});
+        } on Exception {
+          // The complete article can still resolve an uncached vehicle.
+          if (!mounted || serial != generation) return;
+        }
+      }
       final value = await appMap(
         widget.kind == 'terminal' ? 'terminal.detail' : 'knowledge.detail',
         {
@@ -1014,17 +1132,49 @@ class _RecordDetailPageState extends State<RecordDetailPage> {
               ? missionLanguage ?? chinese
               : chinese,
           'materials': {...materials},
+          if (widget.kind == 'blueprints') 'count': count,
         },
       );
-      if (mounted && serial == generation)
-        setState(() => data = {...widget.seed, ...value});
+      if (mounted && serial == generation) {
+        if (initialEdit != editing && widget.kind == 'blueprints') {
+          for (final key in [
+            'materials',
+            'shopping',
+            'craftSeconds',
+            'volume',
+            'count',
+          ]) {
+            if (data.containsKey(key)) value[key] = data[key];
+          }
+        }
+        setState(() {
+          articleReady = true;
+          data = {...widget.seed, ...value};
+        });
+        if (initialEdit != editing && widget.kind == 'blueprints')
+          unawaited(calculate());
+        if (value.isNotEmpty &&
+            const {
+              'terminal',
+              'missions',
+              'blueprints',
+            }.contains(widget.kind)) {
+          unawaited(register(field(value, 'id', widget.id)));
+        }
+      }
     } catch (e) {
-      if (mounted && serial == generation) setState(() => error = errorText(e));
+      if (mounted && serial == generation && (!quiet || data.isEmpty))
+        setState(() => error = errorText(e));
     } finally {
       if (mounted && serial == generation) setState(() => busy = false);
     }
     if (mounted && serial == generation && revalidate)
-      await load(refresh: true);
+      await load(
+        refresh: true,
+        quiet:
+            data.containsKey("id") &&
+            (data.containsKey("materials") || data.containsKey("sections")),
+      );
   }
 
   @override
@@ -1066,6 +1216,8 @@ class _RecordDetailPageState extends State<RecordDetailPage> {
         });
     }
     final visuals = data['visuals'] as RecordMap? ?? const <String, dynamic>{};
+    final waitingForCard =
+        vehicle && !articleReady && visuals.isEmpty && error == null;
     final related = records(visuals['related']);
     final photos = [
       for (final r in records(visuals['views']))
@@ -1090,7 +1242,9 @@ class _RecordDetailPageState extends State<RecordDetailPage> {
           ? '物品详情'
           : title,
       back: true,
+      actions: saveActions,
       refresh: () => load(refresh: true),
+      onHour: () => load(refresh: true, quiet: true),
       slivers: [
         if (widget.kind == 'missions') ...[
           inset(
@@ -1113,7 +1267,14 @@ class _RecordDetailPageState extends State<RecordDetailPage> {
           ),
         ],
         if (error != null || (busy && data.isEmpty))
-          inset(RequestStatus(error: error, busy: busy, onRetry: load)),
+          inset(
+            RequestStatus(
+              error: error,
+              busy: busy,
+              empty: data.isEmpty,
+              onRetry: load,
+            ),
+          ),
         if (widget.kind == 'blueprints')
           inset(
             _BlueprintCard(
@@ -1178,12 +1339,24 @@ class _RecordDetailPageState extends State<RecordDetailPage> {
               onChanged: (value) => setState(() => buying = value == 1),
             ),
           ),
+        if (waitingForCard)
+          inset(
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 28),
+              child: Center(child: CupertinoActivityIndicator()),
+            ),
+          ),
+        if (vehicle && !buying && !waitingForCard)
+          inset(_VehicleTools({'id': widget.id, ...data})),
         if (vehicle && !buying && visuals.isNotEmpty)
           inset(
             _ShipViews(visuals: visuals, key: ValueKey(widget.id)),
             top: 14,
           ),
-        if (widget.kind == 'missions') ..._missionTerms(data, overview: true),
+        if (widget.kind == 'missions') ...[
+          ..._missionTerms(data, overview: true),
+          ..._missionObjectives(context, data),
+        ],
         if (!buying && combined)
           inset(
             modes.isNotEmpty
@@ -1197,38 +1370,13 @@ class _RecordDetailPageState extends State<RecordDetailPage> {
           ..._wikiOverview(context, data, hideStats: combined),
         if (!buying && records(data['skins']).length > 1)
           inset(_PaintStrip(records(data['skins']))),
-        if (!buying && field(data, 'description').isNotEmpty)
+        if (!buying &&
+            widget.kind != 'missions' &&
+            field(data, 'description').isNotEmpty)
           inset(
             Padding(
               padding: const EdgeInsets.all(8),
-              child: widget.kind == 'missions'
-                  ? _MissionText(
-                      field(
-                        data,
-                        'descriptionMarkup',
-                        field(data, 'description'),
-                      ),
-                      style: const TextStyle(fontSize: 16, height: 1.40),
-                    )
-                  : _ExpandableProse(field(data, 'description')),
-            ),
-          ),
-        if (!buying &&
-            widget.kind == 'terminal' &&
-            (data['category'] == 'VEHICLES' || data['isVehicle'] == true))
-          inset(
-            DataGroup(
-              children: [
-                DataRowItem(
-                  '改船',
-                  onTap: () => openPage(
-                    context,
-                    LoadoutPage(
-                      initialShip: field(data, 'className', widget.id),
-                    ),
-                  ),
-                ),
-              ],
+              child: _ExpandableProse(field(data, 'description')),
             ),
           ),
         if (widget.kind == 'blueprints' && data['product'] is RecordMap)
@@ -1252,7 +1400,10 @@ class _RecordDetailPageState extends State<RecordDetailPage> {
             ),
           ),
         if (buying) ...[
+          if (records(data['gameOffers']).isNotEmpty)
+            inset(_Retail(data, vehicle: vehicle, chinese: chinese ?? true)),
           if (weapon != null &&
+              records(data['gameOffers']).isEmpty &&
               field(data, 'lowestPrice').isNotEmpty &&
               records(data['shopSections']).isEmpty &&
               records(
@@ -1294,17 +1445,21 @@ class _RecordDetailPageState extends State<RecordDetailPage> {
             ...records(data['acquisition']),
           ]),
           if (records(data['plans']).isEmpty &&
+              records(data['gameOffers']).isEmpty &&
               records(data['shopSections']).isEmpty &&
               records(data['acquisition']).isEmpty)
             inset(const SectionLabel('暂无获取记录')),
-        ] else if (widget.kind == 'missions')
-          ..._missionTerms(data, overview: false)
-        else if (widget.kind == 'terminal')
+        ] else if (widget.kind == 'missions') ...[
+          ..._missionTerms(data, overview: false),
+          if (field(data, 'description').isNotEmpty) inset(_MissionBrief(data)),
+        ] else if (widget.kind == 'terminal')
           ..._wikiFacts(_catalogFacts(context, data, weapon))
         else if (widget.kind != 'blueprints')
           ...detailSections(data),
-        if (records(data['materials']).isNotEmpty)
-          inset(const SectionLabel('材料')),
+        if (records(data['materials']).isNotEmpty) ...[
+          inset(_BatchPlan(data, count, (n) => calculate(quantity: n))),
+          inset(const SectionLabel('材料品质')),
+        ],
         for (final slot in records(data['materials']))
           inset(
             MaterialChoice(
@@ -1312,8 +1467,8 @@ class _RecordDetailPageState extends State<RecordDetailPage> {
               slot: slot,
               choice: materials[field(slot, 'id')],
               onChange: (v) {
-                materials[field(slot, 'id')] = v;
-                load();
+                setState(() => materials[field(slot, 'id')] = v);
+                calculate();
               },
             ),
           ),
@@ -1347,7 +1502,7 @@ class _RecordDetailPageState extends State<RecordDetailPage> {
           ),
         if (!buying &&
             widget.kind == 'terminal' &&
-            (vehicle || photos.isNotEmpty))
+            (vehicle ? articleReady : photos.isNotEmpty))
           ..._relatedImages(context, photos, vehicle, related),
         if (field(data, 'externalUrl').isNotEmpty)
           inset(
@@ -1828,10 +1983,13 @@ class _MaterialChoiceState extends State<MaterialChoice> {
     final options = records(widget.slot['options']);
     if (options.isEmpty) return const SizedBox.shrink();
     final selected = options.firstWhere(
-      (o) => o['id'] == widget.choice?['option'],
+      (o) => o['id'] == (widget.choice?['option'] ?? widget.slot['selected']),
       orElse: () => options.first,
     );
     final min = _minimum(selected);
+    final grades =
+        (selected['grades'] as List?)?.whereType<int>().toList() ??
+        const <int>[];
     final value =
         (editing ?? (widget.choice?['quality'] as num? ?? 500).toDouble())
             .clamp(min, 1000.0);
@@ -1855,7 +2013,10 @@ class _MaterialChoiceState extends State<MaterialChoice> {
 
     final heading = Row(
       children: [
-        if (field(selected, 'imageUrl').startsWith('https://')) ...[
+        if (field(selected, 'code').isNotEmpty) ...[
+          _OreCode(selected),
+          const SizedBox(width: 11),
+        ] else if (field(selected, 'imageUrl').startsWith('https://')) ...[
           _partThumb(field(selected, 'imageUrl'), size: 42),
           const SizedBox(width: 10),
         ],
@@ -1971,7 +2132,18 @@ class _MaterialChoiceState extends State<MaterialChoice> {
                       ),
                     ],
                   ),
-                  if (min > 0 && min < 1000)
+                  if (grades.isNotEmpty)
+                    _FilterButton('矿物档位', () async {
+                      final chosen = await _pick(context, '选择矿物品质', {
+                        for (final grade in grades) '$grade': '$grade',
+                      }, value.round().toString());
+                      if (!mounted || chosen == null) return;
+                      widget.onChange({
+                        'option': selected['id'],
+                        'quality': int.parse(chosen),
+                      });
+                    }, maxWidth: 135),
+                  if (min > 1 && min < 1000)
                     RefugeText(
                       "${interfaceLabel(context, '最低品质')} ${min.round()}",
                       style: labelStyle,

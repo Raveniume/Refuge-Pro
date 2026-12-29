@@ -63,6 +63,8 @@ internal class ShipReferenceCatalog(context: Context) {
         }
     }
     @Volatile private var index = ShipReferenceIndex(emptyList())
+    private val frames by lazy { ShipFrames.read(context) }
+    private val scenes by lazy { FlightScenes.read(context) }
     private val file = File(context.filesDir, "rsi-ship-reference.json")
     private val client = OkHttpClient.Builder().connectTimeout(15, TimeUnit.SECONDS).readTimeout(30, TimeUnit.SECONDS).build()
     private val refresh = RepositoryRefresh<ShipReferenceIndex>(300_000)
@@ -94,10 +96,16 @@ internal class ShipReferenceCatalog(context: Context) {
             buildList {
                 add("定位" to ship.optString("type"))
                 add("尺寸" to ship.optString("size"))
-                if (!ship.isNull("min_crew") && !ship.isNull("max_crew"))
-                    add("乘员" to "${ship.optInt("min_crew")}–${ship.optInt("max_crew")}")
+                if (!ship.isNull("min_crew") && !ship.isNull("max_crew")) {
+                    val min = ship.optInt("min_crew")
+                    val max = ship.optInt("max_crew")
+                    add("乘员" to if (min == max) min.toString() else "$min–$max")
+                }
                 if (!ship.isNull("cargocapacity")) add("货舱" to "${ship.optInt("cargocapacity")} SCU")
-                val dimensions = hullMeasurements(ship.optString("name")) ?: listOf("length", "beam", "height").map { ship.optDouble(it) }
+                val id = ship.optInt("id")
+                val dimensions = id.takeIf { it in 1 until 500000 }
+                    ?.let { frames.frame(it, scenes.forMatrix(it))?.dimensions() }
+                    ?: listOf("length", "beam", "height").map { ship.optDouble(it) }
                 if (dimensions.all { it.isFinite() && it > 0 }) add("长 × 宽 × 高" to dimensions.joinToString(" × ", postfix = " m"))
                 add("状态" to ship.optString("production_status"))
             }.filter { it.second.isNotBlank() && it.second != "null" },

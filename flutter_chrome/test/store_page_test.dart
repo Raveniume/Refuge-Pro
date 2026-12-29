@@ -282,6 +282,50 @@ void main() {
         .setMockMethodCallHandler(refugeApi, null),
   );
   testWidgets(
+    'a single ship uses one title, paired actions and the catalog price',
+    (t) async {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(refugeApi, (call) async {
+            if (call.method == 'store.details') {
+              return {
+                'upgradeTargetId': 77,
+                'wikiShips': [
+                  {'id': 'test', 'name': 'Arrow'},
+                ],
+                'description': 'Airframe',
+                'details': {'乘员': '1', '尺寸': 'Small'},
+              };
+            }
+            return fixture(call);
+          });
+      await launch(t);
+      await tap(t, find.text('Arrow'));
+      final sheet = find
+          .ancestor(of: find.text('商品介绍'), matching: find.byType(ListView))
+          .first;
+      Finder onSheet(String name) =>
+          find.descendant(of: sheet, matching: find.text(name));
+      expect(onSheet('Arrow'), findsOneWidget);
+      expect(
+        t.getTopLeft(onSheet('Arrow')).dy,
+        closeTo(t.getTopLeft(onSheet(r'$75')).dy, 1),
+      );
+      expect(
+        t.getCenter(onSheet('载具资料')).dy,
+        closeTo(t.getCenter(onSheet('选择升级')).dy, 1),
+      );
+      expect(
+        t.getCenter(onSheet('乘员')).dy,
+        closeTo(t.getCenter(onSheet('厂商')).dy, 1),
+      );
+      t.view.physicalSize = const Size(320, 700);
+      await t.pumpAndSettle();
+      expect(t.takeException(), isNull);
+      expect(onSheet('选择升级'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
     'a private product closes when only the anonymous catalogue is available',
     (t) async {
       var guest = false;
@@ -357,6 +401,76 @@ void main() {
       expect(find.text('Arrow'), findsOneWidget);
       expect(find.textContaining('限制请求'), findsNothing);
       expect(find.text('重试'), findsNothing);
+    },
+  );
+
+  testWidgets('a fresh directory skips passive re-entry but never a pull', (
+    t,
+  ) async {
+    var live = 0;
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(refugeApi, (call) async {
+          final data = await fixture(call);
+          if (call.method == 'store.products') {
+            if (call.arguments['mode'] == 'refresh') live++;
+            return {...data as Map, 'recentlyChecked': true};
+          }
+          return data;
+        });
+    await launch(t);
+    expect(find.text('Arrow'), findsOneWidget);
+    expect(live, 0);
+    await t.timedDragFrom(
+      const Offset(205, 365),
+      const Offset(0, 350),
+      const Duration(milliseconds: 630),
+    );
+    await t.pumpAndSettle();
+    expect(live, 1);
+    expect(find.text('Arrow'), findsOneWidget);
+  });
+
+  testWidgets(
+    'failed pull leaves priced products anchored and the next pull recovers',
+    (t) async {
+      bool offline = false;
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(refugeApi, (call) async {
+            if (offline &&
+                call.method == 'store.products' &&
+                call.arguments['mode'] == 'refresh') {
+              throw PlatformException(code: 'offline', message: '离线');
+            }
+            return fixture(call);
+          });
+      await launch(t);
+      final row = find.text('Arrow');
+      final y = t.getTopLeft(row).dy;
+      Future<void> pull() async {
+        await t.timedDragFrom(
+          const Offset(205, 365),
+          const Offset(0, 350),
+          const Duration(milliseconds: 630),
+        );
+        await t.pumpAndSettle();
+      }
+
+      offline = true;
+      await pull();
+      expect(find.text('未更新'), findsOneWidget);
+      expect(find.text('重试'), findsNothing);
+      expect(t.getTopLeft(row).dy, closeTo(y, 1));
+      offline = false;
+      await pull();
+      expect(find.text('未更新'), findsNothing);
+      expect(t.getTopLeft(row).dy, closeTo(y, 1));
+      offline = true;
+      await pull();
+      offline = false;
+      await t.tap(find.text('未更新'));
+      await t.pumpAndSettle();
+      expect(find.text('未更新'), findsNothing);
+      expect(t.getTopLeft(row).dy, closeTo(y, 1));
     },
   );
 
