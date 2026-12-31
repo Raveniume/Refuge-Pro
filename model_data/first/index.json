@@ -1,0 +1,3459 @@
+{
+  "1": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "rsi_aurora_gs_es",
+    "faces": 20500,
+    "glass": 1189,
+    "length": 185630,
+    "sha256": "b4541ddb0c327c25bf1ab26f3927933509f8e93326d40059fed2c650aee9966d",
+    "source": "460025b726ff4342426765302481601f71b33b210740059c6081363174c66efb"
+  },
+  "10": {
+    "anchors": [],
+    "bundled": true,
+    "entity": "orig_350r",
+    "faces": 48000,
+    "glass": 2400,
+    "length": 467355,
+    "logo": "0e8d0c9deee133c4ef6ab0592fbfd14b1bf719390788a2f11bbbae791b5164d4",
+    "sha256": "42d690a5782ea49ee9ae3cb9c18e71e2900931673a8fabc031e66abdd4854a79",
+    "source": "45021903943e843c9c077f337bcaf173ed3218b7b6a6c717548da714a4f8bb69"
+  },
+  "100": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "aegs_avenger_stalker",
+    "faces": 17000,
+    "glass": 986,
+    "length": 181891,
+    "sha256": "a2e1c3788a5ec8952a18ac2b97a6b91b7110641a48770ffc1669696a19a3355e",
+    "source": "4ae9a83b015bcf8b75128f6a00aa2e58ceab9b410b615f028f7c359881147aba"
+  },
+  "101": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "aegs_avenger_warlock",
+    "faces": 17500,
+    "glass": 1015,
+    "length": 187761,
+    "sha256": "88247b9f2159e61c1dfe3c5ffabca4f14c0dc73ff2c64784c45af6903da2e84e",
+    "source": "e4c693413207606c817e16ba844180b5a3f02c665c2d1aec53439daa08566992"
+  },
+  "102": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "aegs_avenger_titan",
+    "faces": 17000,
+    "glass": 986,
+    "length": 197136,
+    "logo": "482c2c0f667beccda032dd0649b580de248d2da8e2d35efe66f0b22f27fc6b81",
+    "sha256": "248bc0bec7837fca8fd8c5af24f36883d3d61db92b88e91374c57baf0159640f",
+    "source": "c9d55724986482f1c40e53a65b6ed650799443449066f29f4cb5606cc367befe"
+  },
+  "104": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "krig_p72_archimedes",
+    "faces": 26500,
+    "glass": 1537,
+    "length": 257088,
+    "sha256": "1944fe1656b55ba1054866f191f8e480da1c76e1a623ee38674208936921b61f",
+    "source": "8ee9f9be0f8c885ec5bcab3701205da75d959670b6b8c2c0ca12b6bbfd04e628"
+  },
+  "105": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "misc_reliant_mako",
+    "faces": 28500,
+    "glass": 1653,
+    "length": 292123,
+    "sha256": "7404baf88eba5c63f53c384d42b8f86e9e38a7e020f5e79d64c636a7b9f48d99",
+    "source": "d8789b77724a01981c73c5af1d8009e956a7f3becfce00487c566b7d4ae98660"
+  },
+  "106": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "misc_reliant_sen",
+    "faces": 29500,
+    "glass": 1711,
+    "length": 302874,
+    "sha256": "ba884dd7a850138ba211219b9e9b72c18e23a90dc4d7653b3bc0d25a1b9adb8d",
+    "source": "33ceaa3ca93abba9293934fa8720eb1ab89fea3a1562202538e26f3d827f7d41"
+  },
+  "107": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "misc_reliant_tana",
+    "faces": 30500,
+    "glass": 1769,
+    "length": 309220,
+    "sha256": "7b5e8962fa0624daa5605456c999a2a8624104b34decf8df5470049182dec365",
+    "source": "cc246bfd0735217fcb71c39009cb492440e2f99d131ec39bd52596921967f5f0"
+  },
+  "108": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "vncl_blade",
+    "faces": 30500,
+    "glass": 1769,
+    "length": 372537,
+    "sha256": "91011d81ea16493b05756bbebb78621629ae0a8d7d00768298160a41d2b88aaf",
+    "source": "b7b96859178dfc09360ec41e33069fedebb89e9ecbd1c2b0fcccc816ffcccaa4"
+  },
+  "109": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "misc_prospector",
+    "faces": 34000,
+    "glass": 1972,
+    "length": 356274,
+    "sha256": "f30905d5f8563836e1b1b9d0262fb892abd2cd7cbc7b1bdc2565b93a0b6e0042",
+    "source": "733d18ce9643cd42824e4a41a5c11b44840b8edd69fc09ffa93f1461665aa69b"
+  },
+  "11": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "anvl_hornet_f7c",
+    "faces": 19000,
+    "glass": 1102,
+    "length": 192063,
+    "sha256": "aacd9804e7a23a326f9f2c79f3916ef271dc9926dd57f90ed9b2e896bea2f957",
+    "source": "ae6d278d907b0fd946bf4be43ad20f0ea4fc0c20966ce086d58867b2d78e396c"
+  },
+  "110": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "drak_buccaneer",
+    "faces": 31000,
+    "glass": 1798,
+    "length": 298751,
+    "sha256": "21af64ff4251d38390ac4ddd9a3d215db4c01f9bfe1641d1982f59ad53766e57",
+    "source": "958e6c2be3405a4642a252352776cba45c30da38dc40cc25aa2dd2a375e52001"
+  },
+  "111": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "drak_dragonfly_yellow",
+    "faces": 21500,
+    "glass": 1247,
+    "length": 178977,
+    "sha256": "f03375cb47b76c1c391231e349a79b68a858705ec9c217e9d9f8cad521d63faf",
+    "source": "9415d49f97207bd6cf5a5ab2d836e39245b09ef378932a669f51f1cb8b873ae8"
+  },
+  "112": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "drak_dragonfly",
+    "faces": 21500,
+    "glass": 1247,
+    "length": 179853,
+    "sha256": "592c9756a3d9d72ed97a57c59baa9c4dc987053c0b9e66a9d825e3d80faee60c",
+    "source": "d3ddadbed9dc5e69177fbdd74b3e647d0cf29a561119635928ee1fb58fbde969"
+  },
+  "113": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "argo_mpuv_transport",
+    "faces": 17500,
+    "glass": 1015,
+    "length": 280794,
+    "logo": "68f14eb8fb96f1ef8770844ec1b19586d6c76e23ef7c6e3ab5683bfaf893349b",
+    "sha256": "a813e646032addb199761729006910a7928f1c473bfc512baa85644b4b68ebac",
+    "source": "009309b852f4e3ccf719d74746dce97965df526a526941504d841b452b4d57d2"
+  },
+  "114": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "argo_mpuv",
+    "faces": 17000,
+    "glass": 986,
+    "length": 145351,
+    "sha256": "804157254ec42bda3ae23b160c7eca2e3808a601241d897e9d58e55ced027f44",
+    "source": "3893028a82707964d7ba72339c13ef08eb2fde0aae0ca3c4b508e6071235f45c"
+  },
+  "115": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "anvl_terrapin",
+    "faces": 32500,
+    "glass": 1885,
+    "length": 298873,
+    "sha256": "9c01af28e51eb923e573a0722ece20aaf1d05f3e1a17d4ef5f3edfc89e12665c",
+    "source": "7390a4e3737e6f0c02cbf8f5fd83e5738583ca8a635bcf21d0e547b67aaa5598"
+  },
+  "116": {
+    "anchors": [
+      [
+        0.86,
+        1,
+        0.808,
+        1.0
+      ],
+      [
+        0.837,
+        0.88,
+        0.784,
+        0.834
+      ],
+      [
+        0.833,
+        0.87,
+        0.8280000000000001,
+        0.863
+      ],
+      [
+        0.855,
+        0.871,
+        0.7969999999999999,
+        0.829
+      ],
+      [
+        0.86,
+        1,
+        0.0,
+        0.192
+      ],
+      [
+        0.837,
+        0.88,
+        0.166,
+        0.216
+      ],
+      [
+        0.833,
+        0.87,
+        0.137,
+        0.172
+      ],
+      [
+        0.855,
+        0.871,
+        0.171,
+        0.203
+      ],
+      [
+        0,
+        0.14,
+        0.808,
+        1.0
+      ],
+      [
+        0.12,
+        0.163,
+        0.784,
+        0.834
+      ],
+      [
+        0.13,
+        0.167,
+        0.8280000000000001,
+        0.863
+      ],
+      [
+        0.129,
+        0.145,
+        0.7969999999999999,
+        0.829
+      ],
+      [
+        0,
+        0.14,
+        0.0,
+        0.192
+      ],
+      [
+        0.12,
+        0.163,
+        0.166,
+        0.216
+      ],
+      [
+        0.13,
+        0.167,
+        0.137,
+        0.172
+      ],
+      [
+        0.129,
+        0.145,
+        0.171,
+        0.203
+      ]
+    ],
+    "bundled": true,
+    "entity": "rsi_polaris",
+    "faces": 49000,
+    "glass": 2400,
+    "length": 728406,
+    "sha256": "7c1acf2864ac2e7da76ae19ff7ee26ca4bba22ddfb6e828a37de6b386fb86a3d",
+    "source": "a4df8309f5e9f281c70a45ef4dc233eed6eb42037e5a0d62c0e771e61fb8989f"
+  },
+  "117": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "espr_prowler",
+    "faces": 44000,
+    "glass": 2552,
+    "length": 454700,
+    "sha256": "d3967194d6353e8feb10946a0d2f82eac7e3b3ea1f720854a75c29dc38aecf2d",
+    "source": "6470f0df4bebe4d3e4b3929458df16f8af10ae1d29ba013e0b38e43e5d06d19b"
+  },
+  "120": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "aegs_sabre_comet",
+    "faces": 24000,
+    "glass": 1392,
+    "length": 275050,
+    "logo": "757cb3f14ed1112849bfb9f0938211272552d61c120e81338a00d5dfc6a53ec8",
+    "sha256": "ada91703729c94b57e8b10e53cb4e24129e4ff17f6a9174cd90e6979fadf0e36",
+    "source": "b87f176cee0a48fd5b844d56369ae4066ae0d15846d5a01a8003bd67fd06b6ae",
+    "tile": "fed61cfc8214dbf3400bf6b92191a31c064fe55f022ddf515811e0c5d7ac24f2"
+  },
+  "121": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "aegs_gladius_valiant",
+    "faces": 24500,
+    "glass": 1421,
+    "length": 245000,
+    "sha256": "238999c6bebb00013466da987ad55877aac0b7f04752a2aa75ac840e7fe56230",
+    "source": "014a2a238c31e4684dc1c3acb66c47cf40089671ec23121d4b2f666dbdf16036",
+    "tile": "de39dc8da3c96a3c02a975ecbf1844fa8d465fe87f32559f1c3083f67c4f5331"
+  },
+  "122": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "anvl_hornet_f7c_wildfire",
+    "faces": 20500,
+    "glass": 1189,
+    "length": 207268,
+    "sha256": "4e12833c1b773a0b9f4bb17c0e7d65994adfbdfecdeae2e28a80a398d05b0609",
+    "source": "013d860903599469c0658c6cc7aa32c1b36631af3cb28b3884633a4dfeec31a4"
+  },
+  "123": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "orig_85x",
+    "faces": 24500,
+    "glass": 1421,
+    "length": 234919,
+    "sha256": "caf20faf0c9ca8f0842d601bc55dc01727fec7d3e706e80d9f8d0f071a11ac52",
+    "source": "6795b70002d29749439a8024193c2be350dad2dba329da9466c047e80d01130e"
+  },
+  "124": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "aegs_avenger_titan_renegade",
+    "faces": 15000,
+    "glass": 950,
+    "length": 152913,
+    "marks": "e87050057a894d3e72ea43916aa87e09823ac896329f0ebf9eb117dc9a7b3b9c",
+    "sha256": "dcb9e375e8151855a0217d30024815ef6701ed6d3d5d531796116c9a6f04edeb",
+    "source": "ddc4fb206f2f0c199bd59203f6d7aa86fbb2d94e62432f5f5dd38f46f6f28236"
+  },
+  "125": {
+    "anchors": [
+      [
+        0.34,
+        0.3585,
+        0.864,
+        0.935
+      ],
+      [
+        0.3585,
+        0.377,
+        0.864,
+        0.935
+      ],
+      [
+        0.377,
+        0.3955,
+        0.864,
+        0.935
+      ],
+      [
+        0.3955,
+        0.414,
+        0.864,
+        0.935
+      ],
+      [
+        0.478,
+        0.4965,
+        0.864,
+        0.935
+      ],
+      [
+        0.4965,
+        0.515,
+        0.864,
+        0.935
+      ],
+      [
+        0.515,
+        0.5335,
+        0.864,
+        0.935
+      ],
+      [
+        0.5335,
+        0.552,
+        0.864,
+        0.935
+      ]
+    ],
+    "bundled": false,
+    "entity": "drak_caterpillar_pirate",
+    "faces": 41500,
+    "glass": 2407,
+    "length": 420700,
+    "sha256": "bb01cf9bdb0a6e06a34261de4ea31b66c62d41c7c1058b59ab93055507754b83",
+    "source": "028f667ac2b1af63bdb4075393aa898d2666f9be70befc2623f865e28965e933"
+  },
+  "126": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "misc_razor",
+    "faces": 22000,
+    "glass": 1276,
+    "length": 216511,
+    "logo": "20d8718e4a7f4e12ba2182b1b029421d1700e1852a37099478bce63c11fd5c93",
+    "sha256": "2d2db05b7b3eb159285ef70bd728bbbe311207d31826458553b3203d6cda2961",
+    "source": "7cfd0388096b3d3afed8c49ec594c8754a98418203eed487bcd18d5f061e7897"
+  },
+  "127": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "aegs_vanguard_hoplite",
+    "faces": 28500,
+    "glass": 1653,
+    "length": 293313,
+    "sha256": "d084cb7e06ad0d83af34d1137fb2a61aaf261706c58d29d769b8840d95f83f87",
+    "source": "ba586b5829e0ecfa4a1673d4821ba454177d94d79e44fbc16c2c22e950782e97"
+  },
+  "128": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "anvl_hurricane",
+    "faces": 35500,
+    "glass": 2059,
+    "length": 354605,
+    "sha256": "539ce5a00c003d336d7a90d1f4ff4ef15017081b2547f02857f4679860fc93ed",
+    "source": "960b72673cf5d62d2439f257c6da4fe18c1a9edd2fcfd91582a4ac2c4308e691"
+  },
+  "129": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "banu_defender",
+    "faces": 38000,
+    "glass": 2204,
+    "length": 425022,
+    "sha256": "37d076c815efbb2ec68ec3b9b9dc049693dbb36bba1fec219e92aca9f9a2de37",
+    "source": "5b08c9161bd7d11c49127376a8d9e72cbae81b210c7250c36971cebbec3bc59f"
+  },
+  "13": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "anvl_hornet_f7cs",
+    "faces": 17000,
+    "glass": 986,
+    "length": 169947,
+    "sha256": "262f1368f100d035104227060c8e2ca021909b66575b884cc672e7a65451c8cc",
+    "source": "7ccc83bcefcc3222c8faddbaef32d098125d27b744af87ace2dcb56f1db4d12f"
+  },
+  "130": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "aegs_eclipse",
+    "faces": 21000,
+    "glass": 1218,
+    "length": 199435,
+    "sha256": "380552dfb3aa644e7fad1806cd26fb1e48a46307a3d36a19c9cd17452ac78ae1",
+    "source": "a88702f0a94b038ae0aa2b7ab9e0e3d54c0983082a90fa227502ac6514ddd5fe"
+  },
+  "131": {
+    "anchors": [],
+    "bundled": true,
+    "entity": "xian_nox",
+    "faces": 48000,
+    "glass": 2400,
+    "length": 455066,
+    "sha256": "7c27c6b9462fca083746d0864048fc0ee361637fc3c462f48d563a6bc68dedc8",
+    "source": "60bb7a5bcb8c0434ff892d3a8b2e90b1771aee8ca79822ca0731a5205c68cd24"
+  },
+  "132": {
+    "anchors": [],
+    "bundled": true,
+    "entity": "xian_nox_kue",
+    "faces": 48000,
+    "glass": 2400,
+    "length": 456011,
+    "sha256": "a40815d504a1656fbbf997d7d537fd725dc9a1cc5e12e12af5c86096f13317e2",
+    "source": "7d6a55b530b9994e9a9df72d3aee4145d2d9404ee9815986b6de774a6b976d64"
+  },
+  "134": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "tmbl_cyclone",
+    "faces": 26500,
+    "glass": 1537,
+    "length": 205585,
+    "logo": "4838280ca10c7175dc985aef49a7bffb76f340c0c6404f31c1bb707d1a8efa77",
+    "sha256": "16c1ce9e2e7e064e86b3008b0688da01d36c9527d99982d0da0c82ba8dae1610",
+    "source": "15a1ed6a47536705e6b17e1916250f31bc95e4fe7970bdd149605a8b4e363496"
+  },
+  "135": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "tmbl_cyclone_tr",
+    "faces": 31000,
+    "glass": 1798,
+    "length": 240330,
+    "logo": "4838280ca10c7175dc985aef49a7bffb76f340c0c6404f31c1bb707d1a8efa77",
+    "sha256": "034fc0c8ea6a63eed9a475d1925056f0386d997dc41a26c4b6088a7d575f0c0d",
+    "source": "72c0f421a2857acdec1abe0c0de74bed91ef9035eaedc0fe87027a3430872780"
+  },
+  "136": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "tmbl_cyclone_rc",
+    "faces": 27000,
+    "glass": 1566,
+    "length": 208046,
+    "logo": "4838280ca10c7175dc985aef49a7bffb76f340c0c6404f31c1bb707d1a8efa77",
+    "sha256": "6608950bd61d01cd50d51eb7d3ccc14dba512b03dabf663a2a11c72338518685",
+    "source": "909829472820622245160da3e52c791e0a3d8397a75bd8feb5610d9f98a77b83"
+  },
+  "137": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "tmbl_cyclone_rn",
+    "faces": 28000,
+    "glass": 1624,
+    "length": 216302,
+    "sha256": "098f10c060e055601b4a852083c3f4f81b053760acb5ac12bb9c997fc96d7cc3",
+    "source": "1d98bacaff30ccbca822fa6b986ef2511edcf19f2cd17285a386d973c3b9f451"
+  },
+  "138": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "tmbl_cyclone_aa",
+    "faces": 29000,
+    "glass": 1682,
+    "length": 226670,
+    "sha256": "33dc8a82374c6f19a0f57b9f1286c380b48166ac7b2bac7eac73bd1a37af546b",
+    "source": "5d09d69c1166867af07e9c499e88116d86dbd784d9610f104ccecbc71dca2af7"
+  },
+  "139": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "rsi_ursa_rover",
+    "faces": 19500,
+    "glass": 1131,
+    "length": 189192,
+    "sha256": "c9151bfe10a21ca251d9e5c4b130bf2e6e9785ed97ff5e301b3ddf5be12c1ebd",
+    "source": "9a7a67b116166c3b8a1d44e2859faa2480239fd0882b0165e67eccee47043335",
+    "tile": "60df70f388ab8f379138b23b6010dd7bfa754099a89d7d48eb46e5caedb96a0a"
+  },
+  "14": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "anvl_hornet_f7cr",
+    "faces": 19500,
+    "glass": 1131,
+    "length": 209811,
+    "sha256": "d84a27902ec2d4b8699025aa05abc36efab4628dbe565c609e83229d6eb2f92d",
+    "source": "cce7bfb6cbf0107b60c2b50f9b1f12c5645a398e262739a650ebdf333fcff4ea"
+  },
+  "140": {
+    "anchors": [],
+    "bundled": true,
+    "entity": "orig_600i_touring",
+    "faces": 48000,
+    "glass": 2400,
+    "length": 555590,
+    "sha256": "b227d497992792ac652ea6428c26f8fb62d1ef9ea3ba8adeaf1bffddff734b41",
+    "source": "7bb99fd7aa40973ec4851b45de968daa5311aded09042cc86391ecf43555d339"
+  },
+  "141": {
+    "anchors": [],
+    "bundled": true,
+    "entity": "orig_600i",
+    "faces": 48000,
+    "glass": 2400,
+    "length": 556516,
+    "sha256": "b6f56446cc157d47d6329e50a7f866cf50258e381a8e930339cfac85e86cb3c4",
+    "source": "578bbd9fec5812f9d6753bc0b38d99c6fc11bc0bb1cff3bf67361109e76da650"
+  },
+  "143": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "orig_x1",
+    "faces": 19500,
+    "glass": 1131,
+    "length": 455785,
+    "logo": "b76e88bf108493460299527b8c869bf509647318410ca85f24373eb4158e02f7",
+    "sha256": "bd71dfde20698e60db181a30e5d8ab98e8e543a563535c0ac7a31acaa48b5dc0",
+    "source": "f6646767864ce9a2083671eb33a606e4e65254264aac325f4a33086bc0b8d325"
+  },
+  "145": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "orig_x1_velocity",
+    "faces": 20500,
+    "glass": 1189,
+    "length": 485308,
+    "logo": "18861c7ad42149353974711b4eeb4e10724f2528382ce578fdf27804473f5453",
+    "sha256": "bdb16857a35e9528401299eb01bd583d870b902833e2d5f027c0e6542dffaf85",
+    "source": "cd97df5ce0641bcf78468544cee948afbceded7369c205a0a80d728b77768a20"
+  },
+  "147": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "orig_x1_force",
+    "faces": 20500,
+    "glass": 1189,
+    "length": 479890,
+    "logo": "0deb811b0ca2c6d88c585c732717fab279711a3b377692e819cd4fcbdfb4da91",
+    "sha256": "0d83382fb2065105d500c6c428eff1ddf80c167056ae440a5621df1fde60145f",
+    "source": "6c73eae0c6b888ce9068afc66b47e4af275b6c91b2fea1c23df5a6b4dde31230"
+  },
+  "148": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "aegs_sabre_raven",
+    "faces": 21000,
+    "glass": 1218,
+    "length": 209177,
+    "logo": "8b76693a7afd47aba98649ec4c7f0848b14526b4c8ee2e47eee550fc6e86cd05",
+    "sha256": "618bc457b885d55517aa4c26565e84a51e8ae07ccf66ac5ee40924d1d928ad35",
+    "source": "4ae823e502aa5995ec00ae9ebb6771e016c4033fe2e9714bdf2cfc7e371cdaf7"
+  },
+  "15": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "anvl_hornet_f7cm",
+    "faces": 24000,
+    "glass": 1392,
+    "length": 243960,
+    "sha256": "fea50ff9de5941f6914113de5c342d3c46ca465489c208575f9d849f6bbd5e7e",
+    "source": "f6c922ffec0d5ed55902c8f62809760bb2b096c36d76d2a6f0c49c94a102dc62"
+  },
+  "150": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "anvl_hawk",
+    "faces": 34000,
+    "glass": 1972,
+    "length": 343513,
+    "sha256": "ecdaea736df7e4221490c4dad3d0782697fb6bd4c316b5eadbdb9b98d81dc1e1",
+    "source": "75d242b9006c3a93da1051dfd7abdf649202be3e12b78ba2c597d8609043b8c7"
+  },
+  "151": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "aegs_hammerhead_gs",
+    "faces": 42500,
+    "glass": 2465,
+    "length": 499999,
+    "sha256": "8f182e799925d805dfad54db570316546ab1bb50a98bb87f893a47282509dfb3",
+    "source": "cddfe13cbd72b411dabf5f06e2ef462170c5b2179668ba675ae6ac2e7a08ee2d"
+  },
+  "154": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "tmbl_nova",
+    "faces": 29500,
+    "glass": 1711,
+    "length": 275981,
+    "sha256": "cd3b0ba518a81d243731f0aa32de0d95e2202d6d6d8c1a531a7682cc421d5a85",
+    "source": "80b147063be0f14e274eac994ec856dc4461c987b77cb9d82fe6ebede735d54b",
+    "tile": "66116d3d99a1a79e2fbba30680ea7a36682d5a25c2a1f0ed0f6898f6a2ec14bf"
+  },
+  "157": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "misc_razor_ex",
+    "faces": 20000,
+    "glass": 1160,
+    "length": 188292,
+    "sha256": "488f9bc148bc73519d9e116344aca8cfb3e1d32792e4b2da9d706ac77b5d0d21",
+    "source": "49c1c2b50ca55c0fa6bb0a6dd7e609863ecb4b4f4785ede514b7a163824a90af"
+  },
+  "158": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "misc_razor_lx",
+    "faces": 22000,
+    "glass": 1276,
+    "length": 207268,
+    "sha256": "571c582f3c913f5d66bdce4fe0cd9a033c33aeab0bc729edb0547306974d0abb",
+    "source": "8b6f2e82ccd1b9c52ad3445a0b2a7c2af16b5650d516289a4e1d8d3ebaa7b8f2"
+  },
+  "159": {
+    "anchors": [],
+    "bundled": true,
+    "entity": "orig_100i",
+    "faces": 48000,
+    "glass": 2400,
+    "length": 443942,
+    "sha256": "8ba05a893bb92a79f84569b20c00186960cf9ab1ac1332dcf7d407f363f413a9",
+    "source": "47f3ba4620227ae77d6e079baaa50153df565fc6903a006a353e81bcccfae53c",
+    "tile": "9dc6e7d73cdd776b11eb4a9985230998523b78b3284fbbb377400f5ddc91c019"
+  },
+  "16": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "misc_freelancer",
+    "faces": 30500,
+    "glass": 1769,
+    "length": 333076,
+    "marks": "9e2a282284f3fcf248eb0579eeb11a62a351a14006411e95e0a6041223d1a39a",
+    "sha256": "9d204905e0399b5e97285b13ee85f4ed40f4c3f0730dd3fb976fc2e44fe03219",
+    "source": "7f1a564c9794dfeeb2c81d51358be630cb8b7ea85741f7b5aee7cdb2976827ed"
+  },
+  "160": {
+    "anchors": [],
+    "bundled": true,
+    "entity": "orig_125a",
+    "faces": 48000,
+    "glass": 2400,
+    "length": 532649,
+    "logo": "13103f497b45624dad8793f85c7bfe305197cda33cbf86c9f4517fc59a99968d",
+    "sha256": "5740b46039aabb840cec6360fe2f5e9181034cbc14c069d46c3d105968b20e3d",
+    "source": "789e3bede704991be1adf6174de0cc35a2a28c1dcecedc03a8a810b48d7fb4af",
+    "tile": "9dc6e7d73cdd776b11eb4a9985230998523b78b3284fbbb377400f5ddc91c019"
+  },
+  "161": {
+    "anchors": [],
+    "bundled": true,
+    "entity": "orig_135c",
+    "faces": 48000,
+    "glass": 2400,
+    "length": 549749,
+    "logo": "9ff49ad55b7b6ca7bfceb955aac76fc2e538e57b0a8c71239e2bda08a58aeb72",
+    "sha256": "07888d3b569628dceb912f2ae457d3124574ea5e971754cf438eae30349773fb",
+    "source": "6bdab6f2b1dcf92c2f011aec00b4f6aa40e22a3c59551cde004e95042336d7e0",
+    "tile": "9dc6e7d73cdd776b11eb4a9985230998523b78b3284fbbb377400f5ddc91c019"
+  },
+  "165": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "drak_vulture",
+    "faces": 44500,
+    "glass": 2581,
+    "length": 435168,
+    "sha256": "c457984088f7f4f8d4abca065e2b878f93ddd281173479902adf5c16f27c899c",
+    "source": "46f2bca389490f7269b77bd25604065c2c630682cd05e935096f95bbb1bdb879"
+  },
+  "166": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "rsi_apollo_triage",
+    "faces": 44500,
+    "glass": 2581,
+    "length": 546172,
+    "logo": "a0af8197eb93b334fe4241e25236facabe32366451cf2eed83c3e27614c85d4e",
+    "sha256": "d1acece0c44b7968e0f5856ac818d2af50c3197d4d6f32d5dbab906abff61b24",
+    "source": "bc3ba00a83b16cea6f8b3f16536175aefaa0dccf0f98261eef9a8ba756b39033"
+  },
+  "167": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "rsi_apollo_medivac",
+    "faces": 44500,
+    "glass": 2581,
+    "length": 492138,
+    "sha256": "fa38af83decf7760106811dbb4a15e608f8d3ad28565d62a286186d2bebc889a",
+    "source": "5b94d3f0ac149278a8437d7b93c6f2429900f6ad71c8622e084f80cfafb2470f"
+  },
+  "168": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "crus_star_runner",
+    "faces": 43500,
+    "glass": 2523,
+    "length": 436933,
+    "sha256": "e8a3ba7131acc4951d94e06e207b1635b4bc195e7031aff61468b1e4e0f89aec",
+    "source": "3a2910f2d877dde6716b320b0a213c73b1f368e1d87e23fe0c31cce85280c405"
+  },
+  "169": {
+    "anchors": [
+      [
+        0.5375,
+        0.583929,
+        0,
+        0.109827
+      ]
+    ],
+    "bundled": false,
+    "entity": "anvl_valkyrie",
+    "faces": 37000,
+    "glass": 2146,
+    "length": 427432,
+    "sha256": "1784e9da1eb1139a81cfd466a24153f85d52fb61708e9d57f949184b192394eb",
+    "source": "23c419ed59c2c2f6ba4e66f979b4eb65ee832b78ba906bc5a6a58a8bc8f88987"
+  },
+  "172": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "cnou_mustang_alpha_citizencon2018",
+    "faces": 21000,
+    "glass": 1218,
+    "length": 225541,
+    "sha256": "b58fe13100de16424f2a67a2b8d636728e79c7ac36cf9a7270abe20670f6205d",
+    "source": "3db6930cf63328727ee692d6d632ab3307ea3c9c4fa36b9db864fd7eca6abec7",
+    "tile": "152a26d293c7d1ca455fdcd62fca028abc084195d00cfd1ab5512904c9552c02"
+  },
+  "173": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "anvl_arrow",
+    "faces": 25500,
+    "glass": 1479,
+    "length": 240756,
+    "sha256": "eddaea889501788739d26efeb2aa41ae321e013d547bc9832d3863ca85098422",
+    "source": "86597ce543d1e111a3072e2310b9ff860ab1c2ada5713b94052d0ea61bfb3e18"
+  },
+  "174": {
+    "anchors": [],
+    "bundled": true,
+    "entity": "xnaa_santokyai",
+    "faces": 48000,
+    "glass": 2400,
+    "length": 493485,
+    "sha256": "22188c05d644da5f9157d32dbb85a55fc88f637c51720f9cfb972362fdcd9df7",
+    "source": "96dd3d96fe5167ce33ed44d4eec2de1236b09f3dcaabb849a11cfbf6e5addaf3"
+  },
+  "176": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "argo_srv",
+    "faces": 42000,
+    "glass": 2436,
+    "length": 380634,
+    "sha256": "ae7752dd08a3688d35aa97fb19bf453121c4c03a16427620ff7f8964d9dfa224",
+    "source": "842f2839802e4492c5835ba85a7c0166d56bc71c5b51be4ca5ed19df8b38975c"
+  },
+  "177": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "anvl_hornet_f7cm_heartseeker",
+    "faces": 22500,
+    "glass": 1305,
+    "length": 223931,
+    "sha256": "5d897e5535aaed99f295ac5c2426fd297dddb5e97c8e8778b6961947dadeb4c5",
+    "source": "504c99f55c00ef3a4baef80671287630e8a13f0c28632ec89edbe5623289688c"
+  },
+  "178": {
+    "anchors": [],
+    "bundled": true,
+    "entity": "drak_corsair",
+    "faces": 48000,
+    "glass": 2400,
+    "length": 499178,
+    "sha256": "42cc540c11ae5c50ed0d36cea16f3fea7be0e77a98cdec9554f0b3b7bcae6383",
+    "source": "6db9597c0b5247893cfda30a5d7d9cdaf98bc0dfe8d63510256019924cfb0cf7"
+  },
+  "179": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "rsi_ursa_rover_emerald",
+    "faces": 19000,
+    "glass": 1102,
+    "length": 215630,
+    "marks": "727afaeaa282da305ce05b24fd501648dc06a4c81378caaf552b1c43c5aea6f2",
+    "sha256": "5af7facd96d5150b2b6d42b36a424b8cc860ad46e164a375902cf3dfe9c8c973",
+    "source": "bc74f377924c7d08f12f6928d90eb3370e4c13e01a670793afd3447c92db98de",
+    "tile": "60df70f388ab8f379138b23b6010dd7bfa754099a89d7d48eb46e5caedb96a0a"
+  },
+  "183": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "anvl_ballista",
+    "faces": 34000,
+    "glass": 1972,
+    "length": 295569,
+    "sha256": "6627bf05bc34f1f14dac8f0fe55815a666d028c10e4302b1112ff8b27aea0612",
+    "source": "0d8461c4792a0aa3d52935e2ff96b74fc0ef12206b3cc0692e9a7a4270ed2cd2",
+    "tile": "4a8990928a701644cc5bd772455336fa924b91b5811621c72521e7ccafea391d"
+  },
+  "188": {
+    "anchors": [],
+    "bundled": true,
+    "entity": "aegs_gladius_pir",
+    "faces": 48000,
+    "glass": 2400,
+    "length": 443014,
+    "sha256": "3b94d7b02f95a377b0bccecd13146ea52488fcb90bedbbee984d4ca9b26f3cc9",
+    "source": "be660682021850426bd85f0c8bf36f595734f26a9e0a264c61de5553b9e17daf",
+    "tile": "de39dc8da3c96a3c02a975ecbf1844fa8d465fe87f32559f1c3083f67c4f5331"
+  },
+  "189": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "rsi_mantis",
+    "faces": 25000,
+    "glass": 1450,
+    "length": 262103,
+    "sha256": "7e1ef07deffc46d9d5f0ad9e0127e44d3aec2064c7c976483286280ed0610ccc",
+    "source": "91bade0f42a4e0fd4f8735b780b07f5537b912a3c0619cef142fa7bdcb46911a"
+  },
+  "191": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "anvl_c8_pisces",
+    "faces": 17000,
+    "glass": 986,
+    "length": 168340,
+    "sha256": "6ff1d14022f9f112be4b627ed745bd5b45709cf9fa9452d97d754c8146648391",
+    "source": "59caaaebe8c77ef266a6fe8854ecff809b8cb52aa9841bd370be3de456e3c4ab"
+  },
+  "192": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "anvl_c8x_pisces_expedition",
+    "faces": 17000,
+    "glass": 986,
+    "length": 181069,
+    "logo": "d3282025a7aaaa50f60f7b95a44f7966e0ee9ab6e98af516e0636b54d8edcb94",
+    "sha256": "9eb0e9acee9b14948d4d24c2b0a272c31465abd578d1a3f9953446b54cbe0d70",
+    "source": "d65263f4eaaae1678190ec4c325d2fcdb9d4eb800fe74bb6142e935097b14bb7"
+  },
+  "198": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "crus_starfighter_inferno",
+    "faces": 25000,
+    "glass": 1450,
+    "length": 222582,
+    "sha256": "3047c0afab310f22a7c117273812916b31a425e351d1df9d89a664f9e4277198",
+    "source": "0197df2b7965a39a43ef098db5fcc5e9238169ae64845fa94109e19cdc4ce2a6"
+  },
+  "200": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "crus_starfighter_ion",
+    "faces": 25500,
+    "glass": 1479,
+    "length": 235139,
+    "sha256": "a4c78d034c9a439baea1c6c07d5a4f9374185517331b4318e633a7b0d746547c",
+    "source": "a36462d1c92b9a101cfcbf03c6a2feb0ae9640e611d740018bf9b39a78cd0a21"
+  },
+  "201": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "argo_mole",
+    "faces": 41500,
+    "glass": 2407,
+    "length": 419696,
+    "sha256": "f9bf04bee34eabf23b38aabbb40e07fd3745b8bb163c02371b10eb5e0549d791",
+    "source": "bae751340cf4581ee6f3394a15bada56d132883e040d5a436db5d0655581e51d"
+  },
+  "206": {
+    "anchors": [],
+    "bundled": true,
+    "entity": "anvl_carrack_expedition",
+    "faces": 48000,
+    "glass": 2400,
+    "length": 498948,
+    "sha256": "54865110857e25859436e4a5260a07edc6c9df5ee3eef8d8b0a384dda953f365",
+    "source": "2d330af661309587148b106309401ab7c87a1738347786968a82047de68dbc54"
+  },
+  "207": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "krig_p72_archimedes_emerald",
+    "faces": 26500,
+    "glass": 1537,
+    "length": 252357,
+    "sha256": "202fb5b9fe063c0d638c2f680d41176ffde3201996b182a6126ee51e372b4a3e",
+    "source": "aa34664c1997a700800a0f0dcb09bbd9acd646be4d974f200212f958927d842a"
+  },
+  "211": {
+    "anchors": [],
+    "bundled": true,
+    "entity": "espr_talon",
+    "faces": 48000,
+    "glass": 2400,
+    "length": 461268,
+    "sha256": "4a87e81ef3a71f2e2c818b48b288fbec88776ccdb492eb9791e66515269925b9",
+    "source": "230d769eb1d11254dfb8f47c5dc8bdc5b6cf45f1c226761728d26a796b3b3123"
+  },
+  "212": {
+    "anchors": [],
+    "bundled": true,
+    "entity": "espr_talon_shrike",
+    "faces": 48000,
+    "glass": 2400,
+    "length": 460419,
+    "sha256": "ba735bcd6b92cde8a69d58a44a196326a075b3aff76531c57139925588786ee4",
+    "source": "79769759cd80f7e875c06b8343e6e4135a428bd4168a5355b75f446bfbbfd392"
+  },
+  "214": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "grin_roc",
+    "faces": 21500,
+    "glass": 1247,
+    "length": 187159,
+    "sha256": "af681012528bf86ae938e22f4aa1bed7b8c93026f06c75699302128eebd5076c",
+    "source": "9f960204233293bdf48aa18e2ae28646db1e3dd704b40679cd4cd387454e71c0"
+  },
+  "215": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "grin_ptv",
+    "faces": 14000,
+    "glass": 950,
+    "length": 155063,
+    "sha256": "5eb3ab486056a11fb49fc4189debe48ddd09d2fc4a971a4ae6734195468ee651",
+    "source": "8849b7907a8783bdd001629d2ea56c51aca6a4f3babef0d7e1d5ba8fc47d1cc1",
+    "tile": "94d203cc896584d1f295ff4940739b3025d7e1cfb79f37b903e942d7756d8d02"
+  },
+  "216": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "cnou_nomad",
+    "faces": 24500,
+    "glass": 1421,
+    "length": 229100,
+    "sha256": "83ab104bc2d09972ca0101dac07b4a0e1ebf3b3604865670576179ff4b390bbe",
+    "source": "cc66a18034e6f872e8ae3bc45f73f78fc78e473f0edcb4138d32c7ca2bbc34a2"
+  },
+  "217": {
+    "anchors": [],
+    "bundled": true,
+    "entity": "rsi_perseus",
+    "faces": 48000,
+    "glass": 2400,
+    "length": 632909,
+    "sha256": "84197e1fc618a5ae13c07e9dad16f3639d42e8b827fc7fe475faa8f48f9a4091",
+    "source": "f31ec0050be8e9bdcd8887d82457465c0c5ab0e20b6d3d9cd6810720446c1eec"
+  },
+  "218": {
+    "anchors": [
+      [
+        0.604939,
+        0.643873,
+        0.0,
+        0.176609
+      ]
+    ],
+    "bundled": false,
+    "entity": "tmbl_cyclone_mt",
+    "faces": 32500,
+    "glass": 1885,
+    "length": 263633,
+    "sha256": "74a90798b16547f5f7609f7e394cf87c5f8c00598550c582a1e2ed62503d9f74",
+    "source": "8319c8e0cb09a1cf0274f7e49b731fe6bd606cd7eb70cdce864ee3ceec90abea"
+  },
+  "219": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "grin_roc_ds",
+    "faces": 29000,
+    "glass": 1682,
+    "length": 263047,
+    "sha256": "9e3018f9adc6c5d0f24ef065d0f0842b102b1360fa3f6dffdcb4fc6aa1de5262",
+    "source": "0a8da35e04b28044e6d9bffbee0dd4dab55d6e715311662de4c2d2a079d0e353"
+  },
+  "22": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "orig_m50",
+    "faces": 21000,
+    "glass": 1218,
+    "length": 318724,
+    "logo": "2240fb01f9cf8802a830e0d3b5bdaeab9c6a5aa7adcbab37ffe73fd595a4a311",
+    "sha256": "50ec6ef21c0598167010c4ef18a5603a64f507b07728d40c76d24603b725341f",
+    "source": "9a35e9d99c2e3e5fd16ad318fefb8c4993f41d9ce92ae6e03cd560d7d2d272ca"
+  },
+  "221": {
+    "anchors": [],
+    "bundled": true,
+    "entity": "rsi_scorpius",
+    "faces": 48000,
+    "glass": 2400,
+    "length": 494059,
+    "sha256": "a2ce8b8dc0c632d5c5193295a085f19538c297502dd9b4b9cfe4ac1ec6fad57e",
+    "source": "39e77725ec7193756f5c86c717f887c71d1fd577ffff5f964199962ead3425c5"
+  },
+  "222": {
+    "anchors": [],
+    "bundled": true,
+    "entity": "gama_railen",
+    "faces": 48000,
+    "glass": 2400,
+    "length": 501793,
+    "sha256": "a2831bd00fcf9aaeb40aa2152ee2cf580115f25a3bec499e7d4bb11e43344aca",
+    "source": "f16fff541e4f924e01d487b5d32d18c59d0614a965b3e072b0c4a1484d429329"
+  },
+  "223": {
+    "anchors": [],
+    "bundled": true,
+    "entity": "orig_400i",
+    "faces": 48000,
+    "glass": 2400,
+    "length": 509962,
+    "sha256": "e38c6ae4e68b7388a34e8f6449393aa7dce00bb88d1ac058fd5dc1b73cdcbb2e",
+    "source": "cb08ba1ed9b2317a6c909c9a214f241f70783e7c14878b76056ecbca871a3ed8"
+  },
+  "224": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "anvl_liberator",
+    "faces": 44500,
+    "glass": 2581,
+    "length": 475710,
+    "sha256": "bb107a47f99910a5f83e886e6993539ad644172786b0ba84d591a7c5364e0f66",
+    "source": "0dc4f2cdfeb21f00a27011fcfc54b536a60f4e518149e1a6a77de806fec72ce9"
+  },
+  "225": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "anvl_spartan",
+    "faces": 26500,
+    "glass": 1537,
+    "length": 240608,
+    "sha256": "204e4619c2a3dab241dcb748cd45ea63fa2b05bd55b8cb249c8708736d045d12",
+    "source": "4c6b562c890e7a9f2f470a030158b6ba3a9097bbcbe68a3c0e29706046fbaf3e",
+    "tile": "4a8990928a701644cc5bd772455336fa924b91b5811621c72521e7ccafea391d"
+  },
+  "226": {
+    "anchors": [
+      [
+        0.535714,
+        0.589286,
+        0,
+        0.08042
+      ]
+    ],
+    "bundled": false,
+    "entity": "argo_raft",
+    "faces": 32000,
+    "glass": 1856,
+    "length": 341182,
+    "sha256": "d2da09d3830f7f8017d0d76097c17d432dc4c8c1b6cdd7ea7ebb75fdf5504cbc",
+    "source": "ce687b9f7bc5b68e4777fdd7109092f88309fc88662375058e3613d5d777f3ad"
+  },
+  "228": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "drak_cutlass_steel",
+    "faces": 42500,
+    "glass": 2465,
+    "length": 455499,
+    "sha256": "bfffa3db55dae23ab385321d3384cece639641f3d8e8c973a88a306f284332aa",
+    "source": "38ca5c99622a34491aa7d92f1b518ff9e2e088025e1ebe0a71ed25b1ba2c7c35"
+  },
+  "229": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "cnou_hoverquad",
+    "faces": 24000,
+    "glass": 1392,
+    "length": 242226,
+    "sha256": "559aa73f58cd5e8cb1d39f4cbfc80df646cf66f23c09573d0927f8c2d4419c2a",
+    "source": "9c0b26d775eecc973557516fd540bf31481de66a5c7999ae90a638ba582035cb"
+  },
+  "231": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "drak_mule",
+    "faces": 24500,
+    "glass": 1421,
+    "length": 233334,
+    "logo": "18cf954ba03d547ca8919e657e2d0e9c74491d62d018f323017a7f901881e955",
+    "marks": "fcd2798c4b8efef44a9f608b6a34acb44707723aa6da86ebeadde7da017ce3d8",
+    "sha256": "2b9a2df230fb62cdfe1b1362a3cb91a300c5edea51d4d63b63a512ea0ac97c02",
+    "source": "90d7217596aa04ec64b4d0d61079df1c2f5662cbe5f5d19940c61fed8842a220",
+    "tile": "12c899385741de5ecb76c20cc387795506f4e8b4362fd962d91d07fe17cc4198"
+  },
+  "233": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "anvl_centurion",
+    "faces": 33500,
+    "glass": 1943,
+    "length": 291629,
+    "sha256": "f5142577babbc2aeb7dbab5c7d22c36c7eb4b4e26af853cee42bc2785dbfc292",
+    "source": "2633506e75e046885be80515e2e8340ddde1936468dbd2f8204391950f48ae6f",
+    "tile": "4a8990928a701644cc5bd772455336fa924b91b5811621c72521e7ccafea391d"
+  },
+  "234": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "crus_spirit_c1",
+    "faces": 38000,
+    "glass": 2204,
+    "length": 403140,
+    "sha256": "53a229bd2ed2652cf62d1cabd13456e6b0c5d14da53499b309817e08efbaef70",
+    "source": "95a68447b34aedabed104aaa04aac3480820a7a5a628db82c1f58082618a7632"
+  },
+  "237": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "crus_spirit_a1",
+    "faces": 39500,
+    "glass": 2291,
+    "length": 413563,
+    "sha256": "e8fb60427ed8570b6e0f0f86d99225f41d43baf8e1d897f1eea693f6581fc7b2",
+    "source": "2f3eff6719d7fb834524aa35e0a4d08c04ff5055c2a5b119b4a39e421b77482d"
+  },
+  "24": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "drak_caterpillar",
+    "faces": 39500,
+    "glass": 2291,
+    "length": 433611,
+    "sha256": "cc85ad3144cb71843ad685207a68b1c56a0041aec9086bb9ce429b3c07b6f469",
+    "source": "253fb7c39edf1ff49b67fa7a78c77d7d927c5e08f6e7f3ab7bedc28d57e70160"
+  },
+  "240": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "grin_stv",
+    "faces": 26000,
+    "glass": 1508,
+    "length": 232863,
+    "sha256": "3e76bc5c99f05866e4df0963aeaad65b8454d6de580c50be0c1245cdc42e418a",
+    "source": "6c97dd2d2baef00f56e3e0bfb79cbd25fe1b6ff3b4f619a249c26be15faad450"
+  },
+  "241": {
+    "anchors": [],
+    "bundled": true,
+    "entity": "anvl_c8r_pisces",
+    "faces": 48000,
+    "glass": 2400,
+    "length": 424858,
+    "logo": "d3282025a7aaaa50f60f7b95a44f7966e0ee9ab6e98af516e0636b54d8edcb94",
+    "sha256": "f64458e679a90859a20e50da12a595998ab040dafd92dc96d46273087d5bab3b",
+    "source": "246f6cdcc13b59f6f8885b976505bbd1f61c9b63f3691a4d7b23ef19043e4fe0"
+  },
+  "242": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "drak_cutter",
+    "faces": 44000,
+    "glass": 2552,
+    "length": 478151,
+    "sha256": "fa1809477962d5341cec616dd7f6983764d60a2183f483fc8d56ca3f49fccf86",
+    "source": "38d27b9de492911d7b26cb0446ac470973ebf094bb286f2de38a7317e0bfe1d9"
+  },
+  "243": {
+    "anchors": [],
+    "bundled": true,
+    "entity": "rsi_scorpius_antares",
+    "faces": 48000,
+    "glass": 2400,
+    "length": 588323,
+    "logo": "f7bb9f1cd3d628811712bf5e8b630a1b8c4678255ff9055f602815df15cec380",
+    "sha256": "15ded08dc5570bd4ba6707e918a00ff5558cf4e8538bb93b3b45d11cb36249e5",
+    "source": "03c5dbbf423bf0985c8bac3eec9654486803ebea319f1b2b8010f413a9d0a8a9"
+  },
+  "245": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "rsi_lynx",
+    "faces": 30000,
+    "glass": 1740,
+    "length": 284351,
+    "sha256": "92b0712ec6a1cf40e6368049dae8986e9173765a7d18f1e023e7523da902d0d8",
+    "source": "a242e78deb4abec4fd716ffa26a5b1e20e9cec5b437f7baf46f3f53e3889269d",
+    "tile": "e1ba0062a5adc1b2e0ac957d29faa73a04677bd424e41bf095bc99b125e1d1af"
+  },
+  "246": {
+    "anchors": [],
+    "bundled": true,
+    "entity": "misc_fury",
+    "faces": 48000,
+    "glass": 2400,
+    "length": 454542,
+    "sha256": "8b29f13c2ed80fac394cf56cbd5494eaee3cd63a7d83da999485ee4e62876676",
+    "source": "69b4a7d27646c6829a21099310a467f7ae331544d190752dbfc609f6f14edcca"
+  },
+  "248": {
+    "anchors": [],
+    "bundled": true,
+    "entity": "misc_fury_miru",
+    "faces": 48000,
+    "glass": 2400,
+    "length": 470236,
+    "sha256": "2f648b6627331f159b21a8e9f03a90c76cdab062d0cccee23c5c465d8414c63d",
+    "source": "7a160d520f863a5f9f72cb2e379bc104ee0fd9f38137d6ba9f0d3d5574ce616e"
+  },
+  "249": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "tmbl_storm",
+    "faces": 38500,
+    "glass": 2233,
+    "length": 400107,
+    "sha256": "ac7874b5fb1895ab2bd78953e0c3f9c2685e93577efa7e76933024943cd91f16",
+    "source": "26e85d85b8cca17810d4c0d880fc98ffad677bfb9b9525424fe1da900affebe3",
+    "tile": "e3128bd079a87de45a7ef43e5509df49c92cf2f53a0763e1c48f57816e748a9f"
+  },
+  "250": {
+    "anchors": [],
+    "bundled": true,
+    "entity": "misc_fury_lx",
+    "faces": 48000,
+    "glass": 2400,
+    "length": 490260,
+    "logo": "20d8718e4a7f4e12ba2182b1b029421d1700e1852a37099478bce63c11fd5c93",
+    "sha256": "1f3871eac9d191a6439d40332dd8894380be472a3117b087e4553da0c9f97977",
+    "source": "5132c5c130a6d0b36940ac13453fa4b3aba30a6ef7e0cd37189c0389a54caab9"
+  },
+  "251": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "rsi_zeus_es",
+    "faces": 42500,
+    "glass": 2465,
+    "length": 443261,
+    "sha256": "111769ebe557862fab85f2fe399f982d645a300b48d1c398d90db31d38b2e340",
+    "source": "6031173924b9cdc8db7b235aa1e545bc3c27e3abc560c7b2e966427e13f6ef51"
+  },
+  "257": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "rsi_zeus_cl",
+    "faces": 44000,
+    "glass": 2552,
+    "length": 457630,
+    "sha256": "9c30f0bb82f2280987fd5ce3811ad9f482b898c3ba41b854b3815dfe1710f99b",
+    "source": "5fd8c5d15d9e16dfc1462b4918074e0c61c7e0e23a94b021f50f32cbdb7079db"
+  },
+  "259": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "drak_cutter_scout",
+    "faces": 44500,
+    "glass": 2581,
+    "length": 493663,
+    "sha256": "cc3e179ea2e29e00e11df729a2fe035b2b2642b5157ce64549dccdd4d952c700",
+    "source": "f5ae2f9ac44d5f782e580dab5b52130c6d58d3e0f1aba8203b687417b7e47f30"
+  },
+  "26": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "vncl_scythe",
+    "faces": 21000,
+    "glass": 1218,
+    "length": 216305,
+    "sha256": "83a53cb14f693225abcc321392a2238e6967d42902cf4a103b032421ecc06348",
+    "source": "115bc80e529ce070862d2294f30ebb421c16a3b88633167dd509d5b4764c0f14"
+  },
+  "261": {
+    "anchors": [],
+    "bundled": true,
+    "entity": "anvl_lightning_f8c",
+    "faces": 48000,
+    "glass": 2400,
+    "length": 455257,
+    "sha256": "785f73493644ea8f232c7bf501193867faa361ba6e023f35883b3f0b8bc009e5",
+    "source": "2e1d93889502220473b6c932c5a3c8f6916bdbf9e1e6493835e9ecc07a9fab02"
+  },
+  "263": {
+    "anchors": [],
+    "bundled": true,
+    "entity": "anvl_lightning_f8c_exec",
+    "faces": 48000,
+    "glass": 2400,
+    "length": 455529,
+    "sha256": "ae8f94f8ceb0bc42b38b7cc5e643e95070d70bd70cc74d0543b7b15260b3d77c",
+    "source": "ab8bae153175e8248a0bf6bca4f0a671dc9e588141ab9304fd8271d1efb8cf34"
+  },
+  "264": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "tmbl_storm_aa",
+    "faces": 44500,
+    "glass": 2581,
+    "length": 439955,
+    "sha256": "f8c83ce8fe21a2e5f831f335a4803e6feee7375f0aacd703385028333dc8697a",
+    "source": "11fb5e5821493144976ce31ad0fd38d85612165a1f6126116ad426d7243a50d6",
+    "tile": "e3128bd079a87de45a7ef43e5509df49c92cf2f53a0763e1c48f57816e748a9f"
+  },
+  "265": {
+    "anchors": [],
+    "bundled": true,
+    "entity": "gama_syulen",
+    "faces": 48000,
+    "glass": 2400,
+    "length": 582008,
+    "logo": "a0a958b379b9a034dc6eb31e61a53ff8391ee7fdd534c95cf2c80df7c1d39ab5",
+    "sha256": "8b7e14368d66f67ab878394f30f7d0158ce9867c2a198521903dc254d7be1569",
+    "source": "f98f4d78f635e440400a66bcf61b42e861bfa634d49cbafe6fbad184c3bc19a5"
+  },
+  "266": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "drak_cutter_rambler",
+    "faces": 44500,
+    "glass": 2581,
+    "length": 496035,
+    "sha256": "13672866651ad2b9132460f7cb12a0e9d05094dc73cc199d8285b1583100e927",
+    "source": "56856ddd750421103a43ca4a79031be4e0bda94546c56e5cf5e5f5a988711ad3"
+  },
+  "267": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "aegs_sabre_firebird",
+    "faces": 18500,
+    "glass": 1073,
+    "length": 200370,
+    "sha256": "3874b27dba7f918f1e1e82f34adfdf9ca54cf0230f52f988f36a5fb146f3a3b1",
+    "source": "8d9eaf154caefa2f5f2f04a0c89ca1f915e496694d5c77cfc42951f3aab883a2"
+  },
+  "268": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "argo_mpuv_1t",
+    "faces": 22000,
+    "glass": 1276,
+    "length": 206255,
+    "sha256": "545f078666072d8baa92fd98afe947e48baefdff899ee88dc5df634fa2125c50",
+    "source": "a0f97861ce1ca4578fb183b2ab0fb0b904832703924face4080ba37e65f47aec"
+  },
+  "269": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "anvl_hornet_f7a_mk1",
+    "faces": 33500,
+    "glass": 1943,
+    "length": 334894,
+    "sha256": "0b214ae04916864b828d546b9fea1567cb7040503a7ac5b482cc45df0f27f464",
+    "source": "27052c44a6b43c1c90cd7931fa520dcaa6c1c59aa48d0be8b5f0e9aed6cb0c48",
+    "tile": "069735ee1d79d2330da3fd4ad7e59a44ffa6ed4d1a94d7044d505c4749e9ba0d"
+  },
+  "27": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "aegs_idris_m",
+    "faces": 44500,
+    "glass": 2581,
+    "length": 524066,
+    "sha256": "2ea50834cb200fed662d914b0f45d3e26dd6638e8dc2a937d349d8dd677e5637",
+    "source": "89b234b94962e85689e981d6c9367c9f9b98c865a3b54f0a57eec4cc8b4c56fd",
+    "tile": "6ccc82c95b084f43688160b743382b65eb9d42436f96e8774776a11c1c978bbf"
+  },
+  "270": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "anvl_hornet_f7c_mk2",
+    "faces": 23000,
+    "glass": 1334,
+    "length": 263218,
+    "marks": "e61c1f82e4c42eab775acf97decae13e54a505d7026a27f730822fcd462eca9e",
+    "sha256": "30defc0f5fd1dd871683280c495d51f98a6b4a4f4f03acffcfd9aace6dd6b581",
+    "source": "879fe83c2d94e0ebd3e30b65792e46a91bf7c8fb1eba53369d560519e3190ccc",
+    "tile": "069735ee1d79d2330da3fd4ad7e59a44ffa6ed4d1a94d7044d505c4749e9ba0d"
+  },
+  "271": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "mrai_pulse",
+    "faces": 18500,
+    "glass": 1073,
+    "length": 201997,
+    "logo": "ff908cbaa116f83930453c349748a98c3235faa700f78ef83060411269aeea3b",
+    "sha256": "23bc50b2e90aad59480f163692677c856ea9881c478392f469ac5f0ae90cff6e",
+    "source": "e5ad13c34ee80469b190cc9b13b008ed04d7da178ef38175c2c04ed725f1860b"
+  },
+  "272": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "mrai_pulse_lx",
+    "faces": 18000,
+    "glass": 1044,
+    "length": 227398,
+    "logo": "7bf83064f76453d7f64b6079804c4b2fb69734aa2e56c71f08ff78d3c47e0089",
+    "sha256": "8db12099edabe0024650499148365f4794225c6639e24053e048149819ce9c8e",
+    "source": "a28a8754123d4f44c8ae2560eb988cdd33921882c9ce3010f9950309d33f4c78"
+  },
+  "273": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "rsi_ursa_medivac",
+    "faces": 19500,
+    "glass": 1131,
+    "length": 188991,
+    "sha256": "b916dcb55b87e58da7d66559dec69176529a5b206b6b567d8b2cb20892eaff5e",
+    "source": "8b975bcda5bc85590c1cc64ca54a62dad5edc56b0c18e1dccdb631f5bdfed3dd",
+    "tile": "60df70f388ab8f379138b23b6010dd7bfa754099a89d7d48eb46e5caedb96a0a"
+  },
+  "274": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "drak_ironclad",
+    "faces": 44500,
+    "glass": 2581,
+    "length": 545730,
+    "sha256": "f4a6531bc33b9dce4daad5dbeea4ace0b9a2cc0709680cefea5b5657afdf5351",
+    "source": "7c2ef6f5c69cea7076de1cdf8dbd04d2cacaeb2ce82208978025d6e971d7709f"
+  },
+  "275": {
+    "anchors": [
+      [
+        0.596429,
+        0.65,
+        0.928854,
+        1
+      ],
+      [
+        0.466071,
+        0.519643,
+        0.928854,
+        1
+      ]
+    ],
+    "bundled": false,
+    "entity": "drak_ironclad_assault",
+    "faces": 44500,
+    "glass": 2581,
+    "length": 539821,
+    "sha256": "0c6de5edbf60f224e60788f83ce31a4e24de38e9902bbc43e24f43f4311b9e4a",
+    "source": "740d451247dbf1bf4e77b4449b7d83a18ff3c5ad39c74c3b58e0269b20434785"
+  },
+  "276": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "aegs_sabre_peregrine",
+    "faces": 18000,
+    "glass": 1044,
+    "length": 197795,
+    "sha256": "549fb222fe08d50bb574b75b78f7fa77057ed51addad23abd04fa607507297df",
+    "source": "3118bff5df0c6dd0f741952bf707fc0861e2352a6a0b271389caa7391a919284"
+  },
+  "277": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "argo_atls",
+    "faces": 22500,
+    "glass": 1305,
+    "length": 215654,
+    "marks": "7361e6422e722bfcbe6dcd2f56f9dca750905f07727b58c3e68f1991470b3921",
+    "sha256": "f87286ed24c415e9047bf358b2e54452579d5fe4d9f7c936656aa717c47f6e19",
+    "source": "8e118d63ad04b70f1d8a9124838c088d8a05e869cba24d7addcedc38d0ad4bd2"
+  },
+  "278": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "misc_starlancer_max",
+    "faces": 44500,
+    "glass": 2581,
+    "length": 465736,
+    "sha256": "36e7dcdc3bdb6acead9bed9a342ae8b202a905da69cfefba34f449dba2a054a7",
+    "source": "1811b5372a710e116f1f742c6a1236dfcbbe2b8b7569831a1dd8a7eb341aa746"
+  },
+  "279": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "misc_starlancer_tac",
+    "faces": 44500,
+    "glass": 2581,
+    "length": 523006,
+    "sha256": "3715adb2dc0fd148de088076a852c6c036dca8b9b8c0bdd82614a105c54c1f50",
+    "source": "57481b2ae6bddd74d28ff3774edeacf661e704df9a20b848cf2dd449ecba0aa5"
+  },
+  "28": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "aegs_idris_p",
+    "faces": 44500,
+    "glass": 2581,
+    "length": 533300,
+    "sha256": "6220f43263939b8f699ff28604e8b98d907fdacdb90dbfe537b87fc605f1d62c",
+    "source": "1650a743b62128f74e8f5877975ac33ee6da410671a3de00aa3b620b5fe48e56",
+    "tile": "6ccc82c95b084f43688160b743382b65eb9d42436f96e8774776a11c1c978bbf"
+  },
+  "280": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "crus_intrepid",
+    "faces": 32000,
+    "glass": 1856,
+    "length": 299133,
+    "sha256": "d54f3c84f0d4c35a894dcdeff47c34d2ef114645be8fb677d2aa6aa3dc8d4d6c",
+    "source": "a6f2faab078ccb229c6efe1760256951c4891ca75fa34a1d32369cc5482338da"
+  },
+  "281": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "argo_csv_cargo",
+    "faces": 29500,
+    "glass": 1711,
+    "length": 262721,
+    "sha256": "5b2e102dafa9ad673c00db4b02dc9bceac55c7ebc11428bd899313ad937fe858",
+    "source": "65ae300a40e44065f4b2fb9501bb49bdee815cbb87919f927ec27dd22d62fa27",
+    "tile": "3d8d7df95b809c17181af09de2e1600385bf6d439b2e9d8c24633d023e53010a"
+  },
+  "282": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "anvl_paladin",
+    "faces": 44500,
+    "glass": 2581,
+    "length": 443632,
+    "sha256": "53056096037a3bfcbe471c35ab2b1bdb1daae7c1baaaef94d01be97c179e80e9",
+    "source": "fc993f8fe6401f608c6612db075e17793ade66fdfc1f8e79c24bf7052069d63f"
+  },
+  "283": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "anvl_terrapin_medic",
+    "faces": 32000,
+    "glass": 1856,
+    "length": 299589,
+    "sha256": "7e684f4fdcc2121baba96219e679b44607c00a0846c8d3e8905a7a54bac84e75",
+    "source": "0d6efa6152a6b3790df6acd4f7a46735e8fda8faf451ba3d6d25a8605d665df4"
+  },
+  "284": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "anvl_hornet_f7cr_mk2",
+    "faces": 26500,
+    "glass": 1537,
+    "length": 301013,
+    "marks": "e61c1f82e4c42eab775acf97decae13e54a505d7026a27f730822fcd462eca9e",
+    "sha256": "f88f151ee1016df9e9a7f67ebff6a1059abfd73d20277c147e614419baeadc61",
+    "source": "41af3fd2cd471ae20bad755c8cbc4df084f2218bf6be68f4f7f53a0c6911ba8d",
+    "tile": "069735ee1d79d2330da3fd4ad7e59a44ffa6ed4d1a94d7044d505c4749e9ba0d"
+  },
+  "285": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "anvl_hornet_f7cs_mk2",
+    "faces": 24000,
+    "glass": 1392,
+    "length": 269973,
+    "marks": "e61c1f82e4c42eab775acf97decae13e54a505d7026a27f730822fcd462eca9e",
+    "sha256": "2a37ff624d6a17bddcf4806b3032dde947949598d40f0c53c890ff67c399e3b9",
+    "source": "c5da8b9ec8474e5026a8d109c43148dffcad127d7edfc4260c515a3d9c926ebd",
+    "tile": "069735ee1d79d2330da3fd4ad7e59a44ffa6ed4d1a94d7044d505c4749e9ba0d"
+  },
+  "286": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "mrai_guardian",
+    "faces": 44500,
+    "glass": 2581,
+    "length": 464084,
+    "sha256": "24a9c27d60392657756aa4b88748417a262ccc033b0e7bc4ad612cb1029bb041",
+    "source": "0779b8bc1d59b2c79dce34b8e1fca3de8a0d102d77ba1de0c0d271c9cdaea5ea"
+  },
+  "287": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "mrai_guardian_qi",
+    "faces": 44500,
+    "glass": 2581,
+    "length": 456873,
+    "sha256": "a520c9bb2e618b76bce5cb488a7edec01fd962479a6d89d9a6db992e94f8012a",
+    "source": "bb1e30eac23dfb37e8a2f94d74d62c53b74afe66aabdf1f6921a3f90244a967f"
+  },
+  "288": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "misc_fortune",
+    "faces": 36000,
+    "glass": 2088,
+    "length": 368668,
+    "sha256": "a94c8379e868cddf5ba39cd860ed75772dcb215526a763258d95ec051e9b916d",
+    "source": "2fdc289c92e8ee943d1f468150c7029d657cfa30b284f1b8074556c7f2ae35a8"
+  },
+  "293": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "anvl_hornet_f7cm_mk2",
+    "faces": 32000,
+    "glass": 1856,
+    "length": 348654,
+    "marks": "e61c1f82e4c42eab775acf97decae13e54a505d7026a27f730822fcd462eca9e",
+    "sha256": "ec02e37928a98b15f269f5a478e80fa20e136156bdc9bcd9a6539180914c0b77",
+    "source": "74a67d361e6d5d7b35972413d93da1381e41cdd6329690f8c251717bc26551c6",
+    "tile": "069735ee1d79d2330da3fd4ad7e59a44ffa6ed4d1a94d7044d505c4749e9ba0d"
+  },
+  "295": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "drak_golem",
+    "faces": 55500,
+    "glass": 2900,
+    "length": 574273,
+    "marks": "fcd2798c4b8efef44a9f608b6a34acb44707723aa6da86ebeadde7da017ce3d8",
+    "sha256": "eb5185bd406f54c7a94793c959bb592636f31b93c4ca58e3284284ed52e0a922",
+    "source": "1fbf9889ffc7ee5b43dfae47444c7cc761d86a10911714694a7655dd0a4d23c0"
+  },
+  "296": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "argo_atls_geo",
+    "faces": 28500,
+    "glass": 1653,
+    "length": 287309,
+    "marks": "7361e6422e722bfcbe6dcd2f56f9dca750905f07727b58c3e68f1991470b3921",
+    "sha256": "edd216e2c9aea88eadc8e0c2dd76bd187e0826d7fe9c6f258258cb5dcc187c73",
+    "source": "1710a6e43ca21b13f12770597f0d0eba8cfd9fd1b3bf40eaef84a7278718104d"
+  },
+  "297": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "grin_mtc",
+    "faces": 27500,
+    "glass": 1595,
+    "length": 250917,
+    "sha256": "8dfb221877cfb7e2e9a2305922af5e6482ad2b115902463c6af95dfcd3a37090",
+    "source": "05507046627c9abe8ce4ec61676e4f0c9f3b9b5387329607cdf8bac6a3001749",
+    "tile": "4c1651d95d7e800f73dfe8cb7b4fb176b15f9ca490bf193cd08e3c9d339936ac"
+  },
+  "298": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "mrai_guardian_mx",
+    "faces": 44500,
+    "glass": 2581,
+    "length": 459857,
+    "sha256": "55f0753002ccb38f3c36422b8369759ba91796c991f7724c15b029928c50c4c8",
+    "source": "f47b8dc4c091e289be5662ba71b1ec83f2f1b7c53f8493949d7dcc5d233fb719"
+  },
+  "299": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "anvl_asgard",
+    "faces": 41500,
+    "glass": 2407,
+    "length": 425568,
+    "sha256": "18834da34524f77442d22c5cab8830ae4af27e92b6b0be55e148149ff080993c",
+    "source": "1397c08e3d603363fc14eabbf6f373964ba6ff26adcbce29a72e9f5becf84bbd"
+  },
+  "3": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "rsi_aurora_gs_lx",
+    "faces": 20500,
+    "glass": 1189,
+    "length": 186338,
+    "sha256": "a7bec65a4aafa8ddf184f419420fc7d1202fb1ff2a13f4ef728f4c8acbf30838",
+    "source": "49e188601ebb105cb2ca4ee4ac35304a8146e71f18466464d182fd21521c23f9"
+  },
+  "300": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "espr_prowler_utility",
+    "faces": 44500,
+    "glass": 2581,
+    "length": 478293,
+    "sha256": "a77e8d0bff043fb2e22242b294f46a7a91d94aab71707bf8e4fdca47f288e1b7",
+    "source": "e131e9c136c5aadaee38868f52b74c3eea23c3893f5cefaae70317244872d64d"
+  },
+  "302": {
+    "anchors": [],
+    "bundled": true,
+    "entity": "krig_l21_wolf",
+    "faces": 48000,
+    "glass": 2400,
+    "length": 520036,
+    "sha256": "c7793b6f263c68c40db844d69f844e613482fabc1510f43a42367d75e439038f",
+    "source": "c32d400d7cb64554ebc9ba0b23e75404c4b57d8c062d89657c324426cb680625"
+  },
+  "303": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "vncl_stinger",
+    "faces": 36000,
+    "glass": 2088,
+    "length": 442752,
+    "sha256": "bb2bd5069abad0a9d492ceaa319949c4e4bca4d83cbdc3bf604424a471387b1b",
+    "source": "9f6a53e79c7f0b9e487ea5b882d9f66d1a62287b7fa8b00986254ef133cfedbf"
+  },
+  "304": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "glsn_shiv",
+    "faces": 38500,
+    "glass": 2233,
+    "length": 435414,
+    "sha256": "854a3a31f0cf3298caba024a189d3eee6151414265cd3763648edf0cfd9e286d",
+    "source": "e21844b94ac1bafcc79c5081185225be070cc8f22d1f999480fa1b8859d9465d"
+  },
+  "305": {
+    "anchors": [],
+    "bundled": true,
+    "entity": "krig_l22_alphawolf",
+    "faces": 48000,
+    "glass": 2400,
+    "length": 545451,
+    "sha256": "fe21c52fb798385dd7b7da864c3ea9e1a695ddeebf9f61388729a2b415046fe2",
+    "source": "d6074fec02032b1d63be493d098897347ba2a37a421550f67bb4b361d7c2d62b"
+  },
+  "306": {
+    "anchors": [
+      [
+        0.4625,
+        0.541071,
+        0,
+        0.064516
+      ]
+    ],
+    "bundled": false,
+    "entity": "grin_mdc",
+    "faces": 29500,
+    "glass": 1711,
+    "length": 266699,
+    "sha256": "b216c4a2004258da58fbf4c19b2116e5fd2067ef6e88ceb6ec9175f8a25a5c7b",
+    "source": "4412154a63ab0b2da509552474dd412f8723a51b8cdd8743503b3a953d2e72fb",
+    "tile": "4c1651d95d7e800f73dfe8cb7b4fb176b15f9ca490bf193cd08e3c9d339936ac"
+  },
+  "307": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "rsi_salvation",
+    "faces": 33500,
+    "glass": 1943,
+    "length": 331294,
+    "sha256": "f9941a281fde06e7f0c569727ee3379d815c6a528d818e6ff8c014ccad979ace",
+    "source": "d1c5273f4e66abb0c58bbfbceca646a0a810fccae25acad0a0220fce6e8aac44"
+  },
+  "308": {
+    "anchors": [],
+    "bundled": true,
+    "entity": "drak_clipper",
+    "faces": 48000,
+    "glass": 2400,
+    "length": 500175,
+    "sha256": "8cd947b96f1c7057f46f1ef3c7aee0fac0b391de53f89dc05f6d7d18bf3520f4",
+    "source": "7a93ec23eb34051cdcb465b77005b8232d1fdf87bdbc59131b0d190c0badd56f"
+  },
+  "309": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "drak_golem_ox",
+    "faces": 35000,
+    "glass": 2030,
+    "length": 410557,
+    "marks": "fcd2798c4b8efef44a9f608b6a34acb44707723aa6da86ebeadde7da017ce3d8",
+    "sha256": "0668f1fcd9e987f6fcaa5fc5d43a1a85506334c575a9d5cc196bae7cd3cf84c3",
+    "source": "f701f671ed108c4ec075f1bd47136faf4873c211ab1388d96658a954306b325b"
+  },
+  "31": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "misc_freelancer_dur",
+    "faces": 21500,
+    "glass": 1247,
+    "length": 268436,
+    "marks": "9e2a282284f3fcf248eb0579eeb11a62a351a14006411e95e0a6041223d1a39a",
+    "sha256": "7b92a011b3a4ed09f644c89a3d0e348443dc1f4f99088467ef6f9728a0303015",
+    "source": "409870590d68a3e8cee07cc01a86d3f06e98808befa053a13e0077db22aedc28"
+  },
+  "310": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "rsi_hermes",
+    "faces": 44500,
+    "glass": 2581,
+    "length": 492364,
+    "sha256": "a742122197151b538998cc849e9af5dcce5ed2de829e3f372da22a1df6e81188",
+    "source": "568f01e5dd57429522670c667fb848fa1129b1478b9899eac2bf11deeeb4afcf"
+  },
+  "311": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "argo_moth",
+    "faces": 55500,
+    "glass": 2900,
+    "length": 520697,
+    "sha256": "8f96a05f4d352752aa8c4c9b89f9e0761ca340487f3b7bebedf14baf183471c3",
+    "source": "bd3d1d1ecf47c02f6ccab3e5d40662eb504368c8855d1eb3d82d9c13cb812367"
+  },
+  "312": {
+    "anchors": [],
+    "bundled": true,
+    "entity": "rsi_aurora_mk2",
+    "faces": 48000,
+    "glass": 2400,
+    "length": 513286,
+    "sha256": "ccf31bd3ee1972a5f4b37dc3943c1bf05bad03ea952c69c01d3d3602c29f7936",
+    "source": "cff959fdb86e96495835f29dec290a934957d9ade81fa6e23f8b85a52376f93e"
+  },
+  "313": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "rsi_aurora_gs_se",
+    "faces": 24000,
+    "glass": 1392,
+    "length": 220756,
+    "sha256": "1b894a186c586b8e724ff0fcf7ec1b31e14542dca276edc99146fd109f1c8c43",
+    "source": "141ad05d445f421f3173338e74bae3756c342b415e0aea230cb34abf89977282"
+  },
+  "314": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "grin_utv",
+    "faces": 33500,
+    "glass": 1943,
+    "length": 341835,
+    "sha256": "d707e594d21974ed30b5b93b3a195f4173fe004df021e498e79a863d4a557ab7",
+    "source": "ab8fee7e1ad29be4dc26c37fdb9a66d7f9fa4c658c2dd5a2aed6aa9fbcd84d4d"
+  },
+  "315": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "orig_m80",
+    "faces": 36500,
+    "glass": 2117,
+    "length": 372275,
+    "sha256": "fa2e78a927bad6b1d6cb4dac501c7323a7e9e2f999a54ac1a3f5675357b6c5c9",
+    "source": "0b11e8c83b960062b83235938bee7a39fbbb756d03da482af85a6311d6eb1692"
+  },
+  "316": {
+    "anchors": [],
+    "bundled": true,
+    "entity": "aegs_tiburon",
+    "faces": 48000,
+    "glass": 2400,
+    "length": 517765,
+    "sha256": "2ab9d35a3fd16b5ec489a76af44ba85eb359670c5fffbe133726d6c07f39c691",
+    "source": "01c325fe47bdd5bf7c9211c34d8f7161372481404ba9461e85a8aaa2e350fa75",
+    "tile": "6ccc82c95b084f43688160b743382b65eb9d42436f96e8774776a11c1c978bbf"
+  },
+  "318": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "drak_pitbull",
+    "faces": 38500,
+    "glass": 2233,
+    "length": 389467,
+    "sha256": "9437041486751d5c058576f32bfd332cf9cf969dfc2e637495a01b187f51c6b3",
+    "source": "cd8c132e86a4aeb1f59e7034cf6b61533367b6e5a65e1058abd24b0663907eb4"
+  },
+  "319": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "misc_starlite",
+    "faces": 41500,
+    "glass": 2407,
+    "length": 549597,
+    "logo": "2d93e867f42df5dcc7e6d8a1bbaadec98adc70f43eeca4ae7ffa6bd6d5acf520",
+    "sha256": "6caa1f052ee76da82264261729d297375d7d2a4817fbd9ae2af4a0dbf488522f",
+    "source": "f526d9f5b8fe09c53f165f856ffd200e3a314daf66d7e715b3bb7bf0dfc1166e"
+  },
+  "32": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "misc_freelancer_max",
+    "faces": 30500,
+    "glass": 1769,
+    "length": 321747,
+    "sha256": "b877b38e8d509877bd5ed58292dcdd941f1ad6e42e2c55a48760a698749bf459",
+    "source": "089a4d0cc35908534282871d853631878d33807a963723d49d3d4ab210bfbdb1"
+  },
+  "320": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "gama_tyilui",
+    "faces": 40500,
+    "glass": 2349,
+    "length": 461234,
+    "sha256": "47308392735e32209b5022747b0de59e166ece400385dcdad8c3c5ae470b4129",
+    "source": "65b1fc7e3666f5ded63e0d98e1fbe12882f9de52724bc016e8c8ba26c7be65a9"
+  },
+  "321": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "glsn_basher",
+    "faces": 39500,
+    "glass": 2291,
+    "length": 421575,
+    "sha256": "d0ee0c03b04676286b1574a70b19902668eb37a163ac238a936d45ccc1579dc8",
+    "source": "e22db89c8ba420e03673c483275643335b827ad02650af154bd91b6943d12fbf"
+  },
+  "322": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "krig_s65_stingray",
+    "faces": 44500,
+    "glass": 2581,
+    "length": 493359,
+    "sha256": "ee05fda76548aaa39dffd2a8aeaa8e97095f79b2b5a4a2ba287bc3b866a743c3",
+    "source": "92d1cafe5bc5cb555279a3b77a39f52edf4b9b7ed4ad78eebda593f1cccab14f"
+  },
+  "323": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "anvl_auxilia",
+    "faces": 30000,
+    "glass": 1740,
+    "length": 271756,
+    "sha256": "d1f8eaafbd1ea0041bcbe3212d80d2e57cc0bef792bc32c36590fe653c632ef9",
+    "source": "ea8346887927088ae502acc4a8ae28df8fd0682c8d59309d4a9e872384f543bb",
+    "tile": "4a8990928a701644cc5bd772455336fa924b91b5811621c72521e7ccafea391d"
+  },
+  "324": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "grin_mfc",
+    "faces": 31500,
+    "glass": 1827,
+    "length": 283125,
+    "sha256": "a268fc230e45637c8117cbea07fcc3733d1a97704b6677aaff26ae8b656976bf",
+    "source": "21b9262863291a6b22181d344bded78b9970c34161705b74a96873e5329fdc61",
+    "tile": "4c1651d95d7e800f73dfe8cb7b4fb176b15f9ca490bf193cd08e3c9d339936ac"
+  },
+  "325": {
+    "anchors": [],
+    "bundled": true,
+    "entity": "rsi_constellation_mk5_centaurus",
+    "faces": 48000,
+    "glass": 2400,
+    "length": 512177,
+    "sha256": "81bb8365aa04725f63fe41f8d583c79724605611c2b16ea6e7ac697f2ecec2bf",
+    "source": "4b9dccdc8d24885ca76aa302d78ee70c82e1bcbef8b89762a77fc7bb23c45019"
+  },
+  "326": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "rsi_skylark",
+    "faces": 31500,
+    "glass": 1827,
+    "length": 309360,
+    "sha256": "72ea2e28f4372ab5a4a6d5a60af8f313ccb1e4f8c6cc5090343897f0ad71646d",
+    "source": "2837c1713f7e226d29363123a31060858948ed7a565e90d5b730170bac69e366"
+  },
+  "327": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "argo_atls_geo_ikti_ntls",
+    "faces": 31500,
+    "glass": 1827,
+    "length": 295788,
+    "marks": "7361e6422e722bfcbe6dcd2f56f9dca750905f07727b58c3e68f1991470b3921",
+    "sha256": "2fdb63c112624cfdcc899788e47cae1525c88fbcf46c84383fd16f0205e0952f",
+    "source": "5a929b20b62dd911e395ccb7cd8159df4f4c2abe3d5f370bde3e3aef85f09553"
+  },
+  "328": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "aegs_sabre_raven_ex",
+    "faces": 24000,
+    "glass": 1392,
+    "length": 255288,
+    "sha256": "bd6da6cac0d444e4fe990b0852fcef4e5a90e82a1b782bc3ff3039161f268392",
+    "source": "e4a5a1d6d908620fa6ad5078bfa1be2c1f564e1f011de51b6177b8f08347d556"
+  },
+  "329": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "drak_marauder",
+    "faces": 44500,
+    "glass": 2581,
+    "length": 475027,
+    "sha256": "bd56cbbfeb3a2e1ed820c6feae24a4440df45603e141d4b4b2f5269e425d8fb0",
+    "source": "27e2b1790029dca5ca08330e6f524e668520f0b43a8d8d92d5bd0814d93bfe54"
+  },
+  "33": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "misc_freelancer_mis",
+    "faces": 31500,
+    "glass": 1827,
+    "length": 349916,
+    "marks": "9e2a282284f3fcf248eb0579eeb11a62a351a14006411e95e0a6041223d1a39a",
+    "sha256": "31cf5243f03891a93606f9edbe7c103a117e3b5c4e966eda160ca15a8f6eba84",
+    "source": "1dcd58b608ab00cfa71719f1a23f6aa6a91b4f146137294e294e538e8f7ac745"
+  },
+  "330": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "gama_hyun",
+    "faces": 33500,
+    "glass": 1943,
+    "length": 681647,
+    "logo": "a0a958b379b9a034dc6eb31e61a53ff8391ee7fdd534c95cf2c80df7c1d39ab5",
+    "sha256": "08aed115559348fac3398371fe5b57464cbc4b6327843534b6b8577046cfc886",
+    "source": "913710ed5bad935148444cf72a8bd9799760091577f9228854fcf9d6c381f3b2"
+  },
+  "331": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "orig_m60",
+    "faces": 34500,
+    "glass": 2001,
+    "length": 367521,
+    "sha256": "8b25d3a8d15f67307cd701af8c2c5d4037b88a71e57d38ced4f87bced74091db",
+    "source": "d4111900fa02fb618ee49476baf54b04959b4fc71cc7de61cac344292e7bb904"
+  },
+  "332": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "misc_raptor",
+    "faces": 21000,
+    "glass": 1218,
+    "length": 253773,
+    "logo": "2d93e867f42df5dcc7e6d8a1bbaadec98adc70f43eeca4ae7ffa6bd6d5acf520",
+    "sha256": "0e5ec1f34b6a53f5b3ce98e969ab6734bc2d9dccca3cb44607463ca6ae1ff674",
+    "source": "d3fa46c7914f699583155ae6a3e0065b234d72c434c405b0658cec75734670cb"
+  },
+  "35": {
+    "anchors": [],
+    "bundled": true,
+    "entity": "xian_scout",
+    "faces": 48000,
+    "glass": 2400,
+    "length": 485138,
+    "marks": "bcd7ffd7c3143eeba53915c07a53a3d135da5a0306bfa23757dbf2a6521f0bf1",
+    "sha256": "78fb74f56d4232b0a84cef29e49eb81e0b1ba55e0a01024a9df25fc8b62a48f9",
+    "source": "d1fbb4b11ddc36b6e974d3059d8beab2f866b82198d3eb2c2b29c1a63722be3d"
+  },
+  "37": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "anvl_hornet_f7a_mk2",
+    "faces": 26000,
+    "glass": 1508,
+    "length": 278401,
+    "marks": "e61c1f82e4c42eab775acf97decae13e54a505d7026a27f730822fcd462eca9e",
+    "sha256": "2b6d5f57651b3a6a5cb7ea454a1122c66f275b160b189f965de88c7e3867d8b9",
+    "source": "095aa186c5f081c6cec2a3855712fac66ec8cc270166e66260696b32118dd550",
+    "tile": "069735ee1d79d2330da3fd4ad7e59a44ffa6ed4d1a94d7044d505c4749e9ba0d"
+  },
+  "4": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "rsi_aurora_gs_mr",
+    "faces": 20500,
+    "glass": 1189,
+    "length": 188229,
+    "sha256": "1bb45e8bed86910d22b34ca2ef28a3e0d97dfc7d3db10a2a9b3959bb6eab9d42",
+    "source": "f1bd98be5831b2d3ad888ebfcb7ae3d283c3991a111bd0d82f7a42c046f6b3a5"
+  },
+  "41": {
+    "anchors": [],
+    "bundled": true,
+    "entity": "misc_hull_c",
+    "faces": 48000,
+    "glass": 2400,
+    "length": 457764,
+    "sha256": "4f5cbe70fac02fac770973b511274a3a77d8930e6c3b4b7dff617d02edc433af",
+    "source": "d88685843ac258083be0949bfa3356ebcc812d6972bac246a83048950f64174c"
+  },
+  "45": {
+    "anchors": [],
+    "bundled": true,
+    "entity": "rsi_constellation_andromeda_gs",
+    "faces": 48000,
+    "glass": 2400,
+    "length": 565485,
+    "sha256": "aa9b5b74caea4deb30f9192b3e3139b33fcaff7cd5530738714ef8f6e4d984ee",
+    "source": "f71784fd11f32e947c936c9c1d579292c0669fefb2cb81ab6534b908d496590c"
+  },
+  "46": {
+    "anchors": [],
+    "bundled": true,
+    "entity": "rsi_constellation_taurus_gs",
+    "faces": 48000,
+    "glass": 2400,
+    "length": 525249,
+    "sha256": "6fd6a795483abaa739c55681c51f6592de0f4cb94cf91f97b60de16a201a54cc",
+    "source": "8278802c0116c58fbde1094e9ce5daee1663aa4e3c990dd0e4d2aae8281bcc91"
+  },
+  "47": {
+    "anchors": [],
+    "bundled": true,
+    "entity": "rsi_constellation_aquila_gs",
+    "faces": 48000,
+    "glass": 2400,
+    "length": 569271,
+    "sha256": "2ac8d6e0b54255bb4c364c549c7b06188953d3cae5212625487ec45f140a90be",
+    "source": "1bee7e6d042e371254285c6d922b70ad7aaf609b0636031488ef72dac878b74b"
+  },
+  "49": {
+    "anchors": [],
+    "bundled": true,
+    "entity": "rsi_constellation_phoenix_gs",
+    "faces": 48000,
+    "glass": 2400,
+    "length": 558745,
+    "sha256": "6d29fc6d4c478fa4a6afdce051ee6c8fdd4d924c4a9536f62dfbd92c47763d47",
+    "source": "e08eb4ec597b19558e718fc25379f137be219fcc1386ca5c8c387c1580527fea"
+  },
+  "5": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "rsi_aurora_gs_cl",
+    "faces": 21000,
+    "glass": 1218,
+    "length": 192142,
+    "sha256": "b25ad95e6c868d2835d947f52f71bc6b24453fb918b6b84540caa843da8b3aa8",
+    "source": "9431f91ff2a5fc75850c4f0f062981043cb504bdb1141d7751f816d8c71cd209"
+  },
+  "500001": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "aegs_idris_p_collector_military",
+    "faces": 44500,
+    "glass": 2581,
+    "length": 533947,
+    "sha256": "b411879b946288fa75a84221f228344a0aad4e55dd91be3735123a31f4d86d5f",
+    "source": "350aafdc61980474e60eb3db3ba02cfac1973017f759f3bdd5873ec11d3f5f65",
+    "tile": "6ccc82c95b084f43688160b743382b65eb9d42436f96e8774776a11c1c978bbf"
+  },
+  "500002": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "aegs_sabre_firebird_collector_milt",
+    "faces": 18500,
+    "glass": 1073,
+    "length": 198764,
+    "sha256": "2392d5984487bfa1bee8d492d40b823486c026082f8ca33efeb756edcae60350",
+    "source": "27923c3772e22b8329892ff8eebeeff06ddff129c24ba50be805085ec5b91e00"
+  },
+  "500003": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "aegs_sabre_peregrine_collector_competition",
+    "faces": 18500,
+    "glass": 1073,
+    "length": 207293,
+    "sha256": "4948e3b2e09c759ea017c59900431d87521d3fa331ad85fc86d1ec1381f98ee5",
+    "source": "f6f77c7b4c5cc241f00d5ad0d1bb905145247f860876c458ec6cf46c15419000"
+  },
+  "500004": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "aegs_tiburon_collector_military",
+    "faces": 44500,
+    "glass": 2581,
+    "length": 447012,
+    "sha256": "e93f97f995fdf1fe1430688e5dd8abb4e87d7ad63d3db3112d936034d970c292",
+    "source": "c7cb8f517a4ed5576e7f751528a43868b95a5a07230eee8c9ab83187d9129c95",
+    "tile": "6ccc82c95b084f43688160b743382b65eb9d42436f96e8774776a11c1c978bbf"
+  },
+  "500005": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "anvl_asgard_collector_military",
+    "faces": 41500,
+    "glass": 2407,
+    "length": 418379,
+    "sha256": "f32ab25aa1ff76430d44cebf9d2335970108b49231dbd0f71c7c73248c7617b0",
+    "source": "10e9149ee23290c3006acc4e530bb47487d8edecc7c29365ff6a93289160f092"
+  },
+  "500006": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "anvl_hornet_f7_mk2_collector_mod",
+    "faces": 31500,
+    "glass": 1827,
+    "length": 335482,
+    "marks": "e61c1f82e4c42eab775acf97decae13e54a505d7026a27f730822fcd462eca9e",
+    "sha256": "8b2174242b485edc4160a89804945e516a4a40ec5787e64d62010a76a88dac12",
+    "source": "8a7379681e527b5727ae125f896218a8f47d16988e0623337070a8334b0aee6a",
+    "tile": "069735ee1d79d2330da3fd4ad7e59a44ffa6ed4d1a94d7044d505c4749e9ba0d"
+  },
+  "500007": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "anvl_hornet_f7a_mk2_exec_military",
+    "faces": 29000,
+    "glass": 1682,
+    "length": 308789,
+    "marks": "e61c1f82e4c42eab775acf97decae13e54a505d7026a27f730822fcd462eca9e",
+    "sha256": "2de7a33e9bfb3707f824ed3e8af3b77d857ae3c3d404a3bacd8ad99b1cf2605c",
+    "source": "a3e3e04cd14fce3dea8f122dba83532b43e8dd58d1552acfe9baf1393bf231e9",
+    "tile": "069735ee1d79d2330da3fd4ad7e59a44ffa6ed4d1a94d7044d505c4749e9ba0d"
+  },
+  "500009": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "anvl_hornet_f7cm_mk2_heartseeker",
+    "faces": 29500,
+    "glass": 1711,
+    "length": 318074,
+    "marks": "e61c1f82e4c42eab775acf97decae13e54a505d7026a27f730822fcd462eca9e",
+    "sha256": "dbbf1c10717d25de2b330f0f4f9c7045dd5aed811f02d95fd0b91606a0627055",
+    "source": "2b19c660b1c6b1ab5860508499f215b397641795e073e9e0552f44fb04214923",
+    "tile": "069735ee1d79d2330da3fd4ad7e59a44ffa6ed4d1a94d7044d505c4749e9ba0d"
+  },
+  "500010": {
+    "anchors": [],
+    "bundled": true,
+    "entity": "anvl_lightning_f8",
+    "faces": 48000,
+    "glass": 2400,
+    "length": 463287,
+    "sha256": "c642c1b1b38296dfa788181ddc9cde48e3268ff6bffae778b588c16fc5de1870",
+    "source": "f719d081392689f1e4354376d59a1958a1365da2576a529b45c78d5de2a46a01"
+  },
+  "500011": {
+    "anchors": [],
+    "bundled": true,
+    "entity": "anvl_lightning_f8c_collector_military",
+    "faces": 48000,
+    "glass": 2400,
+    "length": 456691,
+    "sha256": "3dfe40c07a88ac66f5d5db5fcd9b3ad51c8e4fbe315390f7a41f80051a46b187",
+    "source": "be5ed5670c9a2b6056f0620dfe2d4bd9dc2b4150c4d7c9252e2bb9519bd9bd82"
+  },
+  "500013": {
+    "anchors": [],
+    "bundled": true,
+    "entity": "anvl_lightning_f8c_exec_military",
+    "faces": 48000,
+    "glass": 2400,
+    "length": 469595,
+    "sha256": "61be69583b1ca0a142a464425cbab97a346d94ea2bf1abbce69487b07866530f",
+    "source": "a38c39526d3bac54ef579ee812d3d596f7f29d4b5768fec92779caf0b553e52b"
+  },
+  "500015": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "anvl_terrapin_medic_collector_medic",
+    "faces": 31000,
+    "glass": 1798,
+    "length": 290271,
+    "sha256": "7d2de73bf6ff2a80ae5a6b65f9ed5f9d0a1482c836b5494a78176e035d25f7f5",
+    "source": "615f8e2e9cfd233c3f20fbdbafe85bf5b823df89623f5947682af6bedc50f32c"
+  },
+  "500016": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "argo_atls_geo_collector_grad01",
+    "faces": 28500,
+    "glass": 1653,
+    "length": 279481,
+    "marks": "7361e6422e722bfcbe6dcd2f56f9dca750905f07727b58c3e68f1991470b3921",
+    "sha256": "8e661c3aaac6c76a3abc0d32e9cf29d9b43eb1f2d3fcdce72ae87b2fdce78970",
+    "source": "6b548027c5ab93610a41070e1d4b4f26dd7bbf2e91ba51784b54b51a1c6a3498"
+  },
+  "500017": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "argo_atls_geo_collector_grad02",
+    "faces": 28500,
+    "glass": 1653,
+    "length": 281755,
+    "marks": "7361e6422e722bfcbe6dcd2f56f9dca750905f07727b58c3e68f1991470b3921",
+    "sha256": "e0a4d20f67631f1db3006ed741125b6cbd99e368b5593d30e314da45539fd330",
+    "source": "db40bf40934b33164e5828dc34632948853b03a149db32fb535e3279812b118b"
+  },
+  "500018": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "argo_atls_geo_collector_grad03",
+    "faces": 28000,
+    "glass": 1624,
+    "length": 272436,
+    "marks": "7361e6422e722bfcbe6dcd2f56f9dca750905f07727b58c3e68f1991470b3921",
+    "sha256": "d6fc096ae3fe848d707422530b065c927482fc814489b7b3377cd83152ff90ab",
+    "source": "80e906ee22442524cacd35b4c62afe9862985d195626bc18c99ed72b485f7e01"
+  },
+  "500019": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "argo_atls_geo_ikti",
+    "faces": 31500,
+    "glass": 1827,
+    "length": 302533,
+    "marks": "7361e6422e722bfcbe6dcd2f56f9dca750905f07727b58c3e68f1991470b3921",
+    "sha256": "bcba400cd46b1d99d7162fe65d22a67abc0973ad39ebf799810eb6124126569e",
+    "source": "0e837eb84c503a20709add060b666492acee7e27eb3d9864f54c0160229d045a"
+  },
+  "500020": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "argo_atls_ikti",
+    "faces": 28500,
+    "glass": 1653,
+    "length": 268694,
+    "marks": "7361e6422e722bfcbe6dcd2f56f9dca750905f07727b58c3e68f1991470b3921",
+    "sha256": "74f9e627ca91094faa1753064f5ca5d8ed41f5fdaeda3e733d21f7a32dfca052",
+    "source": "db842dc27d10410265c6500ac4e2dfcb88cd600d16daabd29e50867f33bfa50c"
+  },
+  "500021": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "argo_atls_ikti_argos",
+    "faces": 31000,
+    "glass": 1798,
+    "length": 287658,
+    "marks": "7361e6422e722bfcbe6dcd2f56f9dca750905f07727b58c3e68f1991470b3921",
+    "sha256": "a0b6f23294c9f9302f6a03220709f61f23a5317c925cf94c0a62301bf8a3f19b",
+    "source": "ee48d36a3c0be93123670ad4d72ff17abcd51373d2664c507a71f800e4255ea3"
+  },
+  "500022": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "argo_mole_btala",
+    "faces": 40500,
+    "glass": 2349,
+    "length": 387322,
+    "sha256": "aac8dde466cbb425dcd858921d86d0ceb3182fba746365d685a5ee5a891a1ee8",
+    "source": "9d4f753ea785ab7febc38667734c4289471b649b5c635985a7d1a33716424927"
+  },
+  "500025": {
+    "anchors": [
+      [
+        0.414286,
+        0.464286,
+        0,
+        0.076389
+      ],
+      [
+        0.533929,
+        0.583929,
+        0,
+        0.083333
+      ]
+    ],
+    "bundled": false,
+    "entity": "argo_raft_collector_indust",
+    "faces": 31000,
+    "glass": 1798,
+    "length": 327579,
+    "sha256": "81593e35638e4f5273a1cdc1b16cf2d27bc89826c602b06b3fb114329ab416e0",
+    "source": "7142ddcd4a314c215b63125959d15d3d3a421fb8bc726b6b843bd182c73ec2b4"
+  },
+  "500026": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "crus_intrepid_collector_indust",
+    "faces": 31500,
+    "glass": 1827,
+    "length": 295163,
+    "sha256": "f522cf2c2432b19406e553ea77e9656291013f313798f7c6d843350c868fed68",
+    "source": "1e44680eb1d0f0d4aa9bbcea5059fac21a8d6234b6517a41544a226b39b96054"
+  },
+  "500027": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "crus_spirit_c1_civilian",
+    "faces": 37500,
+    "glass": 2175,
+    "length": 392028,
+    "sha256": "03eb0d1a7771b6e78fd68b5621784a24513842be3f005f084fd632359252bdf4",
+    "source": "597ae83bcaf5288d256930d9286dca923685c60638cb637ea84529387590a691"
+  },
+  "500028": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "crus_starfighter_inferno_collector_military",
+    "faces": 25000,
+    "glass": 1450,
+    "length": 225039,
+    "sha256": "8984031b7665e947fa02f39411fca6f2408bec339f096322c3a6aa66a1292adf",
+    "source": "d28165b5535f4bca81cbc8f42c7cd1dc9f88ba81737b0f28ec7b0f8f12ce9141"
+  },
+  "500029": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "crus_starfighter_ion_collector_stealth",
+    "faces": 25000,
+    "glass": 1450,
+    "length": 231015,
+    "sha256": "336af2dc0f964f814856e27f2518960afa2a62a8446850da2631e9b9b90c9f56",
+    "source": "6e731ee7a4f9d43fdb19e99c1f79f637b1619fd36768d217c6af9c30b0555296"
+  },
+  "500030": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "crus_starlifter_a2_collector_military",
+    "faces": 37000,
+    "glass": 2146,
+    "length": 411059,
+    "sha256": "7cb8d2e9ce22b02bd6b0cbcea49e12aa6a31bbcd21e8f751e6048225557f2351",
+    "source": "5a34a4c34e3868e6cc8a51a1e7646e34e8cfef5154b01b029442248b48c6f5e0"
+  },
+  "500032": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "drak_clipper_collector_military",
+    "faces": 44500,
+    "glass": 2581,
+    "length": 564557,
+    "marks": "fcd2798c4b8efef44a9f608b6a34acb44707723aa6da86ebeadde7da017ce3d8",
+    "sha256": "7af451df159a1ba390942dcf02b61e414020c5a0a7a46e471858833cdce25390",
+    "source": "5e128e61ac1056472c457181a22840766aaf08187da5355587d4aac96261ff88"
+  },
+  "500033": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "drak_command_module",
+    "faces": 36500,
+    "glass": 2117,
+    "length": 382126,
+    "sha256": "9eabedaedc10bd0e347c017bb161fc67a4466bb5045845a2845d71a8ff26e215",
+    "source": "28bb6483ef1d314a2b20929c99c83eb63108c440277bb2ae9df9fa4287bc159e"
+  },
+  "500034": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "drak_command_module_collector_industrial",
+    "faces": 37000,
+    "glass": 2146,
+    "length": 402540,
+    "sha256": "cdb5cdd58fe515484f1b142b085741d1c0cf91d87b6cab85d3e623ffc989b9fc",
+    "source": "cda8ee55a4ba98f6c003d9f76c56b008ec05d553bb943c83c4ace8a72e3be204"
+  },
+  "500035": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "drak_corsair_exec_military",
+    "faces": 44500,
+    "glass": 2581,
+    "length": 524887,
+    "sha256": "e2ff88f8d54738a073c6b29c774300fec35e82a4b03e26ab08c9fe00bac1615e",
+    "source": "a0af2860701e82cf711eaddce76e7706ae89f815fdb08b114c3efb67f7f9490a"
+  },
+  "500036": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "drak_corsair_exec_stealthindustrial",
+    "faces": 44500,
+    "glass": 2581,
+    "length": 524905,
+    "sha256": "6d60a9a02859a827bcc828db9d99038431ec70a86c45dd1dcf542829a7bdff75",
+    "source": "46fbbefd6fc9c026e533ba7b7604aa8506a5e7f8068286c3322ccae7e0430cb9"
+  },
+  "500037": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "drak_cutlass_black_exec_military",
+    "faces": 37500,
+    "glass": 2175,
+    "length": 393721,
+    "sha256": "4a17e07822cf6c3d475a820a4db33d405dd48af43815c2ca90fa00412d9ff622",
+    "source": "f6a0adebcfe3c3cba5de9e371522567335b13c453e11e31a10035c62aa470625"
+  },
+  "500039": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "drak_dragonfly_pink",
+    "faces": 21500,
+    "glass": 1247,
+    "length": 220137,
+    "marks": "3e5ac160c6f1bcc615b18c42557a6dd09d70f2e608eae77ecc62590f58ebb3b9",
+    "sha256": "c0dcd477bae11efd7ccab8c1c8b6e04d2bf80f68c6cf00a780a69e9333795437",
+    "source": "e80ff1046a03971f05db24d18fb0d1edc0efbcb955da00162694451f641ae141"
+  },
+  "500040": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "drak_golem_btala",
+    "faces": 55500,
+    "glass": 2900,
+    "length": 585545,
+    "marks": "fcd2798c4b8efef44a9f608b6a34acb44707723aa6da86ebeadde7da017ce3d8",
+    "sha256": "5863f17f1248cbd3874a79b4f0d1c218a946ea2c201a9faabfe2c5d202959475",
+    "source": "b31bca98763a8ccfd91f023b8d31888c7ece5fb81759f8c905136ff10ae53efc"
+  },
+  "500041": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "drak_golem_collector_indust",
+    "faces": 55500,
+    "glass": 2900,
+    "length": 586680,
+    "marks": "fcd2798c4b8efef44a9f608b6a34acb44707723aa6da86ebeadde7da017ce3d8",
+    "sha256": "013901659f876d454042ea19c944c892303478b20955de60e588e9f44617bf6e",
+    "source": "9e02503cd57ef58c092d57676d1611be6b80e9b12433f7bfefdd9c0ded43dea9"
+  },
+  "500042": {
+    "anchors": [
+      [
+        0.596429,
+        0.65,
+        0.928854,
+        1
+      ],
+      [
+        0.466071,
+        0.519643,
+        0.928854,
+        1
+      ]
+    ],
+    "bundled": false,
+    "entity": "drak_ironclad_assault_collector_military",
+    "faces": 44500,
+    "glass": 2581,
+    "length": 522724,
+    "sha256": "dc1d4b2b0ec28c51dc08acaa6d7bac56d32c2e353e5d5aa95e952467f5971125",
+    "source": "a518b604348357204479fff9ec7eb0204dbb0e9d2a67257b021e3f397c23af7c"
+  },
+  "500043": {
+    "anchors": [
+      [
+        0.383929,
+        0.4375,
+        0,
+        0.075397
+      ]
+    ],
+    "bundled": false,
+    "entity": "drak_ironclad_collector_industrial",
+    "faces": 44500,
+    "glass": 2581,
+    "length": 559381,
+    "sha256": "fcd613ecf4018f80cf51bde2894dd33571e40842c78a4411aef12fa8a18648cc",
+    "source": "90400d7ea5a5120b2584c5f193d1598ea88d2e86fed8e6ca191802fdcef9b4ae"
+  },
+  "500044": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "drak_pitbull_collector_stealth",
+    "faces": 38000,
+    "glass": 2204,
+    "length": 376653,
+    "sha256": "15f6c39cf4f5a3220aa88dc0dac7946b9b69311682b9021fa67eaf96dc00523e",
+    "source": "087c704a5ed30e88eb6f3defd2b171f66f79138a4c2409113bb80252f6f20976"
+  },
+  "500045": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "espr_prowler_utility_collector_indust",
+    "faces": 44500,
+    "glass": 2581,
+    "length": 480871,
+    "sha256": "269d5f4dc3b006c39efbdca9c3d57b5619ae31e71d8fc54ce726bcb523c2ccbc",
+    "source": "d0e45996b302c2c4553c8bd0f6d82cad75737619367090cbc26e1b4abec51fe9"
+  },
+  "500046": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "gama_syulen_exec_military",
+    "faces": 35500,
+    "glass": 2059,
+    "length": 478618,
+    "logo": "a0a958b379b9a034dc6eb31e61a53ff8391ee7fdd534c95cf2c80df7c1d39ab5",
+    "sha256": "f26a7add56131326436a89f65790da9294ada912318748f388976d3167b7372b",
+    "source": "3ab68687d25e08726363e80ba175c3d5e795d120d2a7cb8bba9438d17c17ac0f"
+  },
+  "500047": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "gama_syulen_exec_stealth",
+    "faces": 35500,
+    "glass": 2059,
+    "length": 478350,
+    "logo": "a0a958b379b9a034dc6eb31e61a53ff8391ee7fdd534c95cf2c80df7c1d39ab5",
+    "sha256": "f03d9f9cdeb789a6e66a4eadcb721754cc8090c2e511220db5bc2e8c6acb81e7",
+    "source": "22b4cd6327abb52ff993465a2075912a0aceb0573da270b7da6740b4c4e7ce18"
+  },
+  "500049": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "krig_l21_wolf_collector_military",
+    "faces": 40500,
+    "glass": 2349,
+    "length": 440486,
+    "sha256": "fd54187e66f6e6b629a9e9cc4b3fb12e80f58b8066748014bb3a4339875da62b",
+    "source": "32ccc4234f83f281c63eef7a7e6fffcb25a0f44e9cfcfb6e462a71c4f54c171e"
+  },
+  "500050": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "krig_l21_wolf_collector_stealth",
+    "faces": 40500,
+    "glass": 2349,
+    "length": 441464,
+    "sha256": "2d3fb6aa13e5d8f2d02b7beed1f1867ce6e1e2d4fcda6ca1c18f2e13aa7f8e4c",
+    "source": "4e4da23e52e30e631894b09ccffa3ba9d551fd6eba1d1a9719dd3167f350bf32"
+  },
+  "500051": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "krig_l22_alphawolf_collector_military",
+    "faces": 44500,
+    "glass": 2581,
+    "length": 504948,
+    "sha256": "a5c774a15452f1192071ac239ce3c0f3d47d05ef3858e3b3017580c723ddb08b",
+    "source": "2aa5766c94c52991a2e5e4eff294d7c76f703dc3ddd69fb718025e61e17465cd"
+  },
+  "500053": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "misc_fortune_collector_industrial",
+    "faces": 36000,
+    "glass": 2088,
+    "length": 367325,
+    "sha256": "e0fcb1e1fdc760df9b34739737981a042632cf06da7c192e7bc15820bebc2ed7",
+    "source": "20d7fb3e3095d712751fb11adc581991e96b992f0e89eba344206d20b64bdddf"
+  },
+  "500054": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "misc_prospector_btala",
+    "faces": 34000,
+    "glass": 1972,
+    "length": 355943,
+    "sha256": "9ba762f2b759865c0663b0a9ff5b64080a448532cdab2589ec5117f48a049ec0",
+    "source": "3499685e2f156b05f8ab8f86ff8a8f9385126810260892ab783c53e2ff7f9f5e"
+  },
+  "500055": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "misc_prospector_collector_indust",
+    "faces": 34000,
+    "glass": 1972,
+    "length": 349118,
+    "sha256": "136d6092fb4e0e6c4d42c858b319f87e5fae9bdc782d69eed67954b8a9cc13a1",
+    "source": "f8d1c0369bacb5c5dbedf28fc9c12dd05caa2e2353aa03a32668ffc116ad4874"
+  },
+  "500056": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "misc_raptor_cargo",
+    "faces": 18000,
+    "glass": 1044,
+    "length": 188300,
+    "logo": "2d93e867f42df5dcc7e6d8a1bbaadec98adc70f43eeca4ae7ffa6bd6d5acf520",
+    "sha256": "174824d32202abc9822d11ca999767239310cc567cffe1b223e79ad51b177d5b",
+    "source": "71287429135218fd26ba37914d440df6ae1825fc1fcdf59a113f9c7d8abcccf0"
+  },
+  "500057": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "misc_starlancer_max_collector_indust",
+    "faces": 44500,
+    "glass": 2581,
+    "length": 483474,
+    "sha256": "1bbdf2cdb087fdca2a2688a20256b74f1738b1d8c253b594d521f56751bc989a",
+    "source": "23de8998ee17c156acc69c515ec09bca340dfee33d361d48f941d4068eb5f542"
+  },
+  "500058": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "misc_starlancer_tac_collector_military",
+    "faces": 44500,
+    "glass": 2581,
+    "length": 495183,
+    "sha256": "a049eda7b411ea32b34505f5523261c8170626f0b73aff7340ee4b7d61d93a1c",
+    "source": "c0ee9737ae29306892ff0cb7843e2507344998d15b81ac932c75ebee2906643d"
+  },
+  "500059": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "misc_starlite_collector_industrial",
+    "faces": 42000,
+    "glass": 2436,
+    "length": 558755,
+    "logo": "2d93e867f42df5dcc7e6d8a1bbaadec98adc70f43eeca4ae7ffa6bd6d5acf520",
+    "sha256": "919fd572510af030bdb192e3dfd4b4f5aea289d408e7524f5cceefa94056f255",
+    "source": "17fb79265dbbacb37a737ec296d20063de096d93ce6a278b6ee1ecf36196e40f"
+  },
+  "500060": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "mrai_guardian_military",
+    "faces": 44500,
+    "glass": 2581,
+    "length": 468402,
+    "sha256": "3255dcbf20522bf275d70acdf1395dd1ce965e6ec58c43d6eb9cd4a92192f590",
+    "source": "f757b12ad2e46c85011ed28a70e2385e27e2dcefecec36ece6d40d35c515ed78"
+  },
+  "500061": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "mrai_guardian_mx_collector_military",
+    "faces": 44500,
+    "glass": 2581,
+    "length": 452118,
+    "sha256": "c6f38f1473d48039f4a66c5ae4f16b64f289a911522c18499dc2b2da6e55b47b",
+    "source": "5081117bd801e4a81545d94b1831572a7fe831a58b49008754f62d0aab30acf7"
+  },
+  "500062": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "mrai_guardian_qi_collector_indust",
+    "faces": 44500,
+    "glass": 2581,
+    "length": 471537,
+    "sha256": "46fd9bf2b4cb3f53058a089426e932670eb04e906cd5f7cbd4f3e90f06aba9d2",
+    "source": "4fe22f5d356029fb3e72b3aae06af751165c20fb8ae1ff3b18213cc9df098cc1"
+  },
+  "500064": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "orig_600i_executive_edition",
+    "faces": 27000,
+    "glass": 1566,
+    "length": 319646,
+    "sha256": "f2579e1c4a428db8d4a15ec2b10277cef3d057a101b4c6231c9497d55f425a0b",
+    "source": "472e91cad88e2ada76667df3cb4a4716e8c5862fb17a0d69170ad418d3963a17"
+  },
+  "500066": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "orig_m80_collector_stealth",
+    "faces": 36000,
+    "glass": 2088,
+    "length": 361789,
+    "sha256": "ba8dc99dca9fe7d4e26270823dd6b278fde528401f418135fa31b62121408d73",
+    "source": "87a48a6af6d14892d0ecfa6b57856e2e92d23789ca75c899139e172a038319f2"
+  },
+  "500067": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "rsi_apollo_triage_collector_stealth",
+    "faces": 44500,
+    "glass": 2581,
+    "length": 490604,
+    "sha256": "6975a8f4b35c41c7c29ccf029dc56754bd3f7ef99d25a8b6a0b849f7bea5c438",
+    "source": "076c77787a958b8e271abfd17a2a0a03a0d6bf671c86ad045f961ac535361fa0"
+  },
+  "500068": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "rsi_constellation_taurus_gs_military",
+    "faces": 39000,
+    "glass": 2262,
+    "length": 473021,
+    "sha256": "292b54fee60744d3d6abc79abbe483614b47e660c24d813e3a9ba39fe9aaf2fd",
+    "source": "9f7d30dfaa9c56291111d47a566c4a2fae57c977fdb5f1c96054d2cc81eb01b8"
+  },
+  "500069": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "rsi_meteor_collector_military",
+    "faces": 35000,
+    "glass": 2030,
+    "length": 346636,
+    "sha256": "656337953ee741f317e09baa29a242ae6280c0e5a8ff7a5c51169a7bda90cb57",
+    "source": "990290d9d4d38058d4a21cf599479080105e1070098c267871d7f7a41c1de4f4"
+  },
+  "500070": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "rsi_meteor_collector_stealth",
+    "faces": 30500,
+    "glass": 1769,
+    "length": 297135,
+    "sha256": "4f3192f273f72feceaf2dd5eb77d718e992b90cefeda0a28c650714f8f1defc6",
+    "source": "08178fd78a2db40990b45503c237f6fa5bc3c90312dd6f52373b0171b78f0793"
+  },
+  "500071": {
+    "anchors": [
+      [
+        0.86,
+        1,
+        0.808,
+        1.0
+      ],
+      [
+        0.837,
+        0.88,
+        0.784,
+        0.834
+      ],
+      [
+        0.833,
+        0.87,
+        0.8280000000000001,
+        0.863
+      ],
+      [
+        0.855,
+        0.871,
+        0.7969999999999999,
+        0.829
+      ],
+      [
+        0.86,
+        1,
+        0.0,
+        0.192
+      ],
+      [
+        0.837,
+        0.88,
+        0.166,
+        0.216
+      ],
+      [
+        0.833,
+        0.87,
+        0.137,
+        0.172
+      ],
+      [
+        0.855,
+        0.871,
+        0.171,
+        0.203
+      ],
+      [
+        0,
+        0.14,
+        0.808,
+        1.0
+      ],
+      [
+        0.12,
+        0.163,
+        0.784,
+        0.834
+      ],
+      [
+        0.13,
+        0.167,
+        0.8280000000000001,
+        0.863
+      ],
+      [
+        0.129,
+        0.145,
+        0.7969999999999999,
+        0.829
+      ],
+      [
+        0,
+        0.14,
+        0.0,
+        0.192
+      ],
+      [
+        0.12,
+        0.163,
+        0.166,
+        0.216
+      ],
+      [
+        0.13,
+        0.167,
+        0.137,
+        0.172
+      ],
+      [
+        0.129,
+        0.145,
+        0.171,
+        0.203
+      ]
+    ],
+    "bundled": false,
+    "entity": "rsi_polaris_collector_military",
+    "faces": 65000,
+    "glass": 1950,
+    "length": 972344,
+    "sha256": "bef12402990751ed7d8582f4f28b490615a82fee17c61681ac039a5f53f57ad7",
+    "source": "65a5f7820216d33684274d82c3a27c98b159aac4c270ff99e55f4eaa77c014eb"
+  },
+  "500072": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "rsi_scorpius_stealth",
+    "faces": 35500,
+    "glass": 2059,
+    "length": 383047,
+    "sha256": "6efea811bde2a34bd6e2d2da953b5f53030ca8a001feb0c6de32f57b18682621",
+    "source": "c4a5bb52d2c3201c7ccb0d88236390bc13b69bd233ca6dbbe36539b9c2034b71"
+  },
+  "500073": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "rsi_ursa_medivac_stealth",
+    "faces": 20000,
+    "glass": 1160,
+    "length": 188508,
+    "sha256": "9409b0e04df6e6c6c55d05fca5e3f0c30d0eb7e718e9416ecdf9a8563efe4d95",
+    "source": "867cbcbab47aed47c4afa839582de43ebc14a79a9a1592586cc973d23a15752f",
+    "tile": "60df70f388ab8f379138b23b6010dd7bfa754099a89d7d48eb46e5caedb96a0a"
+  },
+  "500075": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "rsi_zeus_cl_collector_indust",
+    "faces": 43500,
+    "glass": 2523,
+    "length": 451390,
+    "sha256": "59fd72460135f62bf1d74c6cc391b922b3ec046078a511af6c1e62a362bd8b95",
+    "source": "32fd8ebd12332fd76c808ddb7f5c3f72bc2576fbc0546bd9c7c901ca6dafe1ac"
+  },
+  "500076": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "rsi_zeus_es_collector_indust",
+    "faces": 42000,
+    "glass": 2436,
+    "length": 435566,
+    "sha256": "15b9dd4e3cc21199f0b3038bbad4d15c4d39ddd8e7a5af39e6090cacd3a3fa87",
+    "source": "53ae2f523a4bb0424a0f7ff94539e0dc3c21ef7372363a45d3ae098cc08ee5f2"
+  },
+  "500077": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "vncl_mauler",
+    "faces": 42500,
+    "glass": 2465,
+    "length": 519803,
+    "sha256": "76bd966a61bef5701c9575e6d7cd7dda300a5068d953b3afb936e7304f7d4a15",
+    "source": "a123bc00cd4384c65c22bb6e84a03255c109ee82cf69e0ca2c0704d9be8d4008"
+  },
+  "500078": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "xian_nox_collector_mod",
+    "faces": 19000,
+    "glass": 1102,
+    "length": 207962,
+    "sha256": "c9d3edc72b85b7ed9b9fc5ef885e4eca2b35885ccdae55cf4ef1df753ac78c16",
+    "source": "a356185c67bbd598f1a55a7d8b6892e2b8524a88748d0ea4b6c64e317320f147"
+  },
+  "51": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "aegs_reclaimer",
+    "faces": 36000,
+    "glass": 2088,
+    "length": 444559,
+    "sha256": "079da6c893e33c0e1e2246902650324ae171453b47a5c0a2a6204b6a5e2e034c",
+    "source": "998b63d578cad82d98c8340068a4ff1522768a2ce747323e257408d5dac426ab"
+  },
+  "510046": {
+    "anchors": [],
+    "bundled": true,
+    "entity": "rsi_constellation_taurus",
+    "faces": 48000,
+    "glass": 2400,
+    "length": 584764,
+    "sha256": "536bb7ef98f61a74155c6acebf051735cab45107631609eddd74e2981d9b4a7d",
+    "source": "d5ed6db116b525acc78dc7af0ae48a5f554eb3628b1faf855bcebd655fe98156"
+  },
+  "510049": {
+    "anchors": [],
+    "bundled": true,
+    "entity": "rsi_constellation_phoenix",
+    "faces": 48000,
+    "glass": 2400,
+    "length": 617120,
+    "sha256": "49017ba28fc6da58fc4a6ea035ac84fd0eedecaf46d51784fb8cd27966083e32",
+    "source": "fca6a32f92f3aaf7bf1434df0e0184b7234f324b10575b1d362359738c3be602"
+  },
+  "510130": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "aegs_eclipse_bis2950",
+    "faces": 20500,
+    "glass": 1189,
+    "length": 198377,
+    "sha256": "6408f17af6506d555d3d37f38f2ea4ef5d0bd1592ca69d3d6906350293f28e65",
+    "source": "65480a80292b2b9f53ad70ba07f67cb7e0ce2b998f3b69047b179f5e59a533fe"
+  },
+  "510244": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "rsi_galaxy_temp_cargo",
+    "faces": 42000,
+    "glass": 2436,
+    "length": 493779,
+    "sha256": "0285477bf247a5a283ad222a7c93ccb097c8893e1f4ae9823857dc1de8f9afda",
+    "source": "bb86f020745799fee2ebe9fb0de086b683ba95239ea51d2a55ac24a3afaf0a2e"
+  },
+  "510245": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "rsi_galaxy_temp_medical",
+    "faces": 41500,
+    "glass": 2407,
+    "length": 485882,
+    "sha256": "d7d4fd44f0fa59ca3600d967889942a7bd47957a97583e9f79f5e7c032beaa62",
+    "source": "3002a3239db0e9b2855fa3a43ebc84f8097bbc3075138affbbdb1b94a74c4caf"
+  },
+  "510261": {
+    "anchors": [],
+    "bundled": true,
+    "entity": "anvl_lightning_f8c_plat",
+    "faces": 48000,
+    "glass": 2400,
+    "length": 453446,
+    "sha256": "28453dcb37f4eb7f86bbf35588ec0a97fc76e23ee7eca5c6eaca40170a07ffdc",
+    "source": "ffcc195047deaad20247f654c578c2fa230c4fb199cf16142823a69663f0acf0"
+  },
+  "510322": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "krig_s65_stingray_ballistic",
+    "faces": 41500,
+    "glass": 2407,
+    "length": 448675,
+    "sha256": "a8c84090f5a144ec199898d5ecdf0c58543c9c417098eb552d707208cde2cce8",
+    "source": "e4e8b9e1f82eb81cc08091deab4b148e54f5771b66036b7bdefb212ab1835233"
+  },
+  "55": {
+    "anchors": [],
+    "bundled": true,
+    "entity": "orig_890jump",
+    "faces": 48000,
+    "glass": 2400,
+    "length": 590910,
+    "sha256": "2cd62806929b0e81303e08777ddc4bf35202a04daa24b7e2b08fc3936f0edb98",
+    "source": "a0abd605e50fe15fe2a3e81af807d7f136a1e70ec0c68e5ab5b065d6953d4138"
+  },
+  "56": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "drak_cutlass_black",
+    "faces": 37500,
+    "glass": 2175,
+    "length": 393905,
+    "sha256": "b7d9f17cfe495056c9506c224b540cb1d93d752974784cb94cd21d89870d87e7",
+    "source": "39174efc3a7f5b1aa29e2957095a42ee6da006e8e1a3e068842830978174d158"
+  },
+  "57": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "drak_cutlass_red",
+    "faces": 34500,
+    "glass": 2001,
+    "length": 362824,
+    "sha256": "cc3cc61c07336c91ed5c58b54a1bc58d4788ec3c5b3f96ff089e9e35081e98a0",
+    "source": "2877395221307298d777311fe70cb9185d29bf87d3a216668f1283144ec8295d"
+  },
+  "58": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "drak_cutlass_blue",
+    "faces": 35500,
+    "glass": 2059,
+    "length": 378427,
+    "sha256": "2f8b4eade7314d8c33b30c04c13484898464c719bd9f62f36d34a2068d1ecaa9",
+    "source": "d6f4224ae6d380ef774124cf420bae8a45f61275a08ca6256b4e6736d7e7ccd7"
+  },
+  "59": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "aegs_redeemer",
+    "faces": 41500,
+    "glass": 2407,
+    "length": 418361,
+    "sha256": "da67fe0a46f1644742b28e9efa8406156f6ff34cf185436f3439ac49347da2ec",
+    "source": "b620a0e45023208190b68b4784c639970e122ebceed510a316c9c958cc55fe42"
+  },
+  "6": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "rsi_aurora_gs_ln",
+    "faces": 24000,
+    "glass": 1392,
+    "length": 221255,
+    "sha256": "47220be42c38cd608548eb469eb018c5f30550e3e43a6bdc38f044b2b0c6140a",
+    "source": "ae040e893346b2c3c5574dc951b3f3c0fb06a42d9706d08cee27e34cd2a36a6f"
+  },
+  "60": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "aegs_gladius",
+    "faces": 26000,
+    "glass": 1508,
+    "length": 259362,
+    "sha256": "0e4708c2e234c4f539652157c20fc905725a33a29bd85a0d265232da3668f892",
+    "source": "e23966f5ddb7737a29dee853cb6aab5dffa2e9c47cbef6f4ac01cb05ca6c308c",
+    "tile": "de39dc8da3c96a3c02a975ecbf1844fa8d465fe87f32559f1c3083f67c4f5331"
+  },
+  "61": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "drak_herald",
+    "faces": 28500,
+    "glass": 1653,
+    "length": 284224,
+    "sha256": "fcd94c7de8eae16b6b10625b5f0234da6946b861f50c564149882311cab22860",
+    "source": "18418737b25c2458c58ee49260983824f890e80c6542a437d87d70a6a9e6bc04"
+  },
+  "62": {
+    "anchors": [],
+    "bundled": true,
+    "entity": "anvl_carrack",
+    "faces": 48000,
+    "glass": 2400,
+    "length": 500498,
+    "sha256": "97cd30c7a87ce6a8a265196b9b5e218c0c629fc71644fd884bd3c2aae0c7c37b",
+    "source": "1cad85a490025916a9c9c70ad360f4b789ea032483755c6b1f593a234ac68aef"
+  },
+  "63": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "aegs_javelin",
+    "faces": 44500,
+    "glass": 2581,
+    "length": 488165,
+    "sha256": "a64a608057149e967296505a94952924f6c7de02515f784731c6c6ef66c6443f",
+    "source": "6eebcea42950b5b06e5650e320ce0ace1cc90a8a2ba35d9c4c06d614269c9158",
+    "tile": "3e8a2344c06c7a510fb6d68503af95c1182ae1d88a9f047cd4879a018d627ef1"
+  },
+  "64": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "anvl_gladiator",
+    "faces": 26500,
+    "glass": 1537,
+    "length": 261966,
+    "sha256": "69a52f7dcf6ce742ed52dbb017fa328e6afd37bd85f60bb3883d926fe6fe3421",
+    "source": "405f49bbca974bdad2b416ccca5f31582e9ac6500eb1e4439e22a705879f0e6f"
+  },
+  "65": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "cnou_mustang_alpha",
+    "faces": 23500,
+    "glass": 1363,
+    "length": 246077,
+    "sha256": "70dedf51bdad9bbc24d525fa5257bd9f5ab835daab3fdbb375a2da87e3f1620c",
+    "source": "c8e2c857f4451f7f7e9a499d042bf68f540187c99111aebf8f3faa0819408d59",
+    "tile": "152a26d293c7d1ca455fdcd62fca028abc084195d00cfd1ab5512904c9552c02"
+  },
+  "66": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "cnou_mustang_beta",
+    "faces": 23000,
+    "glass": 1334,
+    "length": 239718,
+    "sha256": "1965960118266e54947206fcaa4df4d02495491aba39e68ee0a7b146eeac2457",
+    "source": "6aa00d7f16bbdecfffbf65ca19e037eb8572d62581c21a6954d8ab70b6f58ee6",
+    "tile": "152a26d293c7d1ca455fdcd62fca028abc084195d00cfd1ab5512904c9552c02"
+  },
+  "67": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "cnou_mustang_gamma",
+    "faces": 25500,
+    "glass": 1479,
+    "length": 262882,
+    "logo": "68a5b5255fdf1254d4e3aa9cb8223e8f79769b894cdb3bd453e9bccf926f3fcd",
+    "sha256": "71cb08c9fd34d74767c2814299969234f93c346994398bde622edd038de3d1e5",
+    "source": "414f3e538eb1efc4bf786bba471225d8da84454188ff6106620f1b1676fb5026",
+    "tile": "152a26d293c7d1ca455fdcd62fca028abc084195d00cfd1ab5512904c9552c02"
+  },
+  "69": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "cnou_mustang_delta",
+    "faces": 31500,
+    "glass": 1827,
+    "length": 313337,
+    "sha256": "be34ce958ca3c62734db7a16cbf3d79602c99b7aceed63ee46d2cfd94ad5f29c",
+    "source": "99cc47cf0ba1b939e80a60dd3489e1e50e4db41c318c2dc212b30a594c6669d3",
+    "tile": "152a26d293c7d1ca455fdcd62fca028abc084195d00cfd1ab5512904c9552c02"
+  },
+  "7": {
+    "anchors": [],
+    "bundled": true,
+    "entity": "orig_300i",
+    "faces": 48000,
+    "glass": 2400,
+    "length": 449838,
+    "sha256": "1d47348961de164dab79eeddb57807b2ce4678ecd1eb412dfc3829a7445089ee",
+    "source": "15b714e7fe2013591a544fa524a0edb90c1a5ae11e0fc1d4742a0740b8a8ba24"
+  },
+  "70": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "cnou_mustang_omega",
+    "faces": 23000,
+    "glass": 1334,
+    "length": 241690,
+    "logo": "dd3a06fbcc74dbe607646f0ef96ffea0efad454100e8372bc52cc4d825030764",
+    "sha256": "cd92f74c1e7a18081691d971cd818e0c981c143108256669c89c02e02beb7af0",
+    "source": "a0feb280d86879f1e0d267cb54c1092effcc68b5552f6ff4a3b8cd736fe99b41",
+    "tile": "152a26d293c7d1ca455fdcd62fca028abc084195d00cfd1ab5512904c9552c02"
+  },
+  "75": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "aegs_vanguard",
+    "faces": 30000,
+    "glass": 1740,
+    "length": 305537,
+    "sha256": "2374ca487d344b5b9b7ddf828d59eb11fede6aee82e7a46eee15f7b92dfce7a7",
+    "source": "f6f09cdbd15d2a2943377b05071e642440ea882f2b4b5f2583edf9e7b4138ee3"
+  },
+  "8": {
+    "anchors": [],
+    "bundled": true,
+    "entity": "orig_315p",
+    "faces": 48000,
+    "glass": 2400,
+    "length": 441163,
+    "sha256": "53e72dd04a1e0333694a5fe487768edff94afae2ea0e97a1658c91105ea2a823",
+    "source": "454599a07380fc4d2224d549d06653ecf0084dd45d1852645e483a886084a837"
+  },
+  "84": {
+    "anchors": [],
+    "bundled": true,
+    "entity": "misc_hull_a",
+    "faces": 48000,
+    "glass": 2400,
+    "length": 465082,
+    "sha256": "edbd54de7b3b792126e4517ea85ab695b68817b84b3d36f99689b38d335e62b1",
+    "source": "11425b796cf03b0b2f95cab61675d65f0d87cd93d7f19fc71ce0d1ce4d379376"
+  },
+  "85": {
+    "anchors": [],
+    "bundled": true,
+    "entity": "misc_hull_b",
+    "faces": 48000,
+    "glass": 2400,
+    "length": 505525,
+    "sha256": "1400673846984e6c8d389905c5594aeab956c2e22c75fa2fef60c9bd5524357b",
+    "source": "854dda0bbe99eb3481660045f555e203bc99b52390d65533234a1c7816600fb0"
+  },
+  "88": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "misc_starfarer",
+    "faces": 39500,
+    "glass": 2291,
+    "length": 435681,
+    "sha256": "6ce90c57a587a44c7c18b08be1ad58fee29991d80faeb92e0fa96c20a27398f2",
+    "source": "c3b91c1788c35b7744c3a1a76b02b7261dd206601e912485cf5663f983b94dc7"
+  },
+  "89": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "misc_starfarer_gemini",
+    "faces": 39000,
+    "glass": 2262,
+    "length": 421054,
+    "sha256": "91f627b6842a67f959d2ee7381c3f7067da616dfbe280c2e140b25fe6cd00699",
+    "source": "37e4f1357d4a6be2b73f5b2893769e13fe35968fe0105427f0d4823baf944620"
+  },
+  "9": {
+    "anchors": [],
+    "bundled": true,
+    "entity": "orig_325a",
+    "faces": 48000,
+    "glass": 2400,
+    "length": 430356,
+    "sha256": "b0b33989798fc680e8b4147d8a20d2c7185e7e66d3a2db876e78904e4a52e0e8",
+    "source": "4e76c8ac126dbc85b191e8f97ceecf45657b557ab79e81040df7b3d3c2a58ca3"
+  },
+  "90": {
+    "anchors": [
+      [
+        0.399,
+        0.41175,
+        0.212,
+        0.23
+      ],
+      [
+        0.41175,
+        0.4245,
+        0.212,
+        0.23
+      ],
+      [
+        0.4245,
+        0.43725,
+        0.212,
+        0.23
+      ],
+      [
+        0.43725,
+        0.45,
+        0.212,
+        0.23
+      ],
+      [
+        0.399,
+        0.41175,
+        0.77,
+        0.788
+      ],
+      [
+        0.41175,
+        0.4245,
+        0.77,
+        0.788
+      ],
+      [
+        0.4245,
+        0.43725,
+        0.77,
+        0.788
+      ],
+      [
+        0.43725,
+        0.45,
+        0.77,
+        0.788
+      ]
+    ],
+    "bundled": false,
+    "entity": "misc_reliant",
+    "faces": 31000,
+    "glass": 1798,
+    "length": 301318,
+    "sha256": "3a65e2d47ad6cce19b91a973ed1bc380d0f119f1d1d4720a571e80f46874bfdc",
+    "source": "968954572b60c48f94328d96af4d9bb006a8f0de7af85e35e6288783a39bddd2"
+  },
+  "92": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "krig_p52_merlin",
+    "faces": 21500,
+    "glass": 1247,
+    "length": 208582,
+    "sha256": "b30a0a390b3df9e25bdcbc93c1b2baa30d2d72b3107cc3fd54df126265e36dd6",
+    "source": "ceb30b732ed389f9fa77eb71d141692caa1deb8d27ddc37cbef4cbc19e42c8b5"
+  },
+  "93": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "vncl_glaive",
+    "faces": 24000,
+    "glass": 1392,
+    "length": 256389,
+    "marks": "56e9c917d98398b40e9fe8fa066d3cb6a0078bde68758492abd3ed9a1bcf6a37",
+    "sha256": "95166b5bcafbfe333d245db89acb8de4b46ed26250070d62a19cb5ea0ca683d7",
+    "source": "1766f966e47689830dee5003dee1aedd8587949aaaebd014b1e836456da912fb"
+  },
+  "95": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "aegs_vanguard_harbinger",
+    "faces": 28500,
+    "glass": 1653,
+    "length": 289198,
+    "sha256": "6ae8b9d22ae7d18ced2f70960dfc7a583d079de6a85fefbe42265ac62a7152f7",
+    "source": "9e2ed9f2e2f40afa43e3edf73c1c49dfec9b31df6247df523308d0ae542ff270"
+  },
+  "96": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "aegs_vanguard_sentinel",
+    "faces": 30500,
+    "glass": 1769,
+    "length": 312157,
+    "sha256": "54ca8e7292c530391a29e60a6e0db540f81aaf263908dd37475125aec211f8be",
+    "source": "4be404e3caa2c88aeb58a2dab68e3fe6d98fc55a79b489b6c74dc642267db5ee"
+  },
+  "98": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "aegs_sabre",
+    "faces": 22500,
+    "glass": 1305,
+    "length": 226348,
+    "sha256": "f802104ffb54038efa951c7714fdbdd12ff165a18bfeb668181eeae827e41251",
+    "source": "8f400d85b8bc0d80a7d90c466a19b72d3c78e101f6165669a1bc4fe5c7aaeb4c",
+    "tile": "eded17d8de66753597ff745d0dcd97187dc3be2d2eb3b9da5b6155a1874a6576"
+  },
+  "99": {
+    "anchors": [],
+    "bundled": false,
+    "entity": "aegs_retaliator",
+    "faces": 40000,
+    "glass": 2320,
+    "length": 476278,
+    "sha256": "92999745c1f1f23bfcac17ae140240c992537713094e52caf04a04797496952a",
+    "source": "7bcb90ab8f2d32aa2a844362adb4b117f6945e74a963cbfd156822c8ed025e7a"
+  }
+}
