@@ -57,9 +57,9 @@
     "entity": "krig_p72_archimedes",
     "faces": 26500,
     "glass": 1537,
-    "length": 257088,
-    "sha256": "1944fe1656b55ba1054866f191f8e480da1c76e1a623ee38674208936921b61f",
-    "source": "8ee9f9be0f8c885ec5bcab3701205da75d959670b6b8c2c0ca12b6bbfd04e628"
+    "length": 257099,
+    "sha256": "d8f5244b4d3342016a64ff0ec657434d27639262aa51137d90b55b3a4dc34ff3",
+    "source": "2dfe1277dd4947b7b74ab8eba599d1d836c951260a9dcc60282dd6614276f7b2"
   },
   "105": {
     "anchors": [],
@@ -305,10 +305,10 @@
     "entity": "aegs_sabre_comet",
     "faces": 24000,
     "glass": 1392,
-    "length": 275050,
+    "length": 275063,
     "logo": "757cb3f14ed1112849bfb9f0938211272552d61c120e81338a00d5dfc6a53ec8",
-    "sha256": "ada91703729c94b57e8b10e53cb4e24129e4ff17f6a9174cd90e6979fadf0e36",
-    "source": "b87f176cee0a48fd5b844d56369ae4066ae0d15846d5a01a8003bd67fd06b6ae",
+    "sha256": "d059762eeba35c7ff9bfe03d42c82ab0b5bfb6619f31e6646b1f13338a31ca76",
+    "source": "1023c7157c0f1fdd19740814e6c9373659c865d95e795a62e327d2fb37df0cf1",
     "tile": "fed61cfc8214dbf3400bf6b92191a31c064fe55f022ddf515811e0c5d7ac24f2"
   },
   "121": {
@@ -408,9 +408,9 @@
     "entity": "drak_caterpillar_pirate",
     "faces": 41500,
     "glass": 2407,
-    "length": 420700,
-    "sha256": "bb01cf9bdb0a6e06a34261de4ea31b66c62d41c7c1058b59ab93055507754b83",
-    "source": "028f667ac2b1af63bdb4075393aa898d2666f9be70befc2623f865e28965e933"
+    "length": 420727,
+    "sha256": "1537fd5315c4c82c2199448239539e34ed9b6f31e36232da2bd8e2ad66f96fd3",
+    "source": "513c6a3e89b0d765fd8811215b26875e6aa8727a48bee0e554c9e7d309d2ea91"
   },
   "126": {
     "anchors": [],
@@ -647,9 +647,9 @@
     "entity": "anvl_hawk",
     "faces": 34000,
     "glass": 1972,
-    "length": 343513,
-    "sha256": "ecdaea736df7e4221490c4dad3d0782697fb6bd4c316b5eadbdb9b98d81dc1e1",
-    "source": "75d242b9006c3a93da1051dfd7abdf649202be3e12b78ba2c597d8609043b8c7"
+    "length": 343425,
+    "sha256": "bfa90bda2dc83692be8bf5621e362470129155c3a62019363eea6f0d6242b9eb",
+    "source": "614664fa08bfa42b6165c8a721a5c6e9f899467fe298c290156590229517618a"
   },
   "151": {
     "anchors": [],
@@ -688,9 +688,9 @@
     "entity": "misc_razor_lx",
     "faces": 22000,
     "glass": 1276,
-    "length": 207268,
-    "sha256": "571c582f3c913f5d66bdce4fe0cd9a033c33aeab0bc729edb0547306974d0abb",
-    "source": "8b6f2e82ccd1b9c52ad3445a0b2a7c2af16b5650d516289a4e1d8d3ebaa7b8f2"
+    "length": 207323,
+    "sha256": "39535bec11b365dce32906384bb767ff44da0c7805329deca2a6d17ded1a23f8",
+    "source": "4a683ceaebbee75e00bc5d08d28d0e3f6fe0952a5d5aaf634372ffc22890571c"
   },
   "159": {
     "anchors": [],
@@ -765,9 +765,9 @@
     "entity": "rsi_apollo_medivac",
     "faces": 44500,
     "glass": 2581,
-    "length": 492138,
-    "sha256": "fa38af83decf7760106811dbb4a15e608f8d3ad28565d62a286186d2bebc889a",
-    "source": "5b94d3f0ac149278a8437d7b93c6f2429900f6ad71c8622e084f80cfafb2470f"
+    "length": 492161,
+    "sha256": "64d752592199cb211ca4fa8625895e4f3ccc631d5b69598c20d05ca16d0a995b",
+    "source": "2c11152026d8dd4678985994f37b84157c15fde58e142af2612e716eda8b6cd7"
   },
   "168": {
     "anchors": [],
@@ -833,9 +833,9 @@
     "entity": "argo_srv",
     "faces": 42000,
     "glass": 2436,
-    "length": 380634,
-    "sha256": "ae7752dd08a3688d35aa97fb19bf453121c4c03a16427620ff7f8964d9dfa224",
-    "source": "842f2839802e4492c5835ba85a7c0166d56bc71c5b51be4ca5ed19df8b38975c"
+    "length": 380703,
+    "sha256": "86f51c7830032be8a6c0944d9262c9108d90c7cfb1d413ac0d3122ff42b758a5",
+    "source": "5a67b5549cdeb57b4001e27905b7e417f3005865dcf405eea83a55bbf193b70f"
   },
   "177": {
     "anchors": [],
@@ -958,9 +958,9 @@
     "entity": "anvl_carrack_expedition",
     "faces": 48000,
     "glass": 2400,
-    "length": 498948,
-    "sha256": "54865110857e25859436e4a5260a07edc6c9df5ee3eef8d8b0a384dda953f365",
-    "source": "2d330af661309587148b106309401ab7c87a1738347786968a82047de68dbc54"
+    "length": 499224,
+    "sha256": "28b7abbffa1443ea7a1ec020b68106b89c5152c321519a0a1b6b7c25d6b17e41",
+    "source": "c711fad0f958151dfac4d283c09dd280c49377066a03eaf306714d1ee0ba529d"
   },
   "207": {
     "anchors": [],
@@ -968,9 +968,9 @@
     "entity": "krig_p72_archimedes_emerald",
     "faces": 26500,
     "glass": 1537,
-    "length": 252357,
-    "sha256": "202fb5b9fe063c0d638c2f680d41176ffde3201996b182a6126ee51e372b4a3e",
-    "source": "aa34664c1997a700800a0f0dcb09bbd9acd646be4d974f200212f958927d842a"
+    "length": 252400,
+    "sha256": "c3ac29ed29937b8fa32c866edc823ce2a1ecb6ff342e857ef6ee85a888f75873",
+    "source": "086204c7755ef3031be28e12afaba237a6cafdaf25d4dd96ee29cf8e498f410e"
   },
   "211": {
     "anchors": [],
@@ -1029,9 +1029,9 @@
     "entity": "rsi_perseus",
     "faces": 48000,
     "glass": 2400,
-    "length": 632909,
-    "sha256": "84197e1fc618a5ae13c07e9dad16f3639d42e8b827fc7fe475faa8f48f9a4091",
-    "source": "f31ec0050be8e9bdcd8887d82457465c0c5ab0e20b6d3d9cd6810720446c1eec"
+    "length": 632950,
+    "sha256": "dba7fcc43ccfac9f523b1f54a93f20f3b2e57325586c1042dd95db16f98c6c42",
+    "source": "3982beba2a8c5c9985d063d83a0e1237d2c13816c3c6169e8c1c7189ee60bfe7"
   },
   "218": {
     "anchors": [
@@ -1077,9 +1077,9 @@
     "entity": "rsi_scorpius",
     "faces": 48000,
     "glass": 2400,
-    "length": 494059,
-    "sha256": "a2ce8b8dc0c632d5c5193295a085f19538c297502dd9b4b9cfe4ac1ec6fad57e",
-    "source": "39e77725ec7193756f5c86c717f887c71d1fd577ffff5f964199962ead3425c5"
+    "length": 494178,
+    "sha256": "ad38f3e90f66aec9229295df3bb5b882e9933f65ab5c8bacd306d0239dc5f8e1",
+    "source": "313bf6644b2eefed987456d2f351dc9345de7a07c1d58fba9c1681d23ae95d5b"
   },
   "222": {
     "anchors": [],
@@ -1240,9 +1240,9 @@
     "entity": "drak_cutter",
     "faces": 44000,
     "glass": 2552,
-    "length": 478151,
-    "sha256": "fa1809477962d5341cec616dd7f6983764d60a2183f483fc8d56ca3f49fccf86",
-    "source": "38d27b9de492911d7b26cb0446ac470973ebf094bb286f2de38a7317e0bfe1d9"
+    "length": 478114,
+    "sha256": "ab988a55f10e060cdb5f06a96aca00e82893c39566b8173c32700a0e35742a9d",
+    "source": "04dbc3e34f95848d42d2d5e56feb6a3cf65e0a0a0737dc5cdb780cb84dfc82f8"
   },
   "243": {
     "anchors": [],
@@ -1334,9 +1334,9 @@
     "entity": "drak_cutter_scout",
     "faces": 44500,
     "glass": 2581,
-    "length": 493663,
-    "sha256": "cc3e179ea2e29e00e11df729a2fe035b2b2642b5157ce64549dccdd4d952c700",
-    "source": "f5ae2f9ac44d5f782e580dab5b52130c6d58d3e0f1aba8203b687417b7e47f30"
+    "length": 493715,
+    "sha256": "25686b84c4aacf5a5a4f13e36b2614234b67f4ac019fdd374eb21e7cc4fb6b0e",
+    "source": "c5423d0274ff0edc25a01570364e0416299f75f1fb850453471456ddfcbb15c5"
   },
   "26": {
     "anchors": [],
@@ -1406,9 +1406,9 @@
     "entity": "aegs_sabre_firebird",
     "faces": 18500,
     "glass": 1073,
-    "length": 200370,
-    "sha256": "3874b27dba7f918f1e1e82f34adfdf9ca54cf0230f52f988f36a5fb146f3a3b1",
-    "source": "8d9eaf154caefa2f5f2f04a0c89ca1f915e496694d5c77cfc42951f3aab883a2"
+    "length": 200293,
+    "sha256": "86b5c21aabfd9cd45c0d8a01482e726c9aa5c93c33f2f55d871aff59b24b7980",
+    "source": "368864bcaa0ac7bad6530cc718734ed38063535774273bc1da5f1af9833b4366"
   },
   "268": {
     "anchors": [],
@@ -1588,9 +1588,9 @@
     "entity": "argo_csv_cargo",
     "faces": 29500,
     "glass": 1711,
-    "length": 262721,
-    "sha256": "5b2e102dafa9ad673c00db4b02dc9bceac55c7ebc11428bd899313ad937fe858",
-    "source": "65ae300a40e44065f4b2fb9501bb49bdee815cbb87919f927ec27dd22d62fa27",
+    "length": 262719,
+    "sha256": "dd7325b649bb8b7791aa30f766c29107328dc039cc55875c1f67afcabead9c85",
+    "source": "84d6697ec562ce865c2a73155b80b0fe6085e2d86948706772ea9a6623c2927e",
     "tile": "3d8d7df95b809c17181af09de2e1600385bf6d439b2e9d8c24633d023e53010a"
   },
   "282": {
@@ -1771,9 +1771,9 @@
     "entity": "krig_l21_wolf",
     "faces": 48000,
     "glass": 2400,
-    "length": 520036,
-    "sha256": "c7793b6f263c68c40db844d69f844e613482fabc1510f43a42367d75e439038f",
-    "source": "c32d400d7cb64554ebc9ba0b23e75404c4b57d8c062d89657c324426cb680625"
+    "length": 520034,
+    "sha256": "9369b0b0b25709153291eb32cf1dc3cf5d9b26fc7d81c2d12b8b2f575efc567f",
+    "source": "cb2a6ff3c70a025974d43d37af888e0616c4fd7e1c8a83aabc6bc9476d6878dd"
   },
   "303": {
     "anchors": [
@@ -1822,9 +1822,9 @@
     "entity": "krig_l22_alphawolf",
     "faces": 48000,
     "glass": 2400,
-    "length": 545451,
-    "sha256": "fe21c52fb798385dd7b7da864c3ea9e1a695ddeebf9f61388729a2b415046fe2",
-    "source": "d6074fec02032b1d63be493d098897347ba2a37a421550f67bb4b361d7c2d62b"
+    "length": 545497,
+    "sha256": "4dd5017db9b4cee0c8d7e074517a882c95aef926ccda1e115ea2e8a5f4aed193",
+    "source": "388ff0df5271826c385ff623a68da5bfc335ce25c85935c104850d5a8871a525"
   },
   "306": {
     "anchors": [
@@ -1860,9 +1860,9 @@
     "entity": "drak_clipper",
     "faces": 48000,
     "glass": 2400,
-    "length": 500175,
-    "sha256": "8cd947b96f1c7057f46f1ef3c7aee0fac0b391de53f89dc05f6d7d18bf3520f4",
-    "source": "7a93ec23eb34051cdcb465b77005b8232d1fdf87bdbc59131b0d190c0badd56f"
+    "length": 500132,
+    "sha256": "e1f264ebca51284d3a1d90605104558ef8f80e9de4996386269ab79a15fdcb7c",
+    "source": "6466454b69a164515f6940825b39c2e15c3f546a3552093a799c5789dd895c6b"
   },
   "309": {
     "anchors": [],
@@ -1892,9 +1892,9 @@
     "entity": "rsi_hermes",
     "faces": 44500,
     "glass": 2581,
-    "length": 492364,
-    "sha256": "a742122197151b538998cc849e9af5dcce5ed2de829e3f372da22a1df6e81188",
-    "source": "568f01e5dd57429522670c667fb848fa1129b1478b9899eac2bf11deeeb4afcf"
+    "length": 492368,
+    "sha256": "2eb268995f1676e834735c5106a749d8abf1c60971537c437ca74a576abac658",
+    "source": "0fdf33ec10c89d6190c91b9731fdb67d0c82533b8fb912a881469b0661f40703"
   },
   "311": {
     "anchors": [],
@@ -2024,9 +2024,9 @@
     "entity": "anvl_auxilia",
     "faces": 30000,
     "glass": 1740,
-    "length": 271756,
-    "sha256": "d1f8eaafbd1ea0041bcbe3212d80d2e57cc0bef792bc32c36590fe653c632ef9",
-    "source": "ea8346887927088ae502acc4a8ae28df8fd0682c8d59309d4a9e872384f543bb",
+    "length": 271834,
+    "sha256": "cb63393022ef4a1a1b9e4c0dc3bf5a22489b0e210c1e589ca87cd294472f5a88",
+    "source": "218ffc576670349e953bdbfcc72f405fcc3d1d984412d59473d634a51560ee9e",
     "tile": "4a8990928a701644cc5bd772455336fa924b91b5811621c72521e7ccafea391d"
   },
   "324": {
@@ -2087,9 +2087,9 @@
     "entity": "drak_marauder",
     "faces": 44500,
     "glass": 2581,
-    "length": 475027,
-    "sha256": "bd56cbbfeb3a2e1ed820c6feae24a4440df45603e141d4b4b2f5269e425d8fb0",
-    "source": "27e2b1790029dca5ca08330e6f524e668520f0b43a8d8d92d5bd0814d93bfe54"
+    "length": 475213,
+    "sha256": "dfac92273650044753bbc783520190927d2b21e9403a5970fc8b1f3e70d8b054",
+    "source": "16105f63ad200fa210ff0e432519611e0afe14eb16cf75c0d3b8dddd39479eae"
   },
   "33": {
     "anchors": [],
@@ -2387,10 +2387,10 @@
     "entity": "argo_atls_geo_collector_grad01",
     "faces": 28500,
     "glass": 1653,
-    "length": 279481,
+    "length": 277533,
     "marks": "7361e6422e722bfcbe6dcd2f56f9dca750905f07727b58c3e68f1991470b3921",
-    "sha256": "8e661c3aaac6c76a3abc0d32e9cf29d9b43eb1f2d3fcdce72ae87b2fdce78970",
-    "source": "6b548027c5ab93610a41070e1d4b4f26dd7bbf2e91ba51784b54b51a1c6a3498"
+    "sha256": "63884a8711d681915728fbbc5674c1c560337dd212a10c21a3983e3528f58858",
+    "source": "e346d4c01f753c11d7e7bd5ee01818a9e5a6ec5f057e1da589517706fa65c4e5"
   },
   "500017": {
     "anchors": [],
@@ -2398,10 +2398,10 @@
     "entity": "argo_atls_geo_collector_grad02",
     "faces": 28500,
     "glass": 1653,
-    "length": 281755,
+    "length": 278533,
     "marks": "7361e6422e722bfcbe6dcd2f56f9dca750905f07727b58c3e68f1991470b3921",
-    "sha256": "e0a4d20f67631f1db3006ed741125b6cbd99e368b5593d30e314da45539fd330",
-    "source": "db40bf40934b33164e5828dc34632948853b03a149db32fb535e3279812b118b"
+    "sha256": "6629866ed49cef92473a91e863927074849e911a5e2548ccddac5a7a2fbe84dd",
+    "source": "c1e7249d52d5a582eb36c0901715103ea05dc635d0834f5db68fcfccc9eb70a4"
   },
   "500018": {
     "anchors": [],
@@ -2409,10 +2409,10 @@
     "entity": "argo_atls_geo_collector_grad03",
     "faces": 28000,
     "glass": 1624,
-    "length": 272436,
+    "length": 271528,
     "marks": "7361e6422e722bfcbe6dcd2f56f9dca750905f07727b58c3e68f1991470b3921",
-    "sha256": "d6fc096ae3fe848d707422530b065c927482fc814489b7b3377cd83152ff90ab",
-    "source": "80e906ee22442524cacd35b4c62afe9862985d195626bc18c99ed72b485f7e01"
+    "sha256": "40056e11087a56b6c17ce6e6a689a770bd5005943852f9319c5d653e3720e14f",
+    "source": "e51f13a2dc489f5b0413f43abfa8fb3db27be1a6b0ee7301b6ae24f98abac290"
   },
   "500019": {
     "anchors": [],
@@ -3245,9 +3245,9 @@
     "entity": "aegs_gladius",
     "faces": 26000,
     "glass": 1508,
-    "length": 259362,
-    "sha256": "0e4708c2e234c4f539652157c20fc905725a33a29bd85a0d265232da3668f892",
-    "source": "e23966f5ddb7737a29dee853cb6aab5dffa2e9c47cbef6f4ac01cb05ca6c308c",
+    "length": 259347,
+    "sha256": "c55c1ca9f0a0e8db4885ed57b20e25eaca421a840de1ae2a393d1f6fc08d870f",
+    "source": "e99f818a6478c3adbe7226320ea2bdc7eb0fdfefc3c6b835489e67fcec2df3fe",
     "tile": "de39dc8da3c96a3c02a975ecbf1844fa8d465fe87f32559f1c3083f67c4f5331"
   },
   "61": {
@@ -3514,9 +3514,9 @@
     "entity": "aegs_vanguard_harbinger",
     "faces": 28500,
     "glass": 1653,
-    "length": 289198,
-    "sha256": "6ae8b9d22ae7d18ced2f70960dfc7a583d079de6a85fefbe42265ac62a7152f7",
-    "source": "9e2ed9f2e2f40afa43e3edf73c1c49dfec9b31df6247df523308d0ae542ff270"
+    "length": 289202,
+    "sha256": "7519218663672be2e31a9f1b7adb3e71f4ed39daa19c8dbee2ba425efefda908",
+    "source": "e7a5db1bc0d16e0abad684016ba29cfc76d0a29a3c934993a8b54289aee1cccd"
   },
   "96": {
     "anchors": [],
@@ -3534,9 +3534,9 @@
     "entity": "aegs_sabre",
     "faces": 22500,
     "glass": 1305,
-    "length": 226348,
-    "sha256": "f802104ffb54038efa951c7714fdbdd12ff165a18bfeb668181eeae827e41251",
-    "source": "8f400d85b8bc0d80a7d90c466a19b72d3c78e101f6165669a1bc4fe5c7aaeb4c",
+    "length": 226360,
+    "sha256": "d786e7bdd5b45eb803a819ef52c65ae77474c831481146e688c24abb46e522e3",
+    "source": "cb6ceae697fa9f5b005cd8dec8351d4a517f8b2f6341b491f2a669f435816c4c",
     "tile": "eded17d8de66753597ff745d0dcd97187dc3be2d2eb3b9da5b6155a1874a6576"
   },
   "99": {
