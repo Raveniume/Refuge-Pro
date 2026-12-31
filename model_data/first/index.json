@@ -11,7 +11,7 @@
   },
   "10": {
     "anchors": [],
-    "bundled": true,
+    "bundled": false,
     "entity": "orig_350r",
     "faces": 48000,
     "glass": 2400,
@@ -716,7 +716,7 @@
   },
   "160": {
     "anchors": [],
-    "bundled": true,
+    "bundled": false,
     "entity": "orig_125a",
     "faces": 48000,
     "glass": 2400,
@@ -728,7 +728,7 @@
   },
   "161": {
     "anchors": [],
-    "bundled": true,
+    "bundled": false,
     "entity": "orig_135c",
     "faces": 48000,
     "glass": 2400,
@@ -882,7 +882,7 @@
   },
   "188": {
     "anchors": [],
-    "bundled": true,
+    "bundled": false,
     "entity": "aegs_gladius_pir",
     "faces": 48000,
     "glass": 2400,
@@ -954,7 +954,7 @@
   },
   "206": {
     "anchors": [],
-    "bundled": true,
+    "bundled": false,
     "entity": "anvl_carrack_expedition",
     "faces": 48000,
     "glass": 2400,
@@ -984,7 +984,7 @@
   },
   "212": {
     "anchors": [],
-    "bundled": true,
+    "bundled": false,
     "entity": "espr_talon_shrike",
     "faces": 48000,
     "glass": 2400,
@@ -1246,7 +1246,7 @@
   },
   "243": {
     "anchors": [],
-    "bundled": true,
+    "bundled": false,
     "entity": "rsi_scorpius_antares",
     "faces": 48000,
     "glass": 2400,
@@ -1278,7 +1278,7 @@
   },
   "248": {
     "anchors": [],
-    "bundled": true,
+    "bundled": false,
     "entity": "misc_fury_miru",
     "faces": 48000,
     "glass": 2400,
@@ -1299,7 +1299,7 @@
   },
   "250": {
     "anchors": [],
-    "bundled": true,
+    "bundled": false,
     "entity": "misc_fury_lx",
     "faces": 48000,
     "glass": 2400,
@@ -1594,13 +1594,26 @@
     "tile": "3d8d7df95b809c17181af09de2e1600385bf6d439b2e9d8c24633d023e53010a"
   },
   "282": {
-    "anchors": [],
+    "anchors": [
+      [
+        0,
+        0.019,
+        0,
+        1
+      ],
+      [
+        0.981,
+        1,
+        0,
+        1
+      ]
+    ],
     "bundled": false,
     "entity": "anvl_paladin",
     "faces": 44500,
     "glass": 2581,
-    "length": 443632,
-    "sha256": "53056096037a3bfcbe471c35ab2b1bdb1daae7c1baaaef94d01be97c179e80e9",
+    "length": 443929,
+    "sha256": "dc2fad924afa138387c08b7137ea98c41b30e70806e08580d0b8ebf8fb79e633",
     "source": "fc993f8fe6401f608c6612db075e17793ade66fdfc1f8e79c24bf7052069d63f"
   },
   "283": {
@@ -1763,14 +1776,35 @@
     "source": "c32d400d7cb64554ebc9ba0b23e75404c4b57d8c062d89657c324426cb680625"
   },
   "303": {
-    "anchors": [],
+    "anchors": [
+      [
+        0.438,
+        0.493,
+        0.2,
+        0.356
+      ],
+      [
+        0.507,
+        0.562,
+        0.2,
+        0.356
+      ],
+      [
+        0.475,
+        0.525,
+        0.378,
+        0.516
+      ]
+    ],
     "bundled": false,
     "entity": "vncl_stinger",
-    "faces": 36000,
-    "glass": 2088,
-    "length": 442752,
-    "sha256": "bb2bd5069abad0a9d492ceaa319949c4e4bca4d83cbdc3bf604424a471387b1b",
-    "source": "9f6a53e79c7f0b9e487ea5b882d9f66d1a62287b7fa8b00986254ef133cfedbf"
+    "faces": 52000,
+    "glass": 2400,
+    "length": 589684,
+    "marks": "636e40e9af7cd013eea7a3f1ee14184bbf9e49731301e5007d6892f5bd731836",
+    "sha256": "eed0222981716ea0a2a70a87a55ad23f085b07c37396cf9c4021daa5112d85a8",
+    "source": "2ea636f089618a77c14f8583ea8e41562eef79dcb9bf89b362da3dbf6383a78b",
+    "tile": "0fd88a8d962fb3130b85071ae43e2aae80f0a52a879f2cb6aeac15857a10790a"
   },
   "304": {
     "anchors": [],
@@ -2144,13 +2178,26 @@
     "source": "d88685843ac258083be0949bfa3356ebcc812d6972bac246a83048950f64174c"
   },
   "45": {
-    "anchors": [],
+    "anchors": [
+      [
+        0,
+        0.019,
+        0,
+        1
+      ],
+      [
+        0.981,
+        1,
+        0,
+        1
+      ]
+    ],
     "bundled": true,
     "entity": "rsi_constellation_andromeda_gs",
     "faces": 48000,
     "glass": 2400,
-    "length": 565485,
-    "sha256": "aa9b5b74caea4deb30f9192b3e3139b33fcaff7cd5530738714ef8f6e4d984ee",
+    "length": 565354,
+    "sha256": "8505ec1a85f595b1c4e80cff73a907636632a2f71b04fb4c52132f2930252133",
     "source": "f71784fd11f32e947c936c9c1d579292c0669fefb2cb81ab6534b908d496590c"
   },
   "46": {
@@ -2164,13 +2211,26 @@
     "source": "8278802c0116c58fbde1094e9ce5daee1663aa4e3c990dd0e4d2aae8281bcc91"
   },
   "47": {
-    "anchors": [],
+    "anchors": [
+      [
+        0,
+        0.019,
+        0,
+        1
+      ],
+      [
+        0.981,
+        1,
+        0,
+        1
+      ]
+    ],
     "bundled": true,
     "entity": "rsi_constellation_aquila_gs",
     "faces": 48000,
     "glass": 2400,
-    "length": 569271,
-    "sha256": "2ac8d6e0b54255bb4c364c549c7b06188953d3cae5212625487ec45f140a90be",
+    "length": 568915,
+    "sha256": "fad15b3e2918fb9fba35a133651abb65b8274cc784a40df4513a04caa68e6508",
     "source": "1bee7e6d042e371254285c6d922b70ad7aaf609b0636031488ef72dac878b74b"
   },
   "49": {
@@ -2987,14 +3047,47 @@
     "source": "53ae2f523a4bb0424a0f7ff94539e0dc3c21ef7372363a45d3ae098cc08ee5f2"
   },
   "500077": {
-    "anchors": [],
+    "anchors": [
+      [
+        0.468,
+        0.532,
+        0.13,
+        0.607
+      ],
+      [
+        0.38,
+        0.417,
+        0.19,
+        0.28
+      ],
+      [
+        0.583,
+        0.62,
+        0.19,
+        0.28
+      ],
+      [
+        0.371,
+        0.413,
+        0.76,
+        0.844
+      ],
+      [
+        0.587,
+        0.629,
+        0.76,
+        0.844
+      ]
+    ],
     "bundled": false,
     "entity": "vncl_mauler",
-    "faces": 42500,
-    "glass": 2465,
-    "length": 519803,
-    "sha256": "76bd966a61bef5701c9575e6d7cd7dda300a5068d953b3afb936e7304f7d4a15",
-    "source": "a123bc00cd4384c65c22bb6e84a03255c109ee82cf69e0ca2c0704d9be8d4008"
+    "faces": 52000,
+    "glass": 2400,
+    "length": 639898,
+    "marks": "56a90a55f5df4137d4606f0c9297a4194e2cd4c11127a76ad5fac9a30ee9e6fa",
+    "sha256": "a73859b8ed26d974629f52353d5a4827355b57485de002d75d6cc1165da373a5",
+    "source": "b9073a593455653c15786461637381464f60aa5b327bd8c34c8e0ac1c9986258",
+    "tile": "0fd88a8d962fb3130b85071ae43e2aae80f0a52a879f2cb6aeac15857a10790a"
   },
   "500078": {
     "anchors": [],
@@ -3018,7 +3111,7 @@
   },
   "510046": {
     "anchors": [],
-    "bundled": true,
+    "bundled": false,
     "entity": "rsi_constellation_taurus",
     "faces": 48000,
     "glass": 2400,
@@ -3028,7 +3121,7 @@
   },
   "510049": {
     "anchors": [],
-    "bundled": true,
+    "bundled": false,
     "entity": "rsi_constellation_phoenix",
     "faces": 48000,
     "glass": 2400,
@@ -3277,7 +3370,7 @@
   },
   "8": {
     "anchors": [],
-    "bundled": true,
+    "bundled": false,
     "entity": "orig_315p",
     "faces": 48000,
     "glass": 2400,
